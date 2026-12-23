@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-22T09:30:00+07:00",
-  "updatedBy": "Independent Adversarial Reviewer — Remediasi AUD-7D-01..11",
+  "updatedAt": "2026-12-23T08:23:54+07:00",
+  "updatedBy": "Readiness Ledger — Honest Blocker Cap correction",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -262,7 +262,7 @@
     }
   ],
   "overall": {
-    "score": 79,
+    "score": 52,
     "rawWeightedScore": 81,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
@@ -284,7 +284,7 @@
     "totalDone": 78,
     "totalRemaining": 24,
     "criticalBlockers": 2,
-    "capReason": "Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI)."
+    "capReason": "Skor ekosistem dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka."
   },
   "modules": [
     {
@@ -2380,6 +2380,41 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-23",
+      "moduleCode": "ALL",
+      "agent": "Readiness Ledger — Honest Blocker Cap correction",
+      "summary": "Memulihkan cap ekosistem sesuai AGENTS.md dan docs/readiness/README.md: 2 atau lebih blocker KRITIS membatasi skor keseluruhan maksimal 52/100, sedangkan 1 blocker KRITIS maksimal 74/100. Skor modul, item aktif, dan snapshot historis tidak diubah; skor ekosistem saat ini menjadi 52/100 dari raw 81 karena 03-R4 dan 07-R2 tetap terbuka.",
+      "scoreAfter": 52
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "02",
+      "agent": "Readiness Ledger — Studio CAD/DSL/MCP/downloads remediation record",
+      "summary": "Mencatat remediasi lokal Studio CAD/BIM FroyekSceneV2 dan editor FroyekDSL .f3d di Modeler 3D, hardening skema MCP, tool diagnosis/working drawing, paket Claude/Gemini/skill, serta artefak public/downloads yang dibangun melalui build-downloads.mjs. Belum diverifikasi ulang atau dideploy ke 3d.froyek.com; item produksi tetap terbuka dan skor Modul 02 tetap 91.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "03",
+      "agent": "Readiness Ledger — RAB NextGen layers integration & lumen remediation record",
+      "summary": "Mencatat integrasi lokal solver denah NextGen, massa non-kotak, bukaan/bioiklim, sintesis MEP dan takeoff ke engine RAB, serta perbaikan planLighting agar requiredLumens tetap berasal dari kebutuhan lumen target awal. Verifikasi gate penuh dan deploy belum dilakukan; 03-R4 tetap KRITIS, isRabEnabled() tetap false, dan skor Modul 03 tetap 64.",
+      "scoreAfter": 64
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "05",
+      "agent": "Readiness Ledger — local date handling record",
+      "summary": "Mencatat pemeliharaan helper tanggal lokal untuk tanggal proyek, item kerja demo, dan log progres agar tanggal WIB tidak bergeser akibat serialisasi UTC. Belum dideploy atau diverifikasi ulang terhadap gate produksi; skor Modul 05 tetap 80.",
+      "scoreAfter": 80
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "07",
+      "agent": "Readiness Ledger — Node/build tooling record",
+      "summary": "Mencatat apps/studio-3d/package.json yang menjalankan build-downloads.mjs sebelum Vite build dan menyediakan build:downloads untuk artefak MCP/download lokal. Tidak ada bukti migrasi atau perubahan produksi baru; 07-R2 tetap terbuka dan skor Modul 07 tetap 74.",
+      "scoreAfter": 74
+    },
     {
       "date": "2026-12-22",
       "moduleCode": "02",

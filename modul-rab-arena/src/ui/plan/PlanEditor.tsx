@@ -35,6 +35,7 @@ import type {
   Project,
   RabResult,
   Room,
+  BuildingModel,
   ToastMessage,
 } from "../../data/types";
 import type { EngineClient } from "../../integration/engineClient";
@@ -42,6 +43,7 @@ import { ROOM_MIN, neighborSummary } from "../../geometry/solver";
 import { boundingBox, polygonArea, polygonEdges, round2, type Pt } from "../../geometry/polygon";
 import { computeAxisDimensions, computeRoomLabelLayouts } from "../../viz3d/labelLayout";
 import { PlanSymbolsLayer } from "../../viz3d/planSymbols";
+import type { PlanLayer } from "../../viz3d/planSymbols";
 import { Badge, Button, Card, Eyebrow, Modal, inputClass } from "../components";
 import { ScreenTitle } from "../Shell";
 import { numberId, rupiah, shortRupiah } from "../format";
@@ -59,7 +61,12 @@ export interface PlanEditorProps {
       seed?: number;
       typology?: LayoutTypology;
       openings?: Opening[];
-      furniture?: FurnitureItem[];
+       furniture?: FurnitureItem[];
+       outdoorFeatures?: BuildingModel["outdoorFeatures"];
+       gardens?: BuildingModel["gardens"];
+       bioclimatic?: BuildingModel["bioclimatic"];
+       mep?: BuildingModel["mep"];
+       mepTakeoff?: BuildingModel["mepTakeoff"];
     },
   ) => void;
   toast?: (title: string, detail?: string, tone?: ToastMessage["tone"]) => void;
@@ -200,6 +207,7 @@ export function PlanEditor({
   const [roomSheetOpen, setRoomSheetOpen] = useState(false);
   const [confirmApply, setConfirmApply] = useState(false);
   const [popoverCollapsed, setPopoverCollapsed] = useState(false);
+  const [mepLayers, setMepLayers] = useState<Record<PlanLayer, boolean>>({ architecture: true, garden: true, lighting: true, power: true, plumbing: true, structure: true });
 
   const activeLevel = controlledLevel !== undefined ? Math.min(controlledLevel, Math.max(0, editor.draft.levels.length - 1)) : editor.level;
 
@@ -606,7 +614,11 @@ export function PlanEditor({
               level={activeLevel}
               roadBearing={project.model.roadDirection ?? 0}
               showSymbols={editor.showSymbols}
-              showFurniture={editor.showFurniture}
+             showFurniture={editor.showFurniture}
+               mep={editor.draft.mep ?? project.model.mep}
+               gardens={editor.draft.gardens}
+               layers={mepLayers}
+               showArchitectureGeometry={false}
               unitPerMeter={50}
               offsetX={0}
               offsetY={0}
@@ -1309,8 +1321,13 @@ export function PlanEditor({
           >
             <Sparkles className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             <span className="hidden sm:inline">Alternatif</span>
-          </button>
-        </div>
+            </button>
+            {(["garden", "lighting", "power", "plumbing", "structure"] as const).map((layer) => (
+              <button key={layer} type="button" aria-pressed={mepLayers[layer]} onClick={() => setMepLayers((prev) => ({ ...prev, [layer]: !prev[layer] }))} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-bold shadow-sm", mepLayers[layer] ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-white/80 bg-white/90 text-muted")}>
+                {layer === "garden" ? "Taman & udara" : layer === "lighting" ? "Lampu & saklar" : layer === "power" ? "Stopkontak & MCB" : layer === "plumbing" ? "Plumbing" : "Struktur"}
+              </button>
+            ))}
+          </div>
 
         {/* Banner Dampak RAB Real-time (tidak menutupi kanvas/ruangan) */}
         <div

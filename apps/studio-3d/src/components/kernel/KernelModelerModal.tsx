@@ -12,6 +12,7 @@ import {
   FileImage,
   FileJson,
   FileUp,
+  Lightbulb,
   MousePointer2,
   Pencil,
   RotateCcw,
@@ -39,6 +40,7 @@ import {
   sectionToClippingPlane,
   serializeFroyekDsl,
   serializeSceneV2,
+  workingDrawingToDxf,
   type DrawingOptions,
   type FroyekSceneV2,
   type SectionAxis,
@@ -104,6 +106,8 @@ function KernelModelerInner() {
   const [gtaoOn, setGtaoOn] = useState(true);
   const [drawingOpen, setDrawingOpen] = useState(false);
   const [drawingView, setDrawingView] = useState<WorkingDrawingView>('denah');
+  const [drawingFormat, setDrawingFormat] = useState<'svg' | 'dxf'>('svg');
+  const [drawingLight, setDrawingLight] = useState(true);
   const [webglError, setWebglError] = useState(false);
   const [loadedScene, setLoadedScene] = useState<FroyekSceneV2 | null>(null);
   const [ioMessage, setIoMessage] = useState<string | null>(null);
@@ -181,6 +185,10 @@ function KernelModelerInner() {
     key.shadow.mapSize.set(1024, 1024);
     scene.add(key);
     scene.add(new THREE.AmbientLight(0xffffff, 0.22));
+    const userLight = new THREE.PointLight(0xffe6bd, 500, 20);
+    userLight.position.set(1.5, 3, 1.5);
+    userLight.visible = false;
+    scene.add(userLight);
 
     const grid = new THREE.GridHelper(20, 40, 0x3b82f6, 0x1e293b);
     grid.position.y = 0.001;
@@ -267,6 +275,34 @@ function KernelModelerInner() {
       rigRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const scene = loadedScene;
+    const rig = rigRef.current;
+    if (!scene || !rig) return;
+    const previous = rig.scene.children.filter((child) => child.userData.kernelSceneLight);
+    for (const light of previous) {
+      rig.scene.remove(light);
+      if (light instanceof THREE.SpotLight) light.target.removeFromParent();
+    }
+    const compiled = compileSceneV2(scene);
+    for (const lightDef of compiled.lights) {
+      const light = lightDef.type === 'spot'
+        ? new THREE.SpotLight(new THREE.Color(lightDef.color), lightDef.intensity, lightDef.distance ?? 0, ((lightDef.angle ?? 45) * Math.PI) / 180, 0.4)
+        : new THREE.PointLight(new THREE.Color(lightDef.color), lightDef.intensity, lightDef.distance ?? 0);
+      light.name = lightDef.id;
+      light.position.set(...lightDef.at);
+      light.visible = drawingLight;
+      light.userData.kernelSceneLight = true;
+      rig.scene.add(light);
+    }
+    const fill = new THREE.PointLight(0xffe6bd, 500, 20);
+    fill.name = 'studio-fill-light';
+    fill.position.set(1.5, 3, 1.5);
+    fill.visible = drawingLight;
+    fill.userData.kernelSceneLight = true;
+    rig.scene.add(fill);
+  }, [loadedScene, drawingLight]);
 
   useEffect(() => {
     const rig = rigRef.current;
@@ -582,11 +618,12 @@ function KernelModelerInner() {
 
   const downloadSvg = () => {
     if (!drawing) return;
-    const blob = new Blob([drawing.svg], { type: 'image/svg+xml' });
+    const content = drawingFormat === 'dxf' ? workingDrawingToDxf(drawing) : drawing.svg;
+    const blob = new Blob([content], { type: drawingFormat === 'dxf' ? 'application/dxf' : 'image/svg+xml' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `gambar-kerja-${drawingView}.svg`;
+    a.download = `gambar-kerja-${drawingView}.${drawingFormat}`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -680,6 +717,15 @@ function KernelModelerInner() {
           })}
 
           <span className="mx-1 h-5 w-px bg-slate-500/30" />
+          <button
+            type="button"
+            className={`btn btn-sm ${drawingLight ? 'btn-primary' : 'btn-secondary'}`}
+            aria-label="Lampu Adegan"
+            aria-pressed={drawingLight}
+            onClick={() => setDrawingLight((on) => !on)}
+          >
+            <Lightbulb size={13} /><span className="hidden sm:inline">Lampu</span>
+          </button>
 
           {tool === 'sketch' && (
             <button
@@ -879,8 +925,16 @@ function KernelModelerInner() {
                   ))}
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-secondary"
+                    aria-label={`Format gambar kerja ${drawingFormat.toUpperCase()}`}
+                    onClick={() => setDrawingFormat((format) => format === 'svg' ? 'dxf' : 'svg')}
+                  >
+                    {drawingFormat.toUpperCase()}
+                  </button>
                   <button type="button" className="btn btn-sm btn-secondary" onClick={downloadSvg}>
-                    <Download size={13} /> Unduh SVG
+                    <Download size={13} /> Unduh {drawingFormat.toUpperCase()}
                   </button>
                   <button
                     type="button"

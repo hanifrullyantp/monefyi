@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createFroyek3dMcpServer } from './mcpServer';
 import { InMemoryDesignStore, type McpAuthUser } from './designStore';
 import { STUDIO_PUBLIC_URL } from './studioLink';
@@ -23,8 +26,16 @@ async function main() {
   await server.connect(new StdioServerTransport());
 }
 
-const isDirectRun =
-  typeof process !== 'undefined' && process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/'));
+function canonicalRealpath(file: string): string {
+  try {
+    return fs.realpathSync.native(file);
+  } catch {
+    return path.resolve(file);
+  }
+}
+
+const isDirectRun = typeof process !== 'undefined' && Boolean(process.argv[1]) &&
+  canonicalRealpath(process.argv[1]) === canonicalRealpath(fileURLToPath(import.meta.url));
 
 if (isDirectRun) {
   main().catch((err) => {

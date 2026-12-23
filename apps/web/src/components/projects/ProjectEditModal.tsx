@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { reportDateToMonthPicker } from '../../lib/financeReportMonth';
+import { toOrgDateKey } from '../../services/attendanceService';
 import { motion } from 'framer-motion';
 import { X, Loader2, Trash2, AlertTriangle } from 'lucide-react';
 import type { Project } from '../../store/appStore';
@@ -29,7 +30,7 @@ export default function ProjectEditModal({ project, canArchive, onClose, onSave,
     contract_value: project.contract_value ?? project.total_budget_planned,
     finance_report_month: project.finance_report_month
       ? reportDateToMonthPicker(project.finance_report_month)
-      : new Date().toISOString().slice(0, 7),
+      : toOrgDateKey(new Date(), 'Asia/Jakarta').slice(0, 7),
     finance_report_month_manual: project.finance_report_month_manual ?? false,
   });
   const [saving, setSaving] = useState(false);

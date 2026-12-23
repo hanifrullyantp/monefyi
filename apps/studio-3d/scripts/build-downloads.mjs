@@ -13,6 +13,8 @@ const STUDIO_URL = 'https://3d.froyek.com';
 const VERSION = '1.0.0';
 
 fs.mkdirSync(outDir, { recursive: true });
+fs.mkdirSync(path.join(skillDir, 'assets'), { recursive: true });
+fs.mkdirSync(path.join(skillDir, 'references'), { recursive: true });
 
 /* ---------- util ---------- */
 function writeFile(file, content) {
@@ -132,7 +134,6 @@ fs.copyFileSync(lzSource, path.join(skillDir, 'assets', 'lz-string.min.js'));
 
 const aiLanguageDoc = path.join(root, '..', '..', 'docs', 'FROYEK-3D-AI-LANGUAGE.md');
 if (fs.existsSync(aiLanguageDoc)) {
-  fs.mkdirSync(path.join(skillDir, 'references'), { recursive: true });
   fs.copyFileSync(aiLanguageDoc, path.join(skillDir, 'references', 'FROYEK-3D-AI-LANGUAGE.md'));
 }
 

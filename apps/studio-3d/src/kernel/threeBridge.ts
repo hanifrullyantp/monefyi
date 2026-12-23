@@ -130,12 +130,14 @@ export function lightToThree(light: FroyekLight): THREE.Light {
   const color = new THREE.Color(light.color);
   if (light.type === "spot") {
     const spot = new THREE.SpotLight(color, light.intensity, light.distance ?? 0, ((light.angle ?? 45) * Math.PI) / 180, 0.4);
+    spot.name = light.id;
     spot.position.set(light.at[0], light.at[1], light.at[2]);
     spot.castShadow = light.castShadow ?? false;
     return spot;
   }
   // RectAreaLight butuh RectAreaLightUniformsLib; area diperkirakan sebagai PointLight.
   const point = new THREE.PointLight(color, light.intensity, light.distance ?? 0);
+  point.name = light.id;
   point.position.set(light.at[0], light.at[1], light.at[2]);
   point.castShadow = light.castShadow ?? false;
   return point;

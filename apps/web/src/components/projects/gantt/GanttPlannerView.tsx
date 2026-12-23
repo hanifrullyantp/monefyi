@@ -27,6 +27,7 @@ import {
 import { computeCriticalPath, type CriticalPathResult } from '../../../lib/gantt/criticalPath';
 import { PRIORITY_BADGE_COLOR, WORK_ITEM_STATUS_LABEL } from '../../../lib/gantt/constants';
 import { STATUS_LABEL } from '../../../utils/projectUi';
+import { toOrgDateKey } from '../../../services/attendanceService';
 import type { FlatGanttRow, GanttTask } from '../../../lib/gantt/types';
 import { saveGanttDraft, clearGanttDraft, loadGanttDraft } from '../../../services/ganttDraftService';
 import {
@@ -929,7 +930,7 @@ export function GanttMobileTaskList({
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                   <span className="tabular-nums">
-                    {task.startDate.slice(0, 10)} → {task.endDate.slice(0, 10)}
+                    {toOrgDateKey(task.startDate)} → {toOrgDateKey(task.endDate)}
                   </span>
                 </span>
                 {task.assigneeName && (

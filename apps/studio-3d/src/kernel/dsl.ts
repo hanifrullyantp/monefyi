@@ -17,57 +17,6 @@ function tokenize(line: string): string[] {
   return out;
 }
 
-function parseNumbers(value: string): number[] {
-  return value
-    .split(/[,\s]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .map((s) => Number(s));
-}
-
-function parseVec3(value: string | undefined, fallback: Vec3, errors: string[], label: string): Vec3 {
-  if (value === undefined) return fallback;
-  const n = parseNumbers(value);
-  if (n.length !== fallback.length || n.some((x) => !Number.isFinite(x))) {
-    errors.push(`${label}: butuh ${fallback.length} angka (x,y,z), dapat "${value}"`);
-    return fallback;
-  }
-  return fallback.map((_, i) => n[i]) as Vec3;
-}
-
-function parseTuples<T extends number[]>(
-  value: string | undefined,
-  shape: T,
-  emptyMessage: string,
-  unitMessage: string,
-  errors: string[],
-  label: string,
-): T[] {
-  if (!value) {
-    errors.push(`${label}: ${emptyMessage}`);
-    return [];
-  }
-  const parts = value.split(/[;\s]+/).map((s) => s.replace(/^\(|\)$/g, "")).filter(Boolean);
-  const out: T[] = [];
-  for (const part of parts) {
-    const n = parseNumbers(part);
-    if (n.length !== shape.length || n.some((x) => !Number.isFinite(x))) {
-      errors.push(`${label}: titik "${part}" ${unitMessage}`);
-      continue;
-    }
-    out.push(shape.map((_, i) => n[i]) as T);
-  }
-  return out;
-}
-
-function parsePairs(value: string | undefined, errors: string[], label: string): Vec2[] {
-  return parseTuples(value, [0, 0] as Vec2, "nilai titik kosong", "harus pasangan angka", errors, label);
-}
-
-function parseTriples(value: string | undefined, errors: string[], label: string): Vec3[] {
-  return parseTuples(value, [0, 0, 0] as Vec3, "nilai path kosong", "harus x,y,z", errors, label);
-}
-
 function num(value: string | undefined, fallback: number | undefined, errors: string[], label: string): number | undefined {
   if (value === undefined) return fallback;
   const n = Number(value);
@@ -84,6 +33,81 @@ function bool(value: string | undefined, fallback: boolean): boolean {
 }
 
 const MATERIAL_KEYS = new Set(["color", "roughness", "metalness", "emissive", "intensity", "opacity", "texture"]);
+function valueWithUnit(raw: string, dimension: "length" | "angle"): number | null {
+  const match = raw.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(mm|cm|m|deg)?$/i);
+  if (!match) return null;
+  const n = Number(match[1]);
+  const unit = (match[2] ?? (dimension === "length" ? "m" : "deg")).toLowerCase();
+  if (!Number.isFinite(n)) return null;
+  if (dimension === "angle") return unit === "deg" ? n : null;
+  return n * (unit === "mm" ? 0.001 : unit === "cm" ? 0.01 : unit === "m" ? 1 : NaN);
+}
+
+function parseDslNumbers(raw: string, dimension: "length" | "angle"): number[] | null {
+  const parts = raw.split(/[;,\s]+/).filter(Boolean);
+  if (!parts.length) return null;
+  const values = parts.map((part) => valueWithUnit(part, dimension));
+  return values.some((v) => v === null) ? null : values as number[];
+}
+
+function parseKv(args: string[], label: string, errors: string[]): Record<string, string> {
+  const kv: Record<string, string> = {};
+  for (const token of args) {
+    const eq = token.indexOf("=");
+    if (eq <= 0) continue;
+    const key = token.slice(0, eq).toLowerCase();
+    if (key in kv) errors.push(`${label}: properti duplikat "${key}"`);
+    kv[key] = token.slice(eq + 1);
+  }
+  return kv;
+}
+
+function rejectUnknownKeys(kv: Record<string, string>, allowed: readonly string[], label: string, errors: string[]): void {
+  const keys = new Set(allowed);
+  for (const key of Object.keys(kv)) if (!keys.has(key)) errors.push(`${label}: properti tidak dikenal "${key}"`);
+}
+
+function parseAnchor(raw: string | undefined, nodes: Map<string, FroyekNode>, label: string, errors: string[]): Vec3 | null {
+  if (!raw) return null;
+  const call = raw.match(/^(in_room|against|on_top_of|under|align|stack_x)\((.*)\)$/i);
+  if (!call) {
+    errors.push(`${label}: anchor tidak dikenal "${raw}"`);
+    return null;
+  }
+  const name = call[1].toLowerCase();
+  const args = call[2].split(',').map((part) => part.trim().replace(/^"|"$/g, ''));
+  if (name === 'against') {
+    const side = args[0]?.toLowerCase();
+    if (!['north', 'south', 'east', 'west'].includes(side)) {
+      errors.push(`${label}: against harus north|south|east|west`);
+      return null;
+    }
+    return side === 'north' ? [0, 0, -0.5] : side === 'south' ? [0, 0, 0.5] : side === 'east' ? [0.5, 0, 0] : [-0.5, 0, 0];
+  }
+  if (name === 'in_room') {
+    errors.push(`${label}: in_room membutuhkan konteks HouseSceneV1 dan tidak dapat dipakai untuk node kernel mandiri`);
+    return null;
+  }
+  const target = nodes.get(args[0]);
+  if (!target) {
+    errors.push(`${label}: node anchor tidak ditemukan "${args[0] ?? ''}"`);
+    return null;
+  }
+  const at: Vec3 = [...target.at];
+  const size: Vec3 = target.size ?? [target.radius ? target.radius * 2 : 1, target.height ?? 1, target.radius ? target.radius * 2 : 1];
+  if (name === 'align') {
+    const axis = args[1]?.toLowerCase();
+    if (!['x', 'y', 'z'].includes(axis)) {
+      errors.push(`${label}: align membutuhkan sumbu x|y|z`);
+      return null;
+    }
+    return at;
+  }
+  if (name === 'on_top_of') at[1] += size[1];
+  if (name === 'under') at[1] -= 1;
+  if (name === 'stack_x') at[0] += size[0] / 2 + (Number(args[1] ?? 0) || 0);
+  return at;
+}
 
 export interface DslParseResult {
   scene: FroyekSceneV2 | null;
@@ -108,6 +132,62 @@ export function parseFroyekDsl(text: string): DslParseResult {
   let camera: FroyekSceneV2["camera"];
   let sceneName = "Froyek Scene";
   const nodeById = new Map<string, FroyekNode>();
+  const variables = new Map<string, number | string>();
+
+  const resolveValue = (raw: string, label: string): string => {
+    const variable = raw.match(/^\$([a-zA-Z_][\w-]*)$/);
+    if (!variable) return raw;
+    const value = variables.get(variable[1]);
+    if (value === undefined) {
+      errors.push(`${label}: variabel "$${variable[1]}" belum didefinisikan`);
+      return raw;
+    }
+    return String(value);
+  };
+
+  const numbers = (raw: string | undefined, dimension: "length" | "angle", label: string, fallback: number[]): number[] => {
+    if (raw === undefined) return fallback;
+    const resolved = raw.replace(/\$([a-zA-Z_][\w-]*)/g, (token, key: string) => {
+      const value = variables.get(key);
+      if (value === undefined) errors.push(`${label}: variabel "$${key}" belum didefinisikan`);
+      return value === undefined ? token : String(value);
+    }).replace(/^"|"$/g, "");
+    const parsed = parseDslNumbers(resolved, dimension);
+    if (!parsed) {
+      errors.push(`${label}: nilai/unit tidak valid "${raw}"`);
+      return fallback;
+    }
+    return parsed;
+  };
+
+  const vector = (raw: string | undefined, dimension: "length" | "angle", fallback: Vec3, label: string): Vec3 => {
+    const parsed = numbers(raw, dimension, label, fallback);
+    if (parsed.length !== 3) {
+      errors.push(`${label}: butuh 3 nilai, dapat ${parsed.length}`);
+      return fallback;
+    }
+    return parsed as Vec3;
+  };
+
+  const tuples = (raw: string | undefined, width: 2 | 3, label: string, dimension: "length" | "angle"): number[][] => {
+    if (!raw) {
+      errors.push(`${label}: nilai titik kosong`);
+      return [];
+    }
+    const resolved = raw.replace(/\$([a-zA-Z_][\w-]*)/g, (token, key: string) => {
+      const value = variables.get(key);
+      if (value === undefined) errors.push(`${label}: variabel "$${key}" belum didefinisikan`);
+      return value === undefined ? token : String(value);
+    }).replace(/^"|"$/g, "");
+    const parts = resolved.replace(/\(/g, "").replace(/\)/g, "").split(/[;\s]+/).filter(Boolean);
+    const out: number[][] = [];
+    for (const part of parts) {
+      const parsed = parseDslNumbers(part, dimension);
+      if (!parsed || parsed.length !== width) errors.push(`${label}: titik "${part}" harus berisi ${width} angka dengan unit valid`);
+      else out.push(parsed);
+    }
+    return out;
+  };
 
   const lines = text.split(/\r?\n/);
   let tokenCount = 0;
@@ -124,18 +204,26 @@ export function parseFroyekDsl(text: string): DslParseResult {
     const cmd = tokens[0].toLowerCase();
     const args = tokens.slice(1);
     const label = `baris ${lineNo + 1} (${cmd})`;
-    const positional: string[] = [];
-    const kv: Record<string, string> = {};
-    for (const t of args) {
-      const eq = t.indexOf("=");
-      if (eq > 0) kv[t.slice(0, eq).toLowerCase()] = t.slice(eq + 1).replace(/^"|"$/g, "");
-      else positional.push(t);
-    }
+    let positional = args.filter((t) => !t.includes("="));
+    const kv = parseKv(args, label, errors);
+    if (cmd === "let") positional = [raw.slice(raw.indexOf(" ") + 1)];
 
     try {
       switch (cmd) {
         case "scene": {
+          rejectUnknownKeys(kv, [], label, errors);
           sceneName = positional.join(" ") || "Froyek Scene";
+          break;
+        }
+        case "let": {
+          const assignment = raw.slice(raw.indexOf(" ") + 1).match(/^([a-zA-Z_][\w-]*)\s*=\s*(.+)$/);
+          if (!assignment) {
+            errors.push(`${label}: format let adalah let nama = nilai`);
+            break;
+          }
+          const value = assignment[2];
+          const numeric = valueWithUnit(value, /(?:mm|cm|m)$/i.test(value) ? "length" : "angle");
+          variables.set(assignment[1], numeric ?? value);
           break;
         }
         case "material": {
@@ -147,13 +235,18 @@ export function parseFroyekDsl(text: string): DslParseResult {
           for (const k of Object.keys(kv)) {
             if (!MATERIAL_KEYS.has(k)) errors.push(`${label}: properti material tidak dikenal "${k}"`);
           }
+          rejectUnknownKeys(kv, [...MATERIAL_KEYS], label, errors);
+          for (const key of ["roughness", "metalness", "opacity", "intensity"] as const) {
+            if (kv[key] !== undefined && /(?:mm|cm|m|deg)$/i.test(kv[key])) errors.push(`${label}: ${key} tidak menerima unit fisik`);
+          }
+          if (kv.color && !/^#[0-9a-f]{6}$/i.test(kv.color)) errors.push(`${label}: color harus warna hex #RRGGBB`);
           materials[id] = MaterialSchema.parse({
             baseColor: kv.color ?? "#cccccc",
-            roughness: num(kv.roughness, 0.7, errors, label)!,
-            metalness: num(kv.metalness, 0, errors, label)!,
+            roughness: num(resolveValue(kv.roughness ?? "0.7", label), 0.7, errors, label)!,
+            metalness: num(resolveValue(kv.metalness ?? "0", label), 0, errors, label)!,
             ...(kv.emissive ? { emissive: kv.emissive } : {}),
             ...(kv.intensity !== undefined ? { emissiveIntensity: num(kv.intensity, 1, errors, label)! } : {}),
-            opacity: num(kv.opacity, 1, errors, label)!,
+            opacity: num(resolveValue(kv.opacity ?? "1", label), 1, errors, label)!,
             texture: kv.texture ?? "triplanar",
           });
           break;
@@ -173,34 +266,37 @@ export function parseFroyekDsl(text: string): DslParseResult {
             errors.push(`${label}: id node duplikat "${id}"`);
             break;
           }
+          const allowed = ["at", "where", "rot", "rotation", "scale", "material", "hidden", "size", "r", "radius", "h", "height", "seg", "segments", "profile", "pts", "path", "closed"];
+          rejectUnknownKeys(kv, allowed, label, errors);
+          const anchor = parseAnchor(kv.where, nodeById, label, errors);
           const base: FroyekNode = {
             id,
             type: cmd === "cyl" || cmd === "cylinder" ? "cylinder" : (cmd as FroyekNode["type"]),
-            at: parseVec3(kv.at, [0, 0, 0], errors, label),
-            rotation: parseVec3(kv.rot, [0, 0, 0], errors, label),
-            scale: parseVec3(kv.scale, [1, 1, 1], errors, label),
+            at: vector(kv.at, "length", anchor ?? [0, 0, 0], label),
+            rotation: vector(kv.rot ?? kv.rotation, "angle", [0, 0, 0], label),
+            scale: vector(kv.scale, "length", [1, 1, 1], label),
             modifiers: [],
             ...(kv.material ? { material: kv.material } : {}),
             ...(bool(kv.hidden, false) ? { hidden: true } : {}),
           };
-          if (base.type === "box") base.size = parseVec3(kv.size, [1, 1, 1], errors, label);
+          if (base.type === "box") base.size = vector(kv.size, "length", [1, 1, 1], label);
           if (base.type === "cylinder") {
-            base.radius = num(kv.r ?? kv.radius, undefined, errors, label);
-            base.height = num(kv.h ?? kv.height, undefined, errors, label);
-            base.segments = num(kv.seg, 24, errors, label);
+            base.radius = numbers(kv.r ?? kv.radius, "length", label, [0])[0];
+            base.height = numbers(kv.h ?? kv.height, "length", label, [0])[0];
+            base.segments = num(kv.seg ?? kv.segments ? resolveValue(kv.seg ?? kv.segments!, label) : undefined, 24, errors, label);
           }
           if (base.type === "prism") {
-            base.profile = parsePairs(kv.profile ?? kv.pts, errors, label);
-            base.height = num(kv.h ?? kv.height, undefined, errors, label);
+            base.profile = tuples(kv.profile ?? kv.pts, 2, label, "length") as Vec2[];
+            base.height = numbers(kv.h ?? kv.height, "length", label, [0])[0];
           }
           if (base.type === "sweep") {
-            base.profile = parsePairs(kv.profile ?? kv.pts, errors, label);
-            base.path = parseTriples(kv.path, errors, label);
+            base.profile = tuples(kv.profile ?? kv.pts, 2, label, "length") as Vec2[];
+            base.path = tuples(kv.path, 3, label, "length") as Vec3[];
             base.closed = bool(kv.closed, false);
           }
           if (base.type === "lathe") {
-            base.profile = parsePairs(kv.profile ?? kv.pts, errors, label);
-            base.segments = num(kv.seg, 24, errors, label);
+            base.profile = tuples(kv.profile ?? kv.pts, 2, label, "length") as Vec2[];
+            base.segments = num(kv.seg ?? kv.segments ? resolveValue(kv.seg ?? kv.segments!, label) : undefined, 24, errors, label);
           }
           nodes.push(base);
           if (nodes.length > DSL_LIMITS.maxNodes) {
@@ -211,6 +307,7 @@ export function parseFroyekDsl(text: string): DslParseResult {
           break;
         }
         case "array": {
+          rejectUnknownKeys(kv, ["count", "offset"], label, errors);
           const node = nodeById.get(positional[0] ?? "");
           if (!node) {
             errors.push(`${label}: node tidak ditemukan "${positional[0] ?? ""}"`);
@@ -218,13 +315,14 @@ export function parseFroyekDsl(text: string): DslParseResult {
           }
           const mod: FroyekModifier = {
             kind: "array",
-            count: Math.round(num(kv.count, 2, errors, label)!),
-            offset: parseVec3(kv.offset, [1, 0, 0], errors, label),
+            count: Math.round(num(kv.count ? resolveValue(kv.count, label) : undefined, 2, errors, label)!),
+            offset: vector(kv.offset, "length", [1, 0, 0], label),
           };
           node.modifiers.push(mod);
           break;
         }
         case "mirror": {
+          rejectUnknownKeys(kv, ["axis"], label, errors);
           const node = nodeById.get(positional[0] ?? "");
           if (!node) {
             errors.push(`${label}: node tidak ditemukan "${positional[0] ?? ""}"`);
@@ -242,6 +340,7 @@ export function parseFroyekDsl(text: string): DslParseResult {
         case "union":
         case "subtract":
         case "intersect": {
+          rejectUnknownKeys(kv, [], label, errors);
           const op = cmd === "bool" ? (positional[0]?.toLowerCase() as FroyekBoolean["op"]) : (cmd as FroyekBoolean["op"]);
           const rest = cmd === "bool" ? positional.slice(1) : positional;
           if (op !== "union" && op !== "subtract" && op !== "intersect") {
@@ -256,6 +355,7 @@ export function parseFroyekDsl(text: string): DslParseResult {
           break;
         }
         case "light": {
+          rejectUnknownKeys(kv, ["id", "type", "at", "intensity", "color", "distance", "angle", "shadow"], label, errors);
           const id = positional[0] ?? kv.id;
           if (!id) {
             errors.push(`${label}: light butuh id`);
@@ -266,19 +366,21 @@ export function parseFroyekDsl(text: string): DslParseResult {
             errors.push(`${label}: type harus point|spot|area`);
             break;
           }
+          if (kv.color && !/^#[0-9a-f]{6}$/i.test(kv.color)) errors.push(`${label}: color harus warna hex #RRGGBB`);
           lights.push({
             id,
             type,
-            at: parseVec3(kv.at, [0, 2.5, 0], errors, label),
-            intensity: num(kv.intensity, 800, errors, label)!,
+            at: vector(kv.at, "length", [0, 2.5, 0], label),
+            intensity: num(kv.intensity ? resolveValue(kv.intensity, label) : undefined, 800, errors, label)!,
             color: kv.color ?? "#ffffff",
-            ...(kv.distance !== undefined ? { distance: num(kv.distance, undefined, errors, label) } : {}),
-            ...(kv.angle !== undefined ? { angle: num(kv.angle, undefined, errors, label) } : {}),
+            ...(kv.distance !== undefined ? { distance: numbers(kv.distance, "length", label, [0])[0] } : {}),
+            ...(kv.angle !== undefined ? { angle: numbers(kv.angle, "angle", label, [0])[0] } : {}),
             ...(bool(kv.shadow, false) ? { castShadow: true } : {}),
           });
           break;
         }
         case "section": {
+          rejectUnknownKeys(kv, ["id", "axis", "pos", "position", "flip"], label, errors);
           const id = positional[0] ?? kv.id;
           const axis = (kv.axis ?? "x").toLowerCase();
           if (!id) {
@@ -292,16 +394,17 @@ export function parseFroyekDsl(text: string): DslParseResult {
           sections.push({
             id,
             axis,
-            position: num(kv.pos ?? kv.position, 0, errors, label)!,
+            position: numbers(kv.pos ?? kv.position, "length", label, [0])[0],
             ...(bool(kv.flip, false) ? { flip: true } : {}),
           });
           break;
         }
         case "camera": {
+          rejectUnknownKeys(kv, ["at", "target", "fov"], label, errors);
           camera = {
-            at: parseVec3(kv.at, [8, 6, 10], errors, label),
-            target: parseVec3(kv.target, [0, 1.5, 0], errors, label),
-            fov: num(kv.fov, 45, errors, label)!,
+            at: vector(kv.at, "length", [8, 6, 10], label),
+            target: vector(kv.target, "length", [0, 1.5, 0], label),
+            fov: num(kv.fov ? resolveValue(kv.fov, label) : undefined, 45, errors, label)!,
           };
           break;
         }

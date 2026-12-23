@@ -104,6 +104,10 @@ export const buildingModelSchema = z.object({
   roadDirection: z.number().optional(),
   openings: z.array(openingSchema).optional(),
   furniture: z.array(furnitureItemSchema).optional(),
+  mepTakeoff: z.unknown().optional(),
+  mep: z.unknown().optional(),
+  gardens: z.unknown().optional(),
+  bioclimatic: z.unknown().optional(),
 });
 
 export const projectSchema = z.object({

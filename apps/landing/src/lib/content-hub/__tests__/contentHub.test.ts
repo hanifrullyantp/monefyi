@@ -148,6 +148,23 @@ test("computePublishIdempotencyKey deterministik & membedakan platform/slot/tang
   assert.equal(k1.length, 32);
 });
 
+test("schema hashing falls back when process.getBuiltinModule is unavailable", () => {
+  const getBuiltinModule = process.getBuiltinModule;
+  process.getBuiltinModule = undefined;
+  try {
+    assert.equal(
+      computePublishIdempotencyKey("2026-12-14", "11:30", "selisih_besi_009_0.mp4", "tiktok"),
+      crypto
+        .createHash("sha256")
+        .update("2026-12-14|11:30|selisih_besi_009_0.mp4|tiktok")
+        .digest("hex")
+        .slice(0, 32),
+    );
+  } finally {
+    process.getBuiltinModule = getBuiltinModule;
+  }
+});
+
 test("googleDriveClient membuat JWT RS256 valid & syncDriveInbox memisahkan file valid vs karantina", async () => {
   const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", {
     modulusLength: 2048,

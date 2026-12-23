@@ -58,5 +58,6 @@ export function applyMepToModel(model: BuildingModel, result: MepSynthesisResult
     electricalPoints: result.electrical.pointCount,
     waterPoints: result.plumbing.fixturePointCount,
     mepTakeoff: result.takeoff,
+    mep: result,
   };
 }

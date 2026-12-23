@@ -126,7 +126,8 @@ export function planLighting(input: MepPlanInput & { rand?: () => number }): {
     const circuitId = `L${room.level}-PEN`;
     const avoid = furnitureAvoidBoxes(room, furniture);
     const roomPoints: LightingPoint[] = [];
-    let required = targetLux * area * PLANNING_LUX_FACTOR;
+    const initialRequiredLumens = Math.round(targetLux * area * PLANNING_LUX_FACTOR);
+    let required = initialRequiredLumens;
     const addPoints = (type: LightingType, count: number, positions: Pt[], note?: string) => {
       const spec = LIGHTING_SPECS[type];
       positions.slice(0, count).forEach((p, i) => {
@@ -193,7 +194,7 @@ export function planLighting(input: MepPlanInput & { rand?: () => number }): {
       areaM2: round2(area),
       targetLux,
       achievedLux,
-      requiredLumens: Math.round(required + roomPoints.reduce((s, p) => s + p.lumen, 0) - required),
+      requiredLumens: initialRequiredLumens,
       installedLumens,
       ok: achievedLux + 0.01 >= targetLux * 0.92,
     });

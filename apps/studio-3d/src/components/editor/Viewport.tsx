@@ -77,7 +77,7 @@ export function Viewport() {
     const syncKernel = (scene: FroyekSceneV2 | null | undefined) => {
       if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; }
       if (!scene) return;
-      const g = sceneToRootGroup(scene, { includeLights: false });
+      const g = sceneToRootGroup(scene, { includeLights: true });
       if (!g) return;
       kernelGroup = g;
       ctl.setKernelScene(g);

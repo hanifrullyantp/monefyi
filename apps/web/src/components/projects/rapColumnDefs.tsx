@@ -4,6 +4,8 @@ import { rapTypeLabel, recomputeRapRow } from '../../utils/rapTableRows';
 import { formatRupiah, formatDateId } from '../../utils/projectUi';
 import { validateRapCell } from '../../utils/rapCellValidation';
 import type { RapCellField } from '../../services/rapTableService';
+import { toOrgDateKey } from '../../services/attendanceService';
+import { formatDateInputValue } from '../../lib/estimationConvert';
 
 const TYPE_OPTIONS = ['material', 'labor', 'equipment', 'overhead', 'other'];
 
@@ -246,11 +248,11 @@ export function buildRapColumnDefs(
       headerName: 'Tgl Realisasi',
       editable: realisasiDateEditable,
       cellEditor: 'agDateCellEditor',
-      cellEditorParams: { max: new Date().toISOString().slice(0, 10) },
+      cellEditorParams: { max: toOrgDateKey(new Date(), 'Asia/Jakarta') },
       valueFormatter: dateOrDash,
       valueParser: p => {
         const val = p.newValue as unknown;
-        return val instanceof Date ? val.toISOString().slice(0, 10) : String(p.newValue || '');
+        return val instanceof Date ? formatDateInputValue(val) : String(p.newValue || '');
       },
       minWidth: 120,
       cellClassRules: errClass('tanggal_realisasi'),

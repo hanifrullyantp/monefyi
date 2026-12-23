@@ -68,4 +68,15 @@ describe("Mesin Pencari Denah Arsitektur (Fase 1B)", () => {
     expect(legacy.length).toBe(2);
     expect(legacy[0].rooms.length).toBeGreaterThanOrEqual(6);
   });
+
+  it("nextGen search opt-in mengembalikan metadata MEP/taman, sedangkan default tetap legacy", () => {
+    const brief: LayoutBrief = { area: 70, floors: 1, bedrooms: 3, bathrooms: 2, roadDirection: 0, seed: 45 };
+    const legacy = searchArchitecturalLayouts(brief, 1);
+    const nextGen = searchArchitecturalLayouts(brief, 1, undefined, { nextGen: true });
+    expect(legacy[0]?.mep).toBeUndefined();
+    expect(nextGen[0]?.mep).toBeDefined();
+    expect(nextGen[0]?.mepTakeoff).toBeDefined();
+    expect(nextGen[0]?.gardens).toBeDefined();
+    expect(nextGen[0]?.bioclimatic).toBeDefined();
+  });
 });

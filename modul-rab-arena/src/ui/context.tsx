@@ -89,7 +89,7 @@ interface Store {
   applyCalibration: (factors: CalibrationFactors, basis: string) => void;
   revertCalibration: (id: string) => void;
   /** Terapkan denah hasil editor/generator (draf -> proyek). */
-  applyLayout: (projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology; openings?: Opening[]; furniture?: FurnitureItem[] }) => void;
+  applyLayout: (projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology; openings?: Opening[]; furniture?: FurnitureItem[]; outdoorFeatures?: BuildingModel["outdoorFeatures"]; gardens?: BuildingModel["gardens"]; bioclimatic?: BuildingModel["bioclimatic"]; mep?: BuildingModel["mep"]; mepTakeoff?: BuildingModel["mepTakeoff"] }) => void;
   /** Ubah tingkat spesifikasi satu kelompok (realtime). */
   setSpecLevel: (projectId: string, group: SpecGroupKey, level: SpecLevel) => { ok: boolean; reason?: string };
   setSpec: (projectId: string, spec: SpecState) => void;
@@ -656,7 +656,7 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
   }, [toast]);
 
 
-  const applyLayout = useCallback((projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology; openings?: Opening[]; furniture?: FurnitureItem[] }) => {
+  const applyLayout = useCallback((projectId: string, rooms: Room[], levels: Level[], meta?: { seed?: number; typology?: LayoutTypology; openings?: Opening[]; furniture?: FurnitureItem[]; outdoorFeatures?: BuildingModel["outdoorFeatures"]; gardens?: BuildingModel["gardens"]; bioclimatic?: BuildingModel["bioclimatic"]; mep?: BuildingModel["mep"]; mepTakeoff?: BuildingModel["mepTakeoff"] }) => {
     updateProject(projectId, (p) => {
       const nextLevels = levels.length ? levels : p.model.levels;
       // BLK-04: luas bangunan diturunkan dari footprint level, bukan angka lama.
@@ -688,7 +688,12 @@ export function EstimatorProvider({ children, host }: { children: ReactNode; hos
           doors: nextDoors,
           windows: nextWindows,
           openings: nextOpenings,
-          furniture: nextFurniture,
+           furniture: nextFurniture,
+           outdoorFeatures: meta?.outdoorFeatures ?? p.model.outdoorFeatures,
+           gardens: meta?.gardens ?? p.model.gardens,
+           bioclimatic: meta?.bioclimatic ?? p.model.bioclimatic,
+           mep: meta?.mep ?? p.model.mep,
+           mepTakeoff: meta?.mepTakeoff ?? p.model.mepTakeoff,
           layoutSeed: meta?.seed ?? p.model.layoutSeed,
           layoutTypology: meta?.typology ?? p.model.layoutTypology,
           updated: new Date().toISOString(),

@@ -1,0 +1,933 @@
+{
+  "schemaVersion": "HouseSceneV1",
+  "app": "froyek-3d",
+  "kind": "house_scene",
+  "version": 1,
+  "meta": {
+    "projectId": "mcp-mxzgvs07",
+    "projectName": "Rumah Kompak Tipe 45 Hemat",
+    "location": "",
+    "createdAt": "2026-12-23T01:41:39.841Z",
+    "updatedAt": "2026-12-23T01:41:39.933Z",
+    "revision": 2,
+    "modelVersion": 1,
+    "budgetTargetRp": 240000000,
+    "geometryHash": "a098965d6857b309"
+  },
+  "site": {
+    "landWidthM": 7,
+    "landDepthM": 13,
+    "landAreaM2": 91,
+    "roadDirection": 0,
+    "setbackFrontM": 3,
+    "kdbLimit": 0.65
+  },
+  "levels": [
+    {
+      "index": 0,
+      "name": "Lantai 1",
+      "elevationM": 0,
+      "heightM": 3.1,
+      "slabThicknessM": 0.14,
+      "footprint": [
+        {
+          "x": 0,
+          "z": 0
+        },
+        {
+          "x": 6.6,
+          "z": 0
+        },
+        {
+          "x": 6.6,
+          "z": 8.6
+        },
+        {
+          "x": 3.6,
+          "z": 8.6
+        },
+        {
+          "x": 3.6,
+          "z": 8.8
+        },
+        {
+          "x": 0,
+          "z": 8.8
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "r-teras",
+      "name": "Teras Depan",
+      "fungsi": "teras",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 0,
+          "z": 0
+        },
+        {
+          "x": 3.6,
+          "z": 0
+        },
+        {
+          "x": 3.6,
+          "z": 1.3
+        },
+        {
+          "x": 0,
+          "z": 1.3
+        }
+      ],
+      "wet": false,
+      "floorMaterial": "batu_alam",
+      "wallColor": "#F5F1E8"
+    },
+    {
+      "id": "r-carport",
+      "name": "Carport",
+      "fungsi": "carport",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 3.6,
+          "z": 0
+        },
+        {
+          "x": 6.6,
+          "z": 0
+        },
+        {
+          "x": 6.6,
+          "z": 3.4
+        },
+        {
+          "x": 3.6,
+          "z": 3.4
+        }
+      ],
+      "wet": false,
+      "floorMaterial": "beton_ekspos",
+      "wallColor": "#F5F1E8"
+    },
+    {
+      "id": "r-keluarga",
+      "name": "R. Tamu & Keluarga",
+      "fungsi": "ruang_keluarga",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 0,
+          "z": 1.3
+        },
+        {
+          "x": 3.6,
+          "z": 1.3
+        },
+        {
+          "x": 3.6,
+          "z": 7
+        },
+        {
+          "x": 0,
+          "z": 7
+        }
+      ],
+      "wet": false,
+      "floorMaterial": "granit",
+      "wallColor": "#F5F1E8"
+    },
+    {
+      "id": "r-dapur",
+      "name": "Dapur",
+      "fungsi": "dapur",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 0,
+          "z": 7
+        },
+        {
+          "x": 2.2,
+          "z": 7
+        },
+        {
+          "x": 2.2,
+          "z": 8.8
+        },
+        {
+          "x": 0,
+          "z": 8.8
+        }
+      ],
+      "wet": true,
+      "floorMaterial": "keramik",
+      "wallColor": "#F5F1E8"
+    },
+    {
+      "id": "r-km",
+      "name": "Kamar Mandi",
+      "fungsi": "kamar_mandi",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 2.2,
+          "z": 7
+        },
+        {
+          "x": 3.6,
+          "z": 7
+        },
+        {
+          "x": 3.6,
+          "z": 8.8
+        },
+        {
+          "x": 2.2,
+          "z": 8.8
+        }
+      ],
+      "wet": true,
+      "floorMaterial": "keramik",
+      "wallColor": "#F5F1E8"
+    },
+    {
+      "id": "r-ku",
+      "name": "Kamar Utama",
+      "fungsi": "kamar_utama",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 3.6,
+          "z": 3.4
+        },
+        {
+          "x": 6.6,
+          "z": 3.4
+        },
+        {
+          "x": 6.6,
+          "z": 6
+        },
+        {
+          "x": 3.6,
+          "z": 6
+        }
+      ],
+      "wet": false,
+      "floorMaterial": "parket_kayu",
+      "wallColor": "#F5F1E8"
+    },
+    {
+      "id": "r-kt2",
+      "name": "Kamar Tidur Anak",
+      "fungsi": "kamar_tidur",
+      "level": 0,
+      "polygon": [
+        {
+          "x": 3.6,
+          "z": 6
+        },
+        {
+          "x": 6.6,
+          "z": 6
+        },
+        {
+          "x": 6.6,
+          "z": 8.6
+        },
+        {
+          "x": 3.6,
+          "z": 8.6
+        }
+      ],
+      "wet": false,
+      "floorMaterial": "parket_kayu",
+      "wallColor": "#F5F1E8"
+    }
+  ],
+  "archWalls": [
+    {
+      "id": "w-ext-0-1",
+      "level": 0,
+      "start": {
+        "x": 0,
+        "z": 0
+      },
+      "end": {
+        "x": 6.6,
+        "z": 0
+      },
+      "thicknessM": 0.15,
+      "heightM": 3.1,
+      "interior": false,
+      "color": "#F5F1E8",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-ext-0-2",
+      "level": 0,
+      "start": {
+        "x": 6.6,
+        "z": 0
+      },
+      "end": {
+        "x": 6.6,
+        "z": 8.6
+      },
+      "thicknessM": 0.15,
+      "heightM": 3.1,
+      "interior": false,
+      "color": "#F5F1E8",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-ext-0-3",
+      "level": 0,
+      "start": {
+        "x": 6.6,
+        "z": 8.6
+      },
+      "end": {
+        "x": 3.6,
+        "z": 8.6
+      },
+      "thicknessM": 0.15,
+      "heightM": 3.1,
+      "interior": false,
+      "color": "#F5F1E8",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-ext-0-4",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 8.6
+      },
+      "end": {
+        "x": 3.6,
+        "z": 8.8
+      },
+      "thicknessM": 0.15,
+      "heightM": 3.1,
+      "interior": false,
+      "color": "#F5F1E8",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-ext-0-5",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 8.8
+      },
+      "end": {
+        "x": 0,
+        "z": 8.8
+      },
+      "thicknessM": 0.15,
+      "heightM": 3.1,
+      "interior": false,
+      "color": "#F5F1E8",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-ext-0-6",
+      "level": 0,
+      "start": {
+        "x": 0,
+        "z": 8.8
+      },
+      "end": {
+        "x": 0,
+        "z": 0
+      },
+      "thicknessM": 0.15,
+      "heightM": 3.1,
+      "interior": false,
+      "color": "#F5F1E8",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-7",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 0
+      },
+      "end": {
+        "x": 3.6,
+        "z": 1.3
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-8",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 1.3
+      },
+      "end": {
+        "x": 0,
+        "z": 1.3
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-9",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 3.4
+      },
+      "end": {
+        "x": 3.6,
+        "z": 1.3
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-10",
+      "level": 0,
+      "start": {
+        "x": 6.6,
+        "z": 3.4
+      },
+      "end": {
+        "x": 3.6,
+        "z": 3.4
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-11",
+      "level": 0,
+      "start": {
+        "x": 2.2,
+        "z": 7
+      },
+      "end": {
+        "x": 0,
+        "z": 7
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-12",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 7
+      },
+      "end": {
+        "x": 2.2,
+        "z": 7
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-13",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 3.4
+      },
+      "end": {
+        "x": 3.6,
+        "z": 6
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-14",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 6
+      },
+      "end": {
+        "x": 3.6,
+        "z": 7
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-15",
+      "level": 0,
+      "start": {
+        "x": 2.2,
+        "z": 7
+      },
+      "end": {
+        "x": 2.2,
+        "z": 8.8
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-16",
+      "level": 0,
+      "start": {
+        "x": 3.6,
+        "z": 7
+      },
+      "end": {
+        "x": 3.6,
+        "z": 8.6
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    },
+    {
+      "id": "w-int-0-17",
+      "level": 0,
+      "start": {
+        "x": 6.6,
+        "z": 6
+      },
+      "end": {
+        "x": 3.6,
+        "z": 6
+      },
+      "thicknessM": 0.12,
+      "heightM": 3.1,
+      "interior": true,
+      "color": "#FAF8F5",
+      "material": "plester_cat"
+    }
+  ],
+  "openings": [
+    {
+      "id": "op-entry-1",
+      "level": 0,
+      "wallId": "w-int-0-8",
+      "kind": "pintu_ganda",
+      "t": 0.5,
+      "widthM": 1.4,
+      "heightM": 2.15,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "toExterior": true,
+      "isEntry": true,
+      "roomIds": [
+        "r-teras",
+        "r-keluarga"
+      ]
+    },
+    {
+      "id": "op-int-0-2",
+      "level": 0,
+      "wallId": "w-int-0-7",
+      "kind": "pintu",
+      "t": 0.5,
+      "widthM": 0.85,
+      "heightM": 2.1,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "roomIds": [
+        "r-teras",
+        "r-carport"
+      ]
+    },
+    {
+      "id": "op-int-0-3",
+      "level": 0,
+      "wallId": "w-int-0-9",
+      "kind": "pintu",
+      "t": 0.5,
+      "widthM": 0.85,
+      "heightM": 2.1,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "roomIds": [
+        "r-carport",
+        "r-keluarga"
+      ]
+    },
+    {
+      "id": "op-int-0-4",
+      "level": 0,
+      "wallId": "w-int-0-11",
+      "kind": "pintu",
+      "t": 0.5,
+      "widthM": 0.85,
+      "heightM": 2.1,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "roomIds": [
+        "r-keluarga",
+        "r-dapur"
+      ]
+    },
+    {
+      "id": "op-int-0-5",
+      "level": 0,
+      "wallId": "w-int-0-12",
+      "kind": "pintu",
+      "t": 0.5,
+      "widthM": 0.75,
+      "heightM": 2.1,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "roomIds": [
+        "r-keluarga",
+        "r-km"
+      ]
+    },
+    {
+      "id": "op-int-0-6",
+      "level": 0,
+      "wallId": "w-int-0-13",
+      "kind": "pintu",
+      "t": 0.5,
+      "widthM": 0.85,
+      "heightM": 2.1,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "roomIds": [
+        "r-keluarga",
+        "r-ku"
+      ]
+    },
+    {
+      "id": "op-int-0-7",
+      "level": 0,
+      "wallId": "w-int-0-14",
+      "kind": "pintu",
+      "t": 0.5,
+      "widthM": 0.85,
+      "heightM": 2.1,
+      "sillM": 0,
+      "swing": "left",
+      "frameColor": "#2F3733",
+      "roomIds": [
+        "r-keluarga",
+        "r-kt2"
+      ]
+    },
+    {
+      "id": "op-win-0-8",
+      "level": 0,
+      "wallId": "w-ext-0-2",
+      "kind": "jendela_panjang",
+      "t": 0.5,
+      "widthM": 1.6,
+      "heightM": 1.55,
+      "sillM": 0.65,
+      "swing": "fixed",
+      "frameColor": "#2F3733",
+      "toExterior": true,
+      "roomIds": [
+        "r-ku"
+      ]
+    },
+    {
+      "id": "op-win-0-9",
+      "level": 0,
+      "wallId": "w-ext-0-3",
+      "kind": "jendela_panjang",
+      "t": 0.5,
+      "widthM": 1.44,
+      "heightM": 1.55,
+      "sillM": 0.65,
+      "swing": "fixed",
+      "frameColor": "#2F3733",
+      "toExterior": true,
+      "roomIds": [
+        "r-kt2"
+      ]
+    },
+    {
+      "id": "op-win-0-10",
+      "level": 0,
+      "wallId": "w-ext-0-5",
+      "kind": "jendela_panjang",
+      "t": 0.5,
+      "widthM": 1.6,
+      "heightM": 1.55,
+      "sillM": 0.65,
+      "swing": "fixed",
+      "frameColor": "#2F3733",
+      "toExterior": true,
+      "roomIds": [
+        "r-dapur"
+      ]
+    },
+    {
+      "id": "op-win-0-11",
+      "level": 0,
+      "wallId": "w-ext-0-6",
+      "kind": "jendela_panjang",
+      "t": 0.5,
+      "widthM": 1.6,
+      "heightM": 1.55,
+      "sillM": 0.65,
+      "swing": "fixed",
+      "frameColor": "#2F3733",
+      "toExterior": true,
+      "roomIds": [
+        "r-keluarga"
+      ]
+    }
+  ],
+  "stairs": [],
+  "columns": [
+    {
+      "id": "col-r-teras-1",
+      "level": 0,
+      "xM": 0.12,
+      "zM": 0.12,
+      "widthM": 0.2,
+      "depthM": 0.2,
+      "heightM": 2.95,
+      "style": "dekoratif"
+    },
+    {
+      "id": "col-r-teras-2",
+      "level": 0,
+      "xM": 3.48,
+      "zM": 0.12,
+      "widthM": 0.2,
+      "depthM": 0.2,
+      "heightM": 2.95,
+      "style": "dekoratif"
+    },
+    {
+      "id": "col-r-carport-1",
+      "level": 0,
+      "xM": 3.72,
+      "zM": 0.12,
+      "widthM": 0.2,
+      "depthM": 0.2,
+      "heightM": 2.95,
+      "style": "struktural"
+    },
+    {
+      "id": "col-r-carport-2",
+      "level": 0,
+      "xM": 6.48,
+      "zM": 0.12,
+      "widthM": 0.2,
+      "depthM": 0.2,
+      "heightM": 2.95,
+      "style": "struktural"
+    }
+  ],
+  "roof": {
+    "type": "pelana",
+    "pitchDeg": 28,
+    "overhangM": 0.6,
+    "material": "genteng_beton",
+    "color": "#4A4E4B"
+  },
+  "facade": {
+    "style": "minimalis",
+    "cantilever": 0,
+    "splitLevel": false,
+    "roofType": "pelana",
+    "roofPitch": 28,
+    "overhang": 0.6,
+    "canopy": true,
+    "windows": "panjang",
+    "louvre": false,
+    "columns": 2,
+    "secondarySkin": false,
+    "balcony": false,
+    "carport": "terbuka",
+    "fence": false,
+    "accentWall": true,
+    "planter": true,
+    "frontStairs": true,
+    "palette": "putih-kayu"
+  },
+  "materials": {
+    "paletteId": "putih-kayu",
+    "exteriorWall": "plester_cat",
+    "exteriorWallColor": "#F5F1E8",
+    "interiorWallColor": "#FAF8F5",
+    "defaultFloor": "keramik",
+    "wetFloor": "keramik",
+    "roofMaterial": "genteng_beton",
+    "roofColor": "#4A4E4B",
+    "frameColor": "#2F3733",
+    "accentColor": "#A9754F"
+  },
+  "furniture": [
+    {
+      "id": "furn-r-carport-1",
+      "level": 0,
+      "roomId": "r-carport",
+      "kind": "mobil_mpv",
+      "label": "Mobil MPV",
+      "xM": 5.1,
+      "yM": 0,
+      "zM": 1.7,
+      "wM": 1.72,
+      "hM": 1.55,
+      "dM": 2.66,
+      "rotationDeg": 0,
+      "color": "#64748B"
+    },
+    {
+      "id": "furn-r-keluarga-2",
+      "level": 0,
+      "roomId": "r-keluarga",
+      "kind": "sofa_3",
+      "label": "Sofa 3 Dudukan",
+      "xM": 0.99,
+      "yM": 0,
+      "zM": 4.15,
+      "wM": 1.85,
+      "hM": 0.82,
+      "dM": 0.8,
+      "rotationDeg": 90,
+      "color": "#62736D"
+    },
+    {
+      "id": "furn-r-keluarga-3",
+      "level": 0,
+      "roomId": "r-keluarga",
+      "kind": "meja_tamu",
+      "label": "Meja Tamu",
+      "xM": 0.97,
+      "yM": 0,
+      "zM": 5.87,
+      "wM": 0.95,
+      "hM": 0.42,
+      "dM": 0.5,
+      "rotationDeg": 0,
+      "color": "#8D6E4E"
+    },
+    {
+      "id": "furn-r-dapur-4",
+      "level": 0,
+      "roomId": "r-dapur",
+      "kind": "kitchen_set_i",
+      "label": "Kitchen Set",
+      "xM": 1.1,
+      "yM": 0,
+      "zM": 8.28,
+      "wM": 1.31,
+      "hM": 0.85,
+      "dM": 0.56,
+      "rotationDeg": 0,
+      "color": "#DDD4C6"
+    },
+    {
+      "id": "furn-r-km-5",
+      "level": 0,
+      "roomId": "r-km",
+      "kind": "kloset",
+      "label": "Kloset Duduk",
+      "xM": 2.65,
+      "yM": 0,
+      "zM": 8.22,
+      "wM": 0.4,
+      "hM": 0.75,
+      "dM": 0.62,
+      "rotationDeg": 0,
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "furn-r-ku-6",
+      "level": 0,
+      "roomId": "r-ku",
+      "kind": "kasur_queen",
+      "label": "Tempat Tidur Queen",
+      "xM": 5.5,
+      "yM": 0,
+      "zM": 4.39,
+      "wM": 1.58,
+      "hM": 0.55,
+      "dM": 1.44,
+      "rotationDeg": 0,
+      "color": "#EDE9E0"
+    },
+    {
+      "id": "furn-r-kt2-7",
+      "level": 0,
+      "roomId": "r-kt2",
+      "kind": "kasur_single",
+      "label": "Tempat Tidur",
+      "xM": 5.68,
+      "yM": 0,
+      "zM": 7.04,
+      "wM": 1.05,
+      "hM": 0.52,
+      "dM": 1.44,
+      "rotationDeg": 0,
+      "color": "#EDE9E0"
+    },
+    {
+      "id": "furn-r-kt2-8",
+      "level": 0,
+      "roomId": "r-kt2",
+      "kind": "meja_kerja",
+      "label": "Meja Belajar",
+      "xM": 4.45,
+      "yM": 0,
+      "zM": 7.94,
+      "wM": 0.85,
+      "hM": 0.75,
+      "dM": 0.5,
+      "rotationDeg": 0,
+      "color": "#9B7B58"
+    }
+  ],
+  "spec": {
+    "finishing": "standar",
+    "foundation": "batu_kali",
+    "soil": "sedang",
+    "ceilingHeightM": 3.1,
+    "carport": true
+  }
+}

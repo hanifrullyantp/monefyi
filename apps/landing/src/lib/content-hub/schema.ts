@@ -2,9 +2,23 @@ import { z } from "zod";
 
 function createSha256Hex(input: string): string {
   const proc = typeof process !== "undefined" ? process : undefined;
-  const nodeCrypto = proc?.getBuiltinModule?.("node:crypto") as
+  let nodeCrypto = proc?.getBuiltinModule?.("node:crypto") as
     | typeof import("node:crypto")
     | undefined;
+
+  // Node 20.0-20.5 does not expose process.getBuiltinModule. Keep the
+  // fallback runtime-only so client bundles never try to resolve node:crypto.
+  if (!nodeCrypto?.createHash) {
+    try {
+      const nodeRequire = eval("require") as
+        | ((moduleName: string) => typeof import("node:crypto"))
+        | undefined;
+      nodeCrypto = nodeRequire?.("node:crypto");
+    } catch {
+      nodeCrypto = undefined;
+    }
+  }
+
   if (!nodeCrypto?.createHash) {
     throw new Error("Modul kriptografi Node tidak tersedia.");
   }
@@ -343,4 +357,3 @@ ATURAN BAKU WAJIB:
 4. "captions.youtube" WAJIB <= 100 karakter dan diakhiri "#Shorts".
 5. "preferred_slot_wib" pilih satu dari: "07:30", "11:30", "15:30", "18:30", "20:30".`;
 }
-

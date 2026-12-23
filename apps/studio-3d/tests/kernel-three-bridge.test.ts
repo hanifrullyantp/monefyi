@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { compileSceneV2, parseSceneV2 } from "../src/kernel/scene";
+import { sceneToRootGroup } from "../src/kernel/threeBridge";
 import { applyTriplanarPbr, disposeThreeGroup, materialToStandard, sceneToThreeGroup, sectionToClippingPlane } from "../src/kernel/threeBridge";
 
 const sceneInput = {
@@ -69,6 +70,17 @@ describe("Jembatan kernel → Three.js", () => {
     const dinding = noCut.children.find((c) => c.name === "dinding") as THREE.Mesh;
     expect((dinding.material as THREE.MeshStandardMaterial).clippingPlanes).toBeNull();
     expect(disposeThreeGroup(noCut)).toBe(2);
+  });
+
+  it("sceneToRootGroup menyertakan lampu adegan dalam group utama bersatuan mm", () => {
+    const root = sceneToRootGroup(parseSceneV2({
+      version: "2.0",
+      nodes: [{ id: "b", type: "box", size: [1, 1, 1] }],
+      lights: [{ id: "lamp", type: "point", at: [1, 2, 3], intensity: 400 }],
+    }).scene!);
+    expect(root).not.toBeNull();
+    expect(root!.scale.x).toBe(1000);
+    expect(root!.getObjectByName("lamp")).toBeDefined();
   });
 
   it("material bertekstur memasang shader PBR triplanar; tekstur none tidak", () => {

@@ -128,12 +128,12 @@ export function computeLedgerReadiness(ledger) {
 
   let overallScore = rawWeightedScore;
   let overallCapReason = null;
-  if (criticalBlockers >= 3) {
+  if (criticalBlockers >= 2) {
+    overallScore = Math.min(rawWeightedScore, 52);
+    overallCapReason = `Skor ekosistem dibatasi maks. 52/100 karena masih ada ${criticalBlockers} blocker KRITIS terbuka.`;
+  } else if (criticalBlockers === 1) {
     overallScore = Math.min(rawWeightedScore, 74);
-    overallCapReason = `Skor ekosistem dibatasi maks. 74/100 karena masih ada ${criticalBlockers} blocker KRITIS terbuka.`;
-  } else if (criticalBlockers >= 1) {
-    overallScore = Math.min(rawWeightedScore, 79);
-    overallCapReason = `Skor ekosistem dibatasi maks. 79/100 karena masih ada ${criticalBlockers} blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI).`;
+    overallCapReason = 'Skor ekosistem dibatasi maks. 74/100 karena masih ada 1 blocker KRITIS terbuka.';
   }
 
   let verdictCode = 'BELUM_SIAP';

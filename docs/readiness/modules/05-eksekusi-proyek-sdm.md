@@ -29,6 +29,7 @@
 - **`05-R3` [SEDANG] Deploy perubahan absensi 3 mode & rombakan tab Absensi HR ke produksi lalu uji di perangkat nyata:** Perbaikan baru terverifikasi lokal (typecheck + vitest); absensi geofence/WiFi dan tombol "Gunakan lokasi perangkat ini" belum diuji di perangkat nyata dan belum dideploy.
 
 ## Riwayat Update Agent
+- **2026-12-23 — Normalisasi tanggal lokal proyek & log (`80/100`, tetap):** Perubahan lokal mempertahankan helper tanggal lokal untuk tanggal mulai/selesai proyek, item kerja demo, dan log progres agar tanggal WIB tidak bergeser akibat serialisasi UTC. Belum dideploy atau diverifikasi ulang terhadap gate produksi; skor tetap.
 - **2026-12-22 — AUD-7D Tanggal Lokal Proyek, Log Harian & Progress (`80/100`, tetap):** Default tanggal UTC yang memotong hari di WIB diganti helper tanggal lokal pada `apps/web/src/pages/Projects.tsx` (tanggal mulai/selesai proyek + log harian), `apps/web/src/pages/WorkerDashboard.tsx` (item kerja demo), dan `apps/web/src/components/projects/v2/TabV2Progress.tsx` (log progres demo/nyata). Absensi HR, daily log service, work item, dan bon tidak diubah struktur maupun RLS-nya. Belum dideploy; skor tetap.
 - **2026-12-01 — Audit Ekosistem Awal (`74/100`):** Kode lokal perbaikan sudah lulus; status tetap `SIAP_TERBATAS` hingga migrasi DB produksi dieksekusi & diverifikasi.
 - **2026-12-20 — ML AI Code Agent (`80/100`):** Upgrade tab Progress, Analisa, dan Laporan (`05-D4`) dengan desain editorial hijau, navigasi antar-tab, metrik EVM, dan export PDF; skor tidak berubah.

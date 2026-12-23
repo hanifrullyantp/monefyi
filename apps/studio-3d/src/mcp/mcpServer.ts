@@ -10,7 +10,7 @@ import {
   type McpAuthUser,
 } from './designStore';
 import { validateDesignPayload } from './designValidator';
-import { buildWorkingDrawing, compileSceneV2, diagnoseSceneV2, parseFroyekDsl, parseSceneV2, type CompiledSceneV2, type FroyekSceneV2 } from '../kernel';
+import { buildWorkingDrawing, compileSceneV2, diagnoseSceneV2, FroyekSceneV2Schema, parseFroyekDsl, parseSceneV2, workingDrawingToDxf, type CompiledSceneV2, type FroyekSceneV2 } from '../kernel';
 import { getStudioCapabilities } from './capabilities';
 import { buildStudioLink } from './studioLink';
 import { getFurnitureSchemaPayload } from './furnitureSchema';
@@ -443,7 +443,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
       description:
         'Memvalidasi dan mengompilasi JSON kanonik FroyekSceneV2 (versi "2.0") menjadi mesh per node: primitif box/cylinder/prism/sweep/lathe, modifier array/mirror, CSG boolean union/subtract/intersect, serta mengembalikan statistik volume, segitiga, dan bounding box. Jika ok=true, sertakan openUrl satu-klik ke 3d.froyek.com.',
       inputSchema: {
-        scene: z.record(z.string(), z.unknown()).describe('Objek FroyekSceneV2 lengkap.'),
+        scene: FroyekSceneV2Schema.describe('Objek FroyekSceneV2 lengkap.'),
       },
       annotations: { readOnlyHint: true },
     },
@@ -565,7 +565,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         'Menganalisis adegan (FroyekDSL .f3d atau JSON FroyekSceneV2) dan mengembalikan diagnostik terstruktur: error kompilasi, ID node duplikat, node tersembunyi, material tidak dikenal/tak terpakai, boolean tak terselesaikan, node di bawah tanah, tabrakan bounding box antar node, lampu di luar adegan/bawah tanah, section di luar adegan, kamera di bawah tanah — plus statistik geometri dan footprint tiap node (volume m³ + bbox).',
       inputSchema: {
         dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
-        scene: z.record(z.string(), z.unknown()).optional().describe('Objek FroyekSceneV2.'),
+        scene: FroyekSceneV2Schema.optional().describe('Objek FroyekSceneV2.'),
       },
       annotations: { readOnlyHint: true },
     },
@@ -605,15 +605,16 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
       inputSchema: {
         view: z.enum(['denah', 'tampak', 'potongan']),
         dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
-        scene: z.record(z.string(), z.unknown()).optional().describe('Objek FroyekSceneV2.'),
+        scene: FroyekSceneV2Schema.optional().describe('Objek FroyekSceneV2.'),
         cutHeight: z.number().optional().describe('denah: tinggi bidang potong (m), default 1.2.'),
         direction: z.enum(['depan', 'samping']).optional().describe('tampak: arah pandang.'),
         axis: z.enum(['x', 'y', 'z']).optional().describe('potongan: sumbu bidang potong.'),
         position: z.number().optional().describe('potongan: posisi bidang (m).'),
+        format: z.enum(['svg', 'dxf']).optional().describe('Format hasil: svg (default) atau dxf ASCII R12.'),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ view, dsl, scene, cutHeight, direction, axis, position }) => {
+    async ({ view, dsl, scene, cutHeight, direction, axis, position, format }) => {
       let compiled: CompiledSceneV2;
       const errors: string[] = [];
       if (dsl) {
@@ -636,6 +637,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         ...(axis ? { axis } : {}),
         ...(position !== undefined ? { position } : {}),
       });
+      const outputFormat = format ?? 'svg';
       return jsonToolResponse({
         ok: errors.length === 0,
         errors,
@@ -644,7 +646,8 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         widthM: drawing.widthM,
         heightM: drawing.heightM,
         lineCount: drawing.lines.length,
-        svg: drawing.svg,
+        format: outputFormat,
+        ...(outputFormat === 'dxf' ? { dxf: workingDrawingToDxf(drawing) } : { svg: drawing.svg }),
       });
     },
   );
@@ -757,4 +760,3 @@ export async function handleMcpHttpRequest(
   await server.connect(transport);
   await transport.handleRequest(req, res);
 }
-

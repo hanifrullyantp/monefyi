@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { compileSceneV2, parseSceneV2 } from "../src/kernel/scene";
 import { sketchToMesh } from "../src/kernel/sketch";
 import type { Vec2 } from "../src/kernel/profile";
-import { buildWorkingDrawing, compiledFromMesh } from "../src/kernel/workingDrawing";
+import { buildWorkingDrawing, compiledFromMesh, workingDrawingToDxf } from "../src/kernel/workingDrawing";
 
 const sceneInput = {
   version: "2.0",
@@ -67,5 +67,15 @@ describe("Gambar kerja 2D otomatis", () => {
     expect(d.widthM).toBeCloseTo(3, 6);
     expect(d.heightM).toBeCloseTo(2.5, 6);
     expect(d.svg).toContain("Tampak depan");
+  });
+
+  it("mengekspor DXF ASCII R12 dengan layer potong dan outline", () => {
+    const drawing = buildWorkingDrawing(compiled, { view: "tampak" });
+    const dxf = workingDrawingToDxf(drawing);
+    expect(dxf.startsWith("0\r\nSECTION\r\n2\r\nHEADER")).toBe(true);
+    expect(dxf).toContain("\r\n2\r\nCUT\r\n");
+    expect(dxf).toContain("\r\n2\r\nOUTLINE\r\n");
+    expect(dxf.match(/\r\n0\r\nLINE\r\n/g)).toHaveLength(drawing.lines.length);
+    expect(dxf.endsWith("0\r\nEOF\r\n")).toBe(true);
   });
 });

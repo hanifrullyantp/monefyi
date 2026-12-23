@@ -9,6 +9,7 @@ import type {
   Opening,
   OpeningType,
   OutdoorFeature,
+  BuildingModel,
   Project,
   RabResult,
   Room,
@@ -65,6 +66,10 @@ export interface PlanDraft {
   openings?: Opening[];
   furniture?: FurnitureItem[];
   outdoorFeatures?: OutdoorFeature[];
+  gardens?: BuildingModel["gardens"];
+  bioclimatic?: BuildingModel["bioclimatic"];
+  mep?: BuildingModel["mep"];
+  mepTakeoff?: BuildingModel["mepTakeoff"];
 }
 
 export interface MaterialDelta {
@@ -105,6 +110,10 @@ export const cloneDraft = (d: PlanDraft): PlanDraft => ({
   })),
   furniture: d.furniture?.map((f) => ({ ...f })),
   outdoorFeatures: d.outdoorFeatures?.map((o) => ({ ...o, polygon: o.polygon.map((p) => ({ ...p })) })),
+  gardens: d.gardens?.map((g) => ({ ...g, polygon: g.polygon.map((p) => ({ ...p })) })),
+  bioclimatic: d.bioclimatic,
+  mep: d.mep,
+  mepTakeoff: d.mepTakeoff,
 });
 
 export function buildBaselineDraft(project: Project): PlanDraft {
@@ -124,6 +133,10 @@ export function buildBaselineDraft(project: Project): PlanDraft {
     })),
     furniture: project.model.furniture?.map((f) => ({ ...f })),
     outdoorFeatures: project.model.outdoorFeatures?.map((o) => ({ ...o, polygon: o.polygon.map((p) => ({ ...p })) })),
+    gardens: project.model.gardens?.map((g) => ({ ...g, polygon: g.polygon.map((p) => ({ ...p })) })),
+    bioclimatic: project.model.bioclimatic,
+    mep: project.model.mep,
+    mepTakeoff: project.model.mepTakeoff,
   };
 }
 
@@ -163,6 +176,11 @@ export function buildProjectFromDraft(project: Project, draft: PlanDraft): Proje
       windows: nextWindows,
       openings: nextOpenings,
       furniture: nextFurniture,
+      outdoorFeatures: draft.outdoorFeatures ?? project.model.outdoorFeatures,
+      gardens: draft.gardens ?? project.model.gardens,
+      bioclimatic: draft.bioclimatic ?? project.model.bioclimatic,
+      mep: draft.mep ?? project.model.mep,
+      mepTakeoff: draft.mepTakeoff ?? project.model.mepTakeoff,
       layoutSeed: draft.seed ?? project.model.layoutSeed,
       layoutTypology: draft.typology ?? project.model.layoutTypology,
     },
@@ -248,7 +266,12 @@ export interface UsePlanEditorOptions {
       seed?: number;
       typology?: LayoutTypology;
       openings?: Opening[];
-      furniture?: FurnitureItem[];
+       furniture?: FurnitureItem[];
+       outdoorFeatures?: BuildingModel["outdoorFeatures"];
+       gardens?: BuildingModel["gardens"];
+       bioclimatic?: BuildingModel["bioclimatic"];
+       mep?: BuildingModel["mep"];
+       mepTakeoff?: BuildingModel["mepTakeoff"];
     },
   ) => void;
   toast?: (title: string, detail?: string, tone?: ToastMessage["tone"]) => void;
@@ -518,6 +541,11 @@ export function usePlanEditor({
       typology: draft.typology,
       openings: draft.openings,
       furniture: draft.furniture,
+      outdoorFeatures: draft.outdoorFeatures,
+      gardens: draft.gardens,
+      bioclimatic: draft.bioclimatic,
+      mep: draft.mep,
+      mepTakeoff: draft.mepTakeoff,
     });
     setPast([]);
     setFuture([]);
@@ -631,10 +659,11 @@ export function usePlanEditor({
             seed,
             carportCars: project.model.carportCars,
           },
-          3,
-        );
-        setAlternatives(alts);
-        if (alts.length === 0) {
+           3,
+           { nextGen: true },
+         );
+          setAlternatives(alts);
+          if (alts.length === 0) {
           const prog = buildProgramRuang({
             area: project.model.area,
             floors: project.model.floors,
@@ -1036,6 +1065,10 @@ export function usePlanEditor({
         openings: alt.openings,
         furniture: alt.furniture,
         outdoorFeatures: alt.outdoorFeatures,
+        gardens: alt.gardens,
+        bioclimatic: alt.bioclimatic,
+        mep: alt.mep,
+        mepTakeoff: alt.mepTakeoff,
       });
       setActiveAlt(alt);
       if (autoOpenArchNotes) {

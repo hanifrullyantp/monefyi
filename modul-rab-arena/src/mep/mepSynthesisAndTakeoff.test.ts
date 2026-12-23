@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Room, RoomFunction } from "../data/types";
 import { buildMepBoqExtraItems, reconcileMepWithExistingItems } from "./mepTakeoff";
 import { synthesizeMep } from "./index";
+import { applyMepToModel } from "./index";
+import { createBuildingModel } from "../data/config";
+import { buildAutoRooms } from "../geometry/layout";
 
 function rect(id: string, fungsi: RoomFunction, x: number, y: number, w: number, d: number, wet = false): Room {
   return {
@@ -33,6 +36,26 @@ describe("Sintesis MEP otomatis & takeoff BOQ", () => {
     const a = synthesizeMep({ rooms: ROOMS, seed: 42 });
     const b = synthesizeMep({ rooms: ROOMS, seed: 42 });
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it("requiredLumens menyimpan kebutuhan awal sebelum lumen khusus dikurangi", () => {
+    const mep = synthesizeMep({ rooms: ROOMS, seed: 42 });
+    const room = ROOMS.find((r) => r.fungsi === "ruang_makan")!;
+    const summary = mep.electrical.luxSummary.find((row) => row.roomId === room.id)!;
+    expect(summary.requiredLumens).toBe(Math.round(175 * 9 * 1.08));
+    expect(summary.installedLumens).toBeGreaterThan(0);
+  });
+
+  it("applyMepToModel meneruskan graf MEP lengkap sambil mempertahankan field legacy", () => {
+    const base = createBuildingModel({ area: 70, floors: 1 });
+    const rooms = buildAutoRooms(base);
+    const mep = synthesizeMep({ rooms, seed: 9 });
+    const applied = applyMepToModel({ ...base, rooms }, mep);
+    expect(applied.electricalPoints).toBe(mep.electrical.pointCount);
+    expect(applied.waterPoints).toBe(mep.plumbing.fixturePointCount);
+    expect(applied.mepTakeoff).toEqual(mep.takeoff);
+    expect(applied.mep).toEqual(mep);
+    expect(applied.rooms).toEqual(rooms);
   });
 
   it("menghasilkan titik lampu, saklar, stopkontak, MCB & sirkuit yang konsisten", () => {

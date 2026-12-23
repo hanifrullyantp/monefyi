@@ -34,6 +34,7 @@ export {
   type DoorSwingGeometry,
 } from "./wallsAndOpenings";
 export { searchArchitecturalLayouts, buildArchitecturalOpenings } from "./search";
+export { solveFloorPlanNextGen, enrichAlternativeWithNextGen, type NextGenFloorPlanResult } from "./solverV2";
 export { generateFurnitureForLayout } from "./furniture";
 export { evaluateLayout, type EvaluationResult, type HardViolationCode } from "./evaluate";
 export { assessFeasibility, type FeasibilityReport } from "./feasibility";

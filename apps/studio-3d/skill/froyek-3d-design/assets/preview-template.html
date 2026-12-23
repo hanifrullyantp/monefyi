@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Froyek 3D · Pratinjau Desain</title>
+<style>
+  :root {
+    --bg: #0f1115; --card: #171b22; --line: rgba(255,255,255,.09); --text: #e9edf3; --muted: #9aa4b2;
+    --accent: #10b981; --accent-2: #34d399; --ok: #58c27d; --err: #ff7b72;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, textarea { font: inherit; }
+  .top { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #131720, #0f1115); }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo { width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg, var(--accent), #047857); display: grid; place-items: center; font-weight: 800; font-size: 19px; color: #fff; flex: none; }
+  .kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 1px 0 0; font-size: 17px; font-weight: 650; max-width: 54vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: #1d232d; color: #cfd7e2; white-space: nowrap; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; text-decoration: none; font-weight: 600; font-size: 13px; transition: transform .08s ease, background .15s ease, opacity .15s ease; white-space: nowrap; }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: #1b212b; border-color: var(--line); color: var(--text); }
+  .btn.ghost:hover { background: #232b37; }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), #059669); color: #fff; box-shadow: 0 6px 18px rgba(16,185,129,.25); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.small { padding: 6px 11px; font-size: 12px; }
+  .btn.disabled { opacity: .45; pointer-events: none; }
+  #pastePanel { padding: 12px 20px; border-bottom: 1px solid var(--line); background: #12161d; }
+  #pastePanel textarea { width: 100%; min-height: 130px; resize: vertical; border-radius: 10px; border: 1px solid var(--line); background: #0d1015; color: var(--text); padding: 10px 12px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .paste-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+  .err { color: var(--err); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 20px 6px; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } h1 { max-width: 62vw; white-space: normal; line-height: 1.2; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .card-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .card-head h2 { margin: 0; font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+  .note { color: var(--muted); font-size: 11px; margin-left: auto; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { border: 1px solid var(--line); background: #1b212b; color: var(--muted); border-radius: 8px; padding: 3px 9px; font-size: 11px; cursor: pointer; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; }
+  .canvas-wrap { position: relative; height: clamp(300px, 48vh, 500px); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; font-size: 13px; pointer-events: none; }
+  .empty[hidden] { display: none; }
+  .foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 20px 18px; }
+  .stats { color: var(--muted); font-size: 12px; }
+  .foot-actions { display: flex; gap: 8px; align-items: center; }
+  .drop-hint { position: fixed; inset: 0; display: none; place-items: center; background: rgba(15,17,21,.78); border: 2px dashed var(--accent); border-radius: 18px; margin: 14px; font-size: 18px; font-weight: 650; color: var(--accent-2); z-index: 50; pointer-events: none; }
+  body.dragging .drop-hint { display: grid; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">F</div>
+    <div style="min-width:0">
+      <div class="kicker">Froyek 3D Studio · Pratinjau</div>
+      <h1 id="title">Pratinjau Desain</h1>
+    </div>
+    <span id="kindBadge" class="badge">Menunggu JSON</span>
+  </div>
+  <div class="actions">
+    <label class="btn ghost">Muat JSON<input id="fileInput" type="file" accept=".json,.f3d,.txt" hidden></label>
+    <button id="pasteToggle" class="btn ghost" type="button">Tempel JSON</button>
+    <button id="exampleBtn" class="btn ghost" type="button">Contoh</button>
+    <a id="open3d" class="btn primary disabled" target="_blank" rel="noopener">Buka di 3d.froyek.com ↗</a>
+  </div>
+</header>
+
+<div id="pastePanel" hidden>
+  <textarea id="pasteArea" placeholder="Tempel JSON FroyekFurnitureV1/V2, HouseSceneV1, atau FroyekSceneV2 di sini…"></textarea>
+  <div class="paste-row">
+    <button id="applyPaste" class="btn primary small" type="button">Tampilkan Pratinjau</button>
+    <span id="pasteError" class="err"></span>
+  </div>
+</div>
+
+<main class="grid">
+  <section class="card">
+    <div class="card-head">
+      <h2 id="head2d">Sketsa 2D</h2>
+      <div id="levelTabs" class="tabs"></div>
+      <span id="view2dNote" class="note"></span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="c2d"></canvas>
+      <div id="empty2d" class="empty"><div>Pilih file JSON, tempel JSON, atau tekan <b>&nbsp;Contoh&nbsp;</b> untuk melihat sketsa 2D.</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head">
+      <h2>Pratinjau 3D</h2>
+      <span class="note">Seret untuk memutar · gulir untuk zoom · klik ganda untuk reset</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="c3d"></canvas>
+      <div id="empty3d" class="empty"><div>Pratinjau 3D muncul di sini setelah JSON dimuat.</div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div id="stats" class="stats">JSON disematkan ke tautan (import=auto) — satu klik langsung tampil di kanvas 3D.</div>
+  <div class="foot-actions">
+    <button id="downloadJson" class="btn ghost small" type="button">Unduh JSON</button>
+    <a id="open3dBottom" class="btn primary small disabled" target="_blank" rel="noopener">Buka di 3d.froyek.com ↗</a>
+  </div>
+</footer>
+<div class="drop-hint">Lepaskan file JSON di sini</div>
+
+<script src="lz-string.min.js"></script>
+<script>
+window.__FROYEK_DESIGN__ = null;
+(function () {
+  'use strict';
+  var STUDIO = 'https://3d.froyek.com';
+  var KIND_LABEL = {
+    house_scene: 'Denah Rumah · HouseSceneV1',
+    froyek_furniture: 'Furnitur · FroyekFurniture',
+    kernel_scene: 'Adegan 3D · FroyekSceneV2',
+    project: 'Proyek · ProjectData',
+    unknown: 'Format tidak dikenali',
+  };
+  var ROOM_COLORS = {
+    ruang_tamu: '#f7e3c6', ruang_keluarga: '#fbe7c8', keluarga: '#fbe7c8', dapur: '#f6d7b0',
+    ruang_makan: '#f7dfc2', makan: '#f7dfc2', tidur_utama: '#d9e6f5', kamar_tidur: '#d9e6f5',
+    kamar_tidur_utama: '#d9e6f5', kamar_anak: '#e2ebf7', kamar_mandi: '#cfe7ef', wc: '#cfe7ef',
+    gudang: '#e5e0d6', garasi: '#e1e4e8', carport: '#e6e8ea', teras: '#e8efd9', balkon: '#e8efd9',
+    musholla: '#e3e9da', laundry: '#d8ecef', taman: '#d9ecc9', void: '#f0f0f0',
+  };
+  var state = { data: null, kind: 'unknown', levelIdx: 0 };
+  var DEFAULT_YAW = Math.PI - 0.62;
+  var view3d = { yaw: DEFAULT_YAW, pitch: 0.56, zoom: 1 };
+
+  function $(id) { return document.getElementById(id); }
+  function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
+  function fmt(v, d) { return Number(v).toFixed(d == null ? 2 : d).replace(/\.?0+$/, ''); }
+  function hexToRgb(hex) {
+    var h = String(hex || '#c8ccd2').trim();
+    if (h.charAt(0) === '#') h = h.slice(1);
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return [200, 204, 210];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function rgbStr(rgb, f) {
+    f = f == null ? 1 : f;
+    var c = rgb.map(function (v) { return Math.max(0, Math.min(255, Math.round(v * f))); });
+    return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+  }
+  function shade(hex, f) { return rgbStr(hexToRgb(hex), f); }
+  function hashColor(s) {
+    var h = 0, i;
+    s = String(s || '');
+    for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    var px = ['#f3e1c7', '#dce7f3', '#e6edd8', '#f5dede', '#e8e0f0', '#f9efcf', '#dfe9ea'];
+    return px[h % px.length];
+  }
+  function roomFill(room) {
+    if (room && room.wet) return '#cfe7ef';
+    var f = room && room.fungsi ? String(room.fungsi) : '';
+    return ROOM_COLORS[f] || hashColor(f);
+  }
+  function prettyName(s) {
+    return String(s || 'Ruang').replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+  function looseParse(text) {
+    var s = String(text || '').trim();
+    if (s.charCodeAt(0) === 0xfeff) s = s.slice(1).trim();
+    var fence = s.match(/^```(?:json|JSON)?\s*([\s\S]*?)\s*```$/);
+    if (fence) s = fence[1].trim();
+    try { return JSON.parse(s); } catch (e) { return undefined; }
+  }
+  function detectKind(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return 'unknown';
+    if (d.version === '2.0' && Array.isArray(d.nodes)) return 'kernel_scene';
+    if (d.scene && typeof d.scene === 'object' && d.scene.version === '2.0' && Array.isArray(d.scene.nodes)) return 'kernel_scene';
+    if (d.schemaVersion === 'HouseSceneV1' || (d.site && Array.isArray(d.rooms) && Array.isArray(d.levels))) return 'house_scene';
+    if (d.schemaVersion === 'FroyekFurnitureV1' || d.schemaVersion === 'FroyekFurnitureV2' || Array.isArray(d.units)) return 'froyek_furniture';
+    if (Array.isArray(d.cabinets) || Array.isArray(d.items) || typeof d.formatVersion === 'number' || d.kind === 'froyek_project_doc' || d.doc) return 'project';
+    return 'unknown';
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    var rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  /* ---------------- 2D : FURNITUR ---------------- */
+  function drawFurnitureUnit(ctx, u, map) {
+    var x0u = num(u.xM, 0) - num(u.lengthM, 0.6) / 2;
+    var lenM = num(u.lengthM, 0.6), hm = num(u.heightM, 0.8);
+    var X0 = map.X(x0u), X1 = map.X(x0u + lenM), Y0 = map.Y(num(u.yM, 0) + hm), Y1 = map.Y(num(u.yM, 0));
+    var w = X1 - X0, h = Y1 - Y0, s = map.scale;
+    var kind = String(u.kind || 'kabinet');
+    var isBase = ['kitchen_base', 'kitchen_corner_base', 'kitchen_island', 'kitchen_peninsula', 'kabinet_rendah', 'shoe_bench', 'study_desk', 'vanity'].indexOf(kind) >= 0;
+    var isWall = ['kitchen_wall', 'kitchen_corner_wall', 'hanging_rack', 'ceiling_canopy'].indexOf(kind) >= 0;
+    var isTall = ['kitchen_tall', 'lemari', 'appliance_freestanding'].indexOf(kind) >= 0;
+    var isShelf = kind === 'floating_shelf';
+    var body = u.color || '#8b7259';
+    var dark = shade(body, 0.66);
+    ctx.fillStyle = body;
+    ctx.fillRect(X0, Y0, w, h);
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(X0 + 0.5, Y0 + 0.5, Math.max(1, w - 1), Math.max(1, h - 1));
+    if (isShelf) {
+      if (u.led && u.led.underCabinet) { ctx.fillStyle = '#ffd27a'; ctx.fillRect(X0 + 2, Y1 - 1, Math.max(1, w - 4), 2.5); }
+      return;
+    }
+    var plinthH = (isBase || isTall) ? Math.min(0.09 * s, h * 0.2) : 0;
+    if (plinthH > 0 && u.baseSupport !== 'open_legs_wood' && u.baseSupport !== 'open_legs_metal' && u.baseSupport !== 'wall_hung') {
+      ctx.fillStyle = shade(body, 0.52);
+      ctx.fillRect(X0, Y1 - plinthH, w, plinthH);
+    }
+    if (isWall && u.underModule && u.underModule !== 'none') {
+      var umH = Math.min(num(u.underModuleHeight, 0.16) * s, 0.5 * h);
+      if (u.underModule === 'slim_hood_black') {
+        ctx.fillStyle = '#1c1e21';
+        ctx.fillRect(X0, Y1, w, umH);
+      } else {
+        ctx.fillStyle = '#3b3027';
+        ctx.fillRect(X0, Y1, w, umH);
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(X0 + 0.5, Y1 + 0.5, Math.max(1, w - 1), Math.max(1, umH - 1));
+        ctx.fillStyle = shade(body, 0.85);
+        ctx.fillRect(X0, Y1 + umH / 2 - 1, w, 2);
+      }
+    }
+    var facesTop = Y0 + 2, facesBot = Y1 - plinthH - 2;
+    var gap = Math.max(1, 0.012 * s);
+    var glass = u.glassStyle || (u.doorMaterial === 'Glass' ? 'clear' : null);
+    var drawers = Math.max(0, Math.round(num(u.drawers, 0)));
+    if (drawers > 0 && (isBase || isTall)) {
+      var ratios = (Array.isArray(u.drawerRatios) && u.drawerRatios.length === drawers) ? u.drawerRatios.map(Number) : [];
+      if (ratios.length !== drawers) { ratios = []; for (var ri = 0; ri < drawers; ri++) ratios.push(1); }
+      var sum = ratios.reduce(function (a, b) { return a + b; }, 0) || 1;
+      var dy = facesTop;
+      for (var di = 0; di < drawers; di++) {
+        var dh = (facesBot - facesTop) * (ratios[di] / sum);
+        var hh = Math.max(1, dh - gap);
+        ctx.fillStyle = shade(body, 1.05);
+        ctx.fillRect(X0 + 2, dy + gap / 2, Math.max(1, w - 4), hh);
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(X0 + 2.5, dy + gap / 2 + 0.5, Math.max(1, w - 5), Math.max(1, hh - 1));
+        if (!u.handleless) {
+          ctx.fillStyle = '#22262b';
+          ctx.fillRect(X0 + w / 2 - Math.min(0.12 * s, w * 0.25), dy + gap / 2 + 7, Math.min(0.24 * s, w * 0.5), 2.5);
+        }
+        dy += dh;
+      }
+    } else {
+      var doors = Math.max(1, Math.round(num(u.doors, num(u.doorCount, lenM > 0.8 ? 2 : 1))));
+      var dw = Math.max(1, (w - 4) / doors);
+      for (var i = 0; i < doors; i++) {
+        var dx = X0 + 2 + i * dw;
+        if (glass) {
+          ctx.fillStyle = glass === 'smoked' ? '#4b5158' : '#cfe3ea';
+          ctx.fillRect(dx + 1, facesTop, Math.max(1, dw - 2 - gap), Math.max(1, facesBot - facesTop));
+          if (glass === 'fluted') {
+            ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+            ctx.lineWidth = 1;
+            for (var gx = dx + 4; gx < dx + dw - 3; gx += 4) {
+              ctx.beginPath(); ctx.moveTo(gx, facesTop + 1); ctx.lineTo(gx, facesBot - 1); ctx.stroke();
+            }
+          }
+          ctx.strokeStyle = u.frameColor || dark;
+          ctx.lineWidth = 2.2;
+          ctx.strokeRect(dx + 1.5, facesTop + 0.5, Math.max(1, dw - 3 - gap), Math.max(1, facesBot - facesTop - 1));
+        } else {
+          ctx.strokeStyle = dark;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(dx + 1, facesTop + 0.5, Math.max(1, dw - 2 - gap), Math.max(1, facesBot - facesTop - 1));
+        }
+        if (!u.handleless) {
+          ctx.fillStyle = glass ? (u.frameColor || '#e9e3d8') : '#23272c';
+          var hx = doors === 1 ? dx + dw / 2 - 8 : (i % 2 === 0 ? dx + dw - 9 : dx + 5);
+          var hy = facesTop + 11;
+          ctx.fillRect(hx, hy, 4, Math.max(8, Math.min(0.16 * s, (facesBot - facesTop) * 0.3)));
+        }
+      }
+    }
+    if (u.sink) {
+      var sw = Math.min(w * 0.7, 0.5 * s), sx0 = X0 + (w - sw) / 2, sy0 = Y0 + 5, sh = Math.min(0.2 * s, h * 0.3);
+      ctx.fillStyle = '#d7dde0';
+      ctx.strokeStyle = '#4a5056';
+      ctx.lineWidth = 1.2;
+      roundRect(ctx, sx0, sy0, sw, sh, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#6d757b';
+      ctx.fillRect(X0 + w / 2 - 2, Math.max(Y0 - 8, Y0), 4, 10);
+    }
+    if (isTall && u.slot1Style) {
+      var pw = Math.min(w * 0.82, num(u.slot1PocketW, 0.44) * s), ph = Math.min(0.4 * s, h * 0.45);
+      var px0 = X0 + (w - pw) / 2, py1 = Y1 - num(u.slot1BottomY, 0.34) * s, py0 = py1 - ph;
+      ctx.fillStyle = '#2a2521';
+      ctx.fillRect(px0, py0, pw, ph);
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(px0 + 0.5, py0 + 0.5, Math.max(1, pw - 1), Math.max(1, ph - 1));
+      ctx.fillStyle = '#4a433c';
+      ctx.fillRect(px0 + 5, py0 + 6, Math.max(1, pw - 10), 1.5);
+      ctx.fillRect(px0 + 5, py1 - 8, Math.max(1, pw - 10), 1.5);
+    }
+    if (u.led && (u.led.underCabinet || u.led.insideUpper)) {
+      ctx.fillStyle = 'rgba(255,210,122,0.95)';
+      ctx.fillRect(X0 + 3, Y1 - 2, Math.max(1, w - 6), 2);
+    }
+  }
+
+  function draw2DFurniture(ctx, W, H, data) {
+    var units = (Array.isArray(data.units) ? data.units : []).filter(function (u) { return u && typeof u === 'object'; });
+    var room = data.room || {};
+    var maxX = num(room.widthM, 0), maxZ = num(room.depthM, 0), wallH = num(room.wallHeightM, 2.8);
+    units.forEach(function (u) {
+      var L = num(u.lengthM, 0.6), hm = num(u.heightM, 0.8), D = num(u.depthM, 0.6);
+      maxX = Math.max(maxX, num(u.xM, 0) + L / 2 + 0.06);
+      maxZ = Math.max(maxZ, num(u.zM, 0) + D / 2 + 0.06);
+      wallH = Math.max(wallH, num(u.yM, 0) + hm + 0.12);
+    });
+    if (maxX < 1) maxX = 3.2;
+    if (maxZ < 1) maxZ = 2.8;
+    if (wallH < 2.2) wallH = 2.8;
+    var padL = 46, padR = 30, padT = 36, padB = 12;
+    var planH = Math.max(112, Math.min(H * 0.3, Math.max(150, H * 0.28)));
+    var elevH = H - planH - padT - padB - 12;
+    var sE = Math.min((W - padL - padR) / maxX, Math.max(10, elevH - 34) / wallH);
+    var ox = padL + ((W - padL - padR) - maxX * sE) / 2;
+    var baseY = padT + elevH - 20;
+    var map = { scale: sE, X: function (x) { return ox + x * sE; }, Y: function (y) { return baseY - y * sE; } };
+
+    ctx.fillStyle = '#f6f3ee';
+    ctx.fillRect(map.X(0), map.Y(wallH), maxX * sE, wallH * sE);
+    ctx.strokeStyle = '#ddd5c8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(map.X(0) + 0.5, map.Y(wallH) + 0.5, maxX * sE - 1, wallH * sE - 1);
+    if (room.backsplash && num(room.backsplash.heightM, 0) > 0) {
+      var bsH = num(room.backsplash.heightM, 0.6);
+      ctx.fillStyle = room.backsplash.color || '#d9d4cc';
+      ctx.fillRect(map.X(0), map.Y(0.86 + bsH), maxX * sE, bsH * sE);
+    }
+
+    var sorted = units.slice().sort(function (a, b) { return num(a.yM, 0) - num(b.yM, 0); });
+    sorted.forEach(function (u) { drawFurnitureUnit(ctx, u, map); });
+
+    ctx.fillStyle = '#6b6257';
+    ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    units.forEach(function (u, ui) {
+      if (num(u.yM, 0) > 0.5) return;
+      var cx = map.X(num(u.xM, 0)), lenM = num(u.lengthM, 0.6);
+      if (lenM * sE < 40) return;
+      ctx.fillText(fmt(lenM) + ' m', cx, baseY + 10 + (ui % 2 === 0 ? 0 : 12));
+    });
+
+    var dimY = map.Y(wallH) - 14;
+    ctx.strokeStyle = '#8c8275';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(map.X(0), dimY); ctx.lineTo(map.X(maxX), dimY);
+    ctx.moveTo(map.X(0), dimY - 4); ctx.lineTo(map.X(0), dimY + 4);
+    ctx.moveTo(map.X(maxX), dimY - 4); ctx.lineTo(map.X(maxX), dimY + 4);
+    ctx.stroke();
+    ctx.fillStyle = '#5f574d';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('Lebar ' + fmt(maxX) + ' m', (map.X(0) + map.X(maxX)) / 2, dimY - 4);
+
+    var dimX = map.X(maxX) + 16;
+    ctx.beginPath();
+    ctx.moveTo(dimX, map.Y(0)); ctx.lineTo(dimX, map.Y(wallH));
+    ctx.moveTo(dimX - 4, map.Y(0)); ctx.lineTo(dimX + 4, map.Y(0));
+    ctx.moveTo(dimX - 4, map.Y(wallH)); ctx.lineTo(dimX + 4, map.Y(wallH));
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(dimX + 9, (map.Y(0) + map.Y(wallH)) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Tinggi ' + fmt(wallH) + ' m', 0, 0);
+    ctx.restore();
+
+    /* Denah mini */
+    var planTop = H - planH - 4;
+    ctx.fillStyle = '#eef0e6';
+    ctx.fillRect(14, planTop, W - 28, planH);
+    ctx.strokeStyle = '#d6d8cc';
+    ctx.strokeRect(14.5, planTop + 0.5, W - 29, planH - 1);
+    ctx.fillStyle = '#6b6257';
+    ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Denah ruang (atas) — z ke bawah', 22, planTop + 7);
+    var pPad = 16, pTop = planTop + 22, pBot = planTop + planH - 10;
+    var sP = Math.min((W - 44 - pPad) / maxX, Math.max(10, pBot - pTop) / maxZ);
+    var pOx = 22 + ((W - 44) - maxX * sP) / 2;
+    var pOy = pTop + ((pBot - pTop) - maxZ * sP) / 2;
+    function PX(x) { return pOx + x * sP; }
+    function PZ(z) { return pOy + z * sP; }
+    ctx.fillStyle = '#fffdf8';
+    ctx.fillRect(PX(0), PZ(0), maxX * sP, maxZ * sP);
+    ctx.strokeStyle = '#3a342d';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(PX(0), PZ(0), maxX * sP, maxZ * sP);
+    units.forEach(function (u) {
+      var lenM = num(u.lengthM, 0.6), D = num(u.depthM, 0.6);
+      var ux0 = num(u.xM, 0) - lenM / 2, uz0 = num(u.zM, 0) - D / 2;
+      ctx.fillStyle = u.color || '#8b7259';
+      ctx.fillRect(PX(ux0), PZ(uz0), Math.max(1, lenM * sP), Math.max(1, D * sP));
+      ctx.strokeStyle = shade(u.color || '#8b7259', 0.6);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(PX(ux0) + 0.5, PZ(uz0) + 0.5, Math.max(1, lenM * sP - 1), Math.max(1, D * sP - 1));
+    });
+  }
+
+  /* ---------------- 2D : RUMAH ---------------- */
+  function draw2DHouse(ctx, W, H, data) {
+    var site = data.site || {};
+    var levels = Array.isArray(data.levels) ? data.levels : [];
+    var level = levels[Math.min(state.levelIdx, Math.max(0, levels.length - 1))] || { index: 0, elevationM: 0, heightM: 2.8 };
+    var lv = num(level.index, state.levelIdx);
+    var rooms = (data.rooms || []).filter(function (r) { return r && num(r.level, 0) === lv && Array.isArray(r.polygon) && r.polygon.length >= 3; });
+    var walls = (data.archWalls || []).filter(function (w) { return w && num(w.level, 0) === lv; });
+    var openings = (data.openings || []).filter(function (o) { return o && num(o.level, 0) === lv; });
+    var landW = num(site.landWidthM, 8), landD = num(site.landDepthM, 12);
+    rooms.forEach(function (r) {
+      r.polygon.forEach(function (p) { landW = Math.max(landW, num(p.x, 0) + 0.5); landD = Math.max(landD, num(p.z, 0) + 0.5); });
+    });
+    var padL = 30, padR = 30, padT = 42, padB = 42;
+    var s = Math.min((W - padL - padR) / landW, (H - padT - padB) / landD);
+    var ox = padL + ((W - padL - padR) - landW * s) / 2;
+    var oz = padT + ((H - padT - padB) - landD * s) / 2;
+    function X(x) { return ox + x * s; }
+    function Z(z) { return oz + z * s; }
+
+    ctx.fillStyle = '#f3f6ee';
+    ctx.fillRect(X(0), Z(0), landW * s, landD * s);
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = '#9fae8f';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(X(0), Z(0), landW * s, landD * s);
+    ctx.restore();
+    ctx.fillStyle = '#6d7a60';
+    ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('Lahan ' + fmt(landW) + ' × ' + fmt(landD) + ' m', X(0) + 2, Z(0) - 4);
+
+    rooms.forEach(function (r) {
+      ctx.beginPath();
+      r.polygon.forEach(function (p, i) {
+        var px = X(num(p.x, 0)), pz = Z(num(p.z, 0));
+        if (i === 0) ctx.moveTo(px, pz); else ctx.lineTo(px, pz);
+      });
+      ctx.closePath();
+      ctx.fillStyle = roomFill(r);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    walls.forEach(function (w) {
+      var sx = num(w.start && w.start.x, 0), sz = num(w.start && w.start.z, 0);
+      var ex = num(w.end && w.end.x, 0), ez = num(w.end && w.end.z, 0);
+      ctx.strokeStyle = w.interior ? '#5b544b' : '#2c2824';
+      ctx.lineWidth = Math.max(2, num(w.thicknessM, 0.15) * s);
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.moveTo(X(sx), Z(sz));
+      ctx.lineTo(X(ex), Z(ez));
+      ctx.stroke();
+    });
+
+    var wallById = {};
+    walls.forEach(function (w) { if (w.id) wallById[w.id] = w; });
+    openings.forEach(function (o) {
+      var w = wallById[o.wallId];
+      if (!w) return;
+      var sx = num(w.start && w.start.x, 0), sz = num(w.start && w.start.z, 0);
+      var ex = num(w.end && w.end.x, 0), ez = num(w.end && w.end.z, 0);
+      var wx = X(sx), wz = Z(sz), lx = X(ex), lz = Z(ez);
+      var dx = lx - wx, dz = lz - wz;
+      var full = Math.hypot(dx, dz);
+      if (full < 2) return;
+      var ux = dx / full, uz = dz / full;
+      var t = num(o.t, 0.5), half = (num(o.widthM, 0.9) * s) / 2;
+      var cx = wx + ux * full * t, cz = wz + uz * full * t;
+      var ax = cx - ux * half, az = cz - uz * half;
+      var bx = cx + ux * half, bz = cz + uz * half;
+      var kind = String(o.kind || '');
+      ctx.strokeStyle = '#fbf9f5';
+      ctx.lineWidth = Math.max(2, num(w.thicknessM, 0.15) * s) + 3;
+      ctx.beginPath(); ctx.moveTo(ax, az); ctx.lineTo(bx, bz); ctx.stroke();
+      if (kind.indexOf('jendela') >= 0 || kind.indexOf('window') >= 0) {
+        var nx = -uz * 2, nz = ux * 2;
+        ctx.strokeStyle = '#3f7fa6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax + nx, az + nz); ctx.lineTo(bx + nx, bz + nz);
+        ctx.moveTo(ax - nx, az - nz); ctx.lineTo(bx - nx, bz - nz);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#7a5c3e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, az);
+        ctx.lineTo(ax - uz * half * 1.8, az + ux * half * 1.8);
+        ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(122,92,62,0.45)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(ax, az, half, Math.atan2(ux, uz) * -1, Math.atan2(ux, uz) * -1 - Math.PI / 2, true);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    rooms.forEach(function (r) {
+      var xs = r.polygon.map(function (p) { return num(p.x, 0); });
+      var zs = r.polygon.map(function (p) { return num(p.z, 0); });
+      var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+      var minZ = Math.min.apply(null, zs), maxZ = Math.max.apply(null, zs);
+      var area = 0;
+      for (var i = 0; i < r.polygon.length; i++) {
+        var a = r.polygon[i], b = r.polygon[(i + 1) % r.polygon.length];
+        area += num(a.x, 0) * num(b.z, 0) - num(b.x, 0) * num(a.z, 0);
+      }
+      area = Math.abs(area) / 2;
+      var cx = X((minX + maxX) / 2), cz = Z((minZ + maxZ) / 2);
+      var bw = (maxX - minX) * s;
+      if (bw < 34) return;
+      var label = prettyName(r.fungsi);
+      ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.strokeText(label, cx, cz - 6);
+      ctx.fillStyle = '#22303a';
+      ctx.fillText(label, cx, cz - 6);
+      if (bw > 52) {
+        ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+        ctx.strokeText(fmt(area, 1) + ' m²', cx, cz + 8);
+        ctx.fillStyle = '#57636e';
+        ctx.fillText(fmt(area, 1) + ' m²', cx, cz + 8);
+      }
+    });
+
+    /* Arah utara */
+    var nx = W - 34, ny = 34;
+    ctx.fillStyle = '#2c2824';
+    ctx.beginPath();
+    ctx.moveTo(nx, ny - 16); ctx.lineTo(nx + 6, ny + 6); ctx.lineTo(nx, ny + 1); ctx.lineTo(nx - 6, ny + 6);
+    ctx.closePath(); ctx.fill();
+    ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('U', nx, ny + 8);
+
+    /* Skala */
+    var steps = [1, 2, 5, 10, 20];
+    var pick = steps[0];
+    steps.forEach(function (st) { if (st * s <= 110) pick = st; });
+    var barX = 26, barY = H - 20;
+    ctx.strokeStyle = '#2c2824'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(barX, barY); ctx.lineTo(barX + pick * s, barY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(barX, barY - 4); ctx.lineTo(barX, barY + 4);
+    ctx.moveTo(barX + pick * s, barY - 4); ctx.lineTo(barX + pick * s, barY + 4); ctx.stroke();
+    ctx.fillStyle = '#2c2824'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(pick + ' m', barX, barY - 5);
+
+    ctx.fillStyle = '#6b6257';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+    ctx.fillText('Lantai ' + (lv + 1) + ' · elevasi ' + fmt(num(level.elevationM, 0)) + ' m · tinggi ' + fmt(num(level.heightM, 2.8)) + ' m', 26, 12);
+  }
+
+  /* ---------------- 2D : KERNEL SCENE ---------------- */
+  function kernelBoxes(scene) {
+    var mats = scene.materials || {};
+    var boxes = [];
+    (scene.nodes || []).forEach(function (n) {
+      if (!n || n.hidden) return;
+      var type = String(n.type || 'box');
+      var at = Array.isArray(n.at) ? n.at : [0, 0, 0];
+      var size = Array.isArray(n.size) ? n.size : [1, 1, 1];
+      var sx = num(size[0], 1), sy = num(size[1], 1), sz = num(size[2], 1);
+      if (type === 'cylinder' || type === 'lathe') {
+        var r = Math.max(0.05, sx / 2, sz / 2);
+        sy = num(n.height, sy); sx = sz = r * 2;
+      } else if (type === 'sphere' || type === 'dome') {
+        var rr = Math.max(sx, sy, sz) / 2; sx = sy = sz = rr * 2;
+      }
+      var mat = typeof n.material === 'string' ? mats[n.material] : n.material;
+      var color = (mat && (mat.baseColor || mat.color)) || n.color || '#bfc6cd';
+      var yaw = Array.isArray(n.rotation) ? num(n.rotation[1], 0) : 0;
+      boxes.push({ id: n.id || n.name || '', center: [num(at[0], 0), num(at[1], 0), num(at[2], 0)], size: [sx, sy, sz], yaw: yaw, color: color, kind: type });
+    });
+    return boxes;
+  }
+
+  function draw2DKernel(ctx, W, H, data) {
+    var scene = data.version === '2.0' ? data : (data.scene || data);
+    var boxes = kernelBoxes(scene);
+    var minX = 0, maxX = 1, minZ = 0, maxZ = 1;
+    if (boxes.length) {
+      minX = Infinity; maxX = -Infinity; minZ = Infinity; maxZ = -Infinity;
+      boxes.forEach(function (b) {
+        minX = Math.min(minX, b.center[0] - b.size[0] / 2);
+        maxX = Math.max(maxX, b.center[0] + b.size[0] / 2);
+        minZ = Math.min(minZ, b.center[2] - b.size[2] / 2);
+        maxZ = Math.max(maxZ, b.center[2] + b.size[2] / 2);
+      });
+    }
+    var pad = 42;
+    var spanX = Math.max(1, maxX - minX), spanZ = Math.max(1, maxZ - minZ);
+    var s = Math.min((W - pad * 2) / spanX, (H - pad * 2 - 16) / spanZ);
+    var ox = pad + ((W - pad * 2) - spanX * s) / 2 - minX * s;
+    var oz = pad + 14 + ((H - pad * 2 - 16) - spanZ * s) / 2 - minZ * s;
+    function X(x) { return ox + x * s; }
+    function Z(z) { return oz + z * s; }
+
+    ctx.fillStyle = '#fbf9f5';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#e6e1d8';
+    ctx.lineWidth = 1;
+    for (var gx = Math.floor(minX); gx <= Math.ceil(maxX) + 1; gx++) {
+      ctx.beginPath(); ctx.moveTo(X(gx), Z(Math.floor(minZ) - 1)); ctx.lineTo(X(gx), Z(Math.ceil(maxZ) + 1)); ctx.stroke();
+    }
+    for (var gz = Math.floor(minZ); gz <= Math.ceil(maxZ) + 1; gz++) {
+      ctx.beginPath(); ctx.moveTo(X(Math.floor(minX) - 1), Z(gz)); ctx.lineTo(X(Math.ceil(maxX) + 1), Z(gz)); ctx.stroke();
+    }
+    boxes.forEach(function (b) {
+      var x0 = X(b.center[0] - b.size[0] / 2), z0 = Z(b.center[2] - b.size[2] / 2);
+      var w = Math.max(2, b.size[0] * s), d = Math.max(2, b.size[2] * s);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(x0, z0, w, d);
+      ctx.strokeStyle = shade(b.color, 0.6);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x0 + 0.5, z0 + 0.5, w - 1, d - 1);
+      if (b.id && w > 26) {
+        ctx.fillStyle = '#22303a';
+        ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(b.id, x0 + w / 2, z0 + d / 2);
+      }
+    });
+    ctx.fillStyle = '#6b6257';
+    ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Tampak atas FroyekSceneV2 · ' + boxes.length + ' node · ' + fmt(spanX, 1) + ' × ' + fmt(spanZ, 1) + ' m', 16, 12);
+  }
+
+  function draw2DMessage(ctx, W, H, text) {
+    ctx.fillStyle = '#5f6a76';
+    ctx.font = '13px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var words = text.split(' '), line = '', lines = [], i;
+    for (i = 0; i < words.length; i++) {
+      var test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > W - 60 && line) { lines.push(line); line = words[i]; } else { line = test; }
+    }
+    if (line) lines.push(line);
+    lines.forEach(function (ln, idx) { ctx.fillText(ln, W / 2, H / 2 + (idx - (lines.length - 1) / 2) * 19); });
+  }
+
+  /* ---------------- 3D ---------------- */
+  var FACES = [
+    { idx: [2, 3, 7, 6], n: [0, 1, 0] },
+    { idx: [0, 1, 5, 4], n: [0, -1, 0] },
+    { idx: [4, 5, 7, 6], n: [1, 0, 0] },
+    { idx: [0, 1, 3, 2], n: [-1, 0, 0] },
+    { idx: [1, 5, 7, 3], n: [0, 0, 1] },
+    { idx: [0, 4, 6, 2], n: [0, 0, -1] },
+  ];
+  var LIGHT = (function () { var l = [-0.35, 0.86, 0.36]; var m = Math.hypot(l[0], l[1], l[2]); return [l[0] / m, l[1] / m, l[2] / m]; })();
+
+  function boxCorners(b) {
+    var a = b.yaw || 0, ca = Math.cos(a), sa = Math.sin(a);
+    var cx = b.center[0], cy = b.center[1], cz = b.center[2];
+    var hw = b.size[0] / 2, hh = b.size[1] / 2, hd = b.size[2] / 2;
+    var pts = [];
+    [-1, 1].forEach(function (sx) {
+      [-1, 1].forEach(function (sy) {
+        [-1, 1].forEach(function (sz) {
+          var lx = sx * hw, ly = sy * hh, lz = sz * hd;
+          pts.push([cx + lx * ca + lz * sa, cy + ly, cz - lx * sa + lz * ca]);
+        });
+      });
+    });
+    return pts;
+  }
+  function camRotate(v, yaw, pitch) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw);
+    var x1 = v[0] * cy - v[2] * sy;
+    var z1 = v[0] * sy + v[2] * cy;
+    var cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var y2 = v[1] * cp - z1 * sp;
+    var z2 = v[1] * sp + z1 * cp;
+    return [x1, y2, z2];
+  }
+  function projectPoint(p, cam) {
+    var r = camRotate([p[0] - cam.cx, p[1] - cam.cy, p[2] - cam.cz], cam.yaw, cam.pitch);
+    return { sx: cam.ox + r[0] * cam.scale * (cam.flip || 1), sy: cam.oy - r[1] * cam.scale, depth: r[2] };
+  }
+
+  function build3DModel() {
+    var data = state.data, kind = state.kind;
+    if (!data) return { boxes: [], note: '' };
+    if (kind === 'froyek_furniture') return buildFurniture3D(data);
+    if (kind === 'house_scene') return buildHouse3D(data);
+    if (kind === 'kernel_scene') return buildKernel3D(data);
+    return { boxes: [], note: 'Pratinjau 3D untuk ProjectData tersedia di 3d.froyek.com.' };
+  }
+
+  function buildFurniture3D(data) {
+    var units = (data.units || []).filter(function (u) { return u && typeof u === 'object'; });
+    var room = data.room || {};
+    var W = num(room.widthM, 0), D = num(room.depthM, 0);
+    units.forEach(function (u) {
+      W = Math.max(W, num(u.xM, 0) + num(u.lengthM, 0.6) / 2 + 0.05);
+      D = Math.max(D, num(u.zM, 0) + num(u.depthM, 0.6) / 2 + 0.05);
+    });
+    if (W < 1) W = 3.2;
+    if (D < 1) D = 2.8;
+    var wallH = num(room.wallHeightM, 2.8);
+    units.forEach(function (u) { wallH = Math.max(wallH, num(u.yM, 0) + num(u.heightM, 0.8) + 0.08); });
+    var boxes = [];
+    boxes.push({ center: [W / 2, -0.05, D / 2], size: [W + 0.3, 0.1, D + 0.3], color: '#e9e3d8' });
+    boxes.push({ center: [W / 2, wallH / 2, D + 0.06], size: [W + 0.3, wallH, 0.12], color: '#efeae0' });
+    if (room.backsplash && num(room.backsplash.heightM, 0) > 0) {
+      var bsH = num(room.backsplash.heightM, 0.6);
+      boxes.push({ center: [W / 2, 0.86 + bsH / 2, D - 0.02], size: [W, bsH, 0.04], color: room.backsplash.color || '#d9d4cc' });
+    }
+    units.forEach(function (u) {
+      var L = num(u.lengthM, 0.6), hm = num(u.heightM, 0.8), dp = num(u.depthM, 0.6);
+      var x = num(u.xM, 0), y = num(u.yM, 0), z = num(u.zM, 0);
+      boxes.push({ center: [x, y + hm / 2, z], size: [L, hm, dp], color: u.color || '#8b7259' });
+      var kind = String(u.kind || '');
+      if (kind === 'kitchen_base' || kind === 'kitchen_corner_base' || kind === 'kitchen_island' || kind === 'kitchen_peninsula' || kind === 'kabinet_rendah') {
+        boxes.push({ center: [x, y + hm + 0.015, z], size: [L + 0.01, 0.03, dp + 0.03], color: '#ece9e3' });
+      }
+      if (u.underModule && u.underModule !== 'none' && kind !== 'floating_shelf') {
+        var um = num(u.underModuleHeight, 0.16);
+        boxes.push({ center: [x, y - um / 2, z], size: [L, um, Math.max(0.08, dp - 0.08)], color: u.underModule === 'slim_hood_black' ? '#1c1e21' : shade(u.color || '#8b7259', 0.6) });
+      }
+      if (u.sink) {
+        boxes.push({ center: [x, y + hm + 0.055, z + dp * 0.08], size: [L * 0.62, 0.02, dp * 0.6], color: '#aeb6bc' });
+      }
+    });
+    return { boxes: boxes, note: '' };
+  }
+
+  function buildHouse3D(data) {
+    var site = data.site || {};
+    var levels = Array.isArray(data.levels) ? data.levels : [];
+    var level = levels[Math.min(state.levelIdx, Math.max(0, levels.length - 1))] || { index: 0, elevationM: 0, heightM: 2.8 };
+    var lv = num(level.index, state.levelIdx);
+    var elev = num(level.elevationM, 0), lh = num(level.heightM, 2.8);
+    var landW = num(site.landWidthM, 8), landD = num(site.landDepthM, 12);
+    var boxes = [];
+    boxes.push({ center: [landW / 2, -0.08, landD / 2], size: [landW, 0.12, landD], color: '#d8e2d0' });
+    (data.rooms || []).forEach(function (r) {
+      if (!r || num(r.level, 0) !== lv || !Array.isArray(r.polygon) || r.polygon.length < 3) return;
+      var xs = r.polygon.map(function (p) { return num(p.x, 0); });
+      var zs = r.polygon.map(function (p) { return num(p.z, 0); });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      var z0 = Math.min.apply(null, zs), z1 = Math.max.apply(null, zs);
+      if (r.wet) boxes.push({ center: [(x0 + x1) / 2, elev + 0.005, (z0 + z1) / 2], size: [Math.max(0.1, x1 - x0), 0.015, Math.max(0.1, z1 - z0)], color: '#bcdbe6' });
+      else boxes.push({ center: [(x0 + x1) / 2, elev - 0.05, (z0 + z1) / 2], size: [Math.max(0.1, x1 - x0), 0.1, Math.max(0.1, z1 - z0)], color: roomFill(r) });
+    });
+    (data.archWalls || []).forEach(function (w) {
+      if (!w || num(w.level, 0) !== lv) return;
+      var sx = num(w.start && w.start.x, 0), sz = num(w.start && w.start.z, 0);
+      var ex = num(w.end && w.end.x, 0), ez = num(w.end && w.end.z, 0);
+      var len = Math.hypot(ex - sx, ez - sz);
+      if (len < 0.05) return;
+      var wh = num(w.heightM, lh);
+      boxes.push({
+        center: [(sx + ex) / 2, elev + wh / 2, (sz + ez) / 2],
+        size: [len, wh, num(w.thicknessM, 0.15)],
+        yaw: Math.atan2(-(ez - sz), ex - sx),
+        color: w.interior ? '#f4f1ea' : '#e2dbcd',
+      });
+    });
+    (data.openings || []).forEach(function (o) {
+      if (!o || num(o.level, 0) !== lv) return;
+      var w = null;
+      (data.archWalls || []).forEach(function (cand) { if (cand && cand.id === o.wallId) w = cand; });
+      if (!w) return;
+      var sx = num(w.start && w.start.x, 0), sz = num(w.start && w.start.z, 0);
+      var ex = num(w.end && w.end.x, 0), ez = num(w.end && w.end.z, 0);
+      var t = num(o.t, 0.5);
+      var px = sx + (ex - sx) * t, pz = sz + (ez - sz) * t;
+      var kind = String(o.kind || '');
+      var isWindow = kind.indexOf('jendela') >= 0 || kind.indexOf('window') >= 0;
+      boxes.push({
+        center: [px, elev + num(o.sillM, isWindow ? 0.9 : 0) + num(o.heightM, isWindow ? 1.2 : 2.05) / 2, pz],
+        size: [num(o.widthM, 0.9), num(o.heightM, isWindow ? 1.2 : 2.05), num(w.thicknessM, 0.15) + 0.04],
+        yaw: Math.atan2(-(ez - sz), ex - sx),
+        color: isWindow ? '#7fb4cf' : '#6b4f36',
+      });
+    });
+    return { boxes: boxes, note: '' };
+  }
+
+  function buildKernel3D(data) {
+    var scene = data.version === '2.0' ? data : (data.scene || data);
+    var boxes = kernelBoxes(scene).map(function (b) { return { center: b.center, size: b.size, yaw: b.yaw, color: b.color }; });
+    return { boxes: boxes, note: '' };
+  }
+
+  function render3D() {
+    var canvas = $('c3d');
+    var wrap = canvas.parentElement;
+    var W = wrap.clientWidth, H = wrap.clientHeight;
+    if (!W || !H) return;
+    var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#151a22');
+    bg.addColorStop(1, '#0e1116');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    if (!state.data) return;
+    var model;
+    try { model = build3DModel(); } catch (err) { model = { boxes: [], note: 'Gagal membangun model 3D: ' + err.message }; }
+    if (!model.boxes || !model.boxes.length) {
+      $('empty3d').hidden = false;
+      $('empty3d').textContent = model.note || 'Tidak ada geometri untuk ditampilkan.';
+      return;
+    }
+    $('empty3d').hidden = true;
+    var boxes = model.boxes;
+    var min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    var cornerCache = [];
+    boxes.forEach(function (b) {
+      var cs = boxCorners(b);
+      cornerCache.push(cs);
+      cs.forEach(function (c) {
+        for (var i = 0; i < 3; i++) {
+          if (c[i] < min[i]) min[i] = c[i];
+          if (c[i] > max[i]) max[i] = c[i];
+        }
+      });
+    });
+    var cx = (min[0] + max[0]) / 2, cy = (min[1] + max[1]) / 2, cz = (min[2] + max[2]) / 2;
+    var radius = Math.max(0.6, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2);
+    var scale = (Math.min(W, H) * 0.44 * view3d.zoom) / radius;
+    var cam = { cx: cx, cy: cy, cz: cz, yaw: view3d.yaw, pitch: view3d.pitch, scale: scale, ox: W / 2, oy: H / 2, flip: state.kind === 'froyek_furniture' ? -1 : 1 };
+
+    /* grid lantai */
+    var span = Math.max(max[0] - min[0], max[2] - min[2]);
+    var step = span > 16 ? 2 : 1;
+    var gx0 = Math.floor(min[0] / step) * step - step, gx1 = Math.ceil(max[0] / step) * step + step;
+    var gz0 = Math.floor(min[2] / step) * step - step, gz1 = Math.ceil(max[2] / step) * step + step;
+    var gy = min[1] < -0.01 ? -0.1 : 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for (var gx = gx0; gx <= gx1 + 0.001; gx += step) {
+      var a = projectPoint([gx, gy, gz0], cam), b2 = projectPoint([gx, gy, gz1], cam);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b2.sx, b2.sy); ctx.stroke();
+    }
+    for (var gz = gz0; gz <= gz1 + 0.001; gz += step) {
+      var a2 = projectPoint([gx0, gy, gz], cam), b3 = projectPoint([gx1, gy, gz], cam);
+      ctx.beginPath(); ctx.moveTo(a2.sx, a2.sy); ctx.lineTo(b3.sx, b3.sy); ctx.stroke();
+    }
+
+    var faces = [];
+    boxes.forEach(function (box, bi) {
+      var cs = cornerCache[bi];
+      var proj = cs.map(function (p) { return projectPoint(p, cam); });
+      var rgb = hexToRgb(box.color);
+      FACES.forEach(function (f) {
+        var n = f.n;
+        if (box.yaw) {
+          var ca = Math.cos(box.yaw), sa = Math.sin(box.yaw);
+          n = [n[0] * ca + n[2] * sa, n[1], -n[0] * sa + n[2] * ca];
+        }
+        var nc = camRotate(n, cam.yaw, cam.pitch);
+        if (nc[2] <= 0.0001) return;
+        var lambert = Math.max(0, nc[0] * LIGHT[0] + nc[1] * LIGHT[1] + nc[2] * LIGHT[2]);
+        var shadeF = 0.5 + 0.5 * lambert;
+        var pts = f.idx.map(function (i) { return proj[i]; });
+        var depth = (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth) / 4;
+        faces.push({ pts: pts, depth: depth, fill: rgbStr(rgb, shadeF), stroke: rgbStr(rgb, shadeF * 0.72) });
+      });
+    });
+    faces.sort(function (p, q) { return p.depth - q.depth; });
+    faces.forEach(function (face) {
+      ctx.beginPath();
+      face.pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy); });
+      ctx.closePath();
+      ctx.fillStyle = face.fill;
+      ctx.fill();
+      ctx.strokeStyle = face.stroke;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    });
+  }
+
+  function render2d() {
+    var canvas = $('c2d');
+    var wrap = canvas.parentElement;
+    var W = wrap.clientWidth, H = wrap.clientHeight;
+    if (!W || !H) return;
+    var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#fbf9f5';
+    ctx.fillRect(0, 0, W, H);
+    if (!state.data) return;
+    try {
+      if (state.kind === 'froyek_furniture') draw2DFurniture(ctx, W, H, state.data);
+      else if (state.kind === 'house_scene') draw2DHouse(ctx, W, H, state.data);
+      else if (state.kind === 'kernel_scene') draw2DKernel(ctx, W, H, state.data);
+      else if (state.kind === 'project') draw2DMessage(ctx, W, H, 'Pratinjau 2D untuk ProjectData tersedia di 3d.froyek.com. Tombol satu-klik tetap membawa JSON ini.');
+      else draw2DMessage(ctx, W, H, 'Format JSON tidak dikenali.');
+    } catch (err) {
+      draw2DMessage(ctx, W, H, 'Gagal menggambar pratinjau 2D: ' + (err && err.message ? err.message : err));
+    }
+  }
+
+  /* ---------------- UI ---------------- */
+  function updateHeader() {
+    var d = state.data;
+    var name = (d && (d.projectName || (d.meta && d.meta.projectName))) || '';
+    if (!name) name = state.kind === 'froyek_furniture' ? 'Kitchen Set / Furnitur' : 'Desain Froyek 3D';
+    $('title').textContent = String(name);
+    $('kindBadge').textContent = KIND_LABEL[state.kind] || 'Pratinjau';
+    $('head2d').textContent = state.kind === 'froyek_furniture' ? 'Sketsa Kabinet 2D' : state.kind === 'house_scene' ? 'Denah 2D' : 'Sketsa 2D';
+    $('view2dNote').textContent = state.kind === 'froyek_furniture' ? 'Tampak depan + denah ruang' : state.kind === 'house_scene' ? 'Tampak atas + bukaan' : '';
+  }
+
+  function renderLevelTabs() {
+    var box = $('levelTabs');
+    box.innerHTML = '';
+    if (state.kind !== 'house_scene') return;
+    var levels = (state.data && Array.isArray(state.data.levels)) ? state.data.levels : [];
+    if (levels.length <= 1) return;
+    levels.forEach(function (lv, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Lantai ' + (num(lv.index, i) + 1);
+      if (i === state.levelIdx) btn.className = 'on';
+      btn.addEventListener('click', function () { state.levelIdx = i; renderLevelTabs(); renderAll(); });
+      box.appendChild(btn);
+    });
+  }
+
+  function updateStats() {
+    var d = state.data;
+    var el = $('stats');
+    if (!d) return;
+    var parts = [];
+    if (state.kind === 'froyek_furniture') {
+      var units = (d.units || []).filter(function (u) { return u && typeof u === 'object'; });
+      var room = d.room || {};
+      parts.push(units.length + ' unit');
+      if (room.widthM && room.depthM) parts.push('ruang ' + fmt(room.widthM) + ' × ' + fmt(room.depthM) + ' m');
+    } else if (state.kind === 'house_scene') {
+      var rooms = (d.rooms || []).filter(function (r) { return r && Array.isArray(r.polygon); });
+      var levels = d.levels || [];
+      var site = d.site || {};
+      var area = 0;
+      rooms.forEach(function (r) {
+        var s = 0;
+        for (var i = 0; i < r.polygon.length; i++) {
+          var a = r.polygon[i], b = r.polygon[(i + 1) % r.polygon.length];
+          s += num(a.x, 0) * num(b.z, 0) - num(b.x, 0) * num(a.z, 0);
+        }
+        area += Math.abs(s) / 2;
+      });
+      parts.push(rooms.length + ' ruang');
+      parts.push(levels.length + ' lantai');
+      parts.push('luas ruang ' + fmt(area, 1) + ' m²');
+      if (site.landWidthM && site.landDepthM) parts.push('lahan ' + fmt(site.landWidthM) + ' × ' + fmt(site.landDepthM) + ' m');
+    } else if (state.kind === 'kernel_scene') {
+      var scene = d.version === '2.0' ? d : (d.scene || d);
+      parts.push(((scene.nodes || []).length) + ' node');
+      parts.push(Object.keys(scene.materials || {}).length + ' material');
+    } else {
+      parts.push(KIND_LABEL[state.kind] || '');
+    }
+    parts.push('JSON disematkan ke tautan — satu klik langsung tampil di 3d.froyek.com');
+    el.textContent = parts.join(' · ');
+  }
+
+  function applyOpenUrl() {
+    var links = [$('open3d'), $('open3dBottom')];
+    if (!state.data || state.kind === 'unknown' || typeof LZString === 'undefined') {
+      links.forEach(function (l) { l.removeAttribute('href'); l.classList.add('disabled'); });
+      return;
+    }
+    try {
+      var url = STUDIO + '/?import=auto#froyek_lz=' + LZString.compressToEncodedURIComponent(JSON.stringify(state.data));
+      links.forEach(function (l) { l.href = url; l.classList.remove('disabled'); });
+    } catch (e) {
+      links.forEach(function (l) { l.removeAttribute('href'); l.classList.add('disabled'); });
+    }
+  }
+
+  function renderAll() {
+    render2d();
+    render3D();
+    updateStats();
+    applyOpenUrl();
+  }
+
+  function showError(msg) { $('pasteError').textContent = msg || ''; }
+
+  function setData(obj) {
+    var kind = detectKind(obj);
+    if (kind === 'unknown') {
+      showError('Format JSON tidak dikenali. Gunakan FroyekFurnitureV1/V2, HouseSceneV1, atau FroyekSceneV2.');
+      return false;
+    }
+    showError('');
+    state = { data: obj, kind: kind, levelIdx: 0 };
+    $('empty2d').hidden = true;
+    $('empty3d').hidden = true;
+    updateHeader();
+    renderLevelTabs();
+    renderAll();
+    return true;
+  }
+
+  function decodeHash() {
+    var h = String(window.location.hash || '');
+    try {
+      if (h.indexOf('#froyek_lz=') === 0 && typeof LZString !== 'undefined') {
+        return LZString.decompressFromEncodedURIComponent(h.slice('#froyek_lz='.length));
+      }
+      if (h.indexOf('#froyek_b64=') === 0) {
+        var raw = decodeURIComponent(h.slice('#froyek_b64='.length));
+        var b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+    } catch (e) { /* abaikan hash rusak */ }
+    return null;
+  }
+
+  var BUILTIN_EXAMPLE = {
+    schemaVersion: 'FroyekFurnitureV1',
+    projectName: 'Contoh Kitchen Set Mini',
+    room: { widthM: 2.4, depthM: 2.2, backsplash: { heightM: 0.6, color: '#d9d4cc' } },
+    units: [
+      { id: 'b1', kind: 'kitchen_base', label: 'Base Sink', xM: 0.3, zM: 1.95, lengthM: 0.6, heightM: 0.86, depthM: 0.6, color: '#8b7355', sink: { type: 'sink_base' } },
+      { id: 'b2', kind: 'kitchen_base', label: '3 Laci', xM: 0.9, zM: 1.95, lengthM: 0.6, heightM: 0.86, depthM: 0.6, color: '#8b7355', drawers: 3 },
+      { id: 'b3', kind: 'kitchen_base', label: 'Base Kompor', xM: 1.8, zM: 1.95, lengthM: 1.2, heightM: 0.86, depthM: 0.6, color: '#8b7355', drawers: 2 },
+      { id: 'w1', kind: 'kitchen_wall', label: 'Kabinet Kaca Fluted', xM: 0.6, zM: 1.9, lengthM: 1.2, heightM: 0.75, depthM: 0.35, yM: 1.5, color: '#7a5843', glassStyle: 'fluted', frameColor: '#1e2022', doors: 2 },
+      { id: 'w2', kind: 'kitchen_wall', label: 'Kabinet Hood', xM: 1.8, zM: 1.9, lengthM: 1.2, heightM: 0.75, depthM: 0.35, yM: 1.5, color: '#7a5843', glassStyle: 'fluted', frameColor: '#1e2022', doors: 2, underModule: 'slim_hood_black', underModuleHeight: 0.16 },
+    ],
+  };
+
+  function bindEvents() {
+    $('fileInput').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var obj = looseParse(String(reader.result || ''));
+        if (obj === undefined) showError('File bukan JSON yang valid.');
+        else if (setData(obj)) { $('pastePanel').hidden = true; }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    });
+    $('pasteToggle').addEventListener('click', function () {
+      var p = $('pastePanel');
+      p.hidden = !p.hidden;
+      if (!p.hidden) $('pasteArea').focus();
+    });
+    $('applyPaste').addEventListener('click', function () {
+      var obj = looseParse($('pasteArea').value);
+      if (obj === undefined) { showError('Teks bukan JSON yang valid (periksa kurung/koma).'); return; }
+      if (setData(obj)) { $('pastePanel').hidden = true; }
+    });
+    $('exampleBtn').addEventListener('click', function () {
+      setData(JSON.parse(JSON.stringify(BUILTIN_EXAMPLE)));
+      $('pastePanel').hidden = true;
+    });
+    $('downloadJson').addEventListener('click', function () {
+      if (!state.data) return;
+      var blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      var base = String($('title').textContent || 'froyek-design').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'froyek-design';
+      a.href = URL.createObjectURL(blob);
+      a.download = base + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+    });
+
+    var c3d = $('c3d');
+    var drag = null;
+    c3d.addEventListener('pointerdown', function (ev) {
+      drag = { x: ev.clientX, y: ev.clientY, yaw: view3d.yaw, pitch: view3d.pitch };
+      try { c3d.setPointerCapture(ev.pointerId); } catch (e) { /* noop */ }
+    });
+    c3d.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      view3d.yaw = drag.yaw + (ev.clientX - drag.x) * 0.011;
+      view3d.pitch = Math.max(0.12, Math.min(1.35, drag.pitch + (ev.clientY - drag.y) * 0.008));
+      render3D();
+    });
+    function endDrag() { drag = null; }
+    c3d.addEventListener('pointerup', endDrag);
+    c3d.addEventListener('pointercancel', endDrag);
+    c3d.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      view3d.zoom = Math.max(0.45, Math.min(2.6, view3d.zoom * (ev.deltaY > 0 ? 0.92 : 1.08)));
+      render3D();
+    }, { passive: false });
+    c3d.addEventListener('dblclick', function () {
+      view3d.yaw = DEFAULT_YAW; view3d.pitch = 0.56; view3d.zoom = 1;
+      render3D();
+    });
+
+    window.addEventListener('dragover', function (ev) { ev.preventDefault(); document.body.classList.add('dragging'); });
+    window.addEventListener('dragleave', function (ev) { if (ev.clientX <= 0 || ev.clientY <= 0) document.body.classList.remove('dragging'); });
+    window.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      document.body.classList.remove('dragging');
+      var file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var obj = looseParse(String(reader.result || ''));
+        if (obj === undefined) showError('File bukan JSON yang valid.');
+        else setData(obj);
+      };
+      reader.readAsText(file);
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      var pending = null;
+      var ro = new ResizeObserver(function () {
+        if (pending) cancelAnimationFrame(pending);
+        pending = requestAnimationFrame(function () { pending = null; renderAll(); });
+      });
+      ro.observe($('c2d').parentElement);
+      ro.observe($('c3d').parentElement);
+    }
+    window.addEventListener('resize', function () { renderAll(); });
+  }
+
+  function init() {
+    bindEvents();
+    var injected = window.__FROYEK_DESIGN__;
+    if (injected && typeof injected === 'object') {
+      if (setData(injected)) return;
+    }
+    var fromHash = decodeHash();
+    if (fromHash) {
+      var parsed = looseParse(fromHash);
+      if (parsed !== undefined && setData(parsed)) return;
+    }
+    updateHeader();
+    $('kindBadge').textContent = 'Menunggu JSON';
+    $('stats').textContent = 'Muat file JSON, tempel JSON, atau tekan Contoh — lalu klik "Buka di 3d.froyek.com".';
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

@@ -48,6 +48,7 @@ import {
   type SourceEstimationInfo,
 } from '../../../services/estimationConvertService';
 import { loadDailyLogs, createDailyLog, type DailyLog } from '../../../services/dailyLogService';
+import { toOrgDateKey } from '../../../services/attendanceService';
 import { mapPlannerProject } from '../../../lib/migration/planner-mapper';
 import { normalizeProjectView } from '../../../lib/migration/project-normalize';
 import { validateProjectBalance } from '../../../lib/migration/balance-sheet';
@@ -432,7 +433,7 @@ export default function ProjectDetailV2({ project: initialProject, onClose }: Pr
       await createDailyLog({
         project_id: project.id,
         recorded_by: user.id,
-        date: new Date().toISOString().slice(0, 10),
+        date: toOrgDateKey(new Date(), 'Asia/Jakarta'),
         description: logText.trim(),
       });
       setLogText('');

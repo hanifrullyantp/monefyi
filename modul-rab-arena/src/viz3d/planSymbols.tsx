@@ -1,4 +1,6 @@
 import type { FurnitureItem, Opening, Room } from "../data/types";
+import type { GardenZone } from "../architecture/openingsAndBioclimatic";
+import type { MepSynthesisResult } from "../mep/types";
 import { computeDoorSwingGeometry } from "../architecture/wallsAndOpenings";
 import { boundingBox, pointInPolygon, type Polygon } from "../geometry/polygon";
 
@@ -15,7 +17,14 @@ export interface PlanSymbolsProps {
   unitPerMeter?: number;
   offsetX?: number;
   offsetY?: number;
+  mep?: MepSynthesisResult;
+  gardens?: readonly GardenZone[];
+  layers?: Partial<Record<PlanLayer, boolean>>;
+  /** Render wall/footprint geometry here only when the parent does not already draw it. */
+  showArchitectureGeometry?: boolean;
 }
+
+export type PlanLayer = "architecture" | "garden" | "lighting" | "power" | "plumbing" | "structure";
 
 function renderFurnitureShape(item: FurnitureItem, lw: number, ld: number, s: number) {
   const stroke = "#475569";
@@ -212,6 +221,10 @@ export function PlanSymbolsLayer({
   unitPerMeter = 1,
   offsetX = 0,
   offsetY = 0,
+  mep,
+  gardens = [],
+  layers,
+  showArchitectureGeometry = true,
 }: PlanSymbolsProps) {
   const s = unitPerMeter;
   const tx = (x: number) => (x - offsetX) * s;
@@ -222,11 +235,18 @@ export function PlanSymbolsLayer({
   const levelOpenings = openings.filter((op) => (op.level ?? 0) === level && op.wallSegment);
   const levelFurniture = furniture.filter((f) => (f.level ?? 0) === level);
   const fpBox = boundingBox(footprint.length ? footprint : [{ x: 0, y: 0 }, { x: 8, y: 8 }]);
+  const visible = (layer: PlanLayer) => layers?.[layer] ?? true;
+  const mepLighting = mep?.lighting.filter((p) => p.level === level) ?? [];
+  const mepSwitches = mep?.switches.filter((p) => p.level === level) ?? [];
+  const mepOutlets = mep?.outlets.filter((p) => p.level === level) ?? [];
+  const mepPanels = mep?.panels.filter((p) => p.level === level) ?? [];
+  const mepPipes = mep?.plumbing.pipes.filter((p) => p.level === level) ?? [];
+  const levelGardens = gardens.filter((g) => g.level === level);
 
   return (
     <g data-layer="plan-symbols" style={{ pointerEvents: "none" }}>
       {/* 1. Furnitur di bawah dinding & busur pintu */}
-      {showFurniture &&
+      {visible("architecture") && showFurniture &&
         levelFurniture.map((item) => {
           const cx = tx(item.x + item.w / 2);
           const cy = ty(item.y + item.d / 2);
@@ -240,22 +260,23 @@ export function PlanSymbolsLayer({
         })}
 
       {/* 2. Dinding arsitektural + simbol bukaan pintu/jendela + arah jalan */}
-      {showSymbols && (
+      {visible("architecture") && showSymbols && (
         <>
-          {/* Sekat dinding dalam */}
-          {levelRooms.map((room) => (
-            <polygon
-              key={`wall-${room.id}`}
-              points={room.polygon.map((p) => `${tx(p.x).toFixed(2)},${ty(p.y).toFixed(2)}`).join(" ")}
-              fill="none"
-              stroke="#334155"
-              strokeWidth={Math.max(0.065 * s, 1.0)}
-              strokeLinejoin="round"
-            />
-          ))}
+          {showArchitectureGeometry && <>
+            {/* Sekat dinding dalam */}
+            {levelRooms.map((room) => (
+              <polygon
+                key={`wall-${room.id}`}
+                points={room.polygon.map((p) => `${tx(p.x).toFixed(2)},${ty(p.y).toFixed(2)}`).join(" ")}
+                fill="none"
+                stroke="#334155"
+                strokeWidth={Math.max(0.065 * s, 1.0)}
+                strokeLinejoin="round"
+              />
+            ))}
 
-          {/* Dinding luar tebal (garis ganda) */}
-          {footprint.length >= 3 && (
+            {/* Dinding luar tebal (garis ganda) */}
+            {footprint.length >= 3 && (
             <>
               <polygon
                 points={footprint.map((p) => `${tx(p.x).toFixed(2)},${ty(p.y).toFixed(2)}`).join(" ")}
@@ -272,7 +293,8 @@ export function PlanSymbolsLayer({
                 strokeLinejoin="round"
               />
             </>
-          )}
+            )}
+          </>}
 
           {/* Penunjuk arah jalan pada sisi depan y = fpBox.y (level 0) */}
           {level === 0 && (
@@ -430,6 +452,29 @@ export function PlanSymbolsLayer({
           })}
         </>
       )}
+
+      {visible("garden") && levelGardens.map((garden) => (
+        <g key={`garden-${garden.id}`} data-layer="garden-airflow">
+          <polygon points={garden.polygon.map((p) => `${tx(p.x)},${ty(p.y)}`).join(" ")} fill="#DCFCE7" fillOpacity=".55" stroke="#16A34A" strokeWidth={Math.max(0.03 * s, 0.8)} strokeDasharray={`${0.18 * s} ${0.12 * s}`} />
+          <path d={`M${tx(garden.polygon[0]?.x ?? 0)} ${ty(garden.polygon[0]?.y ?? 0)} q${0.25 * s} ${-0.25 * s} ${0.5 * s} 0`} fill="none" stroke="#0EA5E9" strokeWidth={Math.max(0.025 * s, 0.7)} markerEnd="url(#mep-air-arrow)" />
+          <text x={tx(garden.polygon[0]?.x ?? 0)} y={ty(garden.polygon[0]?.y ?? 0) - 0.12 * s} fontSize={Math.max(0.16 * s, 6)} fill="#166534">{garden.label}</text>
+        </g>
+      ))}
+      {visible("lighting") && mepLighting.map((light) => (
+        <g key={light.id} data-layer="mep-light" aria-label={`Lampu ${light.lumen} lumen`}>
+          <circle cx={tx(light.x)} cy={ty(light.y)} r={Math.max(0.12 * s, 3)} fill="#FEF3C7" stroke="#D97706" strokeWidth={Math.max(0.03 * s, 0.8)} />
+          <path d={`M${tx(light.x) - 0.08 * s} ${ty(light.y)}h${0.16 * s}M${tx(light.x)} ${ty(light.y) - 0.08 * s}v${0.16 * s}`} stroke="#92400E" strokeWidth={Math.max(0.025 * s, 0.7)} />
+        </g>
+      ))}
+      {visible("lighting") && mepSwitches.map((sw) => (
+        <g key={sw.id} data-layer="mep-switch" aria-label={`Saklar ${sw.type}`}>
+          <rect x={tx(sw.x) - 0.09 * s} y={ty(sw.y) - 0.09 * s} width={0.18 * s} height={0.18 * s} fill="#DBEAFE" stroke="#2563EB" strokeWidth={Math.max(0.025 * s, 0.7)} />
+          {sw.controls.map((id) => { const light = mepLighting.find((l) => l.id === id); return light ? <line key={id} x1={tx(sw.x)} y1={ty(sw.y)} x2={tx(light.x)} y2={ty(light.y)} stroke="#60A5FA" strokeWidth={Math.max(0.018 * s, 0.5)} strokeDasharray={`${0.12 * s} ${0.1 * s}`} /> : null; })}
+        </g>
+      ))}
+      {visible("power") && [...mepOutlets.map((outlet) => <g key={outlet.id} data-layer="mep-outlet" aria-label={`Stopkontak ${outlet.type}`}><circle cx={tx(outlet.x)} cy={ty(outlet.y)} r={Math.max(0.1 * s, 2.5)} fill="#FCE7F3" stroke="#DB2777" strokeWidth={Math.max(0.025 * s, 0.7)} /><path d={`M${tx(outlet.x) - 0.05 * s} ${ty(outlet.y)}h${0.1 * s}`} stroke="#9D174D" /></g>), ...mepPanels.map((panel) => <g key={panel.id} data-layer="mep-panel" aria-label="Panel MCB"><rect x={tx(panel.x) - 0.18 * s} y={ty(panel.y) - 0.22 * s} width={0.36 * s} height={0.44 * s} rx={0.04 * s} fill="#EDE9FE" stroke="#7C3AED" strokeWidth={Math.max(0.03 * s, 0.8)} /><text x={tx(panel.x)} y={ty(panel.y) + 0.04 * s} textAnchor="middle" fontSize={Math.max(0.13 * s, 5)} fill="#5B21B6">MCB</text></g>)]}
+      {visible("plumbing") && mepPipes.map((pipe) => <polyline key={pipe.id} data-layer="mep-pipe" points={pipe.points.map((p) => `${tx(p.x)},${ty(p.y)}`).join(" ")} fill="none" stroke={pipe.network === "blackwater" ? "#7C3AED" : pipe.network === "rainwater" ? "#0284C7" : "#0F766E"} strokeWidth={Math.max(0.035 * s, 1)} strokeDasharray={`${0.16 * s} ${0.1 * s}`} aria-label={`Pipa ${pipe.network}`} />)}
+      {visible("structure") && footprint.length >= 3 && footprint.map((p, idx) => <g key={`column-${idx}`} data-layer="structure-column" aria-label="Kolom struktur"><rect x={tx(p.x) - 0.09 * s} y={ty(p.y) - 0.09 * s} width={0.18 * s} height={0.18 * s} fill="#CBD5E1" stroke="#475569" strokeWidth={Math.max(0.025 * s, 0.7)} /></g>)}
     </g>
   );
 }
