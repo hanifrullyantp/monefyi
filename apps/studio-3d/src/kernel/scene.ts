@@ -13,8 +13,8 @@ import {
 } from "./mesh";
 import { boxMesh, cylinderMesh, latheMesh, prismMesh, sweepMesh } from "./profile";
 
-export const Vec3Schema = z.tuple([z.number(), z.number(), z.number()]);
-export const Vec2Schema = z.tuple([z.number(), z.number()]);
+export const Vec3Schema = z.tuple([z.number().finite(), z.number().finite(), z.number().finite()]);
+export const Vec2Schema = z.tuple([z.number().finite(), z.number().finite()]);
 
 export const MaterialSchema = z.object({
   baseColor: z.string().default("#cccccc"),
@@ -24,12 +24,12 @@ export const MaterialSchema = z.object({
   emissiveIntensity: z.number().min(0).optional(),
   opacity: z.number().min(0).max(1).default(1),
   texture: z.enum(["none", "triplanar", "wood", "tile", "concrete", "metal"]).default("triplanar"),
-});
+}).strict();
 export type FroyekMaterial = z.infer<typeof MaterialSchema>;
 
 export const ModifierSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("array"), count: z.number().int().min(1).max(500), offset: Vec3Schema }),
-  z.object({ kind: z.literal("mirror"), axis: z.enum(["x", "y", "z"]) }),
+  z.object({ kind: z.literal("array"), count: z.number().int().min(1).max(500), offset: Vec3Schema }).strict(),
+  z.object({ kind: z.literal("mirror"), axis: z.enum(["x", "y", "z"]) }).strict(),
 ]);
 export type FroyekModifier = z.infer<typeof ModifierSchema>;
 
@@ -49,7 +49,7 @@ export const NodeSchema = z.object({
   closed: z.boolean().optional(),
   modifiers: z.array(ModifierSchema).default([]),
   hidden: z.boolean().optional(),
-});
+}).strict();
 export type FroyekNode = z.infer<typeof NodeSchema>;
 
 export const BooleanSchema = z.object({
@@ -57,7 +57,7 @@ export const BooleanSchema = z.object({
   op: z.enum(["union", "subtract", "intersect"]),
   target: z.string(),
   tool: z.string(),
-});
+}).strict();
 export type FroyekBoolean = z.infer<typeof BooleanSchema>;
 
 export const LightSchema = z.object({
@@ -69,7 +69,7 @@ export const LightSchema = z.object({
   distance: z.number().positive().optional(),
   angle: z.number().min(1).max(89).optional(),
   castShadow: z.boolean().optional(),
-});
+}).strict();
 export type FroyekLight = z.infer<typeof LightSchema>;
 
 export const SectionSchema = z.object({
@@ -77,7 +77,7 @@ export const SectionSchema = z.object({
   axis: z.enum(["x", "y", "z"]),
   position: z.number(),
   flip: z.boolean().optional(),
-});
+}).strict();
 
 export type SectionSchemaLike = z.infer<typeof SectionSchema>;
 
@@ -85,7 +85,7 @@ export const CameraSchema = z.object({
   at: Vec3Schema.default([8, 6, 10]),
   target: Vec3Schema.default([0, 1.5, 0]),
   fov: z.number().min(10).max(120).default(45),
-});
+}).strict();
 
 export const FroyekSceneV2Schema = z.object({
   version: z.literal("2.0"),
@@ -98,7 +98,8 @@ export const FroyekSceneV2Schema = z.object({
   lights: z.array(LightSchema).default([]),
   sections: z.array(SectionSchema).default([]),
   camera: CameraSchema.optional(),
-});
+}).strict();
+export const KernelDslSchema = FroyekSceneV2Schema;
 export type FroyekSceneV2 = z.infer<typeof FroyekSceneV2Schema>;
 
 /** Deterministic bridge keeps the V1 payload intact while adding a canonical V2 kernel scene. */

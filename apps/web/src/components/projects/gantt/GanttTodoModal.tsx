@@ -28,6 +28,7 @@ import {
 import { isDemoOrInvalidUuid } from '../../../lib/demo/demoMode';
 import { useAppStore } from '../../../store/appStore';
 import { showToast } from '../../../store/uiStore';
+import { toOrgDateKey } from '../../../services/attendanceService';
 
 type Props = {
   task: GanttTask;
@@ -105,7 +106,7 @@ function writeDemoTodos(workItemId: string, list: PlannerTodo[]): void {
 
 function formatShortDate(iso: string): string {
   try {
-    return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', {
+    return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('id-ID', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -350,7 +351,7 @@ export default function GanttTodoModal({ task, orgId, userId, onClose }: Props) 
 
   const pending = todos.filter(t => t.status !== 'done');
   const done = todos.filter(t => t.status === 'done');
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toOrgDateKey(new Date(), 'Asia/Jakarta');
 
   return (
     <div className="fixed inset-0 z-[75] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45">

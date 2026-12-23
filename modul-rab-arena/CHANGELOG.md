@@ -1,5 +1,10 @@
 # Changelog — `modul-rab-arena`
 
+## 2026-12-23 (NextGen layers integration & lumen fix — belum menjadi gate produksi)
+
+- **Integrasi lapisan NextGen:** mengekspor `solveFloorPlanNextGen`/`enrichAlternativeWithNextGen` dari `src/architecture/index.ts` dan menghubungkan hasil solver NextGen, massa non-kotak, bukaan/bioiklim, serta sintesis MEP ke jalur engine RAB. Perubahan masih menunggu verifikasi gate dan deploy; tidak mengubah status `03-R4` atau skor readiness.
+- **Perbaikan lumen:** `planLighting` membekukan kebutuhan lumen awal sebagai `initialRequiredLumens` dan melaporkan `requiredLumens` dari target ruang, sehingga penambahan titik lampu tidak mengubah nilai kebutuhan dasar secara keliru. Verifikasi produksi belum dilakukan.
+
 ## 2026-12-07 (Jalur Upload RAB Pengguna & Korpus Berpersetujuan U0–U7 — `feat/rab-upload-korpus`)
 > **Peringatan Hukum (U8):** Naskah persetujuan & kebijakan privasi (`docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md`, `docs/legal/DRAF-KEBIJAKAN-PRIVASI-RAB.md`) berstatus **`DRAFT_BELUM_DITINJAU_HUKUM`** (**WAJIB DITINJAU PIHAK HUKUM sebelum rilis — UU PDP No. 27/2022**). Migrasi SQL `20261207120000` belum dijalankan di Supabase Cloud, korpus kontribusi jujur kosong (`0` kasus aktif), `isRabEnabled()` tetap `false`, dan `03-R4` tetap `KRITIS`.
 

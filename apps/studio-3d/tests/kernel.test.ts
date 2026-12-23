@@ -54,6 +54,26 @@ describe("Kernel primitif & manifold", () => {
     near(meshVolume(m), 0.04 * 5, 0.02);
     expect(isClosedManifold(m)).toBe(true);
   });
+
+  it("sweep mempertahankan frame profil pada jalur vertikal dan berbelok", () => {
+    const profile: [number, number][] = [[-0.1, -0.1], [0.1, -0.1], [0.1, 0.1], [-0.1, 0.1]];
+    const path: Vec3[] = [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 1, 1]];
+    const m = sweepMesh(profile, path);
+    expect(m.positions.every(Number.isFinite)).toBe(true);
+    near(meshVolume(m), 0.04 * 3, 0.03);
+    expect(isClosedManifold(m)).toBe(true);
+  });
+
+  it("closed sweep mempertahankan path tertutup tanpa dan dengan titik akhir duplikat", () => {
+    const profile: [number, number][] = [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]];
+    const path: Vec3[] = [[1, 0, 0], [0, 0, 0], [-1, 0, 0], [0, 0, 1]];
+    const openEnded = sweepMesh(profile, path, true);
+    const repeatedEnd = sweepMesh(profile, [...path, path[0]], true);
+    expect(openEnded.positions).toHaveLength(path.length * profile.length * 3);
+    expect(repeatedEnd.positions).toHaveLength(openEnded.positions.length);
+    expect(isClosedManifold(openEnded)).toBe(true);
+    expect(isClosedManifold(repeatedEnd)).toBe(true);
+  });
 });
 
 describe("CSG Boolean BSP", () => {
@@ -217,5 +237,22 @@ camera at=8,6,10 target=0,1,0 fov=50
     const { errors } = parseFroyekDsl("box a size=1,1,1\nterbang tinggi\narray a count=2 offset=1,0,0");
     expect(errors.some((e) => e.startsWith("baris 2"))).toBe(true);
     expect(errors.some((e) => e.includes("tidak dikenal"))).toBe(true);
+  });
+
+  it("mendukung unit fisik, let references, anchors, dan menolak properti yang tidak dikenal", () => {
+    const parsed = parseFroyekDsl(`scene Units
+let lebar = 200cm
+box base size=$lebar,100cm,1m
+box upper size=1m,20cm,1m where=on_top_of(base)
+box sisi size=50cm,1m,20cm where=against(east)
+`);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.scene?.nodes[0].size).toEqual([2, 1, 1]);
+    expect(parsed.scene?.nodes[1].at[1]).toBe(1);
+    expect(parsed.scene?.nodes[2].at[0]).toBe(0.5);
+
+    const unknown = parseFroyekDsl('box a size=1m,1m,1m colour=#ffffff');
+    expect(unknown.errors.some((error) => error.includes('properti tidak dikenal "colour"'))).toBe(true);
+    expect(parseFroyekDsl('box a size=1m,1m,1m at=1parsec,0m,0m').errors.length).toBeGreaterThan(0);
   });
 });

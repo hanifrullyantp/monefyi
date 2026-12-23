@@ -15,6 +15,7 @@ import {
 import { InMemoryDesignStore } from '../src/mcp/designStore';
 import { collectSiteRegulationWarnings, validateDesignPayload } from '../src/mcp/designValidator';
 import { handleMcpHttpRequest } from '../src/mcp/mcpServer';
+import { FroyekSceneV2Schema } from '../src/kernel/scene';
 import {
   computePkceS256Challenge,
   handleOAuthHttpRequest,
@@ -333,6 +334,15 @@ describe('Phase 5 — Remote MCP Server, OAuth 2.1, Validator & Docs', () => {
     const schemaSource = fs.readFileSync(path.resolve(__dirname, '../src/mcp/designSchema.ts'), 'utf8');
     expect(schemaSource).not.toContain('z.any(');
 
+    expect(FroyekSceneV2Schema.safeParse({
+      version: '2.0',
+      nodes: [{ id: 'a', type: 'box', size: [1, 1, 1], surprise: true }],
+    }).success).toBe(false);
+    expect(FroyekSceneV2Schema.safeParse({
+      version: '2.0',
+      lights: [{ id: 'l', type: 'point', at: [0, Number.NaN, 0] }],
+    }).success).toBe(false);
+
     const validBase = structuredClone(MCP_EXAMPLE_DESIGNS[1].json);
 
     // 1a. levels tidak valid -> ditolak ketat
@@ -507,4 +517,3 @@ describe('Phase 5 — Remote MCP Server, OAuth 2.1, Validator & Docs', () => {
     expect(validatedExplicit.summary?.location).toBe('Makassar');
   });
 });
-

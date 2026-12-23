@@ -5,6 +5,7 @@ import { parseRapWorkbook, downloadRapTemplate, previewImportTotals, resolveImpo
 import type { RapItem } from '../../services/rapService';
 import { createRapItem, deleteAllRapItems, syncProjectBudgetFromRap } from '../../services/rapService';
 import { createCostRealization, deleteAllCosts } from '../../services/costService';
+import { toOrgDateKey } from '../../services/attendanceService';
 import { findRapImportDuplicates } from '../../lib/rapDuplicateDetect';
 import { showToast } from '../../store/uiStore';
 import { formatRupiah } from '../../utils/projectUi';
@@ -101,7 +102,7 @@ export default function RapImportWizard({
           await createCostRealization({
             project_id: projectId,
             rap_item_id: item.id,
-            date: new Date().toISOString().slice(0, 10),
+            date: toOrgDateKey(new Date(), 'Asia/Jakarta'),
             description: `Import: ${r.name}`,
             quantity: cost.quantity,
             unit_price: cost.unit_price,

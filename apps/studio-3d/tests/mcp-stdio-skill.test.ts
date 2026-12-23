@@ -101,6 +101,65 @@ beforeAll(() => {
 }, 120000);
 
 describe('MCP stdio lokal (paket unduhan) + tool furnitur & tautan satu-klik', () => {
+  it('menjalankan executable mandiri dari lokasi dengan spasi dan menyelesaikan initialize + tools/list dalam satu proses', async () => {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'froyek stdio space '));
+    const copiedBundle = path.join(temp, 'froyek mcp server.mjs');
+    fs.copyFileSync(bundlePath, copiedBundle);
+    let child: ReturnType<typeof spawn> | undefined;
+    try {
+      child = spawn(process.execPath, [copiedBundle], { cwd: temp, stdio: ['pipe', 'pipe', 'pipe'] });
+      let output = '';
+      let errors = '';
+      const responses = new Map<number, any>();
+      let wake: (() => void) | undefined;
+      child.stdout.on('data', (data: Buffer) => {
+        output += data.toString('utf8');
+        let lineEnd: number;
+        while ((lineEnd = output.indexOf('\n')) >= 0) {
+          const line = output.slice(0, lineEnd).trim();
+          output = output.slice(lineEnd + 1);
+          if (!line) continue;
+          try {
+            const message = JSON.parse(line);
+            if (message.id != null) responses.set(message.id, message);
+          } catch {
+            // Ignore non JSON diagnostics on stdout and let the timeout report the failure.
+          }
+          wake?.();
+        }
+      });
+      child.stderr.on('data', (data: Buffer) => { errors += data.toString('utf8'); });
+      child.once('error', (error) => { throw error; });
+      const request = (id: number, method: string, params?: unknown) => {
+        child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, ...(params !== undefined ? { params } : {}) })}\n`);
+      };
+      const waitFor = async (id: number) => {
+        const deadline = Date.now() + 12000;
+        while (!responses.has(id)) {
+          if (Date.now() >= deadline) throw new Error(`stdio ${id} response timeout: ${errors}`);
+          await new Promise<void>((resolve) => {
+            wake = resolve;
+            setTimeout(resolve, Math.max(1, deadline - Date.now()));
+          });
+          wake = undefined;
+        }
+        const response = responses.get(id);
+        if (response.error) throw new Error(JSON.stringify(response.error));
+        return response;
+      };
+      request(1, 'initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'space-test', version: '1' } });
+      const init = await waitFor(1);
+      expect(init.result.serverInfo.name).toBe('froyek-3d-studio-mcp');
+      request(2, 'tools/list', {});
+      const list = await waitFor(2);
+      expect(list.result.tools.map((tool: { name: string }) => tool.name)).toContain('build_studio_link');
+    } finally {
+      // The child is local to this test and must not survive a failed assertion.
+      child?.kill();
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  }, 20000);
+
   it('initialize + tools/list memuat 14 tool termasuk get_furniture_schema, validate_froyek_furniture, build_studio_link', async () => {
     const client = startStdioClient();
     try {
@@ -163,9 +222,12 @@ describe('MCP stdio lokal (paket unduhan) + tool furnitur & tautan satu-klik', (
       expect(decodedFurniture.prefixOk).toBe(true);
       expect(decodedFurniture.decoded).toMatchObject({ schemaVersion: 'FroyekFurnitureV1' });
 
+      const dsl = 'material orange color=#ff8800 texture=none\nbox a at=0m,0.5m,0m size=2m,1m,1m material=orange';
       const dslLink = await client.tool('build_studio_link', {
-        dsl: 'box a at=0,0.5,0 size=2,1,1 color=#ff8800',
+        dsl,
       });
+      expect(dsl.split('\n')[1]).toContain('material=orange');
+      expect(dsl.split('\n')[1]).not.toContain('color=');
       expect(dslLink.ok).toBe(true);
       expect(dslLink.kind).toBe('kernel_scene');
       expect(decodeOpenUrl(dslLink.openUrl).prefixOk).toBe(true);
@@ -181,6 +243,17 @@ describe('MCP stdio lokal (paket unduhan) + tool furnitur & tautan satu-klik', (
       const decodedScene = decodeOpenUrl(compiled.openUrl);
       expect(decodedScene.prefixOk).toBe(true);
       expect((decodedScene.decoded as { nodes: unknown[] }).nodes).toHaveLength(1);
+
+      const drawing = await client.tool('generate_working_drawing', {
+        view: 'tampak',
+        scene,
+        format: 'dxf',
+      });
+      expect(drawing.ok).toBe(true);
+      expect(drawing.format).toBe('dxf');
+      expect(drawing.dxf).toContain('AC1009');
+      expect(drawing.dxf).toContain('OUTLINE');
+      expect(drawing.svg).toBeUndefined();
 
       const design = await client.tool('validate_design', { design: MCP_EXAMPLE_DESIGNS[0].json });
       expect(design.valid).toBe(true);
@@ -262,4 +335,20 @@ describe('Skill froyek-3d-design: CLI preview + paket unduhan', () => {
 
     expect(fs.existsSync(path.join(root, 'public', 'docs', 'MCP.md'))).toBe(true);
   });
+
+  it('build-downloads membuat ulang direktori keluaran yang belum ada dan tidak menaruh artefak di source', () => {
+    const backup = path.join(os.tmpdir(), `froyek-downloads-backup-${process.pid}`);
+    fs.rmSync(backup, { recursive: true, force: true });
+    fs.renameSync(downloadsDir, backup);
+    try {
+      expect(fs.existsSync(downloadsDir)).toBe(false);
+      execFileSync(process.execPath, [path.join(root, 'scripts', 'build-downloads.mjs')], { cwd: root, stdio: 'pipe', timeout: 90000 });
+      expect(fs.existsSync(path.join(downloadsDir, 'manifest.json'))).toBe(true);
+      expect(fs.existsSync(path.join(downloadsDir, 'froyek-mcp-stdio.mjs'))).toBe(true);
+      expect(fs.existsSync(path.join(skillDir, 'assets', 'preview.mjs'))).toBe(true);
+    } finally {
+      fs.rmSync(downloadsDir, { recursive: true, force: true });
+      fs.renameSync(backup, downloadsDir);
+    }
+  }, 120000);
 });

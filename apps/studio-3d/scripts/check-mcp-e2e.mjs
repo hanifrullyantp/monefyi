@@ -97,7 +97,6 @@ async function main() {
     platform: 'node',
     format: 'esm',
     target: 'node20',
-    packages: 'external',
   });
 
   process.env.MCP_ALLOW_DEV_LOGIN = '1';
@@ -286,13 +285,15 @@ async function main() {
       throw new Error(`Page error saat membuka viewerUrl MCP: ${pageErrors.join('; ')}`);
     }
 
-    // Uji halaman cadangan /?import=json & tombol "Salin instruksi untuk AI"
-    await page.goto(`${baseUrl}/?import=json`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('text=Salin instruksi untuk AI', { timeout: 10000 });
+    // Uji fallback JSON dari UI saat ini (tool dock → Impor JSON (AI)).
+    await page.goto(`${baseUrl}/?bridge=1&nonce=mcp-e2e-import`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Kabinet & Perabot' }).click();
+    await page.getByRole('button', { name: 'Impor JSON (AI)' }).click();
+    await page.getByRole('button', { name: 'Contoh Rumah' }).click();
     await page.click('text=Validasi JSON');
-    await page.waitForSelector('text=Validasi Lulus', { timeout: 5000 });
-    const modalWarnText = await page.textContent('[data-testid="design-validation-warnings"]');
-    if (!modalWarnText || !modalWarnText.includes('65%') || !modalWarnText.includes('60%')) {
+    await page.waitForSelector('text=Peringatan & Catatan Mesin', { timeout: 5000 });
+    const modalWarnText = (await page.locator('li').allTextContents()).join(' ');
+    if (!modalWarnText.includes('65%') || !modalWarnText.includes('60%')) {
       throw new Error(`Peringatan KDB non-default tidak terlihat di ImportJsonModal: ${modalWarnText}`);
     }
     await page.click('text=Bangun & Buka di Studio 3D');
@@ -333,4 +334,3 @@ main().catch((err) => {
   console.error('MCP_E2E_FAILED:', err);
   process.exit(1);
 });
-

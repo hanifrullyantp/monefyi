@@ -15,7 +15,7 @@ import { GANTT_COLORS, getEffectivePxPerDay } from './constants';
 const DAY_MS = 86400000;
 
 export function toIsoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function parseDate(iso: string): number {
@@ -34,13 +34,13 @@ export function daysBetween(start: string, end: string): number {
 
 export function formatPeriod(start: string, end: string): string {
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   return `${fmt(start)} – ${fmt(end)}`;
 }
 
 export function formatShortPeriod(start: string, end: string): string {
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+    new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
   return `${fmt(start)} – ${fmt(end)}`;
 }
 

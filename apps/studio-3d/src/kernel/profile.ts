@@ -220,16 +220,34 @@ export function latheMesh(rawProfile: Vec2[], segments = 24): TriMesh {
   return { positions, indices };
 }
 
-function frameAt(path: Vec3[], k: number, closed: boolean): { tangent: Vec3; side: Vec3; normal: Vec3 } {
+function tangentAt(path: Vec3[], k: number, closed: boolean): Vec3 {
   const n = path.length;
   const prev = closed ? path[(k - 1 + n) % n] : path[Math.max(0, k - 1)];
   const next = closed ? path[(k + 1) % n] : path[Math.min(n - 1, k + 1)];
-  let tangent = normalize3(sub3(next, prev));
-  if (tangent[0] === 0 && tangent[1] === 0 && tangent[2] === 0) tangent = [1, 0, 0];
-  const ref: Vec3 = Math.abs(tangent[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-  const side = normalize3(cross3(ref, tangent));
-  const normal = normalize3(cross3(tangent, side));
-  return { tangent, side, normal };
+  const tangent = normalize3(sub3(next, prev));
+  return tangent[0] === 0 && tangent[1] === 0 && tangent[2] === 0 ? [1, 0, 0] : tangent;
+}
+
+function sweepFrames(path: Vec3[], closed: boolean): Array<{ tangent: Vec3; side: Vec3; normal: Vec3 }> {
+  const frames: Array<{ tangent: Vec3; side: Vec3; normal: Vec3 }> = [];
+  for (let k = 0; k < path.length; k++) {
+    const tangent = tangentAt(path, k, closed);
+    if (k === 0) {
+      const ref: Vec3 = Math.abs(tangent[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const side = normalize3(cross3(ref, tangent));
+      frames.push({ tangent, side, normal: normalize3(cross3(tangent, side)) });
+      continue;
+    }
+    const previous = frames[k - 1];
+    const projected = sub3(previous.side, scale3(tangent, previous.side[0] * tangent[0] + previous.side[1] * tangent[1] + previous.side[2] * tangent[2]));
+    let side = normalize3(projected);
+    if (side[0] === 0 && side[1] === 0 && side[2] === 0) {
+      const ref: Vec3 = Math.abs(tangent[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      side = normalize3(cross3(ref, tangent));
+    }
+    frames.push({ tangent, side, normal: normalize3(cross3(tangent, side)) });
+  }
+  return frames;
 }
 
 /**
@@ -238,13 +256,19 @@ function frameAt(path: Vec3[], k: number, closed: boolean): { tangent: Vec3; sid
  */
 export function sweepMesh(rawProfile: Vec2[], path: Vec3[], closed = false): TriMesh {
   const profile = toPositive(cleanContour(rawProfile));
-  const pts = closed ? path.slice(0, path.length - 1) : path.slice();
+  const pts = path.slice();
+  if (closed && pts.length > 1) {
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    if (Math.hypot(first[0] - last[0], first[1] - last[1], first[2] - last[2]) <= 1e-9) pts.pop();
+  }
   if (profile.length < 3 || pts.length < 2) return { positions: [], indices: [] };
   const m = profile.length;
   const stationCount = pts.length;
   const positions: number[] = [];
+  const frames = sweepFrames(pts, closed);
   for (let k = 0; k < stationCount; k++) {
-    const { side, normal } = frameAt(path, closed ? k : k, closed);
+    const { side, normal } = frames[k];
     const p = pts[k];
     for (const [u, v] of profile) {
       const q = add3(p, add3(scale3(side, u), scale3(normal, v)));

@@ -4,6 +4,7 @@ import type {
   Project, RabResult, RegionIndexEntry, Room, SpecGroupKey, SpecLevel, SpecState, ValidationResult, WorkItem, RapBreakdown,
 } from "../data/types";
 import { generateLayouts as solveLayouts } from "../geometry/solver";
+import type { SearchLayoutOptions } from "../architecture/search";
 import { checkRoomPlacement as checkPlacement, validateLayout as validateRooms } from "../geometry/validate";
 import { applyEfficiency as applyEff, efficiencyRows, optimizeSpec, type OptimizerGoal, type OptimizerScope } from "../engine/optimizer";
 import { SPEC_GROUPS, SPEC_ORDER, defaultFacade, defaultSpec, resolveSpec, specOptionBlocked } from "../data/spec";
@@ -41,7 +42,7 @@ export interface EngineClient {
   /** Pratinjau rumus volume dengan parser engine (tanpa eval). */
   previewFormula(formula: string, vars: Record<string, number>): ReturnType<typeof previewFormula>;
   /** Denah alternatif dari solver (deterministik per seed). */
-  generateLayouts(brief: LayoutBrief, count?: number): Promise<LayoutAlternative[]>;
+  generateLayouts(brief: LayoutBrief, count?: number, options?: SearchLayoutOptions): Promise<LayoutAlternative[]>;
   /** Validasi denah (aturan ukuran, tumpang tindih, akses, plumbing). */
   validateLayout(model: BuildingModel, rooms: Room[]): Promise<ValidationResult>;
   /** Cek cepat satu ruangan saat drag/resize. */
@@ -156,7 +157,7 @@ export class LocalEngineAdapter implements EngineClient {
   }
 
 
-  async generateLayouts(brief: LayoutBrief, count = 3) { return solveLayouts(brief, count); }
+  async generateLayouts(brief: LayoutBrief, count = 3, options?: SearchLayoutOptions) { return solveLayouts(brief, count, undefined, options); }
   async validateLayout(model: BuildingModel, rooms: Room[]) { return validateRooms(model, rooms); }
   async checkRoomPlacement(model: BuildingModel, rooms: Room[], roomId: string, level: number) { return checkPlacement(model, rooms, roomId, level); }
 
@@ -264,7 +265,7 @@ export class RemoteEngineAdapter implements EngineClient {
   getCalibration() { return this.call<CalibrationReport>("/calibration"); }
   previewFormula(formula: string, vars: Record<string, number>) { return previewFormula(formula, vars); }
 
-  generateLayouts(brief: LayoutBrief, count = 3) { return this.call<LayoutAlternative[]>("/layout/generate", { brief, count }); }
+  generateLayouts(brief: LayoutBrief, count = 3, options?: SearchLayoutOptions) { return this.call<LayoutAlternative[]>("/layout/generate", { brief, count, options }); }
   validateLayout(model: BuildingModel, rooms: Room[]) { return this.call<ValidationResult>("/layout/validate", { model, rooms }); }
   checkRoomPlacement(model: BuildingModel, rooms: Room[], roomId: string, level: number) { return this.call<{ ok: boolean; reason?: string; suggestion?: string }>("/layout/check", { model, rooms, roomId, level }); }
   optimize(project: Project, goal: OptimizerGoal) { return this.call<OptimizerResult>("/optimize", { project, goal }); }

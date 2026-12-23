@@ -34,6 +34,7 @@ Nilai setiap modul dihitung deterministik oleh `scripts/sync-readiness.mjs` (ter
 ### Aturan Pembatas Blocker (*Honest Blocker Cap*)
 - Jika sebuah bagian masih memiliki **≥ 2 blocker berlabel `KRITIS`**, skor bagian tersebut **dibatasi maksimal `52 / 100`** (`INDIKATIF_BETA` atau `BELUM_LAYAK`).
 - Jika memiliki **1 blocker `KRITIS`**, skor dibatasi **maksimal `74 / 100`** (`SIAP_TERBATAS`).
+- Aturan yang sama berlaku pada skor ekosistem: **≥ 2 blocker `KRITIS` membatasi skor maksimal `52 / 100`**, sedangkan **1 blocker `KRITIS` membatasi skor maksimal `74 / 100`**.
 - Status **`SIAP_PAKAI` (`≥ 80`)** hanya boleh tercapai jika `0` blocker `KRITIS` terbuka.
 - Perubahan DB/Edge Function/domain publik yang baru dibuat lokal **wajib tetap di `remainingItems`** sampai benar-benar di-deploy & terverifikasi di produksi.
 

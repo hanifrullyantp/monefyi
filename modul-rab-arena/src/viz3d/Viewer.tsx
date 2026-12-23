@@ -92,6 +92,11 @@ export function ModelViewer({
       typology?: LayoutTypology;
       openings?: Opening[];
       furniture?: FurnitureItem[];
+      outdoorFeatures?: BuildingModel["outdoorFeatures"];
+      gardens?: BuildingModel["gardens"];
+      bioclimatic?: BuildingModel["bioclimatic"];
+      mep?: BuildingModel["mep"];
+      mepTakeoff?: BuildingModel["mepTakeoff"];
     },
   ) => void;
   toast?: (title: string, detail?: string, tone?: ToastMessage["tone"]) => void;

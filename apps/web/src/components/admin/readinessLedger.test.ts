@@ -25,10 +25,37 @@ describe('froyek-readiness dynamic graph, docs bundle & anti-whitewash cap rules
     }
   });
 
-  it('stores the 5 latest changelog entries from 2026-12-20', () => {
+  it('stores valid changelog entries dated on or after 2026-12-20', () => {
     expect(Array.isArray(ledger.changelog)).toBe(true);
     expect(ledger.changelog!.length).toBeGreaterThanOrEqual(5);
-    expect(ledger.changelog!.every((c) => c.date === '2026-12-20')).toBe(true);
+
+    const moduleCodes = new Set(ledger.modules.map((m) => m.code));
+    const globalCodes = new Set(['ALL']);
+
+    for (const entry of ledger.changelog!) {
+      expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const [year, month, day] = entry.date.split('-').map(Number);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      expect(parsed.getUTCFullYear()).toBe(year);
+      expect(parsed.getUTCMonth()).toBe(month - 1);
+      expect(parsed.getUTCDate()).toBe(day);
+      expect(entry.date >= '2026-12-20').toBe(true);
+
+      expect(moduleCodes.has(entry.moduleCode) || globalCodes.has(entry.moduleCode)).toBe(true);
+      expect(entry.agent.trim().length).toBeGreaterThan(0);
+      expect(entry.summary.trim().length).toBeGreaterThan(0);
+      if (entry.scoreAfter !== undefined) {
+        expect(entry.scoreAfter).toBeGreaterThanOrEqual(0);
+        expect(entry.scoreAfter).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
+  it('supports changelog entries across multiple dates', () => {
+    const dates = new Set(ledger.changelog!.map((entry) => entry.date));
+    expect(dates.size).toBeGreaterThanOrEqual(2);
+    expect(dates.has('2026-12-20')).toBe(true);
+    expect([...dates].some((date) => date > '2026-12-20')).toBe(true);
   });
 
   it('includes bundled contextual documents readable in Admin UI', () => {
@@ -52,11 +79,11 @@ describe('froyek-readiness dynamic graph, docs bundle & anti-whitewash cap rules
       }
     }
 
-    if (ledger.overall.criticalBlockers >= 3) {
-      expect(ledger.overall.score).toBeLessThanOrEqual(74);
+    if (ledger.overall.criticalBlockers >= 2) {
+      expect(ledger.overall.score).toBeLessThanOrEqual(52);
       expect(ledger.overall.capReason).toBeTruthy();
-    } else if (ledger.overall.criticalBlockers >= 1) {
-      expect(ledger.overall.score).toBeLessThanOrEqual(79);
+    } else if (ledger.overall.criticalBlockers === 1) {
+      expect(ledger.overall.score).toBeLessThanOrEqual(74);
       expect(ledger.overall.capReason).toBeTruthy();
     }
     expect(ledger.overall.rawWeightedScore).toBeGreaterThanOrEqual(ledger.overall.score);

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { BuildingModel, LayoutIssue, Room } from "../data/types";
+import type { PlanLayer } from "./planSymbols";
 import { generateLayout } from "../geometry/layout";
 import { boundingBox, polygonArea, type Polygon } from "../geometry/polygon";
 import { buildArchitecturalOpenings } from "../architecture/search";
@@ -20,6 +21,7 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
 }) {
   const [showSymbols, setShowSymbols] = useState(true);
   const [showFurniture, setShowFurniture] = useState(true);
+  const [layers, setLayers] = useState<Record<PlanLayer, boolean>>({ architecture: true, garden: true, lighting: true, power: true, plumbing: true, structure: true });
   const fp: Polygon = model.levels[level]?.footprint.points ?? model.levels[0]?.footprint.points ?? [];
   const outdoor = useMemo(
     () => (level === 0 ? (model.outdoorFeatures ?? []).filter((o) => o.level === 0) : []),
@@ -69,6 +71,7 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
     <div className="relative flex h-full min-h-[280px] w-full items-center justify-center bg-[#EEF5F1] p-2">
       <svg viewBox={`0 0 ${width} ${height}`} className="h-full max-h-[400px] w-full" role="img" aria-label={`Denah lantai ${level + 1}, ${rooms.length} ruangan`}>
         <defs>
+          <marker id="mep-air-arrow" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0 L4 2 L0 4 Z" fill="#0EA5E9" /></marker>
           <pattern id="plan-grid" width="16" height="16" patternUnits="userSpaceOnUse">
             <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#157F5F" strokeOpacity=".09" strokeWidth="1" />
           </pattern>
@@ -132,7 +135,11 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
               level={level}
               roadBearing={roadBearing}
               showSymbols={showSymbols}
-              showFurniture={showFurniture}
+               showFurniture={showFurniture}
+               mep={model.mep}
+               gardens={model.gardens}
+               layers={layers}
+               showArchitectureGeometry={false}
               unitPerMeter={scale}
               offsetX={box.x}
               offsetY={box.y}
@@ -286,6 +293,11 @@ export function FloorPlanView({ model, level, selectedId, onSelect, onSwap, issu
         >
           Furnitur
         </button>
+        {(["garden", "lighting", "power", "plumbing", "structure"] as const).map((layer) => (
+          <button key={layer} type="button" aria-pressed={layers[layer]} onClick={() => setLayers((prev) => ({ ...prev, [layer]: !prev[layer] }))} className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-sm", layers[layer] ? "border-[#A7D7C6] bg-[#E9F6F0] text-accent" : "border-white/80 bg-white/90 text-muted")}>
+            {layer === "garden" ? "Taman & udara" : layer === "lighting" ? "Lampu & saklar" : layer === "power" ? "Stopkontak & MCB" : layer === "plumbing" ? "Plumbing" : "Struktur"}
+          </button>
+        ))}
       </div>
       {onSelect && (
         <div className={cn("pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-white/95 px-3 py-1 text-[10px] font-semibold shadow-sm", selected ? "border-[#a7d7c6] text-accent" : "border-line text-muted")}>

@@ -258,6 +258,11 @@ export interface BuildingModel {
   furniture?: FurnitureItem[];
   /** Takeoff MEP hasil sintesis otomatis (lampu/listrik/plumbing/AC) — mengganti agregat & menambah item mep.*. */
   mepTakeoff?: MepTakeoff;
+  /** Graf MEP lengkap dari solver next-gen; opsional agar proyek legacy tetap valid. */
+  mep?: MepSynthesisResult;
+  /** Laporan bioiklim dan taman hasil solver next-gen. */
+  gardens?: GardenZone[];
+  bioclimatic?: BioclimaticReport;
 }
 
 export interface OutdoorFeature {

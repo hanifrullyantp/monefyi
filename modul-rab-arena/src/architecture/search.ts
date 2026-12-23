@@ -36,7 +36,7 @@ import { buildSiteEnvelope, normalizeRoadBearing } from "./site";
 import { EVALUATE_THRESHOLDS } from "./standards";
 import { placeArchitecturalOpenings } from "./wallsAndOpenings";
 import { evaluateZoningScore } from "./zoning";
-import { solveFloorPlanV2 } from "./solverV2";
+import { solveFloorPlanNextGen, solveFloorPlanV2 } from "./solverV2";
 
 const TYPOLOGY_ORDER: LayoutTypology[] = ["linear", "L", "split", "courtyard"];
 
@@ -1552,6 +1552,8 @@ export interface SearchLayoutOptions {
   includeFurniture?: boolean;
   /** Hanya kembalikan `rooms` dan `levels` tanpa evaluasi/bukaan/catatan saat mode 1 kandidat `fixedLevels`. */
   roomsOnly?: boolean;
+  /** Jalankan solver next-gen lengkap (massing, taman, bioiklim, dan MEP). Default tetap legacy search. */
+  nextGen?: boolean;
 }
 
 /**
@@ -1567,6 +1569,12 @@ export function searchArchitecturalLayouts(
   fixedLevels?: readonly Level[],
   options?: SearchLayoutOptions,
 ): LayoutAlternative[] {
+  if (options?.nextGen) {
+    const result = solveFloorPlanNextGen(brief, count);
+    return result.candidates.map((candidate) =>
+      options.includeFurniture === false ? { ...candidate, furniture: undefined } : candidate,
+    );
+  }
   const feasibility = assessFeasibility(brief);
   const roadBearing = normalizeRoadBearing(brief.roadDirection);
   const hasFixedLevels = Boolean(fixedLevels && fixedLevels.length > 0);

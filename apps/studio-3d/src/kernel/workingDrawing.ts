@@ -33,6 +33,8 @@ export interface WorkingDrawing {
   svg: string;
 }
 
+export type WorkingDrawingFormat = "svg" | "dxf";
+
 function featureEdges(mesh: TriMesh): Array<[Vec3, Vec3]> {
   const p = mesh.positions;
   const vertex = (i: number): Vec3 => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
@@ -171,6 +173,26 @@ export function workingDrawingToSvg(
   );
   parts.push("</svg>");
   return parts.join("\n");
+}
+
+/** Render garis gambar kerja ke DXF ASCII R12 dengan layer CUT dan OUTLINE. */
+export function workingDrawingToDxf(drawing: Pick<WorkingDrawing, "lines">): string {
+  const rows = [
+    "0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "0", "ENDSEC",
+    "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", "2",
+    "0", "LAYER", "2", "CUT", "70", "0", "62", "1", "6", "CONTINUOUS",
+    "0", "LAYER", "2", "OUTLINE", "70", "0", "62", "7", "6", "CONTINUOUS", "0", "ENDTAB", "0", "ENDSEC",
+    "0", "SECTION", "2", "ENTITIES",
+  ];
+  for (const line of drawing.lines) {
+    rows.push(
+      "0", "LINE", "8", line.kind === "cut" ? "CUT" : "OUTLINE",
+      "10", String(line.x1), "20", String(line.y1), "30", "0",
+      "11", String(line.x2), "21", String(line.y2), "31", "0",
+    );
+  }
+  rows.push("0", "ENDSEC", "0", "EOF");
+  return `${rows.join("\r\n")}\r\n`;
 }
 
 /** Bungkus satu TriMesh (hasil sketsa/viewport) menjadi CompiledSceneV2 untuk gambar kerja. */
