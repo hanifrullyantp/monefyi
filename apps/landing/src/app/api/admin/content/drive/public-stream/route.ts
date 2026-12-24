@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  fetchDriveAccessToken,
   fetchDriveMediaResponse,
-  parseServiceAccountCredentials,
+  withDriveCredentialFallback,
 } from "@/lib/content-hub/googleDriveClient";
-import { readVaultPlaintext, verifySignedToken } from "@/lib/content-hub/vaultCrypto";
+import { verifySignedToken } from "@/lib/content-hub/vaultCrypto";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(req: NextRequest) {
@@ -19,18 +18,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Supabase belum terkonfigurasi." }, { status: 500 });
   }
 
-  const saJson = await readVaultPlaintext(supabase, "gdrive_service_account_json");
-  if (!saJson) {
-    return NextResponse.json({ ok: false, error: "Service Account Google Drive belum tersedia." }, { status: 500 });
-  }
-
-  const creds = parseServiceAccountCredentials(saJson);
-  const driveToken = await fetchDriveAccessToken(creds);
-  const upstream = await fetchDriveMediaResponse(
-    driveToken,
-    verified.fileId,
-    req.headers.get("range"),
-  );
+  const upstream = await withDriveCredentialFallback({
+    supabase,
+    run: (driveToken) => fetchDriveMediaResponse(driveToken, verified.fileId!, req.headers.get("range")),
+  });
 
   const headers = new Headers();
   headers.set("Content-Type", upstream.headers.get("content-type") || "video/mp4");
@@ -45,4 +36,3 @@ export async function GET(req: NextRequest) {
     headers,
   });
 }
-

@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import {
   DAILY_WIB_SLOTS,
-  getJakartaTodayStr,
   PLATFORM_META,
   type ContentItem,
   type ContentSettings,
@@ -28,6 +27,7 @@ import {
   type PublishJob,
   type ScheduleViewMode,
 } from "./types";
+import { getJakartaTodayStr } from "@/lib/content-hub/jakartaTime";
 
 interface Props {
   settings: ContentSettings;
@@ -290,14 +290,14 @@ export function ScheduleQueuePanel({
 
           <button
             type="button"
-            disabled={busyKey !== null}
-            onClick={() => void onToggleQueuePause(!settings.queue_paused)}
+            disabled={busyKey !== null || settings.queue_paused}
+            onClick={() => void onToggleQueuePause(true)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
               settings.queue_paused ? "bg-amber-500 text-slate-950" : subCls
             }`}
           >
             <Power className="w-3.5 h-3.5" />
-            {settings.queue_paused ? "Aktifkan Antrean" : "Kill Switch"}
+            {settings.queue_paused ? "Lanjutkan lewat Cockpit Launch" : "Kill Switch"}
           </button>
         </div>
       </div>
@@ -816,4 +816,3 @@ export function ScheduleQueuePanel({
     </div>
   );
 }
-

@@ -9,6 +9,14 @@ import {
   parseStrictFilename,
   validateSidecarJsonText,
 } from "./schema";
+import {
+  createSignedToken,
+  readAccountTokens,
+  readVaultPlaintext,
+  verifySignedToken,
+  writeAccountTokens,
+  writeVaultPlaintext,
+} from "./vaultCrypto";
 
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 
@@ -19,6 +27,104 @@ export interface ServiceAccountCredentials {
   token_uri?: string;
 }
 
+export type DriveCredential = string;
+
+const DRIVE_API_KEY_PREFIX = "api-key:";
+export const DRIVE_LOCKED_FOLDER_MESSAGE =
+  "Folder ini masih terkunci. Ubah akses folder di Google Drive ke 'Siapa saja yang memiliki link (Pelihat)' ATAU klik tombol 'Hubungkan Akun Google' di samping.";
+
+export function getDriveApiKey(): string {
+  return (process.env.GOOGLE_DRIVE_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
+}
+
+export function asDriveApiKeyCredential(apiKey = getDriveApiKey()): DriveCredential | null {
+  return apiKey ? `${DRIVE_API_KEY_PREFIX}${apiKey}` : null;
+}
+
+export async function buildGoogleDriveOAuthAuthorizeUrl(params: {
+  supabase: SupabaseClient;
+  origin: string;
+}): Promise<string> {
+  const clientId = await readVaultPlaintext(params.supabase, "youtube_client_id");
+  if (!clientId) throw new Error("YouTube OAuth Client ID belum diisi di Server Vault.");
+  const redirectUri = `${params.origin.replace(/\/$/, "")}/api/admin/content/oauth/drive/callback`;
+  const state = createSignedToken({ platform: "youtube", driveStart: true, nonce: crypto.randomBytes(8).toString("hex") }, 600);
+  const query = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.upload",
+    state,
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${query.toString()}`;
+}
+
+export async function handleGoogleDriveOAuthCallback(params: {
+  supabase: SupabaseClient;
+  code: string;
+  stateToken: string;
+  origin: string;
+  fetchImpl?: typeof fetch;
+}): Promise<void> {
+  const state = verifySignedToken<{ platform?: string; driveStart?: boolean }>(params.stateToken);
+  if (!state || state.platform !== "youtube" || !state.driveStart) throw new Error("State OAuth Google Drive tidak valid atau kedaluwarsa.");
+  const [clientId, clientSecret] = await Promise.all([
+    readVaultPlaintext(params.supabase, "youtube_client_id"),
+    readVaultPlaintext(params.supabase, "youtube_client_secret"),
+  ]);
+  if (!clientId || !clientSecret) throw new Error("YouTube Client ID & Secret wajib diisi di Server Vault.");
+  const redirectUri = `${params.origin.replace(/\/$/, "")}/api/admin/content/oauth/drive/callback`;
+  const res = await (params.fetchImpl || fetch)("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code: params.code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    }).toString(),
+    cache: "no-store",
+  } as RequestInit);
+  const json = (await res.json().catch(() => ({}))) as { refresh_token?: string; access_token?: string; scope?: string; expires_in?: number; error_description?: string };
+  if (!res.ok || !json.access_token) throw new Error(json.error_description || "Gagal menukar kode OAuth Google Drive.");
+  const scopes = String(json.scope || "").split(/\s+/).filter(Boolean);
+  if (!scopes.includes("https://www.googleapis.com/auth/drive.readonly")) throw new Error("Google tidak memberikan izin Drive read-only. Tidak ada koneksi Drive yang disimpan.");
+  const channelRes = await (params.fetchImpl || fetch)("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { headers: { Authorization: `Bearer ${json.access_token}` } });
+  const channelJson = (await channelRes.json().catch(() => ({}))) as any;
+  const channel = channelJson?.items?.[0];
+  if (!channelRes.ok || !channel?.id) throw new Error("Izin YouTube valid tetapi channel tidak dapat diverifikasi.");
+  const handle = channel.snippet?.customUrl || channel.snippet?.title || "YouTube Channel";
+  const expiresAt = new Date(Date.now() + (Number(json.expires_in) || 3600) * 1000).toISOString();
+  const { data: existing, error: existingError } = await params.supabase.from("admin_content_accounts").select("id").eq("platform", "youtube").ilike("handle", handle).maybeSingle();
+  if (existingError) throw new Error(existingError.message);
+  const accountPayload = { platform: "youtube", account_label: channel.snippet?.title || "YouTube Shorts", external_account_id: String(channel.id), handle, avatar_url: channel.snippet?.thumbnails?.default?.url || null, auth_mode: "official_api", connection_status: "connected", scopes, token_expires_at: expiresAt, last_checked_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+  const accountRes = existing?.id
+    ? await params.supabase.from("admin_content_accounts").update(accountPayload).eq("id", existing.id).select("id").single()
+    : await params.supabase.from("admin_content_accounts").insert(accountPayload).select("id").single();
+  if (accountRes.error || !accountRes.data) throw new Error(accountRes.error?.message || "Gagal menyimpan akun YouTube.");
+  const priorTokens = await readAccountTokens(params.supabase, accountRes.data.id);
+  const refreshToken = json.refresh_token || priorTokens.refreshToken;
+  if (!refreshToken) throw new Error("Google tidak mengembalikan refresh token. Cabut akses aplikasi lalu hubungkan ulang.");
+  const savedAccountTokens = await writeAccountTokens(params.supabase, accountRes.data.id, { accessToken: json.access_token, refreshToken });
+  if (!savedAccountTokens.ok) throw new Error(savedAccountTokens.error || "Gagal menyimpan token YouTube terenkripsi.");
+  const savedAccess = await writeVaultPlaintext(params.supabase, "gdrive_oauth_access_token", json.access_token);
+  if (!savedAccess.ok) throw new Error(savedAccess.error || "Gagal menyimpan access token Google Drive.");
+  const saved = await writeVaultPlaintext(params.supabase, "gdrive_oauth_refresh_token", refreshToken);
+  if (!saved.ok) throw new Error(saved.error || "Gagal menyimpan refresh token Google Drive.");
+  readonlyOAuthTokens.add(json.access_token);
+}
+
+function driveRequestUrl(url: string, credential: DriveCredential): string {
+  if (!credential.startsWith(DRIVE_API_KEY_PREFIX)) return url;
+  const apiKey = credential.slice(DRIVE_API_KEY_PREFIX.length);
+  const joiner = url.includes("?") ? "&" : "?";
+  return `${url}${joiner}key=${encodeURIComponent(apiKey)}`;
+}
+
 interface CachedToken {
   email: string;
   accessToken: string;
@@ -26,6 +132,7 @@ interface CachedToken {
 }
 
 let cachedDriveToken: CachedToken | null = null;
+const readonlyOAuthTokens = new Set<string>();
 
 export function parseServiceAccountCredentials(rawJson: string): ServiceAccountCredentials {
   let parsed: Record<string, unknown>;
@@ -136,14 +243,16 @@ export interface DriveFileMeta {
 }
 
 async function driveJson<T>(
-  driveToken: string,
+  driveToken: DriveCredential,
   url: string,
   init: RequestInit = {},
   fetchImpl: typeof fetch = fetch,
 ): Promise<T> {
   const headers = new Headers(init.headers || {});
-  headers.set("Authorization", `Bearer ${driveToken}`);
-  const res = await fetchImpl(url, { ...init, headers, cache: "no-store" });
+  if (!driveToken.startsWith(DRIVE_API_KEY_PREFIX)) {
+    headers.set("Authorization", `Bearer ${driveToken}`);
+  }
+  const res = await fetchImpl(driveRequestUrl(url, driveToken), { ...init, headers, cache: "no-store" });
   const text = await res.text();
   let parsed: any = {};
   try {
@@ -153,6 +262,11 @@ async function driveJson<T>(
   }
   if (!res.ok) {
     const msg = parsed?.error?.message || parsed?.error_description || text || `HTTP ${res.status}`;
+    if (res.status === 403 || res.status === 404) {
+      throw new Error(
+        `${DRIVE_LOCKED_FOLDER_MESSAGE} (HTTP ${res.status})`,
+      );
+    }
     throw new Error(`Google Drive API error (${res.status}): ${msg}`);
   }
   return parsed as T;
@@ -170,11 +284,14 @@ export async function listDriveFolderChildren(
   }
   const q = encodeURIComponent(qParts.join(" and "));
   const fields = encodeURIComponent("nextPageToken,files(id,name,mimeType,size,modifiedTime,parents)");
+  const sharedDriveParams = driveToken.startsWith(DRIVE_API_KEY_PREFIX)
+    ? ""
+    : "&supportsAllDrives=true&includeItemsFromAllDrives=true";
   const files: DriveFileMeta[] = [];
   let pageToken: string | undefined;
   for (let page = 0; page < 25; page += 1) {
     const tokenPart = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
-    const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true${tokenPart}`;
+    const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=200${sharedDriveParams}${tokenPart}`;
     const data = await driveJson<{ files?: DriveFileMeta[]; nextPageToken?: string }>(
       driveToken,
       url,
@@ -207,7 +324,10 @@ export async function searchDriveFolders(
   if (safeQuery) qParts.push(`name contains '${safeQuery}'`);
   const q = encodeURIComponent(qParts.join(" and "));
   const fields = encodeURIComponent("files(id,name,modifiedTime)");
-  const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=30&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives&orderBy=modifiedTime desc`;
+  const driveScopeParams = driveToken.startsWith(DRIVE_API_KEY_PREFIX)
+    ? ""
+    : "&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives";
+  const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=30${driveScopeParams}&orderBy=modifiedTime desc`;
   const data = await driveJson<{ files?: DriveFileMeta[] }>(driveToken, url, {}, fetchImpl);
   return (data.files || []).map((f) => ({
     id: f.id,
@@ -388,21 +508,116 @@ async function uploadTextFileToDriveFolder(
 }
 
 export async function fetchDriveMediaResponse(
-  driveToken: string,
+  driveToken: DriveCredential,
   fileId: string,
   rangeHeader?: string | null,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${driveToken}`,
-  };
+  const headers: Record<string, string> = {};
+  if (!driveToken.startsWith(DRIVE_API_KEY_PREFIX)) headers.Authorization = `Bearer ${driveToken}`;
   if (rangeHeader) {
     headers.Range = rangeHeader;
   }
   return fetchImpl(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+    driveRequestUrl(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
+      driveToken,
+    ),
     { headers, cache: "no-store" } as RequestInit,
   );
+}
+
+export async function resolveDriveCredential(params: {
+  supabase: SupabaseClient;
+  preferWrite?: boolean;
+  fetchImpl?: typeof fetch;
+}): Promise<{ credential: DriveCredential; mode: "api_key" | "oauth" | "service_account" }> {
+  const { supabase, preferWrite = false, fetchImpl = fetch } = params;
+  const [clientId, clientSecret, refreshToken, serviceAccount] = await Promise.all([
+    readVaultPlaintext(supabase, "gdrive_oauth_client_id"),
+    readVaultPlaintext(supabase, "gdrive_oauth_client_secret"),
+    readVaultPlaintext(supabase, "gdrive_oauth_refresh_token"),
+    readVaultPlaintext(supabase, "gdrive_service_account_json"),
+  ]);
+  if (!preferWrite) {
+    const apiKey = asDriveApiKeyCredential();
+    if (apiKey) return { credential: apiKey, mode: "api_key" };
+  }
+  if (clientId && clientSecret && refreshToken) {
+    const tokenRes = await fetchImpl("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }).toString(),
+      cache: "no-store",
+    } as RequestInit);
+    const json = (await tokenRes.json().catch(() => ({}))) as {
+      access_token?: string;
+      refresh_token?: string;
+      error_description?: string;
+    };
+    if (tokenRes.ok && json.access_token) {
+      const savedAccess = await writeVaultPlaintext(supabase, "gdrive_oauth_access_token", json.access_token);
+      if (!savedAccess.ok) throw new Error(savedAccess.error || "Gagal menyimpan access token Google Drive.");
+      if (json.refresh_token) {
+        const savedRefresh = await writeVaultPlaintext(supabase, "gdrive_oauth_refresh_token", json.refresh_token);
+        if (!savedRefresh.ok) throw new Error(savedRefresh.error || "Gagal menyimpan refresh token Google Drive.");
+      }
+      readonlyOAuthTokens.add(json.access_token);
+      return { credential: json.access_token, mode: "oauth" };
+    }
+    if (!serviceAccount) throw new Error(json.error_description || "Refresh token Google Drive tidak valid.");
+  }
+  if (serviceAccount) {
+    return {
+      credential: await fetchDriveAccessToken(parseServiceAccountCredentials(serviceAccount), fetchImpl),
+      mode: "service_account",
+    };
+  }
+  const apiKey = asDriveApiKeyCredential();
+  if (apiKey && !preferWrite) return { credential: apiKey, mode: "api_key" };
+  throw new Error(
+    "Akses Google Drive belum dikonfigurasi. Isi GOOGLE_DRIVE_API_KEY/GOOGLE_API_KEY untuk shared folder, atau OAuth Drive/Service Account untuk folder privat.",
+  );
+}
+
+export async function withDriveCredentialFallback<T>(params: {
+  supabase: SupabaseClient;
+  run: (credential: DriveCredential) => Promise<T>;
+  fetchImpl?: typeof fetch;
+}): Promise<T> {
+  const validate = (result: T) => {
+    if (result instanceof Response && (result.status === 403 || result.status === 404)) {
+      throw new Error(
+        `${DRIVE_LOCKED_FOLDER_MESSAGE} (HTTP ${result.status})`,
+      );
+    }
+    return result;
+  };
+  const primary = await resolveDriveCredential({ supabase: params.supabase, fetchImpl: params.fetchImpl });
+  try {
+    return validate(await params.run(primary.credential));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (primary.mode !== "api_key" || !/terkunci|belum dibagikan/i.test(message)) throw error;
+    try {
+      const fallback = await resolveDriveCredential({
+        supabase: params.supabase,
+        preferWrite: true,
+        fetchImpl: params.fetchImpl,
+      });
+      return validate(await params.run(fallback.credential));
+    } catch (fallbackError) {
+      if (fallbackError instanceof Error && /belum dikonfigurasi|belum tersedia/i.test(fallbackError.message)) {
+        throw error;
+      }
+      throw fallbackError;
+    }
+  }
 }
 
 export interface DriveSyncSummary {
@@ -707,6 +922,18 @@ export async function syncDriveInbox(params: {
     }
   }
 
+  if (driveToken.startsWith(DRIVE_API_KEY_PREFIX)) {
+    throw new Error(
+      "Shared folder Google Drive belum memiliki video .mp4 yang dapat diimpor. API key hanya mendukung folder bersama/read-only; mode Hub yang membuat atau memindahkan subfolder memerlukan OAuth Drive atau Service Account.",
+    );
+  }
+
+  if (readonlyOAuthTokens.has(driveToken)) {
+    throw new Error(
+      "OAuth Google Drive hanya memiliki akses read-only. Folder Hub yang memindahkan file tidak dijalankan; gunakan folder langsung berisi video .mp4 atau Service Account.",
+    );
+  }
+
   const subfolders = await ensureDriveHubFolders(driveToken, rootFolderId, fetchImpl);
   const inboxFiles = await listDriveFolderChildren(driveToken, subfolders.inboxId, false, fetchImpl);
 
@@ -895,4 +1122,3 @@ export async function syncDriveInbox(params: {
 
   return summary;
 }
-

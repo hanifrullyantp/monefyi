@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireContentAdmin } from "@/lib/content-hub/contentAdminAuth";
 import {
-  fetchDriveAccessToken,
   fetchDriveMediaResponse,
-  parseServiceAccountCredentials,
+  withDriveCredentialFallback,
 } from "@/lib/content-hub/googleDriveClient";
 import { checkAdminPreviewFileAccess } from "@/lib/content-hub/previewAccess";
 import { readVaultPlaintext, verifySignedToken } from "@/lib/content-hub/vaultCrypto";
@@ -64,17 +63,11 @@ export async function GET(
 
   const res = await runWithSupabaseFallback(accessToken, async (sb) => {
     try {
-      const saJson = await readVaultPlaintext(sb, "gdrive_service_account_json");
-      if (!saJson) {
-        return {
-          data: null,
-          error: new Error("Service Account JSON Google Drive belum tersedia."),
-        };
-      }
-      const creds = parseServiceAccountCredentials(saJson);
-      const driveToken = await fetchDriveAccessToken(creds);
       const rangeHeader = req.headers.get("range");
-      const mediaRes = await fetchDriveMediaResponse(driveToken, fileId, rangeHeader);
+      const mediaRes = await withDriveCredentialFallback({
+        supabase: sb,
+        run: (driveToken) => fetchDriveMediaResponse(driveToken, fileId, rangeHeader),
+      });
       return { data: mediaRes, error: null };
     } catch (err) {
       return {
@@ -87,7 +80,7 @@ export async function GET(
   if (res.error || !res.data) {
     return NextResponse.json(
       { ok: false, error: res.error?.message || "Gagal stream video." },
-      { status: 500 },
+      { status: /terkunci|belum dibagikan/i.test(res.error?.message || "") ? 403 : 500 },
     );
   }
 
@@ -113,4 +106,3 @@ export async function GET(
     headers,
   });
 }
-

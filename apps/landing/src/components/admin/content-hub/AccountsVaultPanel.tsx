@@ -17,7 +17,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { getJakartaTodayStr } from "@/lib/content-hub/schema";
+import { getJakartaTodayStr } from "@/lib/content-hub/jakartaTime";
 import {
   PLATFORM_META,
   type AuthMode,
@@ -526,32 +526,36 @@ export function AccountsVaultPanel({
                   </div>
 
                   {f.isJson ? (
-                    <div className="space-y-1.5">
-                      <textarea
-                        rows={3}
-                        value={vaultInputs[f.key] || ""}
-                        onChange={(e) =>
-                          setVaultInputs((p) => ({ ...p, [f.key]: e.target.value }))
-                        }
-                        placeholder={hint?.configured ? "Tempel JSON baru untuk mengganti..." : f.placeholder}
-                        className={`w-full px-3 py-2 rounded-xl text-[11px] font-mono ${cardCls}`}
-                      />
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#059669] cursor-pointer">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Pilih File .json Service Account</span>
-                        <input
-                          type="file"
-                          accept=".json,application/json"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            const txt = await file.text();
-                            setVaultInputs((p) => ({ ...p, [f.key]: txt }));
-                          }}
+                    <details>
+                      <summary className="cursor-pointer text-[11px] font-semibold text-[#059669]">Buka field JSON Service Account</summary>
+                      <div className="space-y-1.5 mt-2">
+                        <textarea
+                          rows={3}
+                          value={vaultInputs[f.key] || ""}
+                          onChange={(e) =>
+                            setVaultInputs((p) => ({ ...p, [f.key]: e.target.value }))
+                          }
+                          placeholder={hint?.configured ? "Tempel JSON baru untuk mengganti..." : f.placeholder}
+                          aria-label="JSON Google Drive Service Account"
+                          className={`w-full px-3 py-2 rounded-xl text-[11px] font-mono ${cardCls}`}
                         />
-                      </label>
-                    </div>
+                        <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#059669] cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Pilih File .json Service Account</span>
+                          <input
+                            type="file"
+                            accept=".json,application/json"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const txt = await file.text();
+                              setVaultInputs((p) => ({ ...p, [f.key]: txt }));
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </details>
                   ) : (
                     <input
                       type={f.key === "mcp_worker_token" ? "text" : "password"}

@@ -1,87 +1,41 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-5ca1afcdcdc4a0a5",
+  "id": "track-e-da0ed2946cd00357",
   "track": "E",
-  "generatedAt": "2026-12-24T20:49:00.554Z",
+  "generatedAt": "2026-12-24T23:16:13.897Z",
   "actor": "Kilo — Track E Developer Admin Governance",
-  "summary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E.",
+  "summary": "Menyelamatkan perubahan Content Hub Drive OAuth, folder sync, queue, platform OAuth, cron, dan UI admin sebagai source lokal; belum mengklaim deploy produksi atau kredensial Vault.",
   "moduleCodes": [
-    "02"
+    "09"
   ],
-  "team": null,
+  "team": "team_2",
   "changedFiles": [
-    "apps/studio-3d/src/architecture/mepMeshes3d.ts",
-    "apps/studio-3d/src/components/editor/Viewport.tsx",
-    "apps/studio-3d/src/components/production/ProductionMode.tsx",
-    "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
-    "apps/studio-3d/tests/mep-meshes-3d.test.ts"
+    "apps/landing/src/app/api/admin/content/drive/folders/route.ts",
+    "apps/landing/src/app/api/admin/content/drive/sync/route.ts",
+    "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+    "apps/landing/src/lib/content-hub/schema.ts",
+    "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx",
+    "my-supabase-project/supabase/migrations/20261224100000_content_hub_drive_oauth_cron.sql",
+    "my-supabase-project/supabase/migrations/20261224140000_admin_content_queue_claim_defaults.sql"
   ],
   "evidence": [
     {
-      "path": "apps/studio-3d/src/architecture/mepMeshes3d.ts",
-      "label": "Per-type graph/drawn/skipped accounting for pipes, fixtures, lighting, switches, outlets and panels",
+      "path": "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+      "claim": "Content Hub Drive implementation present locally",
       "status": "local_presence_only"
     },
     {
-      "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
-      "label": "Browser assertions for explode, reset, PNG, MEP accounting and missing structural wizard",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "apps/studio-3d/src/components/production/ProductionMode.tsx",
-      "label": "Structural controls hidden when graph missing; explanatory status remains",
+      "path": "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+      "claim": "Content Hub focused test source present locally",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "typecheck",
-      "command": "npm run typecheck",
+      "name": "Content Hub focused test",
+      "command": "npx tsx --test src/lib/content-hub/__tests__/contentHub.test.ts",
       "status": "unverified",
-      "exitCode": 0,
-      "output": "tsc --noEmit exit 0"
-    },
-    {
-      "name": "build",
-      "command": "npm run build",
-      "status": "unverified",
-      "exitCode": 0,
-      "output": "Vite/MCP build succeeded in 42.73s; existing warnings only"
-    },
-    {
-      "name": "npm test",
-      "command": "npm test",
-      "status": "unverified",
-      "exitCode": 0,
-      "output": "60 files, 316 tests passed; duration 94.71s"
-    },
-    {
-      "name": "real engineering performance",
-      "command": "npx vitest run tests/engineering-real-scene-perf.test.ts",
-      "status": "unverified",
-      "exitCode": 0,
-      "output": "2 levels; MEP 5 meshes/59.18ms; rebar 214 meshes/1418 instances/0 skipped; trusses 28 meshes; structural 181.85ms"
-    },
-    {
-      "name": "engineering-production-e2e",
-      "command": "node scripts/check-engineering-production-e2e.mjs --no-build",
-      "status": "unverified",
-      "exitCode": 0,
-      "output": "ok true; per-type accounting balanced; house explode/reset and PNG assertions pass; missing structural has 0 toggles and explanatory text; pageErrors empty"
-    },
-    {
-      "name": "all check E2E",
-      "command": "for script in scripts/check-*-e2e.mjs; do node $script --no-build; done",
-      "status": "unverified",
-      "exitCode": 0,
-      "output": "3d canvas, architecture selection, engineering production, MCP, share doors, SketchUp UX, structural layers, topbar all pass"
-    },
-    {
-      "name": "readiness-sync-check",
-      "command": "node scripts/sync-readiness.mjs --check",
-      "status": "unverified",
-      "exitCode": 0,
-      "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK"
+      "exitCode": null
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -90,18 +44,16 @@
     "mode": "record-only",
     "gates": "unverified"
   },
-  "featureIds": [],
-  "kanban": {
-    "id": "landing-performance-audit",
-    "title": "Landing froyek.com performance audit",
-    "status": "in_progress",
-    "updatedAt": "2026-12-24T20:49:00.554Z",
-    "reportPath": "data/readiness/dev-admin-report.json",
-    "columnStatus": "in_progress",
-    "assignedTeam": "owner",
-    "assigneeName": "Kilo — Track E Developer Admin Governance",
-    "lastAgentSummary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E."
-  },
+  "featureIds": [
+    "09.mvp.01",
+    "09.mvp.02",
+    "09.mvp.03",
+    "09.mvp.04",
+    "09.mvp.05",
+    "09.mvp.06",
+    "09.mvp.07"
+  ],
+  "kanban": null,
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -1487,6 +1439,99 @@
         "assigneeName": "Kilo — Track E Developer Admin Governance",
         "lastAgentSummary": "Lengkap unit wallColor dua sisi/shared/exterior/opening, explode transform helpers dan production controls, camera presentation controls, dan verifikasi Studio 3D."
       },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-da0ed2946cd00357",
+      "track": "E",
+      "generatedAt": "2026-12-24T23:16:13.897Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Menyelamatkan perubahan Content Hub Drive OAuth, folder sync, queue, platform OAuth, cron, dan UI admin sebagai source lokal; belum mengklaim deploy produksi atau kredensial Vault.",
+      "moduleCodes": [
+        "09"
+      ],
+      "team": "team_2",
+      "changedFiles": [
+        "apps/landing/src/app/api/admin/content/drive/folders/route.ts",
+        "apps/landing/src/app/api/admin/content/drive/sync/route.ts",
+        "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+        "apps/landing/src/lib/content-hub/schema.ts",
+        "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx",
+        "my-supabase-project/supabase/migrations/20261224100000_content_hub_drive_oauth_cron.sql",
+        "my-supabase-project/supabase/migrations/20261224140000_admin_content_queue_claim_defaults.sql"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+          "claim": "Content Hub Drive implementation present locally",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "claim": "Content Hub focused test source present locally",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Content Hub focused test",
+          "command": "npx tsx --test src/lib/content-hub/__tests__/contentHub.test.ts",
+          "status": "unverified",
+          "exitCode": null
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [
+        "09.mvp.01",
+        "09.mvp.02",
+        "09.mvp.03",
+        "09.mvp.04",
+        "09.mvp.05",
+        "09.mvp.06",
+        "09.mvp.07"
+      ],
+      "kanban": null,
       "generatorCommands": [
         {
           "command": "/usr/local/bin/node scripts/index-system-graph.mjs",

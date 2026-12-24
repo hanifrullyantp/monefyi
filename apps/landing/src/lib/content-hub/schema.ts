@@ -1,28 +1,10 @@
 import { z } from "zod";
+import { sha256Hex } from "./sha256";
+
+export { getJakartaNowParts, getJakartaTodayStr } from "./jakartaTime";
 
 function createSha256Hex(input: string): string {
-  const proc = typeof process !== "undefined" ? process : undefined;
-  let nodeCrypto = proc?.getBuiltinModule?.("node:crypto") as
-    | typeof import("node:crypto")
-    | undefined;
-
-  // Node 20.0-20.5 does not expose process.getBuiltinModule. Keep the
-  // fallback runtime-only so client bundles never try to resolve node:crypto.
-  if (!nodeCrypto?.createHash) {
-    try {
-      const nodeRequire = eval("require") as
-        | ((moduleName: string) => typeof import("node:crypto"))
-        | undefined;
-      nodeCrypto = nodeRequire?.("node:crypto");
-    } catch {
-      nodeCrypto = undefined;
-    }
-  }
-
-  if (!nodeCrypto?.createHash) {
-    throw new Error("Modul kriptografi Node tidak tersedia.");
-  }
-  return nodeCrypto.createHash("sha256").update(input).digest("hex");
+  return sha256Hex(input);
 }
 
 export type PlatformKey = "tiktok" | "youtube" | "instagram" | "facebook";
@@ -300,28 +282,6 @@ export function computePublishIdempotencyKey(
   return createSha256Hex(
     `${scheduledDate.trim()}|${slotWib.trim()}|${codeSlug.trim()}|${platform}`,
   ).slice(0, 32);
-}
-
-export function getJakartaNowParts(date: Date = new Date()): {
-  dateStr: string;
-  timeStr: string;
-} {
-  const fmt = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const formatted = fmt.format(date); // YYYY-MM-DD HH:mm
-  const [dateStr, timeStr] = formatted.split(" ");
-  return { dateStr, timeStr };
-}
-
-export function getJakartaTodayStr(date: Date = new Date()): string {
-  return getJakartaNowParts(date).dateStr;
 }
 
 export function buildStandardAiPrompt(params: {
