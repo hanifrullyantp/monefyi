@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-23T08:23:54+07:00",
-  "updatedBy": "Readiness Ledger — Honest Blocker Cap correction",
+  "updatedAt": "2026-12-23T14:00:00+07:00",
+  "updatedBy": "Readiness Ledger — Unified Manager local implementation record",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -448,6 +448,16 @@
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
           "title": "Arsitektur Studio 3D Arsitek & Protokol Sync 2 Arah RAB",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
+          "title": "Master Unified Manager AI × Estimator × RAB × Studio 3D",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
+          "title": "Progress Implementasi Unified Ecosystem",
+          "category": "audit"
         }
       ],
       "weight": 0.13,
@@ -850,7 +860,9 @@
         "apps/web/src/pages/estimator/",
         "apps/web/src/components/estimator/",
         "apps/web/src/services/estimatorService.ts",
-        "apps/web/src/services/rabService.ts"
+        "apps/web/src/services/rabService.ts",
+        "apps/web/src/services/manager/",
+        "apps/web/src/services/froyek3dBridge.ts"
       ],
       "docPath": "docs/readiness/modules/04-estimator-penawaran.md",
       "relatedDocs": [
@@ -882,6 +894,16 @@
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
           "title": "Launcher Studio 3D dari Estimator",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
+          "title": "Master Unified Manager AI × Estimator × RAB × Studio 3D",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
+          "title": "Progress Implementasi Unified Ecosystem",
+          "category": "audit"
         },
         {
           "path": "docs/audit/rab-92/F7-PRODUKSI.md",
@@ -1250,6 +1272,16 @@
           "path": "RUNBOOK.md",
           "title": "Runbook Deploy & Troubleshooting",
           "category": "panduan"
+        },
+        {
+          "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
+          "title": "Master Unified Manager AI × Estimator × RAB × Studio 3D",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
+          "title": "Progress Implementasi Unified Ecosystem",
+          "category": "audit"
         }
       ],
       "weight": 0.08,
@@ -2382,6 +2414,13 @@
   "changelog": [
     {
       "date": "2026-12-23",
+      "moduleCode": "02",
+      "agent": "Studio 3D — kitchen/roof/selection remediation",
+      "summary": "Memisahkan aksi 'Buat Kitchen Set Baru' dari 'Tambah Furnitur' pada dock arsitektur, mereset domain ke interior saat membuat proyek kitchen set baru, mempertahankan metadata raycast komponen anak agar ruang/dinding/bukaan/furnitur dapat dipilih, dan menambahkan seal bidang atap mengikuti footprint untuk menutup celah visual. Typecheck lulus, Vitest Studio 3D 44/44 file dan 239/239 tes lulus, build lulus; E2E visual dan deploy belum dilakukan sehingga skor Modul 02 tetap 91.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-23",
       "moduleCode": "ALL",
       "agent": "Readiness Ledger — Honest Blocker Cap correction",
       "summary": "Memulihkan cap ekosistem sesuai AGENTS.md dan docs/readiness/README.md: 2 atau lebih blocker KRITIS membatasi skor keseluruhan maksimal 52/100, sedangkan 1 blocker KRITIS maksimal 74/100. Skor modul, item aktif, dan snapshot historis tidak diubah; skor ekosistem saat ini menjadi 52/100 dari raw 81 karena 03-R4 dan 07-R2 tetap terbuka.",
@@ -2687,6 +2726,13 @@
       "agent": "ML AI Code Agent — OwnerWizard 01-R1",
       "summary": "OwnerWizard langkah 2 & 3 diisi form nyata: langkah 2 membuat proyek pertama via createProject (+ addProject ke store) dengan nama, tipe (DEFAULT_PROJECT_TYPES), lokasi, dan tanggal mulai/selesai tervalidasi; langkah 3 mengundang anggota tim via email (maks. 10, peran worker/manager) lewat createInvitation + sendInvitationEmails; langkah 4 merangkum proyek & undangan. tsc --noEmit lingkup OwnerWizard (372 file) exit 0. Belum dideploy ke apps/web; 01-R1 tetap di remainingItems.",
       "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "ALL",
+      "agent": "Readiness Ledger — Unified Manager local implementation record",
+      "summary": "Mencatat implementasi lokal append-only UM-01 sampai UM-12 berdasarkan docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md: UM-01–UM-03 terverifikasi Studio typecheck exit 0, focused Vitest exit 0, dan independent QA exit 0; UM-04 Studio 43 files/236 tests; UM-05 Studio 44 files/239 tests dan Web isolated 158/1047 setelah timeout awal 5s; UM-06 Web 187/1274 dengan Deno check serta RLS dua organisasi belum selesai; UM-07 Studio 45 files/247 tests; UM-08 Studio 46 files/253 tests dan Web typecheck exit 0; UM-09 Web typecheck exit 0 setelah 235.88s serta focused 2 files/7 tests; UM-10 focused 7 tests dan Web 190 files/1288 tests; UM-11 Studio 47 files/257 tests dengan browser visual belum dilakukan; UM-12 Web 191 files/1296 tests. Tidak ada production deployment; handoff config, Deno, live RLS, browser visual, dan integrasi WPC/kernel tetap terbuka. Skor modul dan keseluruhan tidak dinaikkan; skor keseluruhan tetap 52 karena blocker kritis 03-R4 dan 07-R2 tetap terbuka.",
+      "scoreAfter": 52
     }
   ]
 }

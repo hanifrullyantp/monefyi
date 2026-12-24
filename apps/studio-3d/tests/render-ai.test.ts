@@ -64,8 +64,8 @@ describe('render AI', () => {
     expect('error' in again && again.error).toBe('Batas render harian habis.');
   });
 
-  it('endpoint admin memilih provider HTTP, kosong tetap mock', async () => {
-    expect(providerFromAdmin({ renderEndpoint: '', renderModel: '' }).kind).toBe('mock');
+  it('endpoint admin memilih provider HTTP, kosong tetap unconfigured', async () => {
+    expect(providerFromAdmin({ renderEndpoint: '', renderModel: '' }).kind).toBe('unconfigured');
     let body = '';
     const http = providerFromAdmin({ renderEndpoint: 'https://render.example/jobs', renderModel: 'vendor/model' }, async (url, init) => {
       body = String(init?.body || url);

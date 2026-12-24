@@ -133,7 +133,7 @@ export function addCornice(g: THREE.Group, item: Item, ctx: GenCtx, m: MatSet, w
 }
 
 function buildAccessory(kind: Accessory, o: { w: number; h: number; d: number; mats: MatSet; cache: MatCache; handle: HandleSpec | null; item: Item }): AccBuilt | null {
-  const base = { w: o.w, h: o.h, d: o.d, mats: o.mats, cache: o.cache, handle: o.handle, gasType: o.item.config.gasType, spiceWidth: o.item.config.spiceWidth };
+  const base = { w: o.w, h: o.h, d: o.d, mats: o.mats, cache: o.cache, handle: o.handle, gasType: o.item.config.gasType, gasAccessStyle: o.item.config.gasAccessStyle, spiceWidth: o.item.config.spiceWidth };
   switch (kind) {
     case 'dish_rack': return genDishRack(base);
     case 'spice_rack': return genSpiceRack(base);
@@ -202,7 +202,10 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   if (par) return par;
   const { w, h, d } = item.dims;
   const cfg = item.config;
-  const m = matsFor(ctx.cache, item.materials);
+  const baseMats = matsFor(ctx.cache, item.materials);
+  const m = item.materials.toeKickFollowsDoor || !item.materials.toeKickColor
+    ? baseMats
+    : { ...baseMats, toe: ctx.cache.get(item.materials.toeKickColor, { roughness: 0.6, metalness: 0.02 }) };
   const g = new THREE.Group();
   const anims: Animatable[] = [];
   const tk = cfg.toeKickHeight ?? ctx.settings.toeKick;
@@ -271,28 +274,38 @@ export function genWall(item: Item, ctx: GenCtx): Built {
   if (par) return par;
   const { w, h, d } = item.dims;
   const cfg = item.config;
-  const m = matsFor(ctx.cache, item.materials);
+  const baseMats = matsFor(ctx.cache, item.materials);
+  const m = item.materials.toeKickFollowsDoor || !item.materials.toeKickColor
+    ? baseMats
+    : { ...baseMats, toe: ctx.cache.get(item.materials.toeKickColor, { roughness: 0.6, metalness: 0.02 }) };
   const g = new THREE.Group();
   const anims: Animatable[] = [];
   const hs = handleSpecFrom(item.materials, m.handle);
   const corniceH = cfg.cornice ? (cfg.corniceHeight ?? 50) : 0;
-  const upperH = cfg.doubleStack ? Math.min(cfg.upperTierHeight ?? 350, h - corniceH - 300) : 0;
-  const mainH = h - corniceH - upperH;
+  const bodyH = Math.max(0, h - corniceH);
+  const hasExplicitTiers = cfg.wallTier1HeightMm !== undefined || cfg.wallTier2HeightMm !== undefined;
+  const upperRequested = cfg.wallTier2HeightMm ?? (cfg.doubleStack ? cfg.upperTierHeight ?? 350 : 0);
+  const upperH = hasExplicitTiers || cfg.doubleStack ? Math.max(0, Math.min(Number.isFinite(upperRequested) ? upperRequested : 0, bodyH)) : 0;
+  const mainH = upperH > 0
+    ? Math.max(0, Math.min(bodyH - upperH, cfg.wallTier1HeightMm ?? bodyH - upperH))
+    : bodyH;
   const doorCount = cfg.doorCount ?? (w > 600 ? 2 : 1);
-  const zFront = d / 2;
   // Jenis pintu: swing (buka samping) atau liftup (pull-up, buka ke atas)
   const mainLift = cfg.doorType === 'liftup' || (cfg.doorType === undefined && !!cfg.liftUp);
 
-  const tier = (y0: number, th: number, lift: boolean) => {
-    g.add(makeCarcass({ w, h: th, d, body: m.body, side: m.side, y: y0, shelves: th > 500 ? [th / 2] : [] }));
+  const tier = (y0: number, th: number, lift: boolean, tierDepth = d) => {
+    const tg = new THREE.Group();
+    tg.position.z = (tierDepth - d) / 2;
+    tg.add(makeCarcass({ w, h: th, d: tierDepth, body: m.body, side: m.side, y: y0, shelves: th > 500 ? [th / 2] : [] }));
     const dh = th - 2 * GAP;
+    g.add(tg);
     if (lift) {
       const pw = doorCount === 2 ? (w - 3 * GAP) / 2 : w - 2 * GAP;
       const xs = doorCount === 2 ? [-w / 2 + GAP + pw / 2, w / 2 - GAP - pw / 2] : [0];
       for (const x of xs) {
         const ld = makeLiftDoor(pw, dh, m.door, hs);
-        ld.pivot.position.set(x, y0 + th - GAP, zFront + T / 2);
-        g.add(ld.pivot); anims.push(ld.anim);
+        ld.pivot.position.set(x, y0 + th - GAP, tierDepth / 2 + T / 2);
+        tg.add(ld.pivot); anims.push(ld.anim);
       }
       return;
     }
@@ -302,17 +315,17 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     if (doorCount === 2) {
       const dw = (w - 3 * GAP) / 2;
       const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, glass, openAngle: 110, ...edge });
-      L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
+      L.pivot.position.set(-w / 2 + GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(L.pivot); anims.push(L.anim);
       const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, glass, openAngle: 110, ...edge });
-      R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
+      R.pivot.position.set(w / 2 - GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
       const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, glass, openAngle: 110, ...edge });
-      D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
+      D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(D.pivot); anims.push(D.anim);
     }
   };
-  tier(0, mainH, mainLift);
-  if (upperH > 0) tier(mainH, upperH, true);
+  tier(0, mainH, mainLift, d);
+  if (upperH > 0) tier(mainH, bodyH - mainH, true, cfg.wallTier2DepthMm ?? d);
   addCornice(g, item, ctx, m, w, h, d);
   if (item.led.underCabinet) addLed(g, ctx.cache, item, w - 40, 0, -6, d / 2 - 50, 'down');
   if (item.led.insideUpper) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, mainH - T - 8, d / 2 - 50, 'down');
@@ -324,7 +337,10 @@ export function genTall(item: Item, ctx: GenCtx): Built {
   if (par) return par;
   const { w, h, d } = item.dims;
   const cfg = item.config;
-  const m = matsFor(ctx.cache, item.materials);
+  const baseMats = matsFor(ctx.cache, item.materials);
+  const m = item.materials.toeKickFollowsDoor || !item.materials.toeKickColor
+    ? baseMats
+    : { ...baseMats, toe: ctx.cache.get(item.materials.toeKickColor, { roughness: 0.6, metalness: 0.02 }) };
   const g = new THREE.Group();
   const anims: Animatable[] = [];
   const hs = handleSpecFrom(item.materials, m.handle);

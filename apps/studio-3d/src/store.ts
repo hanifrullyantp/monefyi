@@ -18,6 +18,7 @@ import { armDocHistory, cancelDocArm, redoDocHistory, undoDocHistory } from './p
 import { ensureHouseSceneV1, type HouseSceneV1, type RabSnapshot } from './architecture/contract';
 import { applyArchCommands, type ArchCommand } from './architecture/commands';
 import { getLightingPreset, type LightingPresetId } from './three/lightingPresets';
+import { relayoutWallItems, resolveLayoutSettings, wallBottomOf, wallHeightOf } from './lib/cabinetLayout';
 
 export type DesignDomain = 'interior' | 'architecture';
 export type ArchToolId = 'select' | 'draw_wall' | 'draw_room' | 'place_door' | 'place_window' | 'move' | 'rotate' | 'tape' | 'paint';
@@ -187,10 +188,7 @@ const ID_PREFIX: Record<ItemType, string> = {
   fridge: 'FR', electronic: 'EC', hood: 'HD', island: 'IS', bar: 'BR', custom: 'CU',
 };
 
-export function wallHeightOf(s: ProjectSettings) { return Math.max(300, s.globalCabinetHeight - s.baseHeight - s.wallGap); }
-export function wallBottomOf(s: ProjectSettings) { return s.baseHeight + s.wallGap; }
-/** Tinggi backsplash efektif: otomatis = jarak top countertop ke dasar kabinet atas. */
-export function backsplashHeightOf(s: ProjectSettings) { return s.countertop.backsplashAuto ? Math.max(100, wallBottomOf(s) - s.baseHeight - s.countertop.thickness) : s.countertop.backsplashHeight; }
+export { backsplashHeightOf, wallBottomOf, wallHeightOf } from './lib/cabinetLayout';
 
 const SCOPE_BY_TYPE: Partial<Record<ItemType, ItemScope>> = {
   wall: 'wall', corner_wall: 'wall', hood: 'wall', fridge: 'wall', tall: 'wall', electronic: 'wall',
@@ -353,6 +351,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
       past: [], future: [], selectedIds: [], dirty: false, openIds: [],
       projectDoc: null, docPast: [], docFuture: [], docPending: false, importedSessionLock: false, froyekNotices: [],
       kernelScene: null, kernelPast: [], kernelFuture: [],
+      designDomain: 'interior', houseScene: null, archPast: [], archFuture: [], selectedArchIds: [], openArchIds: [], openCabinetIds: [],
     });
     if (isProjectDocV1Enabled()) {
       const snapGizmoCm = Math.max(0.1, get().snapSize / 10);
@@ -644,8 +643,20 @@ export const useStore = create<EditorStore>()((set, get) => ({
     });
     set({ settings, items: repackAll(items, s.walls, settings), dirty: true });
   },
-  setSettings: (patch) => { get().pushHistory(); set((s) => ({ settings: { ...s.settings, ...patch }, dirty: true })); },
-  setCountertop: (patch) => { get().pushHistory(); set((s) => ({ settings: { ...s.settings, countertop: { ...s.settings.countertop, ...patch } }, dirty: true })); },
+  setSettings: (patch) => {
+    get().pushHistory();
+    set((s) => {
+      const settings = resolveLayoutSettings(s.settings, patch);
+      return { settings, items: repackAll(relayoutWallItems(s.items, settings), s.walls, settings), dirty: true };
+    });
+  },
+  setCountertop: (patch) => {
+    get().pushHistory();
+    set((s) => {
+      const settings = resolveLayoutSettings(s.settings, { countertop: patch } as Partial<ProjectSettings>);
+      return { settings, items: repackAll(relayoutWallItems(s.items, settings), s.walls, settings), dirty: true };
+    });
+  },
   setWalls: (walls) => { get().pushHistory(); set((s) => ({ walls, items: repackAll(s.items, walls, s.settings), dirty: true })); },
 
   addDimension: (a, b) => { get().pushHistory(); set((s) => ({ dimensions: [...s.dimensions, { id: uid('DIM'), a, b }], dirty: true })); },
@@ -700,13 +711,8 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setBacksplashHeight: (h) => {
     const s = get();
     s.pushHistory();
-    const wallGap = Math.max(200, s.settings.countertop.thickness + h);
-    const settings = { ...s.settings, wallGap, countertop: { ...s.settings.countertop, backsplashHeight: h, backsplashAuto: false, backsplash: true } };
-    const wh = wallHeightOf(settings), wb = wallBottomOf(settings);
-    const items = s.items.map((i) => {
-      if (i.type === 'wall' || i.type === 'corner_wall' || i.type === 'hood') return { ...i, dims: { ...i.dims, h: wh }, position: { ...i.position, y: wb } };
-      return i;
-    });
+    const settings = resolveLayoutSettings(s.settings, { countertop: { backsplashHeight: h, backsplash: true } } as Partial<ProjectSettings>);
+    const items = relayoutWallItems(s.items, settings);
     set({ settings, items: repackAll(items, s.walls, settings), dirty: true });
   },
   applyScope: (scope, patch) => {

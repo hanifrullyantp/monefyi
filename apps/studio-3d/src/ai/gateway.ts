@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { applyCommand } from '../projectdoc/apply';
 import { commandSchema, type Command } from '../projectdoc/commands';
 import { allocateItemId, itemKindSchema, projectDocSchema, type ProjectDoc } from '../projectdoc/schema';
+import { parseFroyekDesignV3, type FroyekDesignV3 } from '../design/froyekDesignV3';
 
 export type AiTier = 'T0' | 'T1' | 'T2' | 'T3';
 
@@ -18,6 +19,7 @@ export interface AiGatewayResult {
   commands: Command[];
   preview: AiPreview;
   model: string | null;
+  design?: FroyekDesignV3;
 }
 
 export interface AiModels {
@@ -224,6 +226,8 @@ const modelReplySchema = z.object({
   commands: z.array(z.unknown()).max(20).optional(),
 });
 
+const designReplySchema = z.object({ message: z.string().min(1), design: z.unknown() });
+
 function extractJson(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const raw = fenced?.[1] ?? text;
@@ -271,6 +275,22 @@ async function callModel(tier: Exclude<AiTier, 'T0'>, utterance: string, doc: Pr
   return { message: parsed.data.message, commands: parsed.data.commands ?? [] };
 }
 
+async function callDesignModel(utterance: string, env: AiGatewayEnv, correction?: string): Promise<{ message: string; design: unknown }> {
+  const fetchImpl = env.fetchImpl ?? fetch;
+  const res = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.apiKey}` },
+    body: JSON.stringify({ model: env.models.T3, temperature: env.temperature ?? 0.2, max_tokens: env.maxTokens ?? 1600, messages: [
+      { role: 'system', content: 'Balas hanya JSON {"message":"...","design":{...}}. design wajib FroyekDesignV3 lengkap. Jangan mengarang harga; gunakan pricingTags hanya sebagai tag.' },
+      { role: 'user', content: correction ? `${utterance}\n\nPerbaiki desain berikut sesuai galat validator: ${correction}` : utterance },
+    ] }),
+  });
+  if (!res.ok) throw new Error('Model tidak menjawab');
+  const data = await res.json() as { choices?: { message?: { content?: string } }[] };
+  const parsed = designReplySchema.safeParse(extractJson(data.choices?.[0]?.message?.content ?? ''));
+  if (!parsed.success) throw new Error('Model tidak mengembalikan FroyekDesignV3 JSON');
+  return parsed.data;
+}
+
 export async function runAiGateway(utterance: string, doc: ProjectDoc, selectedIds: string[], env: AiGatewayEnv): Promise<AiGatewayResult> {
   const tier = routeTier(utterance);
   if (tier === 'T0') {
@@ -301,6 +321,20 @@ export async function runAiGateway(utterance: string, doc: ProjectDoc, selectedI
   }
   const model = env.models[tier];
   try {
+    if (tier === 'T3') {
+      let lastErrors: string[] = [];
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const answered = await callDesignModel(utterance, env, lastErrors.join('; '));
+          const parsed = parseFroyekDesignV3(answered.design);
+          if (parsed.success) return { tier, message: `${answered.message} Pratinjau tervalidasi; belum diterapkan.`, commands: [], preview: { lines: ['FroyekDesignV3 tervalidasi'], violations: [], beforeCount: doc.items.length, afterCount: doc.items.length }, model, design: parsed.design };
+          lastErrors = parsed.errors;
+        } catch (error) {
+          lastErrors = [error instanceof Error ? error.message : 'Respons model tidak valid'];
+        }
+      }
+      return { tier, message: `Desain baru gagal divalidasi setelah satu perbaikan: ${lastErrors[0] ?? 'respons tidak valid'}`, commands: [], preview: { lines: [], violations: lastErrors, beforeCount: doc.items.length, afterCount: doc.items.length }, model };
+    }
     const answered = await callModel(tier, utterance, doc, selectedIds, env);
     const previewed = previewCommands(doc, answered.commands);
     const message = previewed.preview.violations.length

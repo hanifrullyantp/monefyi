@@ -109,7 +109,7 @@ export const DEFAULT_LED: LedConfig = {
 };
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
-  globalCabinetHeight: 2400, baseHeight: 850, wallGap: 500, wallDepth: 330, toeKick: 100, unit: 'mm',
+  globalCabinetHeight: 2400, baseHeight: 850, wallGap: 620, wallDepth: 330, toeKick: 100, unit: 'mm',
   countertop: { type: 'granit_hitam', thickness: 20, overhang: 20, backsplash: true, backsplashAuto: true, backsplashHeight: 600, backsplashColor: '#ECE4D8' },
   appearance: { canvasColor: '#E4E7EB', wallColor: '#D2D3D1', floorColor: '#D9D2C7' },
   production: {

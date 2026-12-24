@@ -7,6 +7,7 @@ import EstimatorForm from './EstimatorForm';
 import PricelistPage from './PricelistPage';
 import EstimatorSettings from './EstimatorSettings';
 import EstimatorGuidePage from './EstimatorGuidePage';
+import { ManagerWorkspace } from '../../components/estimator/manager/ManagerWorkspace';
 
 export default function EstimatorRoutes() {
   const location = useLocation();
@@ -20,6 +21,8 @@ export default function EstimatorRoutes() {
     <EstimatorAccessGuard>
       <Routes>
         <Route index element={<EstimatorListPage />} />
+        <Route path="manager/:id" element={<ManagerWorkspace />} />
+        <Route path="manager" element={<ManagerWorkspace />} />
         <Route path="new" element={<EstimatorForm />} />
         <Route path="pricelist" element={<PricelistPage />} />
         <Route path="settings" element={<EstimatorSettings />} />

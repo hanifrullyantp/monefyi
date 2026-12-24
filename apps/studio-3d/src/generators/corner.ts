@@ -25,7 +25,10 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
   const isWall = item.type === 'corner_wall';
   const legA = item.dims.w, legB = item.dims.d, H = item.dims.h;
   const D = isWall ? ctx.settings.wallDepth : 600;
-  const m = matsFor(ctx.cache, item.materials);
+  const baseMats = matsFor(ctx.cache, item.materials);
+  const m = item.materials.toeKickFollowsDoor || !item.materials.toeKickColor
+    ? baseMats
+    : { ...baseMats, toe: ctx.cache.get(item.materials.toeKickColor, { roughness: 0.6, metalness: 0.02 }) };
   const cfg = item.config;
   const g = new THREE.Group();
   const anims: Animatable[] = [];
@@ -77,7 +80,10 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     hg.position.set(x, y, z); hg.rotation.y = rotY; pivot.add(hg);
   };
 
-  if (style === 'bifold' && w1 > 80 && w2 > 80) {
+  if (style === 'open_corner') {
+    // Open corner keeps the L-shaped carcass visible and has no door/front mesh.
+    if (bodyH > 500) c.add(lPlate(lShape(legA - T, legB - T, D - 30), T, y0 + bodyH / 2, m.interior));
+  } else if (style === 'bifold' && w1 > 80 && w2 > 80) {
     // Pintu A (engsel di ujung legA) + pintu B terlipat via engsel 168° di sudut dalam
     const pivotA = makeDoorA();
     const pivotB = new THREE.Group(); pivotB.position.set(-w1, 0, 0);

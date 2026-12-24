@@ -43,6 +43,7 @@ export interface Materials {
   bodyColor: string;
   sidesFollowDoor: boolean;
   toeKickFollowsDoor: boolean;
+  toeKickColor?: string;
   handleColor: string;
   handleType: HandleType;
   handleLength: number;
@@ -123,6 +124,10 @@ export interface ItemConfig {
   doorType?: 'swing' | 'liftup' | 'flap_down'; // swing = buka samping, liftup = pull-up, flap_down = rebah bawah
   doubleStack?: boolean;
   upperTierHeight?: number;
+  wallTier1HeightMm?: number;
+  wallTier2HeightMm?: number;
+  wallTier2DepthMm?: number;
+  gasAccessStyle?: 'pull_out' | 'swing_door' | 'open_niche';
   cornerDoorStyle?: 'bifold' | 'two' | 'one' | 'diagonal' | 'open_corner';
   lazySusan?: boolean;
   cornerOrientation?: 'auto' | 'left' | 'right';
