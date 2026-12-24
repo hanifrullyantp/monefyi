@@ -1,6 +1,9 @@
 import { getStudioAppName } from '../lib/froyekBrand';
 import { refundCredit, spendCredit } from './queue';
 import type { CreditAccount, RenderJob, RenderOptions, RenderPasses, RenderPrompt, RenderProvider } from './types';
+import type { LegacyRenderPasses } from './passes';
+
+type RenderInputPasses = RenderPasses | LegacyRenderPasses;
 
 function escapeXml(value: string): string {
   return value.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[char] || char));
@@ -90,24 +93,25 @@ export function createHttpRenderProvider(config: { endpoint: string; model: stri
   };
 }
 
-export function providerFromAdmin(settings: { renderEndpoint: string; renderModel: string }, fetchImpl?: typeof fetch): { kind: 'mock' | 'http'; provider: RenderProvider } {
+export function providerFromAdmin(settings: { renderEndpoint: string; renderModel: string }, fetchImpl?: typeof fetch): { kind: 'unconfigured' | 'http'; provider: RenderProvider } {
   const endpoint = settings.renderEndpoint.trim();
-  if (!endpoint) return { kind: 'mock', provider: createMockRenderProvider() };
-  return { kind: 'http', provider: createHttpRenderProvider({ endpoint, model: settings.renderModel.trim(), fetchImpl }) };
+  if (!endpoint) return { kind: 'unconfigured', provider: { configured: false, async submit() { throw new Error('Endpoint render belum diisi di Super Admin.'); }, async poll() { throw new Error('Provider render belum dikonfigurasi.'); }, async cancel() {} } as RenderProvider };
+  return { kind: 'http', provider: { ...createHttpRenderProvider({ endpoint, model: settings.renderModel.trim(), fetchImpl }), configured: true } as RenderProvider };
 }
 
 export async function runRenderJob(input: {
   provider: RenderProvider;
-  passes: RenderPasses;
+  passes: RenderInputPasses;
   prompt: RenderPrompt;
   options: RenderOptions;
   account: CreditAccount;
   day: string;
 }): Promise<{ account: CreditAccount; job: RenderJob } | { error: string; account: CreditAccount }> {
+  if ((input.provider as RenderProvider & { configured?: boolean }).configured === false) return { error: 'Endpoint render belum diisi di Super Admin.', account: input.account };
   const spent = spendCredit(input.account, input.options.quality, input.day);
   if (!spent.ok) return { error: spent.error, account: input.account };
   try {
-    const { jobId } = await input.provider.submit(input.passes, input.prompt, input.options);
+    const { jobId } = await input.provider.submit(input.passes as RenderPasses, input.prompt, input.options);
     let job = await input.provider.poll(jobId);
     for (let i = 0; i < 4 && (job.status === 'antre' || job.status === 'jalan'); i += 1) job = await input.provider.poll(jobId);
     if (job.status !== 'selesai') {

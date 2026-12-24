@@ -8,6 +8,7 @@ import {
   type HouseSceneV1,
 } from './contract';
 import { useStore } from '../store';
+import { createManagerBridge, isStrictManagerOrigin, type ManagerBridgeDeps } from './managerBridge';
 
 const SYNC_CHANNEL = 'froyek-3d-sync';
 
@@ -42,7 +43,7 @@ export function extractOriginFromUrl(rawUrl: string | null | undefined): string 
  * Mengizinkan:
  * - `window.location.origin` (atau `currentOrigin` eksplisit)
  * - `https://froyek.com` & subdomain `https://*.froyek.com`
- * - preview Vercel `https://*.vercel.app`
+ * - preview Vercel untuk prefix proyek resmi dengan suffix branch
  * - dev lokal `http://localhost:*`, `https://localhost:*`, `http://127.0.0.1:*`, `https://127.0.0.1:*`
  */
 export function isTrustedFroyekOrigin(origin: string, currentOrigin?: string | null): boolean {
@@ -77,10 +78,10 @@ export function isTrustedFroyekOrigin(origin: string, currentOrigin?: string | n
   }
 
   if (u.protocol === 'https:') {
-    if (u.hostname === 'froyek.com' || u.hostname.endsWith('.froyek.com')) {
+    if (u.hostname === 'froyek.com' || /^(?:app|estimator|3d)\.froyek\.com$/i.test(u.hostname)) {
       return true;
     }
-    if (/^(?:froyek|monefyi|estimator|intero|3d-intero)(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(u.hostname)) {
+    if (/^(?:froyek|monefyi|estimator|intero|3d-intero)(?:-(?:git|preview|studio)(?:-[a-z0-9-]+)?)?\.vercel\.app$/i.test(u.hostname)) {
       return true;
     }
   }
@@ -272,7 +273,10 @@ export function postBridgeToHost(msg: unknown, opts?: PostBridgeOptions): string
     }
 
     const selfOrigin = typeof window !== 'undefined' && window.location ? window.location.origin : null;
+    const messageType = msg && typeof msg === 'object' && 'type' in msg ? (msg as { type?: unknown }).type : null;
+    const isManagerMessage = messageType === 'FROYEK_3D_MANAGER_QUERY' || messageType === 'FROYEK_3D_MANAGER_EVENT';
     if (
+      !isManagerMessage &&
       opts?.allowSameOriginChannel !== false &&
       selfOrigin &&
       resolvedOrigin === selfOrigin &&
@@ -294,6 +298,19 @@ export interface BridgeHandleResult {
   reason?: 'ignored' | 'untrusted_origin' | 'missing_nonce' | 'nonce_mismatch' | 'invalid_payload';
   type?: string;
   replyTargetOrigin?: string | null;
+}
+
+export { isStrictManagerOrigin };
+
+const managerBridges = new WeakMap<object, ReturnType<typeof createManagerBridge>>();
+
+export async function handleManagerMessage(event: { origin: string; source?: unknown; data: unknown }, deps: ManagerBridgeDeps) {
+  let bridge = managerBridges.get(deps);
+  if (!bridge) {
+    bridge = createManagerBridge(deps);
+    managerBridges.set(deps, bridge);
+  }
+  return bridge.handleManagerMessage(event);
 }
 
 const OUTGOING_ONLY_TYPES = new Set([
@@ -574,6 +591,9 @@ export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
     if (typeof BroadcastChannel !== 'undefined') {
       bc = new BroadcastChannel(SYNC_CHANNEL);
       bc.onmessage = (e) => {
+        if (e.data && typeof e.data === 'object' &&
+          ((e.data as { type?: unknown }).type === 'FROYEK_3D_MANAGER_QUERY' ||
+            (e.data as { type?: unknown }).type === 'FROYEK_3D_MANAGER_EVENT')) return;
         handleFroyekMessageEvent(
           { origin: window.location.origin, data: e.data },
           {

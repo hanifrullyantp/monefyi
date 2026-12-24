@@ -2,45 +2,17 @@
 // Parser lokal mengubah proyek langsung. Perintah yang tidak dikenali dikirim ke gateway server; kunci model tidak pernah ada di browser.
 import { requestAiGateway } from '../ai/client';
 import type { AiGatewayResult } from '../ai/gateway';
-import { useStore } from '../store';
+import { useStore, wallBottomOf } from '../store';
 import type { CountertopType, DoorMaterial, FrameMaterialId, HandleType, ItemScope, ItemType } from '../types';
-import { COLOR_PRESETS, TYPE_LABELS } from '../lib/constants';
+import { TYPE_LABELS } from '../lib/constants';
+import { applyMaterialZones, type MaterialZonePatch } from '../lib/materialZones';
+import { findColor, parseLocalIntents } from './localIntentParser';
 
 export interface AiActionResult {
   reply: string;
   changed: boolean;
   actionsTaken: string[];
   gateway?: AiGatewayResult;
-}
-
-const COLOR_MAP: { keys: string[]; hex: string; name: string }[] = [
-  { keys: ['putih', 'white', 'ivory', 'alabaster', 'susu'], hex: '#F5F2EB', name: 'Putih Hangat (Warm White)' },
-  { keys: ['hitam', 'black', 'charcoal', 'arang', 'matte black', 'gelap'], hex: '#23262A', name: 'Charcoal Black' },
-  { keys: ['kayu muda', 'oak', 'natural oak', 'jati muda', 'maple', 'ash'], hex: '#C9A97A', name: 'Natural Oak' },
-  { keys: ['walnut', 'kayu tua', 'coklat tua', 'cokelat tua', 'jati tua', 'teak'], hex: '#6E4B32', name: 'Dark Walnut' },
-  { keys: ['coklat', 'cokelat', 'wood', 'kayu'], hex: '#A97C50', name: 'Warm Teak Wood' },
-  { keys: ['hijau', 'sage', 'green', 'mint', 'olive'], hex: '#7A8F7A', name: 'Sage Green' },
-  { keys: ['biru', 'navy', 'blue', 'midnight'], hex: '#2B3A4A', name: 'Navy Blue' },
-  { keys: ['abu', 'grey', 'gray', 'silver', 'beton', 'concrete'], hex: '#8A8F96', name: 'Cool Grey' },
-  { keys: ['krem', 'cream', 'beige', 'sand', 'mocca', 'moka', 'latte'], hex: '#DDD3C2', name: 'Cream Sand' },
-  { keys: ['emas', 'gold', 'brass', 'kuningan', 'champagne'], hex: '#C5A059', name: 'Brushed Gold' },
-  { keys: ['merah', 'terracotta', 'maroon', 'burgundy'], hex: '#8C3B32', name: 'Terracotta' },
-];
-
-for (const p of COLOR_PRESETS) {
-  COLOR_MAP.push({ keys: [p.name.toLowerCase()], hex: p.hex, name: p.name });
-}
-
-function findColor(text: string): { hex: string; name: string } | null {
-  const hexMatch = text.match(/#([0-9a-fA-F]{6})\b/);
-  if (hexMatch) return { hex: `#${hexMatch[1].toUpperCase()}`, name: `#${hexMatch[1].toUpperCase()}` };
-  const lower = text.toLowerCase();
-  for (const c of COLOR_MAP) {
-    for (const k of c.keys) {
-      if (lower.includes(k)) return { hex: c.hex, name: c.name };
-    }
-  }
-  return null;
 }
 
 function parseLengthMm(text: string): number | null {
@@ -77,12 +49,65 @@ const SCOPE_NAME: Record<ItemScope, string> = {
   all: 'seluruh kabinet',
 };
 
+function appliedActions(actions: string[]): AiActionResult {
+  return {
+    changed: true,
+    actionsTaken: actions,
+    reply: `Siap! Saya telah menerapkan perubahan berikut pada desain Anda:\n• ${actions.join('\n• ')}\n\nAnda bisa menekan **Undo (Ctrl+Z)** kapan saja jika ingin membatalkan.`,
+  };
+}
+
 /** Eksekutor perintah natural language bahasa Indonesia secara lokal & deterministik. */
 export function executeLocalAiCommand(prompt: string): AiActionResult {
   const st = useStore.getState();
   const text = prompt.trim();
   const lower = text.toLowerCase();
   const actions: string[] = [];
+  const { intents, unparsed } = parseLocalIntents(text);
+
+  if (intents.length && !unparsed.length) {
+    const zones: MaterialZonePatch = {};
+    for (const intent of intents) {
+      switch (intent.kind) {
+        case 'doubleStack':
+          st.applyScope('wall', { config: intent.enabled
+            ? { doubleStack: true, upperTierHeight: 350 }
+            : { doubleStack: false, wallTier1HeightMm: undefined, wallTier2HeightMm: undefined } });
+          actions.push(intent.enabled ? 'Mengaktifkan 2 susun pada kabinet atas' : 'Mengubah kabinet atas menjadi 1 susun');
+          break;
+        case 'upperHeight':
+          st.setGlobalHeight(wallBottomOf(useStore.getState().settings) + intent.mm);
+          actions.push(`Mengubah tinggi kabinet atas menjadi ${intent.mm} mm`);
+          break;
+        case 'backsplashHeight':
+          st.setBacksplashHeight(intent.mm);
+          actions.push(`Mengubah tinggi backsplash menjadi ${intent.mm} mm`);
+          break;
+        case 'materialZone':
+          zones[intent.zone] = intent.color;
+          break;
+        case 'selectedDoorColor':
+          if (st.selectedIds.length) {
+            st.patchItems(st.selectedIds, { materials: { doorColor: intent.color } });
+            actions.push(`Mengubah warna pintu kabinet terpilih menjadi ${intent.color}`);
+          }
+          break;
+      }
+    }
+    applyMaterialZones(zones);
+    for (const [zone, color] of Object.entries(zones)) {
+      actions.push(`Mengubah warna ${zone.replace('_', ' ')} menjadi ${color}`);
+    }
+    if (actions.length) return appliedActions(actions);
+  }
+  if (intents.length) {
+    // Let the gateway handle the full prompt; never apply only the recognized clauses.
+    return { changed: false, actionsTaken: [], reply: 'Maaf, saya belum memahami semua bagian perintah ini secara lokal.' };
+  }
+  // Keep the existing standalone legacy commands; ambiguous combinations belong to the gateway.
+  if (unparsed.length > 1 && !/^(?:aktifkan|pasang) (?:cornice \/ topi|topi \/ cornice) (?:di|pada) semua kabinet atas, kulkas,? dan hood$|^ganti handle semua kabinet jadi gola dan nyalakan semua lampu led$/i.test(lower)) {
+    return { changed: false, actionsTaken: [], reply: 'Maaf, saya belum memahami semua bagian perintah ini secara lokal.' };
+  }
 
   // 1. Cek jika user meminta tambah komponen baru
   if (/(tambah|buatkan|masukkan|pasang|add|kasih)\b/i.test(lower)) {
@@ -133,7 +158,7 @@ export function executeLocalAiCommand(prompt: string): AiActionResult {
   }
 
   // 3. Tinggi Total / Plafon / Tinggi Kabinet
-  if (/(tinggi\s+total|tinggi\s+kabinet|tinggi\s+dapur|plafon|ceiling|tinggi\s+semua|ubah\s+tinggi|set\s+tinggi)/i.test(lower) && !/(topi|cornice|backsplash|base|bawah|toe\s*kick)/i.test(lower)) {
+  if (/(tinggi\s+total|tinggi\s+kabinet|tinggi\s+dapur|plafon|ceiling|tinggi\s+semua|ubah\s+tinggi|set\s+tinggi)/i.test(lower) && !/(topi|cornice|backsplash|base|bawah|toe\s*kick|kabinet\s+atas|lemari\s+atas|wall\s+cabinet)/i.test(lower)) {
     const mm = parseLengthMm(lower);
     if (mm && mm >= 1800 && mm <= 3200) {
       st.setGlobalHeight(mm);
@@ -149,20 +174,6 @@ export function executeLocalAiCommand(prompt: string): AiActionResult {
       const baseIds = st.items.filter((i) => ['base', 'sink_base', 'cooktop_base', 'drawer_base', 'dishwasher', 'corner_base'].includes(i.type)).map((i) => i.id);
       if (baseIds.length) st.patchItems(baseIds, { dims: { h: mm } }, false);
       actions.push(`Mengubah tinggi kabinet bawah (base) menjadi ${mm} mm (${(mm / 10).toFixed(0)} cm)`);
-    }
-  }
-
-  // 5. Tinggi Backsplash / Gap
-  if (/(backsplash|vägg|dinding\s+tengah|gap\s+atas)/i.test(lower)) {
-    const mm = parseLengthMm(lower);
-    if (mm && mm >= 150 && mm <= 900) {
-      st.setBacksplashHeight(mm);
-      actions.push(`Mengatur tinggi backsplash menjadi ${mm} mm (${(mm / 10).toFixed(0)} cm)`);
-    }
-    const c = findColor(lower);
-    if (c) {
-      st.setCountertop({ backsplashColor: c.hex, backsplash: true });
-      actions.push(`Mengubah warna backsplash menjadi ${c.name} (${c.hex})`);
     }
   }
 
@@ -223,45 +234,6 @@ export function executeLocalAiCommand(prompt: string): AiActionResult {
     }
   }
 
-  // 9. Warna Kabinet (Atas / Bawah / Semua / Terpilih)
-  if (/(warna|cat|ganti\s+ke|ubah\s+ke|jadikan|buat\s+kabinet)/i.test(lower) && !/(backsplash|handle|tarikan|dinding\s+ruang|lantai)/i.test(lower)) {
-    // Cek apakah user menyebutkan warna berbeda untuk atas dan bawah sekaligus
-    const splitClauses = lower.split(/(?:,\s*|\s+dan\s+|\s+sedangkan\s+|\s+lalu\s+)/);
-    let handledSplit = false;
-    if (splitClauses.length > 1) {
-      for (const cl of splitClauses) {
-        const sc = detectScope(cl);
-        const col = findColor(cl);
-        if (col && sc !== 'all') {
-          st.applyScope(sc, { materials: { doorColor: col.hex, bodyFollowsDoor: true, sidesFollowDoor: true } });
-          actions.push(`Mengubah warna ${SCOPE_NAME[sc]} menjadi ${col.name} (${col.hex})`);
-          handledSplit = true;
-        }
-      }
-    }
-    if (!handledSplit) {
-      const col = findColor(lower);
-      if (col) {
-        if (/(terpilih|selected|ini\s+saja)/i.test(lower) && st.selectedIds.length > 0) {
-          st.patchItems(st.selectedIds, { materials: { doorColor: col.hex } });
-          actions.push(`Mengubah warna ${st.selectedIds.length} kabinet terpilih menjadi ${col.name} (${col.hex})`);
-        } else {
-          const scope = detectScope(lower);
-          st.applyScope(scope, { materials: { doorColor: col.hex, bodyFollowsDoor: true, sidesFollowDoor: true } });
-          actions.push(`Mengubah warna ${SCOPE_NAME[scope]} menjadi ${col.name} (${col.hex})`);
-        }
-      }
-    }
-  } else if (!actions.length) {
-    // Jika hanya ketik misal "kabinet atas putih kabinet bawah oak" tanpa kata "warna"
-    const col = findColor(lower);
-    if (col && /(kabinet|lemari|pintu|dapur)/i.test(lower)) {
-      const scope = detectScope(lower);
-      st.applyScope(scope, { materials: { doorColor: col.hex, bodyFollowsDoor: true, sidesFollowDoor: true } });
-      actions.push(`Mengubah warna ${SCOPE_NAME[scope]} menjadi ${col.name} (${col.hex})`);
-    }
-  }
-
   // 10. Lampu LED
   if (/(lampu|led|pencahayaan|lighting)/i.test(lower) && !/(cornice|topi)/i.test(lower)) {
     const off = /(matikan|off|hapus|tanpa)/i.test(lower);
@@ -303,13 +275,6 @@ export function executeLocalAiCommand(prompt: string): AiActionResult {
     actions.push(`Mengubah material rangka produksi menjadi Besi Galvanis (${mat === 'galvanis_07' ? '0.7 mm' : '0.8 mm'})`);
   }
 
-  // 13. Double Stack / 2 Tier Kabinet Atas
-  if (/(double\s*stack|2\s*tier|dua\s*tingkat|kabinet\s+atas\s+tingkat)/i.test(lower)) {
-    const off = /(matikan|off|tanpa|1\s*tier|satu\s*tingkat)/i.test(lower);
-    st.applyScope('wall', { config: { doubleStack: !off, upperTierHeight: 350 } });
-    actions.push(off ? 'Mengubah kabinet atas menjadi 1 tingkat standar' : 'Mengaktifkan Double Stack (2 tingkat) pada seluruh kabinet atas');
-  }
-
   // 14. Hapus item terpilih
   if (/(hapus\s+kabinet\s+ini|hapus\s+yang\s+dipilih|delete\s+selected)/i.test(lower) && st.selectedIds.length > 0) {
     const count = st.selectedIds.length;
@@ -329,13 +294,7 @@ export function executeLocalAiCommand(prompt: string): AiActionResult {
     actions.push('Kembali ke Mode Desain 3D');
   }
 
-  if (actions.length > 0) {
-    return {
-      changed: true,
-      actionsTaken: actions,
-      reply: `Siap! Saya telah menerapkan perubahan berikut pada desain Anda:\n• ${actions.join('\n• ')}\n\nAnda bisa menekan **Undo (Ctrl+Z)** kapan saja jika ingin membatalkan.`,
-    };
-  }
+  if (actions.length) return appliedActions(actions);
 
   // Jika pertanyaan tentang ringkasan/estimasi proyek
   if (/(berapa|info|ringkasan|total|jumlah|ukuran\s+dapur|estimasi)/i.test(lower)) {

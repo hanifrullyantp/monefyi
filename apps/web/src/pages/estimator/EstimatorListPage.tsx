@@ -89,6 +89,7 @@ import type { PdfSettings } from '../../types/pdfSettings';
 import type { WhatsAppTemplateConfig } from '../../lib/whatsappQuotationMessage';
 import type { Estimation, EstimationStatus, EstimationWorkflowStatus } from '../../types/estimator';
 import type { UpgradeModalTrigger } from '../../types/entitlement';
+import { ManagerCommandBar } from '../../components/estimator/manager/ManagerWorkspace';
 
 const STATUS_FILTERS: Array<{ value: '' | EstimationStatus; label: string }> = [
   { value: '', label: 'Semua' },
@@ -934,6 +935,7 @@ export default function EstimatorListPage() {
               : () => setListSectionOpen(v => !v)
           }
         />
+        <ManagerCommandBar onOpen={() => navigate('/app/estimator/manager')} />
       </div>
 
       {/* ─── DESKTOP EDITORIAL HERO (/app/rab style) ─── */}

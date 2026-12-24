@@ -911,7 +911,9 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     // Seal the footprint so concave roofs do not expose gaps from below.
     const sealShape = new THREE.Shape();
     sealShape.moveTo(topLv.footprint[0].x * MM, -topLv.footprint[0].z * MM);
-    for (let i = 1; i < topLv.footprint.length; i++) sealShape.lineTo(topLv.footprint[i].x * MM, -topLv.footprint[i].z * MM);
+    for (let i = 1; i < topLv.footprint.length; i++) {
+      sealShape.lineTo(topLv.footprint[i].x * MM, -topLv.footprint[i].z * MM);
+    }
     sealShape.closePath();
     const seal = new THREE.Mesh(pool.trackGeo(new THREE.ShapeGeometry(sealShape)), roofMat);
     seal.rotation.x = -Math.PI / 2;

@@ -542,3 +542,8 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/tg-secret/deno.json"
 entrypoint = "./functions/tg-secret/index.ts"
+
+[functions.studio-handoff]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/studio-handoff/index.ts"

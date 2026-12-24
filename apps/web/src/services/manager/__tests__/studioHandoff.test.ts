@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import {
+  HANDOFF_INVALID,
+  createHandoff,
+  exchangeHandoff,
+  loadSession,
+  mapCreateOwnerOrgError,
+  sha256Hex,
+  type HandoffRow,
+  type HandoffStore,
+} from '../../../../../../my-supabase-project/supabase/functions/_shared/studioHandoff';
+
+const ids = {
+  user: '00000000-0000-4000-8000-000000000001',
+  org: '00000000-0000-4000-8000-000000000003',
+  otherOrg: '00000000-0000-4000-8000-000000000004',
+  deal: '00000000-0000-4000-8000-000000000005',
+};
+const origin = 'https://3d.froyek.com';
+const origins = new Set([origin, 'https://3d.intero.id']);
+
+function makeStore(): HandoffStore & { rows: Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>; active: boolean; dealOrg: string } {
+  const rows = new Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>();
+  return {
+    rows,
+    active: true,
+    dealOrg: ids.org,
+    async isActiveMember(userId, orgId) { return this.active && userId === ids.user && orgId === ids.org; },
+    async isDealInOrg(dealId, orgId) { return dealId === ids.deal && orgId === this.dealOrg; },
+    async insertHandoff(input) {
+      this.rows.set(input.codeHash, { id: 'handoff', orgId: input.orgId, userId: input.userId, dealId: input.dealId, targetOrigin: input.targetOrigin, expiresAt: input.expiresAt, codeHash: input.codeHash });
+    },
+    async exchangeHandoff(input) {
+      const row = [...this.rows.values()].find((candidate) => candidate.codeHash === input.codeHash && !candidate.sessionHash && candidate.targetOrigin === input.targetOrigin && Date.parse(candidate.expiresAt) > Date.parse(input.now));
+      if (!row) return null;
+      row.sessionHash = input.sessionHash;
+      row.sessionExpiresAt = input.sessionExpiresAt;
+      return row;
+    },
+    async getSession(sessionHash) { return [...this.rows.values()].find((row) => row.sessionHash === sessionHash) ?? null; },
+  };
+}
+
+function clock() {
+  let now = new Date('2026-12-23T01:00:00.000Z');
+  return { clock: { now: () => now }, advance: (ms: number) => { now = new Date(now.getTime() + ms); } };
+}
+
+describe('UM-06 studio handoff defensive behavior', () => {
+  it('maps create auth failures without exposing opaque credentials or server errors', () => {
+    expect(mapCreateOwnerOrgError(new Error('UNAUTHORIZED'))).toEqual({ status: 401, message: 'Unauthorized' });
+    expect(mapCreateOwnerOrgError(new Error('Invalid JWT'))).toEqual({ status: 401, message: 'Unauthorized' });
+    expect(mapCreateOwnerOrgError(new Error('EMAIL_NOT_VERIFIED'))).toEqual({ status: 403, message: 'Email belum diverifikasi' });
+    expect(mapCreateOwnerOrgError(new Error('INVALID_OPAQUE_CREDENTIAL'))).toEqual({ status: 401, message: 'Unauthorized' });
+    expect(mapCreateOwnerOrgError(new Error('database connection includes bearer secret'))).toEqual({ status: 500, message: 'Internal server error' });
+  });
+
+  it('stores only a SHA-256 digest and accepts one exchange', async () => {
+    const store = makeStore();
+    const time = clock();
+    const created = await createHandoff({ actorUserId: ids.user, orgId: ids.org, dealId: ids.deal, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
+    expect([...store.rows.values()][0].codeHash).toBe(await sha256Hex(created.code));
+    expect([...store.rows.values()][0].codeHash).not.toContain(created.code);
+    const results = await Promise.allSettled([
+       exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock }),
+       exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock }),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const exchanged = results.find((result): result is PromiseFulfilledResult<Awaited<ReturnType<typeof exchangeHandoff>>> => result.status === 'fulfilled')!.value;
+    expect(exchanged.session).not.toBe(created.code);
+    await expect(exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+  });
+
+  it('rejects wrong origins, cross-org deals, and expired codes', async () => {
+    const store = makeStore();
+    const time = clock();
+    await expect(createHandoff({ actorUserId: ids.user, orgId: ids.org, dealId: ids.deal, targetOrigin: 'https://froyek-evil.vercel.app', allowedOrigins: origins, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+    await expect(createHandoff({ actorUserId: ids.user, orgId: ids.otherOrg, dealId: ids.deal, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+    const created = await createHandoff({ actorUserId: ids.user, orgId: ids.org, dealId: ids.deal, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
+    time.advance(60_001);
+    await expect(exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+  });
+
+  it('revokes an exchanged session when membership is removed', async () => {
+    const store = makeStore();
+    const time = clock();
+    const created = await createHandoff({ actorUserId: ids.user, orgId: ids.org, dealId: ids.deal, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
+    const exchanged = await exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
+    store.active = false;
+    await expect(loadSession({ session: exchanged.session, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+  });
+});

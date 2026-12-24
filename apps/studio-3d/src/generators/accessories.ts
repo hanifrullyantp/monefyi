@@ -1,9 +1,9 @@
 // 3D Intero — Aksesoris internal per-pintu (semua pull-out beranimasi)
 import * as THREE from 'three';
 import type { GasType } from '../types';
-import { type Animatable, type HandleSpec, type MatCache, type MatSet, box, boxMin, cyl, makeHandle, sphere, torus, T } from './common';
+import { type Animatable, type HandleSpec, type MatCache, type MatSet, box, boxMin, cyl, makeDoor, makeHandle, sphere, torus, T } from './common';
 
-export interface AccOpts { w: number; h: number; d: number; mats: MatSet; cache: MatCache; handle: HandleSpec | null; gasType?: GasType; spiceWidth?: 150 | 200 }
+export interface AccOpts { w: number; h: number; d: number; mats: MatSet; cache: MatCache; handle: HandleSpec | null; gasType?: GasType; gasAccessStyle?: 'pull_out' | 'swing_door' | 'open_niche'; spiceWidth?: 150 | 200 }
 export interface AccBuilt { group: THREE.Group; animatables: Animatable[]; ownFront: boolean }
 
 /** Origin aksesoris: tengah-x kompartemen, y = dasar interior, z = bidang depan carcass (pintu di z∈[0,T]). */
@@ -106,8 +106,20 @@ export function genGasRack(o: AccOpts): AccBuilt {
   g.add(box(56, 40, 56, o.mats.black, 0, cy + spec.h + spec.r * 0.42 + 46, cz)); // regulator
   g.add(cyl(14, 14, 60, o.mats.black, 40, cy + spec.h + spec.r * 0.42 + 46, cz, 12)); // knob
   const hose = cyl(7, 7, 220, o.mats.black, 0, cy + spec.h + spec.r * 0.42 + 46, cz - 110, 8); hose.rotation.x = Math.PI / 2; g.add(hose);
-  attachFront(g, o.w, o.h, o);
-  return { group: g, animatables: [pulloutAnim(g, Math.min(380, o.d * 0.7))], ownFront: true };
+  const style = o.gasAccessStyle ?? 'pull_out';
+  if (style === 'pull_out') {
+    // Keep the legacy pull-out construction and animation unchanged.
+    attachFront(g, o.w, o.h, o);
+    return { group: g, animatables: [pulloutAnim(g, Math.min(380, o.d * 0.7))], ownFront: true };
+  }
+  if (style === 'swing_door') {
+    const door = makeDoor({ w: o.w - 2, h: o.h, mat: o.mats.door, hinge: 'left', handle: o.handle, openAngle: 110 });
+    door.pivot.position.set(-o.w / 2 + 1, 0, T / 2);
+    g.add(door.pivot);
+    return { group: g, animatables: [door.anim], ownFront: true };
+  }
+  // open_niche deliberately leaves the cylinder visible without a front panel.
+  return { group: g, animatables: [], ownFront: false };
 }
 
 // 4. LACI TATAKAN SENDOK (inner drawer di belakang pintu swing)

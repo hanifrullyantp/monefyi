@@ -17,6 +17,7 @@ import {
   type RabSnapshot,
 } from '@rab-module/integration/houseSceneContract';
 import type { EstimationFormDraft, EstimationItem, EstimationItemDraft } from '../types/estimator';
+import { managerEventSchema, managerQuerySchema, type DealMemoryEnvelope, type ManagerEvent, type ManagerQuery } from './manager/managerContract';
 
 export const MAX_ARCH_HASH_CHARS = 7500;
 
@@ -65,11 +66,12 @@ export function resolveStudioDomain(mode: StudioDomainMode = 'froyek'): string {
 
 /**
  * Memvalidasi `MessageEvent.origin` secara ketat:
- * hanya mengizinkan `https://froyek.com`, `https://*.froyek.com`, `https://*.vercel.app`,
+ * hanya mengizinkan `https://froyek.com`, `https://*.froyek.com`, dan preview Vercel
+ * dengan prefix proyek resmi,
  * `http(s)://localhost(:port)`, dan `http(s)://127.0.0.1(:port)`.
  * Menolak origin asing (`evil.com`) maupun subdomain palsu (`froyek.com.evil.com`, `evilfroyek.com`).
  */
-const TRUSTED_VERCEL_PREVIEW_RE = /^(?:froyek|monefyi|estimator|intero|3d-intero)(?:-[a-z0-9-]+)*\.vercel\.app$/i;
+const TRUSTED_VERCEL_PREVIEW_RE = /^(?:froyek|monefyi|estimator|intero|3d-intero)\.vercel\.app$/i;
 
 export function isTrustedFroyekOrigin(origin: string): boolean {
   if (!origin || typeof origin !== 'string' || origin === 'null') return false;
@@ -91,11 +93,11 @@ export function isTrustedFroyekOrigin(origin: string): boolean {
 
   if (protocol !== 'https:') return false;
 
-  if (host === 'froyek.com' || host.endsWith('.froyek.com')) {
+  if (host === 'froyek.com' || /^(?:app|estimator|3d)\.froyek\.com$/i.test(host)) {
     return true;
   }
 
-  if (TRUSTED_VERCEL_PREVIEW_RE.test(host)) {
+  if (TRUSTED_VERCEL_PREVIEW_RE.test(host) || /^(?:froyek|monefyi|estimator|intero|3d-intero)(?:-(?:git|preview|studio)(?:-[a-z0-9-]+)?)?\.vercel\.app$/i.test(host)) {
     return true;
   }
 
@@ -418,6 +420,9 @@ export interface Froyek3dHostSessionOptions {
   initialProject: Project;
   initialScene: HouseSceneV1;
   readOnly?: boolean;
+  dealMemory?: DealMemoryEnvelope;
+  onManagerQuery?: (query: ManagerQuery) => unknown | Promise<unknown>;
+  onManagerEvent?: (event: ManagerEvent) => void;
   win?: Pick<WindowLike, 'addEventListener' | 'removeEventListener'>;
   getTargetWindow?: () => { postMessage: (message: unknown, targetOrigin: string) => void } | null;
   applyBack?: (scene: HouseSceneV1) => void;
@@ -452,6 +457,7 @@ export interface Froyek3dHostSession {
   };
   sendInit: (targetOriginOverride?: string) => boolean;
   updateScene: (nextScene: HouseSceneV1) => void;
+  sendManagerQuery: (query: ManagerQuery['query']) => boolean;
   dispose: () => void;
 }
 
@@ -505,6 +511,7 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
         scene: currentScene,
         payload: currentScene,
         rabSnapshot: currentSnapshot,
+        ...(opts.dealMemory ? { dealMemory: opts.dealMemory } : {}),
       },
       origin,
       sourceWin,
@@ -525,7 +532,7 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
     return ok;
   };
 
-  const handleMessage = (event: MessageEvent) => {
+  const handleMessage = async (event: MessageEvent) => {
     if (!isTrustedFroyekOrigin(event.origin)) {
       return;
     }
@@ -536,7 +543,17 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
     }
 
     const parsed = froyekBridgeMessageSchema.safeParse(event.data);
-    if (!parsed.success) return;
+    if (!parsed.success) {
+      const managerQuery = managerQuerySchema.safeParse(event.data);
+      if (managerQuery.success && managerQuery.data.nonce === opts.nonce && managerQuery.data.dealId === opts.dealMemory?.dealId) {
+        await opts.onManagerQuery?.(managerQuery.data);
+      }
+      const managerParsed = managerEventSchema.safeParse(event.data);
+      if (managerParsed.success && managerParsed.data.nonce === opts.nonce && managerParsed.data.dealId === opts.dealMemory?.dealId) {
+        opts.onManagerEvent?.(managerParsed.data);
+      }
+      return;
+    }
 
     const msg = parsed.data;
     const incomingNonce = msg.nonce ?? msg.sessionNonce;
@@ -683,6 +700,14 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
       currentSnapshot = next.snapshot;
       currentScene = { ...nextScene, rabSnapshot: currentSnapshot };
       currentProject = { ...next.project, houseScene: currentScene };
+    },
+    sendManagerQuery: (query) => {
+      const origin = connectedOrigin;
+      if (!origin || !opts.dealMemory) return false;
+      const message = { type: 'FROYEK_3D_MANAGER_QUERY' as const, nonce: opts.nonce, requestId: crypto.randomUUID(), dealId: opts.dealMemory.dealId, query };
+      const parsed = managerQuerySchema.safeParse(message);
+      if (!parsed.success) return false;
+      return postToStudio(parsed.data, origin);
     },
     dispose: () => {
       hostWin?.removeEventListener('message', handleMessage);

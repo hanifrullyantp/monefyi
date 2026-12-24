@@ -19,8 +19,9 @@ import type {
   ProjectData,
   Wall,
 } from '../types';
+import { compileFroyekDesignV3, parseFroyekDesignV3 } from '../design/froyekDesignV3';
 
-export const FROYEK_FURNITURE_SCHEMA_VERSIONS = ['FroyekFurnitureV1', 'FroyekFurnitureV2'] as const;
+export const FROYEK_FURNITURE_SCHEMA_VERSIONS = ['FroyekFurnitureV1', 'FroyekFurnitureV2', 'FroyekDesignV3'] as const;
 export type FroyekFurnitureSchemaVersion = (typeof FROYEK_FURNITURE_SCHEMA_VERSIONS)[number];
 
 export const FURNITURE_UNIT_KINDS = [
@@ -808,6 +809,11 @@ function buildWalls(prep: PreparedInput, items: Item[]): Wall[] {
 }
 
 export function compileFroyekFurnitureToProjectData(raw: unknown): ProjectData {
+  if (isRecord(raw) && raw.schemaVersion === 'FroyekDesignV3') {
+    const parsed = parseFroyekDesignV3(raw);
+    if (!parsed.success) throw new FroyekFurnitureCompileError(parsed.errors);
+    return compileFroyekDesignV3(parsed.design);
+  }
   const prep = prepareInput(raw);
   const countertopOverride = prep.units.find((u) => typeof u.countertop === 'string')?.countertop;
   const countertopType = (() => {
@@ -871,10 +877,12 @@ export function compileFroyekFurnitureToProjectData(raw: unknown): ProjectData {
     modifiedAt: now,
     settings: {
       ...DEFAULT_SETTINGS,
+      wallGap: prep.backsplash.heightMm === null ? DEFAULT_SETTINGS.wallGap : DEFAULT_SETTINGS.countertop.thickness + prep.backsplash.heightMm,
       countertop: {
         ...DEFAULT_SETTINGS.countertop,
         type: countertopType ?? DEFAULT_SETTINGS.countertop.type,
         backsplashHeight: prep.backsplash.heightMm ?? DEFAULT_SETTINGS.countertop.backsplashHeight,
+        backsplashAuto: prep.backsplash.heightMm === null ? DEFAULT_SETTINGS.countertop.backsplashAuto : false,
         backsplashColor: prep.backsplash.color ?? DEFAULT_SETTINGS.countertop.backsplashColor,
       },
     },
