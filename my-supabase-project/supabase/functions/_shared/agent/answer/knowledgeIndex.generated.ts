@@ -1,7 +1,7 @@
 // GENERATED FILE — jangan sunting manual. Jalankan: node scripts/build-ai-knowledge.mjs
 import type { KnowledgeChunk } from './knowledgeSearch.ts';
 
-export const KNOWLEDGE_VERSION = "2026-12-09-efa704775670";
+export const KNOWLEDGE_VERSION = "2026-12-09-91a065ad6b14";
 export const KNOWLEDGE_UPDATED_AT = "2026-12-09";
 export const KNOWLEDGE_INDEX: KnowledgeChunk[] = [
   {
@@ -1973,7 +1973,7 @@ export const KNOWLEDGE_INDEX: KnowledgeChunk[] = [
     "jenis": "kemampuan",
     "audiens": "super_admin",
     "sensitivitas": "S3",
-    "diperbarui": "2026-12-20",
+    "diperbarui": "2026-12-24",
     "versi": 1,
     "rute": [
       "/app?tab=settings"
@@ -1984,7 +1984,7 @@ export const KNOWLEDGE_INDEX: KnowledgeChunk[] = [
       "readiness",
       "super admin"
     ],
-    "teks": "Ringkasan kesiapan ekosistem Froyek (-/100, status -):\n- Akuisisi Klien, CRM & Onboarding: status SIAP_TERBATAS, skor 77/100\n- Studio 3D Arsitek, Kabinet & AI Co-pilot: status SIAP_PAKAI, skor 91/100\n- Engine RAB Deterministik & Katalog AHSP: status SIAP_TERBATAS, skor 64/100\n- Estimator Penawaran & Pipeline Sales: status SIAP_PAKAI, skor 92/100\n- Eksekusi Proyek, RAP Control, Gantt & HR/SDM: status SIAP_PAKAI, skor 80/100\n- Keuangan Terpadu, Stok, Budget & Analitik CFO: status SIAP_PAKAI, skor 93/100\n- Fondasi Data Master, Keamanan RLS & Infrastruktur: status SIAP_TERBATAS, skor 74/100\n- Agen Manajer Otonom (08a–08h): status SIAP_TERBATAS, skor 82/100\n- Pusat Konten Admin, Google Drive & Otomasi MCP: status SIAP_TERBATAS, skor 85/100"
+    "teks": "Ringkasan kesiapan ekosistem Froyek (-/100, status -):\n- Akuisisi Klien, CRM & Onboarding: status SIAP_TERBATAS, skor 77/100\n- Studio 3D Arsitek, Kabinet & AI Co-pilot: status SIAP_PAKAI, skor 91/100\n- Engine RAB Deterministik & Katalog AHSP: status SIAP_TERBATAS, skor 64/100\n- Estimator Penawaran & Pipeline Sales: status SIAP_PAKAI, skor 92/100\n- Eksekusi Proyek, RAP Control, Gantt & HR/SDM: status SIAP_PAKAI, skor 80/100\n- Keuangan Terpadu, Stok, Budget & Analitik CFO: status SIAP_PAKAI, skor 93/100\n- Fondasi Data Master, Keamanan RLS & Infrastruktur: status SIAP_TERBATAS, skor 74/100\n- Agen Manajer Otonom (08a–08h): status SIAP_TERBATAS, skor 82/100\n- Pusat Konten Admin, Google Drive & Otomasi MCP: status SIAP_TERBATAS, skor 86/100"
   },
   {
     "id": "kamus-data-internal#tabel-utama",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-24T23:21:51.627Z",
+  "updatedAt": "2026-12-24T23:38:50.395Z",
   "updatedBy": "Kilo — Track E Developer Admin Governance",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -263,7 +263,7 @@
   ],
   "overall": {
     "score": 52,
-    "rawWeightedScore": 82,
+    "rawWeightedScore": 81,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -404,6 +404,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Regenerasi artefak readiness dan workflow diagram pada release rekonsiliasi; status deployment tetap tidak diklaim.",
+          "scoreAfter": null,
+          "reportId": "track-e-fd20b33be2a53af8"
+        },
         {
           "date": "2026-12-24",
           "agent": "Kilo — Track E Developer Admin Governance",
@@ -2673,6 +2680,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-24",
+      "moduleCode": "01",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Regenerasi artefak readiness dan workflow diagram pada release rekonsiliasi; status deployment tetap tidak diklaim.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-fd20b33be2a53af8"
+    },
     {
       "date": "2026-12-24",
       "moduleCode": "02",
