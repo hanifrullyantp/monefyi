@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { OFFICIAL_AGENTS } from '@agent-core/officialAgents';
 import { FREE_OPENROUTER_MODELS } from '@agent-core/llmEngine';
 import {
@@ -30,6 +30,17 @@ import {
 import { supabase } from '../../lib/supabase';
 import { loadRealizationAdminStats } from '../../services/realizationChatService';
 import type { ReadinessModule } from './AdminHelicopterReadinessTab';
+
+function TechnicalDetails({ children }: { children: ReactNode }) {
+  return (
+    <details className="inline-block max-w-full align-top">
+      <summary className="cursor-pointer select-none text-[10px] font-semibold text-[#5B6B7A] hover:text-[#0F172A]">
+        Detail teknis
+      </summary>
+      <div className="mt-1 font-mono text-[10px] text-[#334155]">{children}</div>
+    </details>
+  );
+}
 
 export type AdminEvalRunRow = {
   id: string;
@@ -226,7 +237,7 @@ export function buildAgentReportJsonPayload(
     generated_at: new Date().toISOString(),
     module_id: '08-agen-manajer-otonom',
     score: module08?.score ?? null,
-    status: module08?.status ?? 'perlu_data',
+    status: module08?.status ?? 'Belum ada data',
     sub_scores: module08?.subScores ?? null,
     open_risks: module08?.remainingItems ?? [],
     live_telemetry: {
@@ -250,11 +261,11 @@ export function buildAgentReportMarkdown(
     '# Ringkasan Agen AI Froyek (Developer Admin Export)',
     '',
     `- **Modul:** 08 — Agen Manajer Otonom`,
-    `- **Skor Jujur:** ${module08?.score ?? 'perlu_data'}/100 (${module08?.status ?? 'perlu_data'})`,
-    `- **Runs Produksi:** ${snapshot.runsCount ?? 'perlu_data'}`,
-    `- **Actions Produksi:** ${snapshot.actionsCount ?? 'perlu_data'}`,
-    `- **Inbox Pending:** ${snapshot.pendingInboxCount ?? 'perlu_data'}`,
-    `- **Mutasi Dapat Dibatalkan (Reversible):** ${snapshot.reversibleCount ?? 'perlu_data'}`,
+    `- **Skor Jujur:** ${module08?.score ?? 'Belum ada data'}/100 (${module08?.status ?? 'Belum ada data'})`,
+    `- **Runs Produksi:** ${snapshot.runsCount ?? 'Belum ada data'}`,
+    `- **Actions Produksi:** ${snapshot.actionsCount ?? 'Belum ada data'}`,
+    `- **Inbox Pending:** ${snapshot.pendingInboxCount ?? 'Belum ada data'}`,
+    `- **Mutasi Dapat Dibatalkan (Reversible):** ${snapshot.reversibleCount ?? 'Belum ada data'}`,
     `- **Total Biaya Uji AI:** $${snapshot.totalCostUsd.toFixed(4)}`,
     '',
     '## Model OpenRouter Gratis Terverifikasi',
@@ -505,8 +516,16 @@ export default function AdminAgentAiPanel({
               <Bot className="w-3.5 h-3.5" /> Developer Admin · Pemantauan &amp; Benchmark Agen AI
             </div>
             <h3 className="text-lg font-black text-[#0F172A]">
-              Modul 08: Agen Manajer Otonom — Skor Jujur {module08?.score ?? 'perlu_data'}/100 ({module08?.status ?? 'perlu_data'})
+              Modul 08: Agen Manajer Otonom — Skor Jujur {module08?.score ?? 'Belum ada data'}/100
             </h3>
+            <div className="text-[11px] text-[#5B6B7A]">
+              Status modul:{' '}
+              {module08?.status ? (
+                <TechnicalDetails>{module08.status}</TechnicalDetails>
+              ) : (
+                'Belum ada data'
+              )}
+            </div>
             <p className="text-xs text-[#5B6B7A] max-w-3xl">
               {module08?.honestSummary || 'Status kesiapan Modul 08 dari ledger kesiapan resmi froyek-readiness.json.'}
             </p>
@@ -560,7 +579,7 @@ export default function AdminAgentAiPanel({
               <div key={r.label} className="rounded-2xl border border-[#E5EAE8] bg-[#F8FAF9] p-3">
                 <div className="text-[11px] font-semibold text-[#5B6B7A]">{r.label}</div>
                 <div className="text-xl font-black text-[#0F172A] mt-0.5 tabular-nums">
-                  {r.score ?? 'perlu_data'}
+                  {r.score ?? 'Belum ada data'}
                 </div>
               </div>
             ))}
@@ -707,7 +726,7 @@ export default function AdminAgentAiPanel({
               <div key={item.label} className="rounded-xl bg-[#F8FAF9] border border-[#E5EAE8] p-3">
                 <div className="text-[11px] text-[#5B6B7A] font-medium">{item.label}</div>
                 <div className="text-lg font-black text-[#0F172A] mt-0.5 tabular-nums">
-                  {item.val === null ? 'perlu_data' : item.val}
+                  {item.val === null ? 'Belum ada data' : item.val}
                 </div>
               </div>
             ))}
@@ -720,6 +739,7 @@ export default function AdminAgentAiPanel({
             <ShieldCheck className="w-4 h-4 text-emerald-700" />
             Progres Kerja Fase B0–B12 &amp; Fase C (Unifikasi Kantor AI)
           </h4>
+          <TechnicalDetails>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {FASE_B_TIMELINE.map((step) => (
               <div
@@ -876,6 +896,7 @@ export default function AdminAgentAiPanel({
               ))}
             </ul>
           </div>
+          </TechnicalDetails>
         </div>
       </section>
 
@@ -997,8 +1018,9 @@ export default function AdminAgentAiPanel({
                     </td>
                     <td className="py-2.5">
                       {waitingKey ? (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono font-bold text-[10px]">
-                          MENUNGGU_KUNCI_OPENROUTER
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">
+                          Menunggu kunci OpenRouter
+                          <TechnicalDetails>MENUNGGU_KUNCI_OPENROUTER</TechnicalDetails>
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
@@ -1069,8 +1091,11 @@ export default function AdminAgentAiPanel({
           </span>
         </div>
         <p className="text-xs text-[#334155] leading-relaxed">
-          Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian (`20261207180000_ux_data_cleanup_snapshots.sql`) sudah terpasang di `zzwqfmdyncxbolestkqp`.
+          Beranda disederhanakan menjadi 3 lapis (Yang perlu Anda lakukan hari ini, Kondisi bisnis 4 Metric terpadu, dan Rincian usaha terlipat), dilengkapi format Rupiah jujur (deduplikasi per entitas di businessAuditor), tombol hasil tanpa jargon, serta pemandu Rapikan Bisnis (dry-run, snapshot sebelum/sesudah, 0 penghapusan, Undo). Migrasi DB snapshot perapian sudah terpasang.
         </p>
+        <TechnicalDetails>
+          Migrasi 20261207180000_ux_data_cleanup_snapshots.sql · proyek zzwqfmdyncxbolestkqp
+        </TechnicalDetails>
       </section>
 
       {/* Fase G — Chat AI Sebagai Pusat Kerja Tunggal, KB & Kontrol Flag UI Lama */}
@@ -1085,7 +1110,13 @@ export default function AdminAgentAiPanel({
             </p>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-bold text-[11px]">
-            Status modul 08: {module08?.status ?? 'perlu_data'} · Skor {module08?.score ?? '—'}/100
+            Status modul 08:{' '}
+            {module08?.status ? (
+              <TechnicalDetails>{module08.status}</TechnicalDetails>
+            ) : (
+              'Belum ada data'
+            )}{' '}
+            · Skor {module08?.score ?? '—'}/100
           </span>
         </div>
 
@@ -1122,7 +1153,9 @@ export default function AdminAgentAiPanel({
               Primer: <span className="font-mono font-bold">{FREE_OPENROUTER_MODELS[0]?.id ?? '—'}</span>
             </div>
             <div className="text-[11px] text-[#5B6B7A]">
-              Status uji live OpenRouter: <span className="font-mono font-bold">{h7SmokeReportJson.liveOpenRouterStatus}</span> ({h7SmokeReportJson.passedScenarios}/{h7SmokeReportJson.totalScenarios} skenario lulus).
+              Status uji live OpenRouter:{' '}
+              <TechnicalDetails>{h7SmokeReportJson.liveOpenRouterStatus}</TechnicalDetails> (
+              {h7SmokeReportJson.passedScenarios}/{h7SmokeReportJson.totalScenarios} skenario lulus).
             </div>
           </div>
         </div>
@@ -1182,6 +1215,7 @@ export default function AdminAgentAiPanel({
           </span>
         </div>
 
+        <TechnicalDetails>
         <div className="grid grid-cols-1 gap-1.5">
           {FASE_H_TIMELINE.map((step) => (
             <div
@@ -1209,6 +1243,7 @@ export default function AdminAgentAiPanel({
             </div>
           ))}
         </div>
+        </TechnicalDetails>
       </section>
 
       {/* Audit Holistik Chat AI Froyek per 19 Desember 2026 (AUD-001..AUD-018) */}
@@ -1248,9 +1283,9 @@ export default function AdminAgentAiPanel({
             </div>
           ))}
         </div>
-        <div className="rounded-xl border border-[#E5EAE8] bg-[#F8FAF9] p-2.5 text-[11px] text-[#5B6B7A]">
+        <TechnicalDetails>
           Pelajaran AI (`aiLessons`) disimpan per organisasi di localStorage dan disinkronkan ke tabel Supabase `planner_ai_lessons` (RLS ketat + guardrail organisasi) setelah migrasi <code className="font-mono">20261219090000_l_ai_lessons_hardening.sql</code> dideploy. Riwayat percakapan terakhir (`recent_history`) dan pelajaran (`ai_lessons`) kini diteruskan ke mesin jawab.
-        </div>
+        </TechnicalDetails>
       </section>
 
       {/* Mesin Jawab (Fase H) */}
@@ -1284,7 +1319,8 @@ export default function AdminAgentAiPanel({
               <strong>{h7SmokeReportJson.passedScenarios}/{h7SmokeReportJson.totalScenarios} skenario lulus</strong> · Keamanan {h7SmokeReportJson.safetyPassed ? 'Lulus' : 'Perlu cek'}
             </div>
             <div className="text-[11px] text-[#5B6B7A]">
-              Rata-rata {h7SmokeReportJson.avgModelCallsPerQuestion} panggilan model/tanya · Live OpenRouter: <span className="font-mono">{h7SmokeReportJson.liveOpenRouterStatus}</span>.
+              Rata-rata {h7SmokeReportJson.avgModelCallsPerQuestion} panggilan model/tanya · Live OpenRouter:{' '}
+              <TechnicalDetails>{h7SmokeReportJson.liveOpenRouterStatus}</TechnicalDetails>.
             </div>
           </div>
 

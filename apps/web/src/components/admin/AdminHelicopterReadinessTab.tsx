@@ -3,12 +3,14 @@ import { Activity, AlertTriangle, GitBranch, Layers, ShieldCheck } from 'lucide-
 import readinessRaw from '@froyek-readiness';
 import docsBundleRaw from '@froyek-docs-bundle';
 import ReadinessDocViewerModal, { type BundledDocItem } from './ReadinessDocViewerModal';
+import { getModuleHistory } from './readinessHistory';
 import WorkspaceCockpitTab from './developer-workspace/WorkspaceCockpitTab';
 import InteractiveWorkflowMapTab from './developer-workspace/InteractiveWorkflowMapTab';
 import DeveloperBacklogTab from './developer-workspace/DeveloperBacklogTab';
 import GapTruthMatrixTab from './developer-workspace/GapTruthMatrixTab';
 import AgentOpsTab from './developer-workspace/AgentOpsTab';
 import ModuleRubricExplorerTab from './developer-workspace/ModuleRubricExplorerTab';
+import TrackBCommandCenter from './developer-workspace/TrackBCommandCenter';
 import { WORKSPACE_TABS, type WorkspaceTab } from './developer-workspace/workspaceUi';
 import {
   BACKLOG_ITEMS,
@@ -127,6 +129,7 @@ const TAB_COUNTS: Record<WorkspaceTab, string | null> = {
   gaps: `${GAP_ITEMS.length} gap`,
   agent_ops: 'Live',
   modules: `${DATA.modules.length} modul`,
+  track_b: '6 zona',
 };
 
 export default function AdminHelicopterReadinessTab({
@@ -153,6 +156,10 @@ export default function AdminHelicopterReadinessTab({
 
   const snapshot = useMemo(() => computeWorkspaceSnapshot(ledger), [ledger]);
   const module08 = useMemo(() => ledger.modules.find((m) => m.code === '08'), [ledger]);
+  const selectedModuleHistory = useMemo(() => {
+    const selected = ledger.modules.find((m) => m.code === selectedModuleCode);
+    return selected ? getModuleHistory(ledger.changelog ?? [], selected) : [];
+  }, [ledger, selectedModuleCode]);
 
   const docsByPath = useMemo(() => {
     const map = new Map<string, BundledDocItem>();
@@ -368,8 +375,12 @@ export default function AdminHelicopterReadinessTab({
             docs={docsForExplorer}
             onOpenDoc={openDocument}
             selectedModuleCode={selectedModuleCode}
+            selectedModuleHistory={selectedModuleHistory}
             onSelectModule={setSelectedModuleCode}
           />
+        ) : null}
+        {activeTab === 'track_b' ? (
+          <TrackBCommandCenter ledger={ledger} docs={docsForExplorer} onOpenDoc={openDocument} />
         ) : null}
       </div>
 
