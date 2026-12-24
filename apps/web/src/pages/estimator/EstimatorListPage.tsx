@@ -935,7 +935,7 @@ export default function EstimatorListPage() {
               : () => setListSectionOpen(v => !v)
           }
         />
-        <ManagerCommandBar onOpen={() => navigate('/app/estimator/manager')} />
+        <ManagerCommandBar onOpen={(command) => navigate(`/app/estimator/manager?q=${encodeURIComponent(command)}`)} />
       </div>
 
       {/* ─── DESKTOP EDITORIAL HERO (/app/rab style) ─── */}

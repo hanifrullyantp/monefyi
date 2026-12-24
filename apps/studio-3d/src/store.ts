@@ -88,6 +88,7 @@ interface UIState {
   kernelFuture: (FroyekSceneV2 | null)[];
   activeLevel: number;
   roofMode: 'solid' | 'xray' | 'hidden';
+  frontWallsHidden: boolean;
   soloLevel: boolean;
   sectionCut: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
   archTool: ArchToolId;
@@ -258,6 +259,7 @@ const initialUI: UIState = {
   kernelFuture: [],
   activeLevel: 0,
   roofMode: 'solid',
+  frontWallsHidden: false,
   soloLevel: false,
   sectionCut: { enabled: false, axis: 'y', offsetM: 1.5 },
   archTool: 'select',

@@ -3,6 +3,43 @@ import { z } from 'zod';
 export const HOUSE_SCENE_VERSION = 1 as const;
 export const HOUSE_SCENE_SCHEMA_VERSION = 'HouseSceneV1' as const;
 export const GEOMETRY_HASH_REGEX = /^[0-9a-f]{16}$/;
+export const MAX_ENGINEERING_GRAPH_ELEMENTS = 4096;
+const finite = z.number().finite();
+const engineeringPointSchema = z.object({ x: finite, z: finite }).passthrough();
+const engineeringElementSchema = z.object({ id: z.string().min(1) }).passthrough();
+const structuralFoundationSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, topWidth: finite, bottomWidth: finite, height: finite, aanstamping: finite, sand: finite, depth: finite, elevationZ: finite.optional() });
+const structuralBeamSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, width: finite, depth: finite, elevationZ: finite });
+const structuralSlabSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), thickness: finite, drop: finite, polygon: z.array(engineeringPointSchema).min(3).max(32), area: finite, elevationZ: finite });
+const structuralRoofTrussSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, spacing: finite, elevationZ: finite });
+const structuralRebarSchema = engineeringElementSchema.extend({ elementIds: z.array(z.string().min(1)).max(MAX_ENGINEERING_GRAPH_ELEMENTS), coverMm: finite, totalWeightKg: finite, twelveMeterBars: finite, notation: z.string() });
+const engineeringArray = <T extends z.ZodTypeAny>(schema: T) => z.array(schema).max(MAX_ENGINEERING_GRAPH_ELEMENTS);
+
+export const structuralGraphV1Schema = z.object({
+  version: z.literal('StructuralGraphV1'), modelId: z.string().min(1), disclaimer: z.string().min(1),
+  axesX: engineeringArray(z.object({ id: z.string().min(1), coordinate: finite, spans: z.array(finite).max(128), total: finite }).passthrough()).max(128),
+  axesZ: engineeringArray(z.object({ id: z.string().min(1), coordinate: finite, spans: z.array(finite).max(128), total: finite }).passthrough()).max(128),
+  columns: engineeringArray(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), position: engineeringPointSchema, width: finite, depth: finite, height: finite, elevationZ: finite })),
+  foundations: engineeringArray(structuralFoundationSchema), beams: engineeringArray(structuralBeamSchema), slabs: engineeringArray(structuralSlabSchema),
+  roofTrusses: engineeringArray(structuralRoofTrussSchema), rebarSchedules: engineeringArray(structuralRebarSchema),
+  reconciliation: z.object({
+    columns: z.object({}).passthrough(), kolomPraktis: z.object({}).passthrough(), sloof: z.object({}).passthrough(), stripBatuKali: z.object({}).passthrough(), footplat: z.object({}).passthrough(), foundations: z.object({}).passthrough(), beams: z.object({}).passthrough(), ringBalok: z.object({}).passthrough(), slabs: z.object({}).passthrough(), total: z.object({}).passthrough(),
+  }).passthrough(),
+}).passthrough();
+
+export const mepSystemGraphV1Schema = z.object({
+  version: z.literal('MepSystemGraphV1'), seed: finite,
+  electrical: z.object({
+    lighting: engineeringArray(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite, lumen: finite, watt: finite })),
+    switches: engineeringArray(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite })),
+    outlets: engineeringArray(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite, watt: finite })),
+    panels: z.array(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite })).max(128), circuits: z.array(engineeringElementSchema).max(512), luxSummary: z.array(z.object({ roomId: z.string().min(1), roomName: z.string().min(1), level: z.number().int().min(0).max(5), areaM2: finite, targetLux: finite, achievedLux: finite, requiredLumens: finite, installedLumens: finite, ok: z.boolean() }).passthrough()).max(512),
+    totalVa: finite, recommendedVa: finite, cableBranchM: finite, feederM: finite, conduitM: finite, pointCount: finite,
+  }).passthrough(),
+  plumbing: z.object({ fixtures: engineeringArray(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite })), pipes: engineeringArray(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), lengthM: finite, points: z.array(engineeringPointSchema).max(256) })) }).passthrough(),
+  hvac: z.object({ acUnits: z.array(engineeringElementSchema).max(512), exhaustFans: z.array(engineeringElementSchema).max(512) }).passthrough(),
+  lighting: engineeringArray(engineeringElementSchema), switches: engineeringArray(engineeringElementSchema), outlets: engineeringArray(engineeringElementSchema), panels: z.array(engineeringElementSchema).max(128), circuits: z.array(engineeringElementSchema).max(512),
+  takeoff: z.object({ lines: z.array(z.object({ code: z.string().min(1), name: z.string().min(1), unit: z.string().min(1), qty: finite, category: z.string().min(1), boqWorkItemId: z.string().min(1), includedInExistingItem: z.boolean(), formula: z.string().min(1) }).passthrough()).max(2048), electricalPointCount: finite, waterPointCount: finite, totalNewItems: finite, variables: z.record(z.string(), finite) }).passthrough(),
+}).passthrough();
 
 export const ROOM_FUNCTIONS = [
   'kamar_utama',
@@ -22,6 +59,8 @@ export const ROOM_FUNCTIONS = [
 ] as const;
 
 export type RoomFunction = (typeof ROOM_FUNCTIONS)[number];
+export const WALL_ENCLOSURES = ['closed', 'half', 'open'] as const;
+export type WallEnclosure = (typeof WALL_ENCLOSURES)[number];
 
 export const pt2dSchema = z.object({
   x: z.number().finite(),
@@ -127,6 +166,7 @@ export const archRoomSchema = z.object({
   zone: z.enum(['depan', 'tengah', 'belakang']).optional(),
   floorMaterial: z.enum(FLOOR_MATERIALS).default('keramik'),
   wallColor: z.string().default('#F5F2EB'),
+  wallEnclosure: z.enum(WALL_ENCLOSURES).optional(),
   locked: z.boolean().optional(),
 });
 export type ArchRoom = z.infer<typeof archRoomSchema>;
@@ -141,6 +181,7 @@ export const archWallSchema = z.object({
   interior: z.boolean(),
   color: z.string().default('#F4F1EA'),
   material: z.enum(WALL_MATERIALS).default('plester_cat'),
+  wallEnclosure: z.enum(WALL_ENCLOSURES).optional(),
   custom: z.boolean().optional(),
 });
 export type ArchWall = z.infer<typeof archWallSchema>;
@@ -502,6 +543,11 @@ const rawHouseSceneV1Schema = z.object({
     specGroups: z.record(z.string(), z.string()).optional(),
   }),
   rabSnapshot: rabSnapshotSchema.optional(),
+  /** Hash geometri arsitektur saat graph dihitung; graph tidak ikut computeGeometryHash. */
+  sourceGeometryHash: z.string().regex(GEOMETRY_HASH_REGEX).optional(),
+  structural: structuralGraphV1Schema.optional(),
+  mep: mepSystemGraphV1Schema.optional(),
+  engineeringOmitted: z.object({ structural: z.boolean().optional(), mep: z.boolean().optional() }).optional(),
   interiorData: z.unknown().optional(),
 });
 
@@ -563,6 +609,10 @@ export function ensureHouseSceneV1(scene: RawHouseSceneV1 | HouseSceneV1): House
     },
     materials,
   };
+}
+
+export function isEngineeringStale(scene: Pick<HouseSceneV1, 'meta' | 'sourceGeometryHash'>): boolean {
+  return Boolean(scene.sourceGeometryHash && scene.sourceGeometryHash !== scene.meta.geometryHash);
 }
 
 export const houseSceneV1Schema = rawHouseSceneV1Schema.transform((parsed): HouseSceneV1 => ensureHouseSceneV1(parsed));

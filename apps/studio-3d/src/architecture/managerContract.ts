@@ -48,6 +48,7 @@ export const managerQuerySchema = z.object({
     z.object({ kind: z.literal('price_design'), design: z.unknown() }).strict(),
     z.object({ kind: z.literal('generate_design'), utterance: z.string().min(1).max(2000) }).strict(),
     z.object({ kind: z.literal('apply_design'), design: z.unknown(), baseRevision: z.number().int().min(0) }).strict(),
+    z.object({ kind: z.literal('save_context'), envelope: dealMemoryEnvelopeSchema, expectedRevision: z.number().int().min(1) }).strict(),
   ]),
 }).strict();
 
@@ -59,6 +60,8 @@ export const managerEventSchema = z.object({
     z.object({ kind: z.literal('price_result'), totalRp: z.number().int().nonnegative(), unpricedTags: z.array(z.string().max(120)).max(100) }).strict(),
     z.object({ kind: z.literal('design_preview'), design: z.unknown(), message: z.string().max(1000) }).strict(),
     z.object({ kind: z.literal('design_applied'), revision: z.number().int().min(1) }).strict(),
+    z.object({ kind: z.literal('context_saved'), dealMemory: dealMemoryEnvelopeSchema, revision: z.number().int().min(1) }).strict(),
+    z.object({ kind: z.literal('conflict'), currentRevision: z.number().int().min(1).optional(), message: z.string().max(300) }).strict(),
     z.object({ kind: z.literal('render_ready'), imageDataUrl: z.string().max(12_000_000), driftScore: z.number().min(0).max(1) }).strict(),
     z.object({ kind: z.literal('error'), code: z.string().max(60), message: z.string().max(300) }).strict(),
   ]),

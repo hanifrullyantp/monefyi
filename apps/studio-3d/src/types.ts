@@ -49,6 +49,7 @@ export interface Materials {
   handleLength: number;
   handlePosition: HandlePosition;
   softClose: boolean;
+  interiorColor?: string;
 }
 
 export interface LedConfig {
@@ -129,6 +130,7 @@ export interface ItemConfig {
   wallTier2DepthMm?: number;
   gasAccessStyle?: 'pull_out' | 'swing_door' | 'open_niche';
   cornerDoorStyle?: 'bifold' | 'two' | 'one' | 'diagonal' | 'open_corner';
+  shelfCount?: number;
   lazySusan?: boolean;
   cornerOrientation?: 'auto' | 'left' | 'right';
   fridgeType?: FridgeType;
@@ -352,5 +354,9 @@ export interface ProductionSettings {
   frameView: FrameViewMode;
   frameLabels: boolean; frameWelds: boolean; frameExplode: number;
   frameColorBy?: 'material' | 'profile';
+  /** Konstruksi rangka produksi. Kosong mempertahankan pemilihan otomatis dari material pintu. */
+  frameConstruction?: 'auto' | 'hollow_acp' | 'multiplek18';
+  /** Ukuran profil hollow ACP dalam mm. Default 20 mm. */
+  hollowProfileMm?: 20 | 25;
   hppRows: Record<string, HppRow[]>;
 }

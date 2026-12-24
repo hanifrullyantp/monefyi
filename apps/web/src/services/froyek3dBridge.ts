@@ -11,6 +11,7 @@ import {
   houseSceneFilename,
   houseSceneV1Schema,
   projectToHouseScene,
+  omitEngineeringGraphs,
   rabResultToSnapshot,
   type FroyekBridgeMessage,
   type HouseSceneV1,
@@ -18,8 +19,10 @@ import {
 } from '@rab-module/integration/houseSceneContract';
 import type { EstimationFormDraft, EstimationItem, EstimationItemDraft } from '../types/estimator';
 import { managerEventSchema, managerQuerySchema, type DealMemoryEnvelope, type ManagerEvent, type ManagerQuery } from './manager/managerContract';
+import { saveDealWithHandoffSession, type StudioHandoffSessionBinding } from './manager/dealMemoryService';
 
 export const MAX_ARCH_HASH_CHARS = 7500;
+export const MAX_BRIDGE_PAYLOAD_BYTES = 256 * 1024;
 
 export type Froyek3dTarget = 'froyek' | 'intero' | 'local';
 export type StudioDomainMode = Froyek3dTarget;
@@ -117,6 +120,12 @@ export function encodeHouseSceneToArchParam(scene: HouseSceneV1): string {
   return compressToEncodedURIComponent(JSON.stringify(scene));
 }
 
+export function prepareHouseSceneForTransport(scene: HouseSceneV1, maxBytes = MAX_BRIDGE_PAYLOAD_BYTES): HouseSceneV1 {
+  const json = JSON.stringify(scene);
+  if (new TextEncoder().encode(json).byteLength <= maxBytes) return scene;
+  return omitEngineeringGraphs(scene, { structural: true, mep: true });
+}
+
 export function decodeHouseSceneFromArchHash(hashOrEncoded: string): HouseSceneV1 | null {
   try {
     const trimmed = hashOrEncoded.trim();
@@ -192,10 +201,10 @@ export function buildFroyekStudioLaunchPlan(
         ? window.location.origin
         : '';
 
-  const encoded = encodeHouseSceneToArchParam(validScene);
+  const encoded = encodeHouseSceneToArchParam(omitEngineeringGraphs(validScene, { structural: true, mep: true }));
   const archFragment = `#arch=${encoded}`;
   const archHashLength = archFragment.length;
-  const inlineHashIncluded = archHashLength <= limit;
+  const inlineHashIncluded = archFragmentFits(encoded, limit);
   const transportMode: FroyekTransportMode = inlineHashIncluded ? 'inline_hash' : 'postmessage_init';
 
   const params = new URLSearchParams({ bridge: '1', nonce });
@@ -216,6 +225,10 @@ export function buildFroyekStudioLaunchPlan(
   };
 }
 
+function archFragmentFits(encoded: string, limit: number): boolean {
+  return `#arch=${encoded}`.length <= limit;
+}
+
 /**
  * Builder URL kompatibilitas (untuk caller Estimator / modal sekunder):
  * default mengarah ke `froyek` (`https://3d.froyek.com`), menjaga batas panjang hash `MAX_ARCH_HASH_CHARS`,
@@ -225,7 +238,7 @@ export function buildFroyek3dStudioUrl(
   scene: HouseSceneV1,
   opts?: { domain?: string; mode?: StudioDomainMode; embed?: boolean; nonce?: string; hostOrigin?: string; maxHashChars?: number },
 ): string {
-  const validScene = houseSceneV1Schema.parse(scene);
+  const validScene = prepareHouseSceneForTransport(houseSceneV1Schema.parse(scene));
   const base = (opts?.domain || resolveFroyek3dBaseUrl(opts?.mode ?? 'froyek')).replace(/\/+$/, '');
   const params = new URLSearchParams();
   if (opts?.embed) params.set('embed', '1');
@@ -262,7 +275,7 @@ export function openInteroOneWayTab(
     win?: Pick<WindowLike, 'open'>;
   },
 ): { url: string; opened: Window | null; hashTruncated: boolean } {
-  const validScene = houseSceneV1Schema.parse(scene);
+  const validScene = prepareHouseSceneForTransport(houseSceneV1Schema.parse(scene));
   const baseUrl = (opts?.baseUrl ?? resolveFroyek3dBaseUrl('intero', opts?.envOverride)).replace(/\/+$/, '');
   const encoded = encodeHouseSceneToArchParam(validScene);
   const archFragment = `#arch=${encoded}`;
@@ -421,6 +434,7 @@ export interface Froyek3dHostSessionOptions {
   initialScene: HouseSceneV1;
   readOnly?: boolean;
   dealMemory?: DealMemoryEnvelope;
+  handoffSession?: StudioHandoffSessionBinding;
   onManagerQuery?: (query: ManagerQuery) => unknown | Promise<unknown>;
   onManagerEvent?: (event: ManagerEvent) => void;
   win?: Pick<WindowLike, 'addEventListener' | 'removeEventListener'>;
@@ -543,10 +557,38 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
     }
 
     const parsed = froyekBridgeMessageSchema.safeParse(event.data);
+    const sourceWin =
+      event.source && typeof (event.source as Window).postMessage === 'function'
+        ? (event.source as unknown as { postMessage: (m: unknown, o: string) => void })
+        : null;
     if (!parsed.success) {
       const managerQuery = managerQuerySchema.safeParse(event.data);
       if (managerQuery.success && managerQuery.data.nonce === opts.nonce && managerQuery.data.dealId === opts.dealMemory?.dealId) {
-        await opts.onManagerQuery?.(managerQuery.data);
+        if (managerQuery.data.query.kind === 'save_context') {
+          if (!opts.dealMemory || !opts.handoffSession) {
+            const eventMessage = { type: 'FROYEK_3D_MANAGER_EVENT' as const, nonce: managerQuery.data.nonce, requestId: managerQuery.data.requestId, dealId: managerQuery.data.dealId, event: { kind: 'conflict' as const, message: 'Penyimpanan konteks tidak tersedia pada sesi standalone.' } };
+            postToStudio(eventMessage, event.origin, sourceWin);
+            opts.onManagerEvent?.(managerEventSchema.parse(eventMessage));
+            return;
+          }
+          try {
+            const saved = await saveDealWithHandoffSession(opts.handoffSession, opts.dealMemory.orgId, managerQuery.data.dealId, managerQuery.data.query.envelope, managerQuery.data.query.expectedRevision);
+            if (!saved.ok) {
+              const conflict = { type: 'FROYEK_3D_MANAGER_EVENT' as const, nonce: managerQuery.data.nonce, requestId: managerQuery.data.requestId, dealId: managerQuery.data.dealId, event: { kind: 'conflict' as const, currentRevision: saved.currentRevision, message: 'Revisi konteks sudah berubah. Muat konteks terbaru sebelum menyimpan.' } };
+              postToStudio(conflict, event.origin, sourceWin);
+              opts.onManagerEvent?.(managerEventSchema.parse(conflict));
+              return;
+            }
+            opts.dealMemory = saved.envelope;
+            const savedEvent = { type: 'FROYEK_3D_MANAGER_EVENT' as const, nonce: managerQuery.data.nonce, requestId: managerQuery.data.requestId, dealId: managerQuery.data.dealId, event: { kind: 'context_saved' as const, dealMemory: saved.envelope, revision: saved.envelope.revision } };
+            postToStudio(savedEvent, event.origin, sourceWin);
+            opts.onManagerEvent?.(managerEventSchema.parse(savedEvent));
+          } catch (error) {
+            opts.onError?.({ code: 'MANAGER_SAVE_FAILED', message: error instanceof Error ? error.message : 'Gagal menyimpan konteks.' });
+          }
+        } else {
+          await opts.onManagerQuery?.(managerQuery.data);
+        }
       }
       const managerParsed = managerEventSchema.safeParse(event.data);
       if (managerParsed.success && managerParsed.data.nonce === opts.nonce && managerParsed.data.dealId === opts.dealMemory?.dealId) {
@@ -561,10 +603,6 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
       return;
     }
 
-    const sourceWin =
-      event.source && typeof (event.source as Window).postMessage === 'function'
-        ? (event.source as unknown as { postMessage: (m: unknown, o: string) => void })
-        : null;
     if (sourceWin) lastSourceWindow = sourceWin;
     connectedOrigin = event.origin;
 

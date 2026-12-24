@@ -135,6 +135,7 @@ export function ArchStudioControls() {
             className={`btn btn-sm shrink-0 whitespace-nowrap ${s.roofMode !== 'solid' ? 'pill-active' : 'btn-secondary'}`}
             style={BTN}
             title="Mode Dollhouse: buka atau transparankan atap"
+            data-testid="toggle-dollhouse"
             onClick={() => {
               const next = s.roofMode === 'solid' ? 'xray' : s.roofMode === 'xray' ? 'hidden' : 'solid';
               s.ui({ roofMode: next });

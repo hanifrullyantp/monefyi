@@ -5,6 +5,7 @@ import { buildPapanPanels } from './engine-papan';
 import { buildRangka } from './engine-rangka';
 import { nestPanels } from './nesting';
 import { calcHardware } from './hardware';
+import { buildCabinetFrameLocal } from './cabinetFrameLocal';
 
 const PREFIX: Record<Item['type'], string> = {
   base: 'BC', sink_base: 'SB', cooktop_base: 'CK', drawer_base: 'DB', dishwasher: 'DW', wall: 'WC', tall: 'TC', corner_base: 'CB', corner_wall: 'CW',
@@ -48,5 +49,5 @@ export function buildProduction(items: Item[], settings: ProjectSettings, defaul
   const frameLen: Record<Profile, number> = { '40x40': 0, '20x20': 0 };
   for (const sg of segments) frameLen[sg.profile] += sg.length;
   const frameSurfaceM2 = (frameLen['40x40'] * 160 + frameLen['20x20'] * 80) / 1e6;
-  return { items: perItem, panels, segments, joints, nests, edgeMeters, hplAreaM2, acpAreaM2, frameLen, frameSurfaceM2, hardware: calcHardware(perItem, items, hplAreaM2), tags };
+  return { items: perItem, panels, segments, joints, nests, edgeMeters, hplAreaM2, acpAreaM2, frameLen, frameSurfaceM2, hardware: calcHardware(perItem, items, hplAreaM2), tags, parts: buildCabinetFrameLocal(items, settings, tags) };
 }

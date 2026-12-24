@@ -1,6 +1,7 @@
 export const HANDOFF_TTL_MS = 60_000;
 export const SESSION_TTL_MS = 30 * 60_000;
 export const HANDOFF_INVALID = "HANDOFF_INVALID";
+export const REVISION_CONFLICT = "REVISION_CONFLICT";
 
 export type AuthErrorResponse = { status: 401 | 403 | 500; message: string };
 
@@ -29,9 +30,12 @@ export type HandoffRow = {
   targetOrigin: string;
   envelope?: unknown;
   design?: unknown;
+  revision?: number;
   expiresAt: string;
   sessionExpiresAt?: string | null;
 };
+
+export type DealContext = Pick<HandoffRow, "envelope" | "design" | "revision">;
 
 export type HandoffStore = {
   isActiveMember(userId: string, orgId: string): Promise<boolean>;
@@ -52,6 +56,14 @@ export type HandoffStore = {
     sessionExpiresAt: string;
   }): Promise<HandoffRow | null>;
   getSession(sessionHash: string): Promise<HandoffRow | null>;
+  getDealContext(dealId: string, orgId: string): Promise<DealContext | null>;
+  saveContext(input: {
+    dealId: string;
+    orgId: string;
+    envelope: unknown;
+    design?: unknown;
+    expectedRevision: number;
+  }): Promise<{ row: Pick<HandoffRow, "envelope" | "design" | "revision"> | null; currentRevision?: number }>;
 };
 
 export type Clock = { now(): Date };
@@ -87,6 +99,53 @@ export async function sha256Hex(value: string): Promise<string> {
 
 function assertOpaque(value: string): void {
   if (!value || value.length > MAX_OPAQUE_LENGTH) throw new Error(HANDOFF_INVALID);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
+function onlyKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return Object.keys(value).every((key) => keys.includes(key));
+}
+
+export function assertWebCallerOrigin(origin: string, allowedOrigins: ReadonlySet<string>): void {
+  assertOrigin(origin, allowedOrigins);
+}
+
+function validateDealContext(context: DealContext, row: HandoffRow): DealContext {
+  if (!Number.isInteger(context.revision) || (context.revision as number) < 1) throw new Error(HANDOFF_INVALID);
+  validateEnvelope(context.envelope, row.orgId, row.dealId, context.revision as number);
+  if (context.design !== undefined && context.design !== null && !isRecord(context.design)) throw new Error(HANDOFF_INVALID);
+  return context;
+}
+
+export function validateEnvelope(value: unknown, orgId: string, dealId: string, revision: number): Record<string, unknown> {
+  if (!isRecord(value) || !onlyKeys(value, ["schemaVersion", "orgId", "dealId", "sessionId", "estimationId", "projectId", "revision", "customer", "brief", "decisions", "lessons", "rollingSummary"])) throw new Error(HANDOFF_INVALID);
+  if (value.schemaVersion !== "DealMemoryEnvelopeV1" || value.orgId !== orgId || value.dealId !== dealId || value.revision !== revision) throw new Error(HANDOFF_INVALID);
+  for (const key of ["sessionId", "estimationId", "projectId"]) if (value[key] !== null && !isUuid(value[key])) throw new Error(HANDOFF_INVALID);
+  if (!isRecord(value.customer) || !onlyKeys(value.customer, ["displayName"]) || typeof value.customer.displayName !== "string" || value.customer.displayName.length > 120) throw new Error(HANDOFF_INVALID);
+  if (!isRecord(value.brief) || !onlyKeys(value.brief, ["roomKind", "dimsMm", "style", "budgetRp"]) || !["kitchen", "wardrobe", "tv", "study", "vanity", "house", "other"].includes(String(value.brief.roomKind))) throw new Error(HANDOFF_INVALID);
+  if (value.brief.dimsMm !== undefined && (!isRecord(value.brief.dimsMm) || !onlyKeys(value.brief.dimsMm, ["w", "d", "h"]) || Object.values(value.brief.dimsMm).some((item) => typeof item !== "number" || !Number.isFinite(item) || item <= 0))) throw new Error(HANDOFF_INVALID);
+  if (value.brief.style !== undefined && (typeof value.brief.style !== "string" || value.brief.style.length > 60)) throw new Error(HANDOFF_INVALID);
+  if (value.brief.budgetRp !== undefined && (typeof value.brief.budgetRp !== "number" || !Number.isInteger(value.brief.budgetRp) || value.brief.budgetRp < 0)) throw new Error(HANDOFF_INVALID);
+  if (!Array.isArray(value.decisions) || value.decisions.length > 40 || value.decisions.some((item) => !isRecord(item) || !onlyKeys(item, ["key", "value", "source", "at"]) || typeof item.key !== "string" || item.key.length > 60 || typeof item.value !== "string" || item.value.length > 240 || !["user", "manager_ai", "studio"].includes(String(item.source)) || typeof item.at !== "string" || Number.isNaN(Date.parse(item.at)))) throw new Error(HANDOFF_INVALID);
+  if (!Array.isArray(value.lessons) || value.lessons.length > 5 || value.lessons.some((item) => typeof item !== "string" || item.length > 320)) throw new Error(HANDOFF_INVALID);
+  if (typeof value.rollingSummary !== "string" || value.rollingSummary.length > 680) throw new Error(HANDOFF_INVALID);
+  return value;
+}
+
+export class HandoffRevisionConflict extends Error {
+  readonly currentRevision?: number;
+  constructor(currentRevision?: number) {
+    super(REVISION_CONFLICT);
+    this.name = REVISION_CONFLICT;
+    this.currentRevision = currentRevision;
+  }
 }
 
 export async function createHandoff(input: {
@@ -140,6 +199,9 @@ export async function exchangeHandoff(input: {
     throw new Error(HANDOFF_INVALID);
   }
   if (!(await input.store.isDealInOrg(row.dealId, row.orgId))) throw new Error(HANDOFF_INVALID);
+  const context = await input.store.getDealContext(row.dealId, row.orgId);
+  if (!context) throw new Error(HANDOFF_INVALID);
+  Object.assign(row, validateDealContext(context, row));
   return { session, row };
 }
 
@@ -159,5 +221,29 @@ export async function loadSession(input: {
   }
   if (!(await input.store.isActiveMember(row.userId, row.orgId))) throw new Error(HANDOFF_INVALID);
   if (!(await input.store.isDealInOrg(row.dealId, row.orgId))) throw new Error(HANDOFF_INVALID);
+  const context = await input.store.getDealContext(row.dealId, row.orgId);
+  if (!context) throw new Error(HANDOFF_INVALID);
+  Object.assign(row, validateDealContext(context, row));
   return row;
+}
+
+export async function saveContext(input: {
+  session: string;
+  targetOrigin: string;
+  allowedOrigins: ReadonlySet<string>;
+  callerOrigin?: string;
+  allowedWebOrigins?: ReadonlySet<string>;
+  envelope: unknown;
+  design?: unknown;
+  expectedRevision: number;
+  store: HandoffStore;
+  clock: Clock;
+}): Promise<Pick<HandoffRow, "envelope" | "design" | "revision">> {
+  if (input.callerOrigin !== undefined && input.allowedWebOrigins) assertWebCallerOrigin(input.callerOrigin, input.allowedWebOrigins);
+  const sessionRow = await loadSession(input);
+  if (!Number.isInteger(input.expectedRevision) || input.expectedRevision < 1) throw new Error(HANDOFF_INVALID);
+  validateEnvelope(input.envelope, sessionRow.orgId, sessionRow.dealId, input.expectedRevision + 1);
+  const result = await input.store.saveContext({ dealId: sessionRow.dealId, orgId: sessionRow.orgId, envelope: input.envelope, design: input.design, expectedRevision: input.expectedRevision });
+  if (!result.row) throw new HandoffRevisionConflict(result.currentRevision);
+  return result.row;
 }

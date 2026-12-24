@@ -126,8 +126,9 @@ export function deriveWallsFromRooms(
 
   let seq = 1;
   for (const lv of levels) {
+    const lvRooms = rooms.filter((r) => r.level === lv.index);
     const extColor = existingWalls.find((w) => w.level === lv.index && !w.interior)?.color ?? wallColorFallback;
-    const fpEdges = polygonEdges2D(lv.footprint);
+  const fpEdges = polygonEdges2D(lv.footprint);
     for (const e of fpEdges) {
       const id = `w-ext-${lv.index}-${seq++}`;
       // Cek kecocokan dari dinding lama
@@ -137,6 +138,7 @@ export function deriveWallsFromRooms(
             (dist2D(ow.start, e.b) < 0.25 && dist2D(ow.end, e.a) < 0.25)),
       );
       if (match) wallIdRemap.set(match.id, id);
+      const roomEnclosure = lvRooms.find((r) => r.wallEnclosure)?.wallEnclosure;
       walls.push({
         id,
         level: lv.index,
@@ -147,10 +149,10 @@ export function deriveWallsFromRooms(
         interior: false,
         color: match?.color ?? extColor,
         material: match?.material ?? 'plester_cat',
+        ...(match?.wallEnclosure || roomEnclosure ? { wallEnclosure: match?.wallEnclosure ?? roomEnclosure } : {}),
       });
     }
 
-    const lvRooms = rooms.filter((r) => r.level === lv.index);
     const seen = new Set<string>();
     for (let i = 0; i < lvRooms.length; i++) {
       for (let j = i + 1; j < lvRooms.length; j++) {
@@ -963,6 +965,8 @@ export interface RectBox2D {
 
 export function isOpenOutdoorPerimeterWall(wall: ArchWall, rooms: ArchRoom[]): boolean {
   if (wall.interior) return false;
+  if (wall.wallEnclosure === 'closed' || wall.wallEnclosure === 'half') return false;
+  if (wall.wallEnclosure === 'open') return true;
   const lvRooms = rooms.filter((r) => r.level === wall.level);
   const openRooms = lvRooms.filter((r) => r.fungsi === 'carport' || r.fungsi === 'teras');
   if (!openRooms.length) return false;

@@ -3,6 +3,7 @@ import { saveCloudProject } from '../../lib/cloud-projects';
 import { applyEstimatorWizard } from '../../engine/commit-layout';
 import { isFroyekStudioMode } from '../../lib/froyekBrand';
 import {
+  db,
   exportGlb,
   exportImage,
   exportObj,
@@ -21,6 +22,26 @@ import { useStore } from '../../store';
 import type { ProjectData } from '../../types';
 import { toast } from '../ui';
 import { sceneRef } from './Viewport';
+
+export async function preserveActiveHouse(): Promise<boolean> {
+  const { designDomain, houseScene } = useStore.getState();
+  if (designDomain !== 'architecture' || !houseScene) return true;
+
+  const id = houseScene.meta.projectId && houseScene.meta.projectId !== 'draft'
+    ? houseScene.meta.projectId
+    : `house-${crypto.randomUUID()}`;
+  const archivedScene = { ...houseScene, meta: { ...houseScene.meta, projectId: id } };
+  try {
+    await saveHouseSceneDraft(archivedScene, id);
+    const saved = await db.houseScenes.get(id);
+    if (!saved) throw new Error('Rumah tidak ditemukan kembali di penyimpanan IndexedDB.');
+    await db.houseScenes.delete('draft');
+    return true;
+  } catch (error) {
+    toast(`Proyek baru dibatalkan. Rumah aktif belum berhasil disimpan: ${(error as Error).message}`, 'error');
+    return false;
+  }
+}
 
 export function applyOpenedProject(data: ProjectData, active: { cloudId: string | null; localId: string | null }) {
   const normalized = normalizeProjectData(data) ?? data;
@@ -154,11 +175,20 @@ export const fileActions = {
   },
   browse() { window.dispatchEvent(new Event('intero:openProjects')); },
   open() { this.browse(); },
-  newProject() {
+  newProject(name = 'Proyek Dapur Baru') {
     const s = useStore.getState();
-    const go = () => { clearActiveProject(); s.newProject(); s.ui({ showWizard: true }); };
-    if (s.items.length && s.dirty) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan yang belum disimpan ke perangkat akan hilang.', onConfirm: go } });
-    else go();
+    const go = async () => {
+      if (!await preserveActiveHouse()) return;
+      clearActiveProject();
+      const current = useStore.getState();
+      current.newProject(name);
+      current.ui({ showWizard: true, showHouseWizard: false });
+    };
+    const hasUnsavedInterior = s.items.length > 0 && s.dirty;
+    const hasActiveHouse = s.designDomain === 'architecture' && s.houseScene !== null;
+    if (hasUnsavedInterior) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan aktif akan disimpan sebagai proyek tersendiri.', onConfirm: () => { void go(); } } });
+    else if (hasActiveHouse) void go();
+    else void go();
   },
   async export(kind: 'png' | 'png_hd' | 'jpg' | 'obj' | 'skp' | 'glb') {
     const ctl = sceneRef.current;

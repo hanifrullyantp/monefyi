@@ -14,6 +14,8 @@ import { clearActiveProject } from './lib/account';
 import { getStudioDocumentTitle, isFroyekStudioMode } from './lib/froyekBrand';
 import { SuperAdmin } from './components/SuperAdmin';
 import { parseFroyekLaunchParams, useFroyekBridgeRuntime } from './architecture/bridgeRuntime';
+import { consumeHandoffFromHash, type HandoffDesign, type HandoffSession } from './architecture/managerBridge';
+import { compileFroyekDesignV3 } from './design/froyekDesignV3';
 import { collectSiteRegulationWarnings } from './mcp/designValidator';
 import { clearAutoImportHashEverywhere, decodeAutoImportHash, isAutoImportLocation } from './lib/autoImport';
 import { parseStudioDocument } from './lib/persistence';
@@ -50,8 +52,30 @@ export default function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const theme = useStore((s) => s.theme);
   const [openingShare, setOpeningShare] = useState(() => shouldShowOpeningShare(window.location));
+  const [handoff, setHandoff] = useState<HandoffSession | null>(null);
 
-  useFroyekBridgeRuntime({ onEnterEditor: () => setView('editor') });
+  const applyHandoffDesign = (design: HandoffDesign) => {
+    const st = useStore.getState();
+    if (design.kind === 'house_scene') st.loadHouseScene(design.value, { pushHistory: false, resetCamera: true });
+    else if (design.kind === 'froyek_design_v3') { st.setDesignDomain('interior'); st.loadProject(compileFroyekDesignV3(design.value)); }
+    else { st.setDesignDomain('interior'); st.loadProject(design.value); }
+    setView('editor');
+  };
+
+  useFroyekBridgeRuntime({
+    onEnterEditor: () => setView('editor'),
+    managerSession: handoff,
+    onManagerDesign: (design) => applyHandoffDesign({ kind: 'froyek_design_v3', value: design }),
+  });
+
+  useEffect(() => {
+    void consumeHandoffFromHash().then((session) => {
+      if (!session) return;
+      setHandoff(session);
+      if (session.design) applyHandoffDesign(session.design);
+      else setView('editor');
+    });
+  }, []);
 
   useEffect(() => {
     document.title = getStudioDocumentTitle();

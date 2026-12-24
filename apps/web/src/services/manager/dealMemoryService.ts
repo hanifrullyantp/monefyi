@@ -4,7 +4,7 @@ import { buildRollingSummary } from '../agentChatSessionService';
 import { supabase } from '../../lib/supabase';
 import { dealMemoryEnvelopeSchema, type DealMemoryEnvelope } from './managerContract';
 
-type QueryResult<T = unknown> = Promise<{ data: T; error: { message?: string } | null }>;
+type QueryResult<T = unknown> = Promise<{ data: T; error: { message?: string; context?: { json?: () => Promise<unknown> } } | null }>;
 type QueryBuilder = {
   select: (columns: string) => QueryBuilder;
   eq: (column: string, value: unknown) => QueryBuilder;
@@ -20,6 +20,11 @@ export type DealMemoryResult = { envelope: DealMemoryEnvelope; demo: boolean };
 export type SaveDealResult =
   | { ok: true; envelope: DealMemoryEnvelope }
   | { ok: false; conflict: true; currentRevision?: number };
+
+export type StudioHandoffSessionBinding = {
+  session: string;
+  targetOrigin: string;
+};
 
 const DEMO_DEAL_ID = '00000000-0000-4000-8000-000000000099';
 const DEMO_ORG_UUID = '00000000-0000-4000-8000-000000000098';
@@ -83,6 +88,38 @@ export async function saveDeal(
   errorOrThrow(result.error);
   if (!result.data) return { ok: false, conflict: true };
   return { ok: true, envelope: toEnvelope(result.data as Record<string, unknown>) };
+}
+
+export async function saveDealWithHandoffSession(
+  binding: StudioHandoffSessionBinding,
+  orgId: string,
+  dealId: string,
+  envelope: DealMemoryEnvelope,
+  expectedRevision: number,
+  options?: { client?: DealClient },
+): Promise<SaveDealResult> {
+  const next = dealMemoryEnvelopeSchema.parse({ ...envelope, orgId, dealId, revision: expectedRevision + 1 });
+  const client = options?.client ?? (supabase as unknown as DealClient);
+  const result = await client.functions.invoke('studio-handoff', {
+    body: {
+      action: 'save_context',
+      session: binding.session,
+      targetOrigin: binding.targetOrigin,
+      envelope: next,
+      expectedRevision,
+    },
+  });
+  let data = result.data as { envelope?: unknown; revision?: unknown; currentRevision?: unknown; error?: unknown } | null;
+  const errorMessage = result.error?.message ?? '';
+  if (!data && result.error?.context?.json) {
+    try { data = await result.error.context.json() as typeof data; } catch { /* Supabase error bodies are optional. */ }
+  }
+  if (data?.error === 'REVISION_CONFLICT' || data?.error === 'HANDOFF_REVISION_CONFLICT' || errorMessage.includes('REVISION_CONFLICT')) {
+    return { ok: false, conflict: true, currentRevision: typeof data?.currentRevision === 'number' ? data.currentRevision : undefined };
+  }
+  errorOrThrow(result.error);
+  if (!data || typeof data.revision !== 'number') throw new Error('Studio handoff save returned an invalid response');
+  return { ok: true, envelope: dealMemoryEnvelopeSchema.parse(data.envelope) };
 }
 
 export async function createStudioHandoff(

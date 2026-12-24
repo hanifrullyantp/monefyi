@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Box, Check, ChevronRight, LayoutGrid, Send } from 'lucide-react';
 import type { Estimation } from '../../../types/estimator';
 import { loadEstimation } from '../../../services/estimatorService';
@@ -9,6 +9,8 @@ import { routeEstimatorIntent, type EstimatorIntent } from '../../../services/ma
 import { applyStudioResult, isBoundStudioRenderMessage, type StudioRenderBinding, type StudioResult } from '../../../services/manager/studioResultService';
 import { managerEventSchema } from '../../../services/manager/managerContract';
 import { useAppStore } from '../../../store/appStore';
+import { createManagerEstimation, extractManagerBrief } from '../../../services/manager/managerEstimatorService';
+import { buildConceptSvg as buildConceptSvgFromSpec } from '../../../services/manager/conceptSvgBuilder';
 
 type ConceptTab = 'front' | 'plan' | 'sketch';
 type MobileTab = 'brief' | 'concept' | 'price';
@@ -20,20 +22,6 @@ const intentOptions: Array<{ value: EstimatorIntent; label: string; prompt: stri
   { value: 'full_rab', label: 'RAB lengkap', prompt: 'Hitung RAB rumah lengkap' },
 ];
 
-function safeText(value: unknown): string {
-  return String(value ?? '').replace(/[<>&"']/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[char] ?? '');
-}
-
-export function buildConceptSvg(tab: ConceptTab, title: string): string {
-  const label = safeText(title).slice(0, 100);
-  const drawing = tab === 'front'
-    ? '<path d="M60 155 150 70l90 85v95H60z"/><path d="M130 250v-65h40v65M78 165h35v35H78zm104 0h35v35h-35z"/>'
-    : tab === 'plan'
-      ? '<path d="M55 60h190v180H55zM150 60v180M55 150h190M90 60v90m120 0v90"/><path d="M60 105h25m100 0h55M105 155v30m50 40h45"/>'
-      : '<path d="M65 225 145 80l80 145M65 225h160M97 170h96M115 135h60"/><path d="m110 225 35-145m0 145 35-145"/>';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 290" role="img" aria-label="Konsep ${label}"><rect width="300" height="290" rx="18" fill="#f3f5ef"/><g fill="none" stroke="#183e34" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${drawing}</g><text x="24" y="275" fill="#183e34" font-family="sans-serif" font-size="13">${label}</text></svg>`;
-}
-
 export function isReadOnlyEstimationStatus(status: string | undefined): boolean {
   return status !== undefined && READ_ONLY_STATUSES.has(status);
 }
@@ -42,8 +30,38 @@ export function canGenerate3D(input: { hasEstimation: boolean; readOnly: boolean
   return input.hasEstimation && !input.readOnly && !input.hasUnpricedItems && (!input.hasPendingChanges || input.approved);
 }
 
-export function ManagerCommandBar({ onOpen }: { onOpen: () => void }) {
-  return <button type="button" onClick={onOpen} className="mt-3 flex w-full items-center justify-between rounded-2xl bg-[#123b30] px-4 py-3 text-left text-white" aria-label="Buka Manager workspace"><span><span className="block text-xs font-bold uppercase tracking-widest text-emerald-200">Manager workspace</span><span className="mt-1 block text-sm font-semibold">Mulai dari kebutuhan klien</span></span><ChevronRight className="h-5 w-5" /></button>;
+export function buildStudioHandoffLaunchUrl(targetOrigin: string | null | undefined, code: string | null | undefined): string {
+  if (!targetOrigin || !code) throw new Error('Studio handoff tidak valid. Muat ulang estimasi lalu coba lagi.');
+  const url = new URL(targetOrigin);
+  url.searchParams.set('bridge', '1');
+  url.hash = `handoff=${encodeURIComponent(code)}`;
+  return url.toString();
+}
+
+export function buildConceptSvg(tab: ConceptTab, title: string): string {
+  const kind = tab === 'front' ? 'house' : tab === 'plan' ? 'kitchen' : 'wardrobe';
+  return buildConceptSvgFromSpec({ kind, title }, tab === 'sketch' ? 'front' : tab);
+}
+
+export function validateManagerEstimationInput(input: {
+  orgId?: string;
+  userId?: string;
+  command: string;
+  wizardValues: Record<string, string>;
+}): { brief?: ReturnType<typeof extractManagerBrief>; message?: string } {
+  if (!input.orgId || !input.command.trim()) return { message: 'Isi kebutuhan klien terlebih dahulu.' };
+  const completedCommand = `${input.command} ${Object.entries(input.wizardValues).filter(([, value]) => value.trim()).map(([field, value]) => `${field}: ${value}`).join(', ')}`.trim();
+  const completedBrief = extractManagerBrief(completedCommand);
+  if (completedBrief.fields.length) return { message: `Lengkapi: ${completedBrief.fields.join(', ')}.` };
+  if (completedBrief.intent === 'full_rab') return { brief: completedBrief, message: 'RAB lengkap membutuhkan data proyek dan item RAB terverifikasi. Lengkapi melalui alur RAB.' };
+  if (!input.userId) return { message: 'Sesi pengguna tidak valid. Masuk kembali sebelum membuat estimasi.' };
+  return { brief: completedBrief };
+}
+
+export function ManagerCommandBar({ onOpen }: { onOpen: (command: string) => void }) {
+  const [command, setCommand] = useState('');
+  const chips = ['Kitchen set 3 m, dua susun, sink', 'Lemari 2.4 m dengan laci', 'Kanopi 6 × 3 m'];
+  return <div className="mt-3 rounded-2xl bg-[#123b30] p-4 text-white"><label htmlFor="estimator-manager-command" className="block text-xs font-bold uppercase tracking-widest text-emerald-200">Manager workspace</label><div className="mt-2 flex gap-2"><input id="estimator-manager-command" value={command} onChange={(event) => setCommand(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && command.trim()) onOpen(command.trim()); }} placeholder="Ketik kebutuhan klien..." className="min-w-0 flex-1 rounded-xl bg-white px-3 py-2 text-sm text-slate-900"/><button type="button" onClick={() => onOpen(command.trim())} disabled={!command.trim()} className="rounded-xl bg-emerald-300 px-3 py-2 text-sm font-bold text-[#123b30] disabled:opacity-50">Mulai</button></div><div className="mt-2 flex flex-wrap gap-1.5">{chips.map((chip) => <button key={chip} type="button" onClick={() => onOpen(chip)} className="rounded-full border border-emerald-100/30 px-2.5 py-1 text-[11px] font-semibold">{chip}</button>)}</div></div>;
 }
 
 export interface ManagerWorkspaceProps {
@@ -54,10 +72,11 @@ export interface ManagerWorkspaceProps {
 
 export function ManagerWorkspace({ estimation: suppliedEstimation, onGenerate3D, bridgeSession }: ManagerWorkspaceProps = {}) {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
   const tenant = useAppStore((state) => state.tenant);
   const demo = useAppStore((state) => state.isDemoMode || state.tenant?.id === 'demo');
-  const [command, setCommand] = useState('');
+  const [command, setCommand] = useState(() => new URLSearchParams(location.search).get('q') ?? '');
   const [estimation, setEstimation] = useState<Estimation | undefined>(suppliedEstimation);
   const [intent, setIntent] = useState<EstimatorIntent>('quick_quote');
   const [conceptTab, setConceptTab] = useState<ConceptTab>('front');
@@ -67,17 +86,20 @@ export function ManagerWorkspace({ estimation: suppliedEstimation, onGenerate3D,
   const [message, setMessage] = useState('');
   const [studioResult, setStudioResult] = useState<StudioResult | null>(null);
   const [studioResultApproved, setStudioResultApproved] = useState(false);
+  const [activeBridgeSession, setActiveBridgeSession] = useState<StudioRenderBinding | undefined>(bridgeSession);
+  const [wizardValues, setWizardValues] = useState<Record<string, string>>({});
   const readOnly = isReadOnlyEstimationStatus(estimation?.status);
   const unpriced = (estimation?.items ?? []).filter((item) => item.included && (!(Number(item.selling_price_per_unit) > 0) || !(Number(item.total_selling) > 0)));
   const total = Number(estimation?.total_selling_price ?? 0);
   const formattedTotal = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(total);
   const intentDecision = useMemo(() => routeEstimatorIntent(command || intentOptions.find((option) => option.value === intent)?.prompt || ''), [command, intent]);
+  const managerBrief = useMemo(() => extractManagerBrief(command), [command]);
 
-  useEffect(() => { if (!suppliedEstimation) void loadSelectedEstimation(); }, [id, tenant?.id, demo]);
+  useEffect(() => { if (!suppliedEstimation && id) void loadSelectedEstimation(); }, [id, tenant?.id, demo]);
 
   useEffect(() => {
     const onStudioMessage = (event: MessageEvent) => {
-      if (!isBoundStudioRenderMessage(event, bridgeSession)) return;
+      if (!isBoundStudioRenderMessage(event, activeBridgeSession)) return;
       const parsed = managerEventSchema.safeParse(event.data);
       if (!parsed.success || parsed.data.event.kind !== 'render_ready') return;
       setStudioResult({
@@ -91,18 +113,41 @@ export function ManagerWorkspace({ estimation: suppliedEstimation, onGenerate3D,
     if (typeof window === 'undefined') return undefined;
     window.addEventListener('message', onStudioMessage);
     return () => window.removeEventListener('message', onStudioMessage);
-  }, [bridgeSession]);
+  }, [activeBridgeSession]);
+
+  useEffect(() => { setActiveBridgeSession(bridgeSession); }, [bridgeSession]);
 
   async function loadSelectedEstimation() {
-    if (!id || !tenant?.id || demo) return;
+    if (!id) { await prepareEstimation(); return; }
+    if (!tenant?.id || demo) return;
     setEstimation((await loadEstimation(id)) ?? undefined);
+  }
+
+  async function prepareEstimation() {
+    const userId = useAppStore.getState().user?.id;
+    if (!userId) { setMessage('Sesi pengguna tidak valid. Masuk kembali sebelum membuat estimasi.'); return; }
+    const validation = validateManagerEstimationInput({ orgId: tenant?.id, userId, command, wizardValues });
+    if (validation.message || !validation.brief) { setMessage(validation.message ?? 'Estimasi gagal disiapkan.'); return; }
+    try {
+      const result = await createManagerEstimation({ orgId: tenant!.id, userId, brief: validation.brief });
+      navigate(`/app/estimator/manager/${result.estimation.id}`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Estimasi gagal disiapkan.'); }
   }
 
   async function generate3D() {
     if (!canGenerate3D({ hasEstimation: Boolean(estimation), readOnly, hasUnpricedItems: unpriced.length > 0, hasPendingChanges: pendingChanges.length > 0, approved }) || !estimation) return;
     try {
       if (onGenerate3D) onGenerate3D(estimation);
-      else if (tenant?.id) { const deal = await loadOrCreateDeal(tenant.id, estimation.id); if (deal.demo) throw new Error('Studio handoff tidak tersedia dalam mode demo.'); await createStudioHandoff(tenant.id, deal.envelope.dealId); }
+      else if (tenant?.id) {
+        const deal = await loadOrCreateDeal(tenant.id, estimation.id);
+        if (deal.demo) throw new Error('Studio handoff tidak tersedia dalam mode demo.');
+        const handoff = await createStudioHandoff(tenant.id, deal.envelope.dealId);
+        if (!handoff.code || !handoff.targetOrigin) throw new Error('Studio handoff tidak valid. Muat ulang estimasi lalu coba lagi.');
+        const launchUrl = buildStudioHandoffLaunchUrl(handoff.targetOrigin, handoff.code);
+        const studioWindow = window.open(launchUrl, '_blank');
+        if (!studioWindow) throw new Error('Studio 3D tidak dapat dibuka. Izinkan popup lalu coba lagi.');
+        if (bridgeSession) setActiveBridgeSession({ ...bridgeSession, getSource: () => studioWindow });
+      }
       else throw new Error('Pilih organisasi aktif sebelum membuka Studio 3D.');
       setMessage('Persetujuan tercatat. Handoff Studio 3D berhasil dimulai.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Handoff Studio 3D gagal.'); }
@@ -121,7 +166,8 @@ export function ManagerWorkspace({ estimation: suppliedEstimation, onGenerate3D,
     }
   }
 
-  const svg = buildConceptSvg(conceptTab, estimation?.title || 'Konsep awal');
+  const conceptKind = /lemari|wardrobe/.test(`${command} ${estimation?.title ?? ''}`.toLowerCase()) ? 'wardrobe' : /kanopi/.test(command.toLowerCase()) ? 'canopy' : /pagar/.test(command.toLowerCase()) ? 'fence' : /rumah|bangunan/.test(command.toLowerCase()) ? 'house' : 'kitchen';
+  const svg = buildConceptSvgFromSpec({ kind: conceptKind, widthM: managerBrief.dimensions.widthM, depthM: managerBrief.dimensions.depthM, heightM: managerBrief.dimensions.heightM, title: estimation?.title || command || 'Konsep awal' }, conceptTab === 'sketch' ? 'front' : conceptTab);
   const statusLabel = readOnly ? 'Read-only · estimasi diterima / dikonversi' : 'Draft Manager · perubahan perlu persetujuan';
   const panel = (tab: MobileTab, label: string, children: ReactNode) => <section id={`manager-panel-${tab}`} role="tabpanel" aria-labelledby={`manager-tab-${tab}`} className={`${mobileTab === tab ? '' : 'hidden'} rounded-3xl border border-[#dce4dc] bg-white p-5 md:block md:p-6`} aria-label={label}>{children}</section>;
 

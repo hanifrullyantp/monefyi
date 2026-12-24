@@ -40,6 +40,12 @@ export function GlobalCabinetSection() {
 
       {scope === 'wall' && (
         <>
+          <Section title="Kitchen V3 · Tier kabinet" defaultOpen={false}>
+            <Toggle label="Aktifkan tier 2" checked={!!first?.config.doubleStack} onChange={(v) => ap({ config: { doubleStack: v } })} />
+            <Field label="Tinggi tier 1" inline><DragNumber value={first?.config.wallTier1HeightMm ?? 700} min={200} max={2800} onChange={(v, c) => { if (c) ap({ config: { wallTier1HeightMm: v } }); }} /></Field>
+            <Field label="Tinggi tier 2" inline><DragNumber value={first?.config.wallTier2HeightMm ?? first?.config.upperTierHeight ?? 350} min={200} max={1200} onChange={(v, c) => { if (c) ap({ config: { wallTier2HeightMm: v, upperTierHeight: v } }); }} /></Field>
+            <Field label="Dalam tier 2" inline><Select value={String(first?.config.wallTier2DepthMm ?? 330)} onChange={(v) => ap({ config: { wallTier2DepthMm: +v } })} options={[330, 400, 500, 600].map((v) => ({ value: String(v), label: `${v} mm` }))} /></Field>
+          </Section>
           <Field label="Jenis pintu" inline>
             <Select value={doorType} onChange={(v) => setDoorType(v as 'swing' | 'liftup' | 'flap_down')} options={[{ value: 'swing', label: 'Swing (buka samping)' }, { value: 'liftup', label: 'Pull-up (buka ke atas)' }, { value: 'flap_down', label: 'Flap-down (rebah bawah)' }]} />
           </Field>
@@ -54,6 +60,11 @@ export function GlobalCabinetSection() {
           <Toggle label="Pintu kaca" checked={every((i) => !!i.config.glassDoor)} onChange={(v) => ap({ config: { glassDoor: v } })} />
         </>
       )}
+
+      {(scope === 'base' || scope === 'all') && <Section title="Akses gas & corner" defaultOpen={false}>
+        <Field label="Akses gas" inline><Select value={first?.config.gasAccessStyle ?? 'pull_out'} onChange={(v) => ap({ config: { gasAccessStyle: v as 'pull_out' | 'swing_door' | 'open_niche' } })} options={[{ value: 'pull_out', label: 'Pull-out' }, { value: 'swing_door', label: 'Swing door' }, { value: 'open_niche', label: 'Open niche' }]} /></Field>
+        <Field label="Pintu corner" inline><Select value={first?.config.cornerDoorStyle ?? 'bifold'} onChange={(v) => ap({ config: { cornerDoorStyle: v as 'bifold' | 'diagonal' | 'open_corner' } })} options={[{ value: 'bifold', label: 'Bi-fold' }, { value: 'diagonal', label: 'Diagonal' }, { value: 'open_corner', label: 'Open corner' }]} /></Field>
+      </Section>}
 
       <Field label="Material pintu" inline>
         <Select value={first?.materials.doorMaterial ?? 'HPL'} onChange={(v) => ap({ materials: { doorMaterial: v as DoorMaterial } })} options={DOOR_MATERIALS.map((v) => ({ value: v, label: v }))} />

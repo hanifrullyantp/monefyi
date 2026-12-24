@@ -4,6 +4,7 @@ import type { DoorMaterial } from '../../types';
 import { COLOR_PRESETS } from '../../lib/constants';
 import { ColorPicker, Field, Section, Select, Toggle } from '../ui';
 import { hexToHsl, hslToHex } from '../../lib/utils';
+import { applyMaterialZones } from '../../lib/materialZones';
 
 const METALS = [
   { name: 'Asphalt', hex: '#5A5F66' }, { name: 'Graphite', hex: '#3B3F45' }, { name: 'Charcoal', hex: '#2E3135' },
@@ -16,7 +17,7 @@ export function MaterialPanel() {
   const sel = s.items.filter((i) => s.selectedIds.includes(i.id));
   const target = sel[0] ?? s.items[0];
   const ids = sel.length ? sel.map((i) => i.id) : s.items.map((i) => i.id);
-  const apply = (patch: { materials?: Partial<typeof target.materials> }) => {
+  const apply = (patch: { materials?: Partial<typeof target.materials>; config?: Partial<typeof target.config> }) => {
     if (!ids.length) return;
     s.patchItems(ids, patch);
   };
@@ -52,6 +53,20 @@ export function MaterialPanel() {
           <Field label={`Kepekatan (saturasi) ${Math.round(hsl.s)}%`}><input type="range" className="slider" min={0} max={100} value={Math.round(hsl.s)} style={{ background: `linear-gradient(90deg,${hslToHex(hsl.h, 0, hsl.l)},${hslToHex(hsl.h, 100, hsl.l)})` }} onChange={(e) => setSat(+e.target.value)} /></Field>
           <Toggle label="Sisi samping ikut pintu" checked={m.sidesFollowDoor} onChange={(v) => apply({ materials: { sidesFollowDoor: v } })} />
           <Toggle label="Toe kick ikut pintu" checked={m.toeKickFollowsDoor} onChange={(v) => apply({ materials: { toeKickFollowsDoor: v } })} />
+        </Section>
+        <Section title="Interior & motif kayu">
+          <ColorPicker label="Warna interior" value={m.interiorColor ?? '#F5F5F3'} onChange={(hex, c) => { if (c) apply({ materials: { interiorColor: hex } }); }} />
+          <Field label="Motif kayu" inline><Select value={target.config.grainDirection ?? 'vertical'} onChange={(v) => apply({ config: { grainDirection: v as 'vertical' | 'horizontal' | 'none' } })} options={[{ value: 'vertical', label: 'Serat vertikal' }, { value: 'horizontal', label: 'Serat horizontal' }, { value: 'none', label: 'Polos' }]} /></Field>
+        </Section>
+        <Section title="Palet enam zona">
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              ['upper_door', 'Pintu atas', '#D6B38A'], ['lower_door', 'Pintu bawah', '#A87952'], ['carcass', 'Carcass', '#F5F5F3'],
+              ['countertop', 'Top table', '#6B7280'], ['backsplash', 'Backsplash', '#E5E7EB'], ['toe_kick', 'Toe kick', '#2F343B'],
+            ].map(([zone, label, color]) => <button key={zone} type="button" className="btn btn-secondary btn-sm justify-start gap-2" onClick={() => applyMaterialZones({ [zone]: color })}>
+              <span className="w-4 h-4 rounded-sm shrink-0" style={{ background: color, border: '1px solid var(--border)' }} />{label}
+            </button>)}
+          </div>
         </Section>
         <Section title="Preset warna">
           <div className="grid grid-cols-8 gap-1.5">

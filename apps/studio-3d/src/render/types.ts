@@ -14,6 +14,7 @@ export interface RenderPasses {
   depth: string;
   normal: string;
   segment: string;
+  crease: string;
   camera: RenderCamera;
   seed: number;
 }

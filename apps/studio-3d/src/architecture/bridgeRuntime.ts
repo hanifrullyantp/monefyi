@@ -8,12 +8,114 @@ import {
   type HouseSceneV1,
 } from './contract';
 import { useStore } from '../store';
-import { createManagerBridge, isStrictManagerOrigin, type ManagerBridgeDeps } from './managerBridge';
+import { createManagerBridge, getActiveHandoffSession, isStrictManagerOrigin, parseManagerEvent, type HandoffSession, type ManagerBridgeDeps } from './managerBridge';
+import { dealMemoryEnvelopeSchema, mergeDecisions, type DealDecision, type DealMemoryEnvelope, type ManagerEvent } from './managerContract';
 
 const SYNC_CHANNEL = 'froyek-3d-sync';
 
 let lastTrustedOrigin: string | null = null;
 let activeExpectedNonce: string | null = null;
+let activeManagerPost: ((message: unknown, targetOrigin: string) => void) | null = null;
+const pendingContextSaves = new Map<string, { session: HandoffSession; envelope: DealMemoryEnvelope }>();
+const pendingContextReloads = new Set<HandoffSession>();
+
+function requestId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function saveActiveDealDecision(decision: DealDecision): DealMemoryEnvelope | null {
+  const session = getActiveHandoffSession();
+  if (!session || !activeManagerPost) return null;
+  let next: DealMemoryEnvelope;
+  try {
+    next = dealMemoryEnvelopeSchema.parse({
+      ...session.envelope,
+      revision: session.envelope.revision + 1,
+      decisions: mergeDecisions(session.envelope.decisions, [decision]).slice(-40),
+      rollingSummary: `${session.envelope.rollingSummary} ${decision.key}: ${decision.value}`.trim().slice(-680),
+    });
+  } catch {
+    activeManagerPost({
+      type: 'FROYEK_3D_MANAGER_EVENT',
+      nonce: session.session,
+      requestId: requestId(),
+      dealId: session.dealId,
+      event: { kind: 'error', code: 'MANAGER_SAVE_INVALID', message: 'Konteks Manager tidak dapat disiapkan untuk disimpan.' },
+    }, lastTrustedOrigin ?? 'https://froyek.com');
+    return null;
+  }
+  const id = requestId();
+  pendingContextSaves.set(id, { session, envelope: next });
+  activeManagerPost({
+    type: 'FROYEK_3D_MANAGER_QUERY',
+    nonce: session.session,
+    requestId: id,
+    dealId: session.dealId,
+    query: { kind: 'save_context', envelope: next, expectedRevision: session.envelope.revision },
+  }, lastTrustedOrigin ?? 'https://froyek.com');
+  return next;
+}
+
+export function applyContextSaveResult(
+  session: HandoffSession,
+  event: ManagerEvent,
+): 'saved' | 'conflict' | 'error' | 'ignored' {
+  if (event.dealId !== session.dealId) return 'ignored';
+  if (event.event.kind === 'context_saved') {
+    session.envelope = event.event.dealMemory;
+    return 'saved';
+  }
+  if (event.event.kind === 'conflict') return 'conflict';
+  if (event.event.kind === 'error') return 'error';
+  return 'ignored';
+}
+
+function handleManagerEventMessage(data: unknown): void {
+  const event = parseManagerEvent(data);
+  if (event?.event.kind === 'context') {
+    for (const session of pendingContextReloads) {
+      if (session.dealId === event.dealId) {
+        session.envelope = event.event.dealMemory;
+        pendingContextReloads.delete(session);
+        break;
+      }
+    }
+  }
+  if (!event) return;
+  const pending = pendingContextSaves.get(event.requestId);
+  if (!pending || pending.session.dealId !== event.dealId) return;
+  const result = applyContextSaveResult(pending.session, event);
+  if (result === 'saved') {
+    pendingContextSaves.delete(event.requestId);
+  } else if (result === 'conflict') {
+    pendingContextSaves.delete(event.requestId);
+    pendingContextReloads.add(pending.session);
+    activeManagerPost?.({
+      type: 'FROYEK_3D_MANAGER_QUERY',
+      nonce: pending.session.session,
+      requestId: requestId(),
+      dealId: pending.session.dealId,
+      query: { kind: 'get_context' },
+    }, lastTrustedOrigin ?? 'https://froyek.com');
+  } else if (result === 'error') {
+    pendingContextSaves.delete(event.requestId);
+  }
+}
+
+export function emitActiveRenderReady(imageDataUrl: string, driftScore: number, renderRequestId?: string): boolean {
+  const session = getActiveHandoffSession();
+  if (!session || !activeManagerPost || driftScore > 0.35 || !imageDataUrl.startsWith('data:image/')) return false;
+  activeManagerPost({
+    type: 'FROYEK_3D_MANAGER_EVENT',
+    nonce: session.session,
+    requestId: renderRequestId ?? requestId(),
+    dealId: session.dealId,
+    event: { kind: 'render_ready', imageDataUrl, driftScore },
+  }, lastTrustedOrigin ?? 'https://froyek.com');
+  return true;
+}
 
 export function getLastTrustedOrigin(): string | null {
   return lastTrustedOrigin;
@@ -545,10 +647,16 @@ export function downloadFroyek3dFile(scene: HouseSceneV1) {
  * Hook sinkronisasi real-time 2 arah antara Froyek 3D Studio dan Host Monefyi/Froyek + Engine RAB
  * dengan validasi ketat `isTrustedFroyekOrigin` & `nonce`.
  */
-export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
+export function useFroyekBridgeRuntime(opts?: {
+  onEnterEditor?: () => void;
+  managerSession?: HandoffSession | null;
+  onManagerDesign?: ManagerBridgeDeps['onDesign'];
+}) {
   const lastRevSent = useRef<number>(0);
   const onEnterRef = useRef(opts?.onEnterEditor);
   onEnterRef.current = opts?.onEnterEditor;
+  const managerDesignRef = useRef(opts?.onManagerDesign);
+  managerDesignRef.current = opts?.onManagerDesign;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -573,7 +681,28 @@ export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
       }
     }
 
+    const managerDeps: ManagerBridgeDeps | null = opts?.managerSession ? {
+      nonce: opts.managerSession.session,
+      dealId: opts.managerSession.dealId,
+      source: window.parent !== window ? window.parent : (window.opener ?? undefined),
+      getRevision: () => useStore.getState().houseScene?.meta.revision ?? opts.managerSession!.envelope.revision,
+      getDealMemory: () => opts.managerSession!.envelope,
+      onQuery: (query) => {
+        if (query.query.kind !== 'save_context') return undefined;
+        if (query.query.envelope.dealId !== opts.managerSession!.dealId) throw new Error('DEAL_MISMATCH');
+        if (query.query.expectedRevision !== opts.managerSession!.envelope.revision) throw new Error('REVISION_CONFLICT');
+        return undefined;
+      },
+      onDesign: (design, query) => managerDesignRef.current?.(design, query),
+      postMessage: (message, targetOrigin) => postBridgeToHost(message, { targetOrigin }),
+    } : null;
+    activeManagerPost = managerDeps ? (message, targetOrigin) => postBridgeToHost(message, { targetOrigin }) : null;
     const onWindowMessage = (e: MessageEvent) => {
+      if (managerDeps && (e.data?.type === 'FROYEK_3D_MANAGER_QUERY' || e.data?.type === 'FROYEK_3D_MANAGER_EVENT')) {
+        if (e.data.type === 'FROYEK_3D_MANAGER_EVENT') handleManagerEventMessage(e.data);
+        void handleManagerMessage({ origin: e.origin, source: e.source, data: e.data }, managerDeps);
+        return;
+      }
       handleFroyekMessageEvent(
         { origin: e.origin, data: e.data },
         {
@@ -651,6 +780,11 @@ export function useFroyekBridgeRuntime(opts?: { onEnterEditor?: () => void }) {
       bc?.close();
       unsub();
       if (timer) clearTimeout(timer);
+      for (const [id, pending] of pendingContextSaves) {
+        if (pending.session === opts?.managerSession) pendingContextSaves.delete(id);
+      }
+      if (opts?.managerSession) pendingContextReloads.delete(opts.managerSession);
+      activeManagerPost = null;
     };
-  }, []);
+  }, [opts?.managerSession?.session, opts?.managerSession?.dealId]);
 }
