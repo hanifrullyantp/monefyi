@@ -69,7 +69,7 @@ export async function buildCashFlowReport(
   );
 }
 
-function sumKasBalance(lines: JournalLineEnriched[]): number {
+export function sumKasBalance(lines: JournalLineEnriched[]): number {
   const map: Record<string, number> = {};
   for (const line of lines) {
     if (line.accountType !== 'kas') continue;

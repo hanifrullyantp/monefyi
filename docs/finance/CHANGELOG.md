@@ -4,6 +4,20 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [AUD-7D-04A-04B-05-2026-12-22] 2026-12-22 — Dependency orgId, klasifikasi skema opsional, as-of neraca, & pengerasan RLS keuangan
+- **Branch:** lokal (`apps/web/src/pages/keuangan-bisnis`)
+- **Perubahan & Alasan:**
+  - `context/AppContext.tsx`: `run` dan seluruh aksi tulis kini memasukkan `orgId`/`ctx` ke dependency array sehingga tidak ada closure organisasi basi setelah pergantian tenant; total demo memakai `computeDemoTotals` dengan tanggal demo tetap.
+  - `data/repository.ts`: enam loader skema opsional memakai `trackOptionalSchema`; hanya kode `PGRST202`, `PGRST205`, `42883`, `42P01`, atau pesan `does not exist`/`schema cache` yang menjadi `[]`, sedangkan `42501`, `57014`, dan error jaringan tetap menjadi `FinanceLoadError` bertahap (`project_cash`, `review_queue`, `counterparties`, `party_debt`, `debt_payments`).
+  - `services/financeV2/partyLedgerService.ts`: error view selain skema belum terpasang tidak lagi beralih diam-diam ke fallback; kode error diteruskan agar repository dapat mengklasifikasikan tahap `party_debt`.
+  - `components/balance-sheet/BalanceSheetV2.tsx` + `pages/Dashboard.tsx` + `pages/Laporan.tsx`: amortisasi pra bayar memakai `asOfDate` eksplisit (akhir bulan historis, tanggal Asia/Jakarta untuk bulan berjalan DB, `2026-12-20` untuk demo) alih-alih `Date.now()`/`new Date()`.
+  - `my-supabase-project/supabase/migrations/20261220100000_p_finance_rls_hardening.sql` & `scripts/patch-supabase-finance-rls.sh`: perluas cakupan tabel ledger, buang seluruh policy legacy non-`finance_*`, cabut akses anon, dan verifikasi policy/role yang lebih ketat tanpa menyentuh tabel absensi/log/work item/bon.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** `20261220100000_p_finance_rls_hardening.sql` (lokal; belum di-push ke Supabase produksi).
+- **Tes Ditambah:** `apps/web/src/pages/keuangan-bisnis/data/__tests__/financeDataLayer.test.ts` (klasifikasi skema opsional, neraca demo deterministik, hook orgId, struktur migrasi RLS).
+- **Dampak ke Tool Agent:** Tidak ada.
+- **Cara Rollback:** `git revert` commit terkait; rollback SQL cukup menjalankan ulang migrasi versi sebelumnya bila diperlukan.
+
 ## [MERGE-STUDIO3D-UX-2026-12-20] 2026-12-20 — Regenerasi artefak generated setelah merge overhaul UI/UX studio-3d
 - **Branch:** `main` (merge `feat/unified-3d-studio-realistic-cabinets`)
 - **Perubahan & Alasan:** regenerasi indeks & basis pengetahuan AI (`agent-core/src/answer/knowledgeIndex.generated.ts`, `agent-core/src/appKnowledgeBase.generated.ts`, ringkasan/cakupan di `apps/web/src/data/`, `docs/agent/H-MATRIKS-CAKUPAN.md`), mirror vendor & `my-supabase-project/supabase/functions/_shared/agent`, serta bundle readiness/dokumen agar seluruh check CI (Agent eval gate, Finance docs-gate, readiness sync) lulus setelah `data/readiness/froyek-readiness.json` diperbarui.
