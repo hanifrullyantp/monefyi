@@ -133,8 +133,23 @@ export function ViewControls() {
             >
               <EyeOff size={14} />
             </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${s.frontWallsHidden ? 'btn-primary' : 'btn-ghost'}`}
+              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
+              data-testid="toggle-front-walls"
+              title="Sembunyikan dinding luar yang menghadap kamera"
+              onClick={() => s.ui({ frontWallsHidden: !s.frontWallsHidden })}
+            >
+              Dinding Depan
+            </button>
           </>
         )}
+        {!isMobile && <label className="flex items-center gap-1 text-[10px]" title="Redup-Terang lampu LED kabinet"><span>Redup</span><input aria-label="Redup-Terang LED" type="range" min="0" max="1" step="0.05" value={s.ledBrightness} onChange={(e) => s.setLedBrightness(Number(e.target.value))} /><span>Terang</span></label>}
+        {isArch && <div className="flex items-center gap-1" aria-label="Preset kamera presentasi">
+          {(['front', 'left', 'right', 'top', 'reset'] as const).map((preset) => <button key={preset} type="button" className="btn btn-sm btn-ghost" data-testid={`camera-preset-${preset}`} title={{ front: 'Depan', left: 'Pojok Kiri', right: 'Pojok Kanan', top: 'Atas', reset: 'Reset Kamera' }[preset]} onClick={() => s.ui({ cameraPresetRequest: { id: Date.now(), preset } })}>{({ front: 'Depan', left: 'Kiri', right: 'Kanan', top: 'Atas', reset: 'Reset' } as const)[preset]}</button>)}
+          <button type="button" className="btn btn-sm btn-secondary" data-testid="download-presentation-photo" onClick={() => s.ui({ presentationPhotoRequest: Date.now() })}>Unduh Foto Presentasi</button>
+        </div>}
         {!isArch && s.shareMode === 'view' && (
           <button
             type="button"

@@ -6,6 +6,9 @@ import { defaultFacade, defaultSpec } from "../data/spec";
 import type { Project } from "../data/types";
 import { computeRab } from "../engine/rab";
 import { generateLayouts } from "../geometry/solver";
+import { buildStructuralGraph } from "../structural";
+import { footprintFromPoints } from "../data/config";
+import type { StructuralGraphV1 } from "../structural/types";
 import {
   ARCH_FURNITURE_KINDS,
   applyHouseSceneToProject,
@@ -70,6 +73,45 @@ function makeDemo120Project(): Project {
 }
 
 describe("houseScene — Ekspor & Kontrak HouseSceneV1", () => {
+  it.each([
+    ["kotak 1 lantai", 1, [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 8 }, { x: 0, y: 8 }]],
+    ["kotak 2 lantai", 2, [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 8 }, { x: 0, y: 8 }]],
+    ["L 1 lantai", 1, [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 3 }, { x: 4, y: 3 }, { x: 4, y: 7 }, { x: 0, y: 7 }]],
+  ] as const)("mempertahankan semua elemen structural dan pasangan rebar untuk %s", (_name, floors, points) => {
+    const base = createBuildingModel({ id: `conversion-${floors}-${points.length}`, area: 48 * floors, floors, bedrooms: 2, bathrooms: 1, foundation: floors > 1 ? "footplat" : "batu_kali" });
+    const levels = base.levels.map((level) => ({ ...level, footprint: footprintFromPoints([...points]) }));
+    const model = { ...base, levels };
+    const graph = buildStructuralGraph(model);
+    const project: Project = {
+      id: model.id, name: model.name, createdAt: base.created, updatedAt: base.updated, status: "indikatif", archived: false,
+      location: model.location, model, spec: defaultSpec({ floors, soil: model.soil }), facade: defaultFacade("minimalis", floors),
+      lastSavedAt: base.updated, stage: 2, answers: [],
+    };
+    const scene = exportHouseScene(project);
+    const converted = scene.structural as unknown as StructuralGraphV1;
+    const count = (value: StructuralGraphV1) => ({
+      K1: value.columns.filter((item) => item.kind === "K1").length,
+      KP: value.columns.filter((item) => item.kind === "KP").length,
+      footplat: value.foundations.filter((item) => item.kind === "footplat").length,
+      S1: value.beams.filter((item) => item.kind === "S1").length,
+      B1: value.beams.filter((item) => item.kind === "B1").length,
+      B2: value.beams.filter((item) => item.kind === "B2").length,
+      RB: value.beams.filter((item) => item.kind === "RB").length,
+    });
+    expect(count(converted)).toEqual(count(graph));
+    expect(converted.columns.map((item) => item.id)).toEqual(graph.columns.map((item) => item.id));
+    const elementIds = new Set([
+      ...converted.columns.map((item) => item.id),
+      ...converted.foundations.map((item) => item.id),
+      ...converted.beams.map((item) => item.id),
+      ...converted.slabs.map((item) => item.id),
+    ]);
+    for (const schedule of converted.rebarSchedules) {
+      expect(schedule.members.map((member) => member.elementId).sort()).toEqual(schedule.elementIds);
+      expect(schedule.members.every((member) => elementIds.has(member.elementId))).toBe(true);
+    }
+  });
+
   it("lolos validasi Zod houseSceneV1Schema untuk 3 proyek contoh (SEED[0], SEED[1], dan 120 m² 2 lantai)", () => {
     const projects: Project[] = [SEED_PROJECTS[0], SEED_PROJECTS[1], makeDemo120Project()];
 
@@ -186,11 +228,17 @@ describe("houseScene — Ekspor & Kontrak HouseSceneV1", () => {
     ];
     const scene = exportHouseScene(project);
     const footprint = scene.levels[0].footprint;
+    const pointOnSegment = (x: number, z: number, ax: number, az: number, bx: number, bz: number) => {
+      const cross = (x - ax) * (bz - az) - (z - az) * (bx - ax);
+      const dot = (x - ax) * (x - bx) + (z - az) * (z - bz);
+      return Math.abs(cross) <= 0.01 && dot <= 0.01;
+    };
     const pointInPolygon = (x: number, z: number) => {
       let inside = false;
       for (let i = 0, j = footprint.length - 1; i < footprint.length; j = i++) {
         const a = footprint[i];
         const b = footprint[j];
+        if (pointOnSegment(x, z, a.x, a.z, b.x, b.z)) return true;
         if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
       }
       return inside;

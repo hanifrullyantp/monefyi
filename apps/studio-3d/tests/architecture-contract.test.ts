@@ -108,6 +108,16 @@ describe('HouseSceneV1 contract (3d-intero-app)', () => {
     expect(parseHouseSceneV1({ app: '3d-intero', kind: 'wizard' })).toBeNull();
   });
 
+  it('menjaga wallColor opsional dan tidak mengubah geometryHash lama', () => {
+    const withColor = houseSceneV1Schema.parse(sampleScene);
+    const legacy = structuredClone(sampleScene);
+    delete (legacy.rooms[0] as { wallColor?: string }).wallColor;
+    const withoutColor = houseSceneV1Schema.parse(legacy);
+    expect(withoutColor.rooms[0].wallColor).toBe('#F5F2EB');
+    const changedColor = houseSceneV1Schema.parse({ ...sampleScene, rooms: [{ ...sampleScene.rooms[0], wallColor: '#112233' }] });
+    expect(changedColor.meta.geometryHash).toBe(withColor.meta.geometryHash);
+  });
+
   it('menerima graph engineering bounded dengan field tambahan dan mempertahankan hash lama', () => {
     const scene = {
       ...sampleScene,

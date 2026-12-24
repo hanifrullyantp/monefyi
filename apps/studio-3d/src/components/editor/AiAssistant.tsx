@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, Mic, MicOff, RotateCcw, Send, Sparkles, Wand2, X } from 'lucide-react';
-import { applyGatewayCommands } from '../../ai/client';
+import { applyArchGatewayCommands, applyGatewayCommands, requestArchAiGateway } from '../../ai/client';
 import { contextChips } from '../../ai/context';
 import { executeAiWithLlmFallback } from '../../engine/ai-assistant';
 import type { Command } from '../../projectdoc/commands';
@@ -9,6 +9,7 @@ import { useStore } from '../../store';
 import { toast } from '../ui';
 import { archContextChips, executeLocalArchAiCommand } from '../../architecture/aiArchitect';
 import type { ArchCommand } from '../../architecture/commands';
+import { saveActiveDealDecision } from '../../architecture/bridgeRuntime';
 
 interface ChatMsg {
   id: string;
@@ -21,6 +22,8 @@ interface ChatMsg {
   violations?: string[];
   commands?: Command[];
   archCommands?: ArchCommand[];
+  archBaseRevision?: number;
+  archBaseGeometryHash?: string;
 }
 
 const ARCH_QUICK_PROMPTS = [
@@ -100,7 +103,27 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
     setBusy(true);
     try {
       if (inArch && st.houseScene) {
-        const res = executeLocalArchAiCommand(q, st.houseScene, st.selectedArchIds);
+        const local = executeLocalArchAiCommand(q, st.houseScene, st.selectedArchIds);
+        let res: typeof local & { baseRevision?: number; baseGeometryHash?: string };
+        if (local.commands.length) {
+          res = { ...local, baseRevision: st.houseScene.meta.revision, baseGeometryHash: st.houseScene.meta.geometryHash };
+        } else {
+          try {
+            const gateway = await requestArchAiGateway(q, st.houseScene, st.selectedArchIds);
+            res = {
+              reply: gateway.message,
+              commands: gateway.archCommands ?? [],
+              lines: gateway.archPreview?.lines ?? [],
+              violations: gateway.archPreview?.violations ?? [],
+              nextScene: st.houseScene,
+              changed: false,
+              baseRevision: gateway.archPreview?.baseRevision,
+              baseGeometryHash: gateway.archPreview?.baseGeometryHash,
+            };
+          } catch (error) {
+            res = { ...local, reply: error instanceof Error ? `Gateway AI arsitektur tidak tersedia: ${error.message}` : 'Gateway AI arsitektur tidak tersedia.', baseRevision: st.houseScene.meta.revision, baseGeometryHash: st.houseScene.meta.geometryHash };
+          }
+        }
         const botMsg: ChatMsg = {
           id: `a-${Date.now()}`,
           role: 'assistant',
@@ -109,8 +132,11 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
           lines: res.lines,
           violations: res.violations,
           archCommands: res.commands,
+          archBaseRevision: res.baseRevision,
+          archBaseGeometryHash: res.baseGeometryHash,
         };
         setMessages((prev) => [...prev, botMsg]);
+        saveActiveDealDecision({ key: 'studio_ai_decision', value: `${q} -> ${res.reply}`.slice(0, 240), source: 'studio', at: new Date().toISOString() });
         return;
       }
       const res = await executeAiWithLlmFallback(q);
@@ -125,6 +151,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
         commands: res.gateway?.commands,
       };
       setMessages((prev) => [...prev, botMsg]);
+      saveActiveDealDecision({ key: 'studio_ai_decision', value: `${q} -> ${res.reply}`.slice(0, 240), source: 'studio', at: new Date().toISOString() });
       if (res.changed) {
         toast(`AI: ${res.actionsTaken[0]}`, 'success');
       }
@@ -136,7 +163,11 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
   const applyPreview = (msg: ChatMsg) => {
     if (s.shareMode === 'view' || s.froyekSession.readOnly || applied.includes(msg.id)) return;
     if (msg.archCommands?.length) {
-      s.applyArchCommandsToStore(msg.archCommands);
+      const result = applyArchGatewayCommands(msg.archCommands, msg.archBaseRevision ?? -1, msg.archBaseGeometryHash ?? '');
+      if (!result.ok) {
+        toast(result.reason ?? 'Pratinjau tidak dapat diterapkan', 'error');
+        return;
+      }
       setApplied((prev) => [...prev, msg.id]);
       toast('Perubahan AI Arsitek diterapkan ke 3D & RAB', 'success');
       return;
@@ -248,18 +279,21 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
                   {m.violations?.map((line) => (
                     <div key={line} className="text-[11px]" style={{ color: 'var(--danger, #b42318)' }}>{line}</div>
                   ))}
-                  {s.shareMode === 'view' ? (
-                    <div className="text-[11px]">Mode lihat tidak menerapkan perubahan.</div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm self-start"
-                      disabled={applied.includes(m.id)}
-                      onClick={() => applyPreview(m)}
-                    >
-                      {applied.includes(m.id) ? 'Diterapkan' : m.archCommands?.length ? 'Terapkan ke 3D & RAB' : 'Terapkan'}
-                    </button>
-                  )}
+                   {s.shareMode === 'view' || s.froyekSession.readOnly ? (
+                     <div className="text-[11px]">Mode lihat tidak menerapkan perubahan.</div>
+                   ) : (
+                     <div className="flex gap-1.5">
+                       <button
+                         type="button"
+                         className="btn btn-primary btn-sm self-start"
+                         disabled={applied.includes(m.id)}
+                         onClick={() => applyPreview(m)}
+                       >
+                         {applied.includes(m.id) ? 'Diterapkan' : m.archCommands?.length ? 'Terapkan ke 3D & RAB' : 'Terapkan'}
+                       </button>
+                       {!applied.includes(m.id) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setApplied((prev) => [...prev, m.id])}>Urungkan</button>}
+                     </div>
+                   )}
                 </div>
               )}
             </div>

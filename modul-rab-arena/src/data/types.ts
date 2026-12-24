@@ -42,6 +42,7 @@ export interface Room {
   /** Poligon ruangan (CCW, meter). */
   polygon: Pt[];
   wet: boolean;
+  wallColor?: string;
   /** Zona penempatan dari solver: depan/tengah/belakang. */
   zone?: "depan" | "tengah" | "belakang";
   wallEnclosure?: "closed" | "half" | "open";

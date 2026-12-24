@@ -20,11 +20,11 @@ try {
   const { chromium } = await loadPlaywright();
   const executablePath = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium-browser'].find((p) => fs.existsSync(p));
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}), args: ['--no-sandbox', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
   page.setDefaultTimeout(25000);
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto(`${base}/?bridge=1&e2e-architecture-selection=1`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Arsitek Pro/i }).waitFor();
+  await page.getByRole('button', { name: /Arsitek Pro/i }).first().waitFor();
   const canvas = page.locator('canvas').first();
   await canvas.waitFor();
   await page.waitForTimeout(1000);
@@ -49,11 +49,11 @@ try {
     return fixture?.windowId ?? null;
   });
   if (!windowId) throw new Error('Fixture window id tidak tersedia.');
-  await page.evaluate((id) => window.__FROYEK_SELECTION_E2E__?.rotateToOpening(id), windowId);
+  const rotatedToOpening = await page.evaluate((id) => window.__FROYEK_SELECTION_E2E__?.rotateToOpening(id) ?? false, windowId);
   await page.waitForTimeout(180);
   targets = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.targets());
   const windowTarget = targets.window;
-  if (!windowTarget) throw new Error(`Target window tidak tersedia setelah kamera diputar. Targets=${JSON.stringify(targets)}`);
+  if (!windowTarget) throw new Error(`Target window tidak tersedia setelah kamera diputar. rotatedToOpening=${rotatedToOpening} Probe=${JSON.stringify(await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.windowProbe?.() ?? null))} Targets=${JSON.stringify(targets)}`);
   await page.mouse.click(windowTarget.point.x, windowTarget.point.y);
   await page.waitForTimeout(120);
   const windowSelected = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.selectedIds() ?? []);
@@ -61,12 +61,21 @@ try {
   if (!targetResults.window.pass) throw new Error(`Seleksi window gagal: ${JSON.stringify(targetResults.window)}`);
 
   await page.getByTestId('toggle-dollhouse').click();
+  await page.getByTestId('toggle-dollhouse').click();
+  const levelButton = page.getByRole('button', { name: 'Lt 1', exact: true });
+  if (await levelButton.count()) await levelButton.click();
   await page.getByTestId('toggle-front-walls').click();
-  await page.waitForTimeout(300);
+  await page.keyboard.press('2');
+  await page.waitForTimeout(1200);
+  const topViewProbe = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.viewProbe?.());
+  if (topViewProbe?.storeViewMode !== 'top') throw new Error(`Tampak atas tidak aktif setelah shortcut UI 2: ${JSON.stringify(topViewProbe)}`);
+  targets = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.targets());
+  const furnitureId = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.furnitureProbe?.()?.find((item) => item.visible)?.id ?? null);
+  if (!furnitureId) throw new Error(`Furniture fixture tidak tersedia setelah dollhouse. Probe=${JSON.stringify(await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.furnitureProbe?.()))}`);
   targets = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.targets());
   for (const name of ['furniture', 'room']) {
     const target = targets[name];
-    if (!target) throw new Error(`Target ${name} tidak tersedia setelah dollhouse/front-wall. Targets=${JSON.stringify(targets)}`);
+    if (!target) throw new Error(`Target ${name} tidak tersedia setelah dollhouse/front-wall. ViewProbe=${JSON.stringify(await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.viewProbe?.()))} FurnitureProbe=${JSON.stringify(await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.furnitureProbe?.()))} Targets=${JSON.stringify(targets)}`);
     await page.mouse.click(target.point.x, target.point.y);
     await page.waitForTimeout(120);
     const selected = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.selectedIds() ?? []);
@@ -144,13 +153,29 @@ try {
     kitchenWizardVisible: Boolean(document.querySelector('[data-tour="wizard-modal"]')),
     bodyText: document.body.innerText.slice(0, 180),
   }));
+  await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll('header button')];
+    const userButton = buttons.find((button) => button.className.includes('rounded-full'));
+    if (!userButton) throw new Error('Tombol menu user tidak ditemukan');
+    userButton.click();
+  });
+  await page.evaluate(() => {
+    const item = [...document.querySelectorAll('button.menu-item')].find((button) => button.textContent?.includes('Proyek tersimpan'));
+    if (!item) throw new Error('Menu Proyek tersimpan tidak ditemukan');
+    item.click();
+  });
+  const savedHouse = await page.locator('[data-testid^="saved-house-"]').filter({ hasText: houseName }).first();
+  await savedHouse.waitFor({ state: 'visible' });
+  await savedHouse.click();
+  await page.waitForTimeout(600);
+  const reopenedHouseName = await page.evaluate(() => window.__FROYEK_SELECTION_E2E__?.houseName() ?? null);
 
   const report = {
     ok: pageErrors.length === 0,
     objects: targetResults,
     setup,
     dragFurniture: { before, after, changed: Boolean(dragChanged), undo: undone, restored: undoRestored },
-    newKitchen: { wizardOpened, preservedHouse, afterReload },
+    newKitchen: { wizardOpened, preservedHouse, afterReload, reopenedHouseName },
     pageErrors,
   };
   console.log(JSON.stringify(report, null, 2));

@@ -35,7 +35,7 @@ function clipped(point: THREE.Vector3, planes: THREE.Plane[]): boolean {
   return planes.some((plane) => plane.distanceToPoint(point) < 0);
 }
 
-const COPLANAR_PRIORITY_DISTANCE = 300;
+const COPLANAR_PRIORITY_DISTANCE = 0.3;
 
 function archNode(object: THREE.Object3D): THREE.Object3D | null {
   let node: THREE.Object3D | null = object;
@@ -61,20 +61,20 @@ export function filterArchHits(
 ): ArchPickHit[] {
   const result: ArchPickHit[] = [];
   const seen = new Set<string>();
-  const orderedHits = [...hits].sort((a, b) => {
-    const aNode = archNode(a.object);
-    const bNode = archNode(b.object);
-    const distanceDelta = a.distance - b.distance;
-    if (Math.abs(distanceDelta) > COPLANAR_PRIORITY_DISTANCE) return distanceDelta;
-    const aOpeningOverBWall = aNode?.userData.archKind === 'opening'
-      && bNode?.userData.archKind === 'wall'
-      && isOpeningOnWall(aNode, bNode);
-    const bOpeningOverAWall = bNode?.userData.archKind === 'opening'
-      && aNode?.userData.archKind === 'wall'
-      && isOpeningOnWall(bNode, aNode);
-    if (aOpeningOverBWall !== bOpeningOverAWall) return aOpeningOverBWall ? -1 : 1;
-    return distanceDelta;
-  });
+  const orderedHits = [...hits].sort((a, b) => a.distance - b.distance);
+  for (let index = 0; index < orderedHits.length; index += 1) {
+    const hit = orderedHits[index];
+    const node = archNode(hit.object);
+    if (node?.userData.archKind !== 'opening') continue;
+    const wallIndex = orderedHits.findIndex((candidate) => {
+      const candidateNode = archNode(candidate.object);
+      return candidateNode?.userData.archKind === 'wall' && isOpeningOnWall(node, candidateNode);
+    });
+    if (wallIndex >= 0 && Math.abs(hit.distance - orderedHits[wallIndex].distance) <= COPLANAR_PRIORITY_DISTANCE && wallIndex < index) {
+      const [openingHit] = orderedHits.splice(index, 1);
+      orderedHits.splice(wallIndex, 0, openingHit);
+    }
+  }
   for (const hit of orderedHits) {
     const node = archNode(hit.object);
     const id = node?.userData.archId as string | undefined;

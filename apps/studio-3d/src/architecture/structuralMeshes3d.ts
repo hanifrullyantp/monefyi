@@ -4,6 +4,8 @@ import { buildRoofSurfaceTriangles } from './roofGeometry';
 import { insetPolygon2D } from './geometry';
 import type { EngineeringLayers } from './engineeringLayers';
 import { DEFAULT_ENGINEERING_LAYERS, setEngineeringLayers } from './engineeringLayers';
+import { buildStructuralRebarGroup, type StructuralRebarBuild } from './structuralRebar3d';
+import { buildRoofTrussGroup, type RoofTrussBuild } from './roofTruss3d';
 
 const MM = 1000;
 interface StructuralGraph {
@@ -19,6 +21,8 @@ export interface StructuralGroupBuild {
   status: StructuralStatus;
   layers: EngineeringLayers;
   dispose: () => void;
+  ensureRebar: () => StructuralRebarBuild | null;
+  ensureTrusses: () => RoofTrussBuild | null;
 }
 
 function tag(object: THREE.Object3D, archId: string, archKind: string, archLabel: string, layer: keyof EngineeringLayers): void {
@@ -279,6 +283,8 @@ export function buildStructuralGroup(scene: HouseSceneV1 | Record<string, unknow
       status: 'missing',
       layers: { ...DEFAULT_ENGINEERING_LAYERS },
       dispose: () => group.clear(),
+      ensureRebar: () => null,
+      ensureTrusses: () => null,
     };
   }
   const graph = isStructuralGraph(source.structural) ? source.structural : undefined;
@@ -286,12 +292,35 @@ export function buildStructuralGroup(scene: HouseSceneV1 | Record<string, unknow
   group.userData.engineeringStatus = status;
   group.userData.engineeringLayers = { ...DEFAULT_ENGINEERING_LAYERS };
   if (status === 'ok' && graph) group.add(buildStructuralElements(source, graph));
+  let rebarBuild: StructuralRebarBuild | null = null;
+  let trussBuild: RoofTrussBuild | null = null;
+  const ensureRebar = (): StructuralRebarBuild | null => {
+    if (status !== 'ok') return null;
+    if (!rebarBuild) {
+      rebarBuild = buildStructuralRebarGroup(source);
+      group.add(rebarBuild.group);
+      rebarBuild.group.visible = Boolean((group.userData.engineeringLayers as EngineeringLayers).rebar);
+    }
+    return rebarBuild;
+  };
+  const ensureTrusses = (): RoofTrussBuild | null => {
+    if (status !== 'ok') return null;
+    if (!trussBuild) {
+      trussBuild = buildRoofTrussGroup(source);
+      group.add(trussBuild.group);
+      trussBuild.group.visible = Boolean((group.userData.engineeringLayers as EngineeringLayers).trusses);
+    }
+    return trussBuild;
+  };
+  group.userData.engineeringLazyBuild = { rebar: ensureRebar, trusses: ensureTrusses };
   setEngineeringLayers(group, DEFAULT_ENGINEERING_LAYERS);
 
   return {
     group,
     status,
     layers: { ...DEFAULT_ENGINEERING_LAYERS },
+    ensureRebar,
+    ensureTrusses,
     dispose: () => {
       const disposedMaterials = new Set<THREE.Material>();
       group.traverse((object) => {
@@ -307,6 +336,8 @@ export function buildStructuralGroup(scene: HouseSceneV1 | Record<string, unknow
           }
         }
       });
+      rebarBuild?.dispose();
+      trussBuild?.dispose();
       group.clear();
     },
   };

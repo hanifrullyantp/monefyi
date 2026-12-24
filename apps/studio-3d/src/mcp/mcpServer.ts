@@ -10,7 +10,10 @@ import {
   type McpAuthUser,
 } from './designStore';
 import { validateDesignPayload } from './designValidator';
-import { buildWorkingDrawing, compileSceneV2, diagnoseSceneV2, FroyekSceneV2Schema, parseFroyekDsl, parseSceneV2, workingDrawingToDxf, type CompiledSceneV2, type FroyekSceneV2 } from '../kernel';
+import { buildWorkingDrawing, compileSceneV2, diagnoseSceneV2, FroyekSceneV2Schema, migrateHouseSceneV1ToV2, parseFroyekDsl, parseSceneV2, workingDrawingToDxf, type CompiledSceneV2, type FroyekSceneV2 } from '../kernel';
+import { detectFurnitureCollisions } from '../architecture/geometry';
+import { parseHouseSceneV1, type HouseSceneV1 } from '../architecture/contract';
+import { workingDrawingToSvg } from '../kernel/workingDrawing';
 import { getStudioCapabilities } from './capabilities';
 import { buildStudioLink } from './studioLink';
 import { getFurnitureSchemaPayload } from './furnitureSchema';
@@ -43,6 +46,37 @@ function jsonToolResponse(payload: unknown, isError = false) {
 
 function requireScope(user: McpAuthUser, scope: 'design:read' | 'design:write'): boolean {
   return user.scopes.includes(scope);
+}
+
+const MAX_MCP_OUTPUT_BYTES = MAX_DESIGN_PAYLOAD_BYTES;
+
+function parseHouseInput(input: unknown): HouseSceneV1 | null {
+  return parseHouseSceneV1(input);
+}
+
+function houseSceneDrawing(
+  scene: HouseSceneV1,
+  opts: { view: 'denah' | 'tampak' | 'potongan'; cutHeight?: number; direction?: 'depan' | 'samping'; axis?: 'x' | 'y' | 'z'; position?: number },
+) {
+  const migrated = migrateHouseSceneV1ToV2(scene);
+  if (!migrated) return null;
+  const compiled = compileSceneV2(migrated);
+  const drawing = buildWorkingDrawing(compiled, {
+    view: opts.view,
+    ...(opts.cutHeight !== undefined ? { cutHeight: opts.cutHeight } : {}),
+    ...(opts.direction ? { direction: opts.direction } : {}),
+    ...(opts.axis ? { axis: opts.axis } : {}),
+    ...(opts.position !== undefined ? { position: opts.position } : {}),
+  });
+  return { compiled, drawing };
+}
+
+function boundedJsonToolResponse(payload: unknown, isError = false) {
+  const result = jsonToolResponse(payload, isError);
+  if (Buffer.byteLength(result.content[0].text, 'utf8') > MAX_MCP_OUTPUT_BYTES) {
+    return jsonToolResponse({ ok: false, errors: ['OUTPUT_TOO_LARGE: hasil MCP melebihi batas 256 KB'] }, true);
+  }
+  return result;
 }
 
 /**
@@ -83,7 +117,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
     },
     async ({ includeAllExamples }) => {
       const base = getDesignSchemaPayload();
-      return jsonToolResponse({
+      return boundedJsonToolResponse({
         ...base,
         workflow: [
           '1. Panggil get_design_schema untuk membaca enum & aturan geometri.',
@@ -121,7 +155,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         res.warnings.length > 0
           ? `PERINGATAN UNTUK PENGGUNA: ${res.warnings.map((w) => w.message).join(' ')}`
           : undefined;
-      return jsonToolResponse({
+      return boundedJsonToolResponse({
         valid: res.valid,
         errors: res.errors,
         warnings: res.warnings,
@@ -565,7 +599,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         'Menganalisis adegan (FroyekDSL .f3d atau JSON FroyekSceneV2) dan mengembalikan diagnostik terstruktur: error kompilasi, ID node duplikat, node tersembunyi, material tidak dikenal/tak terpakai, boolean tak terselesaikan, node di bawah tanah, tabrakan bounding box antar node, lampu di luar adegan/bawah tanah, section di luar adegan, kamera di bawah tanah — plus statistik geometri dan footprint tiap node (volume m³ + bbox).',
       inputSchema: {
         dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
-        scene: FroyekSceneV2Schema.optional().describe('Objek FroyekSceneV2.'),
+        scene: z.union([FroyekSceneV2Schema, z.record(z.string(), z.unknown())]).optional().describe('Objek FroyekSceneV2 atau HouseSceneV1.'),
       },
       annotations: { readOnlyHint: true },
     },
@@ -577,21 +611,33 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         parseErrors.push(...parsed.errors);
         parsedScene = parsed.scene;
       } else if (scene) {
-        const parsed = parseSceneV2(scene);
-        parseErrors.push(...parsed.errors);
-        parsedScene = parsed.scene;
+        const house = parseHouseInput(scene);
+        if (!house) {
+          const parsed = parseSceneV2(scene);
+          parseErrors.push(...parsed.errors);
+          parsedScene = parsed.scene;
+        } else {
+          parsedScene = migrateHouseSceneV1ToV2(house);
+        }
       } else {
         return jsonToolResponse({ ok: false, errors: ['butuh "dsl" atau "scene"'] }, true);
       }
       if (!parsedScene) return jsonToolResponse({ ok: false, errors: parseErrors }, true);
+      const house = parseHouseInput(scene);
       const report = diagnoseSceneV2(parsedScene);
-      return jsonToolResponse({
-        ok: report.ok && parseErrors.length === 0,
+      const furnitureCollisions = house ? detectFurnitureCollisions(house) : undefined;
+      const openingCollisions = house
+        ? house.openings.filter((opening, index, list) => list.slice(index + 1).some((other) => opening.wallId === other.wallId && Math.abs(opening.t - other.t) < (opening.widthM + other.widthM) / 4))
+        : undefined;
+      return boundedJsonToolResponse({
+        ok: parseErrors.length === 0,
         errors: parseErrors,
         counts: report.counts,
         diagnostics: report.diagnostics,
         stats: report.stats,
         nodes: report.nodes,
+        ...(furnitureCollisions ? { furnitureCollisions } : {}),
+        ...(openingCollisions ? { openingCollisions } : {}),
       });
     },
   );
@@ -605,7 +651,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
       inputSchema: {
         view: z.enum(['denah', 'tampak', 'potongan']),
         dsl: z.string().min(1).optional().describe('Teks FroyekDSL (.f3d).'),
-        scene: FroyekSceneV2Schema.optional().describe('Objek FroyekSceneV2.'),
+        scene: z.union([FroyekSceneV2Schema, z.record(z.string(), z.unknown())]).optional().describe('Objek FroyekSceneV2 atau HouseSceneV1.'),
         cutHeight: z.number().optional().describe('denah: tinggi bidang potong (m), default 1.2.'),
         direction: z.enum(['depan', 'samping']).optional().describe('tampak: arah pandang.'),
         axis: z.enum(['x', 'y', 'z']).optional().describe('potongan: sumbu bidang potong.'),
@@ -617,6 +663,23 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
     async ({ view, dsl, scene, cutHeight, direction, axis, position, format }) => {
       let compiled: CompiledSceneV2;
       const errors: string[] = [];
+      const house = parseHouseInput(scene);
+      if (house) {
+        const result = houseSceneDrawing(house, { view, cutHeight, direction, axis, position });
+        if (!result) return boundedJsonToolResponse({ ok: false, errors: ['HOUSE_SCENE_INVALID'] }, true);
+        const outputFormat = format ?? 'svg';
+        return boundedJsonToolResponse({
+          ok: result.compiled.errors.length === 0,
+          errors: result.compiled.errors,
+          view: result.drawing.view,
+          title: result.drawing.title,
+          widthM: result.drawing.widthM,
+          heightM: result.drawing.heightM,
+          lineCount: result.drawing.lines.length,
+          format: outputFormat,
+          ...(outputFormat === 'dxf' ? { dxf: workingDrawingToDxf(result.drawing) } : { svg: workingDrawingToSvg(result.drawing) }),
+        });
+      }
       if (dsl) {
         const parsed = parseFroyekDsl(dsl);
         if (!parsed.scene) return jsonToolResponse({ ok: false, errors: parsed.errors }, true);
@@ -638,7 +701,7 @@ export function createFroyek3dMcpServer(opts: CreateFroyekMcpServerOptions): Mcp
         ...(position !== undefined ? { position } : {}),
       });
       const outputFormat = format ?? 'svg';
-      return jsonToolResponse({
+      return boundedJsonToolResponse({
         ok: errors.length === 0,
         errors,
         view: drawing.view,

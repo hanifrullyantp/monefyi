@@ -151,7 +151,8 @@ export function findFurniture(
 }
 
 export function hasLevel2(rooms: readonly Room[]): boolean {
-  return rooms.some((r) => r.level >= 2);
+  const baseLevel = rooms.length ? Math.min(...rooms.map((r) => r.level)) : 0;
+  return rooms.some((r) => r.level > baseLevel);
 }
 
 export function standardBreakerA(va: number): number {

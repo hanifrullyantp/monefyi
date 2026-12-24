@@ -122,7 +122,8 @@ export const archRoomSchema = z.object({
   wet: z.boolean(),
   zone: z.enum(["depan", "tengah", "belakang"]).optional(),
   floorMaterial: z.enum(FLOOR_MATERIALS).default("keramik"),
-  wallColor: z.string().default("#F5F2EB"),
+  /** Opsional agar round-trip scene lama tetap valid; warna belum dirender oleh RAB. */
+  wallColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#F5F2EB"),
   wallEnclosure: z.enum(WALL_ENCLOSURES).optional(),
   locked: z.boolean().optional(),
 });
@@ -237,6 +238,8 @@ const structuralGraphSchema = z.object({
   slabs: z.array(structuralSlabSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
   roofTrusses: z.array(structuralRoofTrussSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
   rebarSchedules: z.array(structuralRebarSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  wallSource: z.enum(["provided", "derived_from_rooms", "derived_from_footprint"]).default("provided"),
+  wallCountsByLevel: z.array(z.number().int().nonnegative()).max(6).default([]),
   reconciliation: z.object({
     columns: z.unknown(), kolomPraktis: z.unknown(), sloof: z.unknown(), stripBatuKali: z.unknown(), footplat: z.unknown(),
     foundations: z.unknown(), beams: z.unknown(), ringBalok: z.unknown(), slabs: z.unknown(), total: z.unknown(),
@@ -519,34 +522,26 @@ function toCanonicalEngineeringCoordinates<T>(value: T): T {
   if (!value || typeof value !== "object") return value;
   const record = value as Record<string, unknown>;
   if (typeof record.x === "number" && typeof record.y === "number" && record.z === undefined) {
-    const { y, ...rest } = record;
-    return { ...rest, z: y } as T;
+    return { ...record, z: record.y } as T;
   }
   return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, toCanonicalEngineeringCoordinates(child)])) as T;
 }
 
-function buildEngineeringGraphs(model: BuildingModel, geometryHash: string): Pick<HouseSceneV1, "sourceGeometryHash" | "structural" | "mep"> {
+function buildEngineeringGraphs(
+  model: BuildingModel,
+  geometryHash: string,
+  resolvedRooms: readonly Room[],
+): Pick<HouseSceneV1, "sourceGeometryHash" | "structural" | "mep"> {
   const structural = toCanonicalEngineeringCoordinates(buildStructuralGraph(model)) as unknown as StructuralGraphPayloadV1;
-  const pointInPolygon = (x: number, z: number, polygon: Array<{ x: number; z: number }>) => {
-    let inside = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-      const a = polygon[i];
-      const b = polygon[j];
-      if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-    }
-    return inside;
-  };
-  structural.columns = structural.columns.filter((column) => {
-    const level = model.levels.find((item) => item.index === column.level) ?? model.levels[column.level];
-    const footprint = level?.footprint.points?.map((point) => ({ x: point.x, z: point.y })) ?? [];
-    return footprint.length < 3 || pointInPolygon(column.position.x, column.position.z, footprint);
-  });
   const mep = toCanonicalEngineeringCoordinates(synthesizeMep({
-    rooms: model.rooms ?? [],
+    // Legacy projects can persist an empty rooms array while the canonical scene
+    // already derives the same layout through generateLayout(model).
+    rooms: resolvedRooms,
     levels: model.levels,
     walls: model.walls,
     openings: model.openings,
     furniture: model.furniture,
+    gardens: model.gardens,
     landWidthM: model.levels[0]?.footprint.width,
     landDepthM: model.levels[0]?.footprint.depth,
     footprint: model.levels[0]?.footprint.points,
@@ -1228,7 +1223,7 @@ export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV
     ...(r.wallEnclosure ? { wallEnclosure: r.wallEnclosure } : {}),
     ...(r.zone ? { zone: r.zone } : {}),
     floorMaterial: r.wet ? "keramik" : defaultFloor,
-    wallColor: palette.wall,
+    wallColor: r.wallColor ?? palette.wall,
     ...(r.locked !== undefined ? { locked: r.locked } : {}),
   }));
 
@@ -1313,7 +1308,7 @@ export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV
       accentColor: palette.accent,
     },
     furniture,
-    ...buildEngineeringGraphs(model, geometryHash),
+    ...buildEngineeringGraphs(model, geometryHash, resolvedRooms),
     spec: {
       finishing: model.finishing,
       foundation: model.foundation,
@@ -1430,6 +1425,7 @@ export function applyHouseSceneToProject(project: Project, scene: HouseSceneV1):
     level: r.level,
     polygon: r.polygon.map((p) => ({ x: round4(p.x), y: round4(p.z) })),
     wet: Boolean(r.wet),
+    wallColor: r.wallColor,
     ...(r.zone ? { zone: r.zone } : {}),
     ...(r.locked !== undefined ? { locked: r.locked } : {}),
   }));

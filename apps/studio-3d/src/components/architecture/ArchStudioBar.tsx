@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, ChevronDown, Eye, EyeOff, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
+import { Box, ChevronDown, Eye, EyeOff, Factory, FileCode2, Layers, Plus, RotateCcw, Scissors, Sparkles, Sun, Wand2 } from 'lucide-react';
 import { useStore } from '../../store';
 import { addUpperLevel, generateArchitecturalHouse } from '../../architecture/geometry';
 import { LIGHTING_PRESETS_LIST, getLightingPreset } from '../../three/lightingPresets';
@@ -77,10 +77,11 @@ export function ArchStudioControls() {
         type="button"
         className="btn btn-sm btn-secondary shrink-0 whitespace-nowrap max-[1599px]:hidden!"
         style={BTN}
-        title="Magic Layout Wizard dapur & kabinet"
-        onClick={() => { s.setDesignDomain('interior'); s.ui({ showWizard: true }); }}
+        title={scene ? 'Buka Mode Produksi struktur rumah dan estimator' : 'Magic Layout Wizard dapur & kabinet'}
+        data-testid={scene ? 'architecture-production-mode' : undefined}
+        onClick={() => { if (scene) s.setAppMode('production'); else { s.setDesignDomain('interior'); s.ui({ showWizard: true }); } }}
       >
-        <Sparkles size={11} /> <span className="hidden min-[1760px]:inline">Magic Kitchen</span>
+        {scene ? <Factory size={11} /> : <Sparkles size={11} />} <span className="hidden min-[1760px]:inline">{scene ? 'Produksi' : 'Magic Kitchen'}</span>
       </button>
 
       {isArch && scene && (

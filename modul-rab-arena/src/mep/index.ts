@@ -15,6 +15,16 @@ export {
 } from "./lightingAndSwitches";
 export { planElectrical, OUTLET_SPECS } from "./electricalPower";
 export { planPlumbingAndHvac } from "./plumbingAndHvac";
+export { buildEngineeringAnalysis } from "./engineeringAnalysis";
+export type {
+  EngineeringAnalysis,
+  EngineeringAnalysisInput,
+  EngineeringAirAnalysis,
+  EngineeringElectricalAnalysis,
+  EngineeringPipeAnalysis,
+  EngineeringPlumbingAnalysis,
+  EngineeringRoomAnalysis,
+} from "./engineeringAnalysis";
 export {
   buildMepTakeoff,
   buildMepBoqExtraItems,

@@ -1,7 +1,8 @@
 {
   "schemaVersions": [
     "FroyekFurnitureV1",
-    "FroyekFurnitureV2"
+    "FroyekFurnitureV2",
+    "FroyekDesignV3"
   ],
   "unitKinds": [
     "kitchen_base",

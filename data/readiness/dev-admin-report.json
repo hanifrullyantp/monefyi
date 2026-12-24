@@ -1,40 +1,26 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-a447088331805efb",
+  "id": "track-e-df0040863aa4d301",
   "track": "E",
-  "generatedAt": "2026-12-24T23:20:03.933Z",
+  "generatedAt": "2026-12-24T23:21:51.627Z",
   "actor": "Kilo — Track E Developer Admin Governance",
-  "summary": "Menyelamatkan sisa perubahan audit NextGen pada Studio 3D, Engine RAB/MEP, laporan Finance, dan integrasi fondasi sebagai source lokal; verifikasi serta deployment produksi belum diklaim.",
+  "summary": "Menyelamatkan perubahan Studio 3D arsitektur, AI, engineering layers, tool dock, store, picking, dan test/e2e sebagai source lokal; belum mengklaim typecheck, deploy, atau verifikasi live.",
   "moduleCodes": [
-    "02",
-    "03",
-    "06",
-    "07"
+    "02"
   ],
   "team": "ai_agent",
   "changedFiles": [
     "apps/studio-3d/src/architecture/meshes.ts",
+    "apps/studio-3d/src/architecture/structuralMeshes3d.ts",
     "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
     "apps/studio-3d/src/store.ts",
-    "modul-rab-arena/src/architecture/solverV2.ts",
-    "modul-rab-arena/src/mep/plumbingAndHvac.ts",
-    "apps/web/src/lib/financeV2/reports/cashFlowReport.ts",
-    "my-supabase-project/supabase/functions/_shared/agent/appKnowledgeBase.generated.ts"
+    "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+    "apps/studio-3d/tests/engineering-real-scene-perf.test.ts"
   ],
   "evidence": [
     {
       "path": "apps/studio-3d/src/architecture/meshes.ts",
-      "claim": "Studio 3D source present locally",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "modul-rab-arena/src/architecture/solverV2.ts",
-      "claim": "RAB source present locally",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "apps/web/src/lib/financeV2/reports/cashFlowReport.ts",
-      "claim": "Finance source present locally",
+      "claim": "Studio 3D architecture source present locally",
       "status": "local_presence_only"
     }
   ],
@@ -42,12 +28,6 @@
     {
       "name": "Studio 3D typecheck",
       "command": "npm run typecheck",
-      "status": "unverified",
-      "exitCode": null
-    },
-    {
-      "name": "RAB typecheck",
-      "command": "npx tsc --noEmit",
       "status": "unverified",
       "exitCode": null
     }
@@ -60,9 +40,9 @@
   },
   "featureIds": [
     "02.mvp.01",
-    "03.mvp.01",
-    "06.mvp.01",
-    "07.mvp.01"
+    "02.mvp.02",
+    "02.mvp.03",
+    "02.mvp.05"
   ],
   "kanban": null,
   "generatorCommands": [
@@ -1976,6 +1956,90 @@
         "assigneeName": "Kilo — Track E Developer Admin Governance",
         "lastAgentSummary": "Melengkapi E2E engineering production dengan assertion explode rumah Y-only/reset, PNG download valid/nonempty dan visibility recovery, serta benchmark nyata projectToHouseScene dua lantai untuk MEP/rebar/truss."
       },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-df0040863aa4d301",
+      "track": "E",
+      "generatedAt": "2026-12-24T23:21:51.627Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Menyelamatkan perubahan Studio 3D arsitektur, AI, engineering layers, tool dock, store, picking, dan test/e2e sebagai source lokal; belum mengklaim typecheck, deploy, atau verifikasi live.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "apps/studio-3d/src/architecture/structuralMeshes3d.ts",
+        "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+        "apps/studio-3d/tests/engineering-real-scene-perf.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/architecture/meshes.ts",
+          "claim": "Studio 3D architecture source present locally",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Studio 3D typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": null
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [
+        "02.mvp.01",
+        "02.mvp.02",
+        "02.mvp.03",
+        "02.mvp.05"
+      ],
+      "kanban": null,
       "generatorCommands": [
         {
           "command": "/usr/local/bin/node scripts/index-system-graph.mjs",

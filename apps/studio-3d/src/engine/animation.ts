@@ -94,3 +94,35 @@ export function setExplode(group: THREE.Object3D, on: boolean, distance = 100) {
     }
   }
 }
+
+export interface ExplodePart { position: THREE.Vector3; localAxis: THREE.Vector3; amount: number; base?: THREE.Vector3 }
+
+export function explodedPartPosition(base: THREE.Vector3, localAxis: THREE.Vector3, amount: number, rotationYDeg: number): THREE.Vector3 {
+  return base.clone().add(localAxis.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(rotationYDeg)).multiplyScalar(amount));
+}
+
+export function applyExplodeParts(parts: readonly ExplodePart[], amount: number, rotationYDeg: number): void {
+  for (const part of parts) {
+    part.base ??= part.position.clone();
+    part.position.copy(amount <= 0 ? part.base : explodedPartPosition(part.base, part.localAxis, amount * part.amount, rotationYDeg));
+  }
+}
+
+export function resetExplodeParts(parts: readonly ExplodePart[]): void {
+  for (const part of parts) if (part.base) part.position.copy(part.base);
+}
+
+export function explodeHouseOffset(level: number, activeLevel: number, amount: number, roof = false): number {
+  if (roof) return amount * (activeLevel + 1);
+  return level > activeLevel ? amount * (level - activeLevel) : level < activeLevel ? -amount * (activeLevel - level) : 0;
+}
+
+export function withTemporaryVisibility<T>(objects: readonly THREE.Object3D[], visible: boolean, capture: () => T): T {
+  const saved = objects.map((object) => ({ object, visible: object.visible }));
+  try {
+    for (const item of saved) item.object.visible = visible;
+    return capture();
+  } finally {
+    for (const item of saved) item.object.visible = item.visible;
+  }
+}

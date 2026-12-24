@@ -42,15 +42,15 @@ describe('architecture picking and tools', () => {
     const furnitureBehind = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
     furnitureBehind.userData = { archId: 'furniture', archKind: 'furniture', archLabel: 'Sofa' };
     const deepHits = filterArchHits([
-      { object: wall, point: new THREE.Vector3(), distance: 100 },
-      { object: furnitureBehind, point: new THREE.Vector3(), distance: 1100 },
+      { object: wall, point: new THREE.Vector3(), distance: 1 },
+      { object: furnitureBehind, point: new THREE.Vector3(), distance: 1.1 },
     ] as THREE.Intersection[]);
     expect(deepHits.map((hit) => hit.id)).toEqual(['wall', 'furniture']);
     expect(cyclePick(deepHits, 'wall')?.id).toBe('furniture');
 
     const openingHits = filterArchHits([
-      { object: wall, point: new THREE.Vector3(), distance: 100 },
-      { object: opening, point: new THREE.Vector3(), distance: 120 },
+      { object: wall, point: new THREE.Vector3(), distance: 1 },
+      { object: opening, point: new THREE.Vector3(), distance: 1.1 },
     ] as THREE.Intersection[]);
     expect(openingHits.map((hit) => hit.id)).toEqual(['window', 'wall']);
 
@@ -59,9 +59,36 @@ describe('architecture picking and tools', () => {
     const furnitureOnFloor = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
     furnitureOnFloor.userData = { archId: 'furniture-floor', archKind: 'furniture', archLabel: 'Meja' };
     expect(filterArchHits([
-      { object: floor, point: new THREE.Vector3(), distance: 500 },
-      { object: furnitureOnFloor, point: new THREE.Vector3(), distance: 300 },
+      { object: floor, point: new THREE.Vector3(), distance: 0.5 },
+      { object: furnitureOnFloor, point: new THREE.Vector3(), distance: 0.3 },
     ] as THREE.Intersection[]).map((hit) => hit.id)).toEqual(['furniture-floor', 'floor']);
+  });
+
+  it('keeps an opening five meters behind its parent wall below the wall', () => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    wall.userData = { archId: 'wall-deep', archKind: 'wall', archLabel: 'Dinding' };
+    const opening = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    opening.userData = { archId: 'opening-deep', archKind: 'opening', archLabel: 'Jendela', parentWallId: 'wall-deep' };
+    const hits = filterArchHits([
+      { object: opening, point: new THREE.Vector3(), distance: 6 },
+      { object: wall, point: new THREE.Vector3(), distance: 1 },
+    ] as THREE.Intersection[]);
+    expect(hits.map((hit) => hit.id)).toEqual(['wall-deep', 'opening-deep']);
+  });
+
+  it('does not let the opening tie-break cross an unrelated nearer object', () => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    wall.userData = { archId: 'wall-three', archKind: 'wall', archLabel: 'Dinding' };
+    const other = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    other.userData = { archId: 'other-three', archKind: 'column', archLabel: 'Kolom' };
+    const opening = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    opening.userData = { archId: 'opening-three', archKind: 'opening', archLabel: 'Jendela', parentWallId: 'wall-three' };
+    const hits = filterArchHits([
+      { object: wall, point: new THREE.Vector3(), distance: 1 },
+      { object: other, point: new THREE.Vector3(), distance: 1.05 },
+      { object: opening, point: new THREE.Vector3(), distance: 1.1 },
+    ] as THREE.Intersection[]);
+    expect(hits.map((hit) => hit.id)).toEqual(['opening-three', 'wall-three', 'other-three']);
   });
 
   it('has a concrete action for every catalog entry', () => {

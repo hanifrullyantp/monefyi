@@ -3,6 +3,15 @@ import { ARCH_FURNITURE_KINDS, type ArchFurnitureKind } from '../architecture/co
 
 export type ToolGroupId = 'select' | 'build' | 'edit' | 'material' | 'measure' | 'view';
 export interface ToolCatalogEntry { id: string; label: string; group: ToolGroupId; shortcut?: string; hint: string; action: 'select' | 'arch' | 'command' | 'view'; tool?: ArchToolId; command?: string; }
+export type ToolPreset = 'easy' | 'architect';
+export const TOOL_GROUPS: { id: ToolGroupId; label: string; shortcut: string; hint: string }[] = [
+  { id: 'select', label: 'Pilih', shortcut: 'V', hint: 'Pilih objek dan cycle-pick objek di belakang.' },
+  { id: 'build', label: 'Bangun', shortcut: 'R', hint: 'Buat ruang, dinding, bukaan, dan furnitur.' },
+  { id: 'edit', label: 'Ubah', shortcut: 'M', hint: 'Geser, putar, skala, atau buka pintu.' },
+  { id: 'material', label: 'Warna & Material', shortcut: 'B', hint: 'Terapkan warna dan material ke ruang atau kabinet.' },
+  { id: 'measure', label: 'Ukur', shortcut: 'T', hint: 'Ukur jarak, garis dimensi, dan busur.' },
+  { id: 'view', label: 'Lihat', shortcut: '2', hint: 'Atur tampak, atap, layer, dan navigasi.' },
+];
 
 const ARCH_FURNITURE_LABELS: Record<ArchFurnitureKind, string> = {
   sofa_3: 'Sofa 3 Dudukan',
@@ -36,6 +45,21 @@ export const ARCH_TOOL_CATALOG: ToolCatalogEntry[] = [
   { id: 'paint', label: 'Warna & Material', group: 'material', shortcut: 'B', hint: 'Klik ruang untuk mengganti material lantai.', action: 'arch', tool: 'paint' },
   { id: 'measure', label: 'Meteran', group: 'measure', shortcut: 'T', hint: 'Klik dua titik untuk mengukur jarak.', action: 'arch', tool: 'tape' },
   { id: 'view-roof', label: 'Atap Dollhouse', group: 'view', hint: 'Siklus atap solid, transparan, dan tersembunyi.', action: 'view' },
+  { id: 'build-door', label: 'Pintu', group: 'build', shortcut: 'D', hint: 'Pasang pintu pada dinding terdekat.', action: 'arch', tool: 'place_door' },
+  { id: 'build-window', label: 'Jendela', group: 'build', shortcut: 'J', hint: 'Pasang jendela pada dinding terdekat.', action: 'arch', tool: 'place_window' },
+  { id: 'dimension', label: 'Garis Dimensi', group: 'measure', shortcut: 'D', hint: 'Klik dua titik untuk membuat garis dimensi.', action: 'command', command: 'dimension' },
+  { id: 'protractor', label: 'Busur Derajat', group: 'measure', shortcut: 'Shift+P', hint: 'Klik tiga titik untuk mengukur sudut.', action: 'command', command: 'protractor' },
 ];
 
+export const EASY_TOOL_IDS = ['select', 'build-room', 'build-wall', 'move', 'paint'] as const;
+export const EASY_PRESET_TOOLS = [
+  { id: 'select', label: 'Pilih', group: 'select' as const, hint: 'Contoh: pilih kabinet atau ruang.' },
+  { id: 'build-room', label: 'Ruang', group: 'build' as const, hint: 'Contoh: klik untuk menggambar batas ruang.', archTool: 'draw_room' as ArchToolId },
+  { id: 'build-wall', label: 'Dinding', group: 'build' as const, hint: 'Contoh: klik dua titik untuk menambah dinding.', archTool: 'draw_wall' as ArchToolId },
+  { id: 'move', label: 'Geser', group: 'edit' as const, hint: 'Contoh: seret kabinet ke posisi baru.' },
+  { id: 'paint', label: 'Material', group: 'material' as const, hint: 'Contoh: pilih warna lalu klik objek.' },
+] as const;
 export function catalogHasNoEmptyActions(catalog = ARCH_TOOL_CATALOG): boolean { return catalog.every((entry) => entry.action !== 'command' || Boolean(entry.command)); }
+export function toolEntryChangesState(entry: ToolCatalogEntry): boolean {
+  return entry.action === 'arch' ? Boolean(entry.tool) : entry.action === 'view' ? true : entry.action === 'command' ? Boolean(entry.command) : entry.action === 'select';
+}

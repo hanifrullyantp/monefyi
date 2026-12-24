@@ -7,7 +7,9 @@ import {
   type ArchFacade,
   type ArchFloorMaterial,
   type ArchFurnitureKind,
+  type ArchRoom,
   type HouseSceneV1,
+  computeGeometryHash,
 } from './contract';
 import {
   addUpperLevel,
@@ -19,6 +21,7 @@ import {
   moveRoomOrElement,
   placeOpeningOnNearestWall,
   polygonBBox2D,
+  orthogonalUnionPolygon2D,
   removeLevel,
   resizeRoomRect,
   round2,
@@ -50,6 +53,29 @@ export const archCommandSchema = z.discriminatedUnion('type', [
     targetId: z.string().min(1),
     wM: z.number().min(1.0).max(20),
     dM: z.number().min(1.0).max(20),
+  }),
+  z.object({
+    type: z.literal('merge_rooms'),
+    roomAId: z.string().min(1),
+    roomBId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('set_furniture_color'),
+    targetIds: z.array(z.string().min(1)).min(1),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  }),
+  z.object({
+    type: z.literal('move_opening'),
+    targetId: z.string().min(1),
+    deltaM: z.number().finite().min(-20).max(20),
+  }),
+  z.object({
+    type: z.literal('set_l_floorplan'),
+    level: z.number().int().min(0).max(3).default(0),
+    widthM: z.number().min(3).max(20),
+    depthM: z.number().min(3).max(20),
+    notchWidthM: z.number().min(1.2).max(18),
+    notchDepthM: z.number().min(1.2).max(18),
   }),
   z.object({
     type: z.literal('move_room'),
@@ -207,6 +233,47 @@ export function applyArchCommand(
       if (!room) return { scene, summary: 'Ruang tidak ditemukan', violation: 'Target ruang tidak ada.' };
       const next = resizeRoomRect(scene, cmd.targetId, cmd.wM, cmd.dM);
       return { scene: next, summary: `Mengubah ukuran ${room.name} menjadi ${cmd.wM.toFixed(1)} × ${cmd.dM.toFixed(1)} m` };
+    }
+    case 'merge_rooms': {
+      const a = scene.rooms.find((room) => room.id === cmd.roomAId);
+      const b = scene.rooms.find((room) => room.id === cmd.roomBId);
+      if (!a || !b || a.id === b.id) return { scene, summary: 'Ruang tidak ditemukan', violation: 'Pilih dua ruang yang berbeda.' };
+      if (a.level !== b.level) return { scene, summary: 'Ruang di lantai berbeda', violation: 'Dua ruang harus berada di lantai yang sama.' };
+      const polygon = orthogonalUnionPolygon2D([a.polygon, b.polygon]);
+      if (!polygon) return { scene, summary: 'Geometri ruang tidak cocok', violation: 'Ruang hanya dapat digabung jika bersentuhan pada sisi ortogonal tanpa tumpang tindih.' };
+      const rooms = scene.rooms.filter((room) => room.id !== b.id).map((room) => room.id === a.id ? { ...room, polygon } : room);
+      const furniture = scene.furniture.map((item) => item.roomId === b.id ? { ...item, roomId: a.id } : item);
+      return { scene: syncWallsAfterEdit({ ...scene, rooms, furniture }), summary: `Menggabungkan ${a.name} dan ${b.name}` };
+    }
+    case 'set_furniture_color': {
+      if (cmd.targetIds.some((id) => !scene.furniture.some((item) => item.id === id))) return { scene, summary: 'Furnitur tidak ditemukan', violation: 'Semua target furnitur harus ada pada scene.' };
+      const ids = new Set(cmd.targetIds);
+      const furniture = scene.furniture.map((item) => ids.has(item.id) ? { ...item, color: cmd.color } : item);
+      return { scene: { ...scene, meta: { ...scene.meta, revision: scene.meta.revision + 1 }, furniture }, summary: `Mengubah warna ${ids.size} furnitur menjadi ${cmd.color}` };
+    }
+    case 'move_opening': {
+      const opening = scene.openings.find((item) => item.id === cmd.targetId);
+      const wall = opening && scene.archWalls.find((item) => item.id === opening.wallId);
+      if (!opening || !wall) return { scene, summary: 'Jendela tidak ditemukan', violation: 'Target bukaan atau dindingnya tidak ada.' };
+      const length = Math.hypot(wall.end.x - wall.start.x, wall.end.z - wall.start.z);
+      if (length <= 0) return { scene, summary: 'Geometri dinding tidak valid', violation: 'Panjang dinding harus positif.' };
+      const nextT = opening.t + cmd.deltaM / length;
+      const halfT = (opening.widthM / 2 + 0.05) / length;
+      if (nextT - halfT < 0 || nextT + halfT > 1) return { scene, summary: 'Jendela keluar dari batas dinding', violation: 'Geseran ditolak karena bukaan akan melewati ujung dinding.' };
+      if (scene.openings.some((other) => other.id !== opening.id && other.wallId === opening.wallId && Math.abs(nextT - other.t) < (opening.widthM / 2 + other.widthM / 2 + 0.05) / length)) return { scene, summary: 'Jendela bertabrakan dengan bukaan lain', violation: 'Geseran ditolak karena bukaan bertumpuk.' };
+      const openings = scene.openings.map((item) => item.id === opening.id ? { ...item, t: round2(nextT) } : item);
+      return { scene: { ...scene, meta: { ...scene.meta, revision: scene.meta.revision + 1, geometryHash: computeGeometryHash({ levels: scene.levels, rooms: scene.rooms, openings }) }, openings }, summary: `Menggeser ${opening.kind} ${cmd.deltaM.toFixed(2)} m` };
+    }
+    case 'set_l_floorplan': {
+      if (!scene.levels.some((level) => level.index === cmd.level)) return { scene, summary: 'Lantai tidak ditemukan', violation: 'Lantai target tidak ada.' };
+      if (cmd.notchWidthM >= cmd.widthM || cmd.notchDepthM >= cmd.depthM) return { scene, summary: 'Dimensi denah L tidak valid', violation: 'Ukuran potongan denah L harus lebih kecil daripada lebar dan kedalaman total.' };
+      const footprint = [{ x: 0, z: 0 }, { x: cmd.widthM, z: 0 }, { x: cmd.widthM, z: cmd.depthM - cmd.notchDepthM }, { x: cmd.notchWidthM, z: cmd.depthM - cmd.notchDepthM }, { x: cmd.notchWidthM, z: cmd.depthM }, { x: 0, z: cmd.depthM }];
+      const currentLevelRooms = scene.rooms.filter((item) => item.level === cmd.level);
+      const room: ArchRoom = { id: currentLevelRooms[0]?.id ?? `ai-l-${cmd.level}`, name: currentLevelRooms[0]?.name ?? 'Ruang Denah L', fungsi: currentLevelRooms[0]?.fungsi ?? 'ruang_keluarga', level: cmd.level, polygon: footprint, wet: currentLevelRooms[0]?.wet ?? false, floorMaterial: currentLevelRooms[0]?.floorMaterial ?? 'keramik', wallColor: currentLevelRooms[0]?.wallColor ?? '#F5F2EB' };
+      const levels = scene.levels.map((item) => item.index === cmd.level ? { ...item, footprint } : item);
+      const rooms = [...scene.rooms.filter((item) => item.level !== cmd.level), room];
+      const next = syncWallsAfterEdit({ ...scene, levels, rooms, furniture: scene.furniture.filter((item) => item.level !== cmd.level), openings: scene.openings.filter((item) => item.level !== cmd.level), stairs: scene.stairs.filter((item) => item.fromLevel !== cmd.level && item.toLevel !== cmd.level) });
+      return { scene: next, summary: `Membuat denah berbentuk L ${cmd.widthM} × ${cmd.depthM} m` };
     }
     case 'move_room': {
       const next = moveRoomOrElement(scene, cmd.targetId, cmd.dxM, cmd.dzM);
@@ -435,4 +502,3 @@ export function applyArchCommands(
   }
   return { scene: cur, lines, violations };
 }
-

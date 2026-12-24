@@ -6,10 +6,12 @@ import {
   FLOOR_MATERIALS,
   ROOM_FUNCTIONS,
   WALL_MATERIALS,
+  WALL_ENCLOSURES,
   type ArchFacade,
   type ArchFloorMaterial,
   type ArchRoof,
   type ArchWallMaterial,
+  type WallEnclosure,
   type RoomFunction,
 } from '../../architecture/contract';
 import {
@@ -131,6 +133,26 @@ export function ArchInspectorPanel() {
               </select>
             </label>
           </div>
+          {(selRoom.fungsi === 'carport' || selRoom.fungsi === 'teras') && (
+            <label className="text-[11px] block">
+              Enclosure Ruang Terbuka
+              <select
+                className="input w-full mt-1"
+                value={selRoom.wallEnclosure ?? ''}
+                onChange={(e) => {
+                  const wallEnclosure = e.target.value ? (e.target.value as WallEnclosure) : undefined;
+                  s.updateHouseScene((prev) => ({
+                    ...prev,
+                    meta: { ...prev.meta, revision: prev.meta.revision + 1 },
+                    rooms: prev.rooms.map((r) => r.id === selRoom.id ? { ...r, wallEnclosure } : r),
+                  }));
+                }}
+              >
+                <option value="">Otomatis</option>
+                {WALL_ENCLOSURES.map((value) => <option key={value} value={value}>{value === 'closed' ? 'Tertutup penuh' : value === 'half' ? 'Setengah tinggi' : 'Terbuka'}</option>)}
+              </select>
+            </label>
+          )}
 
           <form
             className="grid grid-cols-3 gap-1.5 items-end"
@@ -258,6 +280,26 @@ export function ArchInspectorPanel() {
               <Plus size={12} /> Jendela
             </button>
           </div>
+          {!selWall.interior && (
+            <label className="text-[11px] block">
+              Enclosure Dinding
+              <select
+                className="input w-full mt-1"
+                value={selWall.wallEnclosure ?? ''}
+                onChange={(e) => {
+                  const wallEnclosure = e.target.value ? (e.target.value as WallEnclosure) : undefined;
+                  s.updateHouseScene((prev) => ({
+                    ...prev,
+                    meta: { ...prev.meta, revision: prev.meta.revision + 1 },
+                    archWalls: prev.archWalls.map((w) => w.id === selWall.id ? { ...w, wallEnclosure } : w),
+                  }));
+                }}
+              >
+                <option value="">Otomatis</option>
+                {WALL_ENCLOSURES.map((value) => <option key={value} value={value}>{value === 'closed' ? 'Tertutup penuh' : value === 'half' ? 'Setengah tinggi' : 'Terbuka'}</option>)}
+              </select>
+            </label>
+          )}
         </div>
       )}
 
@@ -532,4 +574,3 @@ export function ArchInspectorPanel() {
     </div>
   );
 }
-

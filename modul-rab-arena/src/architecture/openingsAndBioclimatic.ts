@@ -81,7 +81,7 @@ export function planGardens(input: {
   level?: number;
 }): GardenPlan {
   const kdhMinRatio = input.kdhMinRatio ?? 0.2;
-  const level = input.level ?? 1;
+  const level = input.level ?? 0;
   const groundFootprints = input.footprints.filter((p) => p.length >= 3);
   const leftover = rectilinearComplementRects(input.site, groundFootprints);
   const allPoints = groundFootprints.flat();
