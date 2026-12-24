@@ -5,7 +5,7 @@ import type { ProdTab } from '../../types';
 import { activeScenario, fmtRp } from '../../production/hpp';
 import { buildProduction } from '../../production';
 import { buildFrame } from '../../production/frame';
-import { planCuts, totalBuy } from '../../production/cutlist';
+import { planPartCuts, totalBuy } from '../../production/cutlist';
 import { hppTotals } from '../../production/hpp2';
 import { overallProgress } from '../../production/status';
 import { useIsMobile } from '../ui';
@@ -31,7 +31,7 @@ export function ProductionMode() {
   const scenario = activeScenario(s.settings);
   const frame = useMemo(() => buildFrame(s.items, s.walls, s.settings, prod.frameMaterial), [s.items, s.walls, s.settings, prod.frameMaterial]);
   const bundle = useMemo(() => buildProduction(s.items, s.settings, scenario.method), [s.items, s.settings, scenario.method]);
-  const plans = useMemo(() => planCuts(frame), [frame]);
+  const plans = useMemo(() => planPartCuts(bundle.parts ?? []), [bundle.parts]);
   const rows = prod.hppRows[scenario.id] ?? [];
   const totals = useMemo(() => hppTotals(rows, scenario.margin, scenario.ppnOn), [rows, scenario.margin, scenario.ppnOn]);
   const sheetCount = bundle.nests.reduce((a, n) => a + n.sheets.length, 0);
@@ -49,7 +49,7 @@ export function ProductionMode() {
           <div className="seg shrink-0">{tabs.map(([id, label, icon]) => <button key={id} className={tab === id ? 'active' : ''} style={{ height: 28, fontSize: 12, padding: '0 10px' }} onClick={() => s.setProdTab(id)}>{icon}{label}</button>)}</div>
           <div className="kpi-inline-strip">
             <KpiChip label="Kabinet" value={String(bundle.items.length)} sub={`${frame.blocks.length} blok rangka`} />
-            <KpiChip label="Rangka" value={`${totalBuy(plans)} btg`} sub={`${frame.totalLengthM.toFixed(1)} m hollow`} />
+            <KpiChip label="Rangka" value={`${totalBuy(plans)} btg`} sub={`${(plans.reduce((sum, plan) => sum + plan.lengthMm, 0) / 1000).toFixed(1)} m hollow`} />
             <KpiChip label="Panel" value={`${sheetCount} lbr`} sub={`${bundle.panels.length} panel · waste ${worstWaste.toFixed(0)}%`} tone={worstWaste > 15 ? 'warn' : undefined} />
             <KpiChip label="Est. HPP" value={rows.length ? fmtRp(totals.estTotal) : '—'} sub={rows.length ? `${rows.length} item` : 'buka tab HPP'} />
             <KpiChip label="Harga Jual" value={rows.length ? fmtRp(totals.sellFinal) : '—'} sub={`margin ${scenario.margin}%${scenario.ppnOn ? ' + PPN' : ''}`} tone="ok" />
@@ -66,9 +66,9 @@ export function ProductionMode() {
           {!s.items.length ? (
             <div className="absolute inset-0 flex items-center justify-center p-6"><div className="panel rounded-2xl p-5 text-center max-w-sm" style={{ pointerEvents: 'auto' }}><Gauge size={28} style={{ color: 'var(--text-tertiary)' }} className="mx-auto mb-2" /><b>Belum ada kabinet</b><p className="text-[12.5px] mt-1" style={{ color: 'var(--text-secondary)' }}>Kembali ke Mode Desain atau jalankan Magic Generator untuk membuat layout, lalu rangka akan tampil di sini.</p><button className="btn btn-primary btn-sm mt-3" onClick={() => s.setAppMode('design')}>Kembali ke Desain</button></div></div>
           ) : isMobile ? (
-            <FramePanelWrap compact><FramePanel result={frame} compact /></FramePanelWrap>
+            <FramePanelWrap compact><FramePanel result={frame} parts={bundle.parts ?? []} compact /></FramePanelWrap>
           ) : (
-            <div className="absolute" style={{ left: 12, top: 12, bottom: 12, pointerEvents: 'none', display: 'flex' }}><div style={{ pointerEvents: 'auto', maxHeight: '100%', display: 'flex' }}><FramePanel result={frame} /></div></div>
+            <div className="absolute" style={{ left: 12, top: 12, bottom: 12, pointerEvents: 'none', display: 'flex' }}><div style={{ pointerEvents: 'auto', maxHeight: '100%', display: 'flex' }}><FramePanel result={frame} parts={bundle.parts ?? []} /></div></div>
           )}
         </div>
       )}

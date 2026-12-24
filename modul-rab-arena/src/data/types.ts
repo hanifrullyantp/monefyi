@@ -44,6 +44,7 @@ export interface Room {
   wet: boolean;
   /** Zona penempatan dari solver: depan/tengah/belakang. */
   zone?: "depan" | "tengah" | "belakang";
+  wallEnclosure?: "closed" | "half" | "open";
   locked?: boolean;
 }
 

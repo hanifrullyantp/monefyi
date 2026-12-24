@@ -1,5 +1,8 @@
-import { managerQuerySchema, type DealMemoryEnvelope, type ManagerEvent, type ManagerQuery } from './managerContract';
+import { dealMemoryEnvelopeSchema, managerEventSchema, managerQuerySchema, type DealMemoryEnvelope, type ManagerEvent, type ManagerQuery } from './managerContract';
 import { parseFroyekDesignV3, type FroyekDesignV3 } from '../design/froyekDesignV3';
+import { parseHouseSceneV1, type HouseSceneV1 } from './contract';
+import { normalizeProjectData } from '../lib/persistence';
+import type { ProjectData } from '../types';
 
 const MAX_REQUESTS = 200;
 const QUERY_TIMEOUT_MS = 20_000;
@@ -10,9 +13,14 @@ export type HandoffSession = {
   session: string;
   dealId: string;
   orgId: string;
-  envelope?: unknown;
-  design?: unknown;
+  envelope: DealMemoryEnvelope;
+  design?: HandoffDesign;
 };
+
+export type HandoffDesign =
+  | { kind: 'house_scene'; value: HouseSceneV1 }
+  | { kind: 'froyek_design_v3'; value: FroyekDesignV3 }
+  | { kind: 'project'; value: ProjectData };
 
 export type ManagerHandleResult = {
   accepted: boolean;
@@ -40,6 +48,11 @@ export type PriceDesignResult = {
   totalRp: number;
   unpricedTags: string[];
 };
+
+export function parseManagerEvent(input: unknown): ManagerEvent | null {
+  const parsed = managerEventSchema.safeParse(input);
+  return parsed.success ? parsed.data : null;
+}
 
 export function isStrictManagerOrigin(origin: string): boolean {
   if (!origin || origin === 'null') return false;
@@ -145,24 +158,61 @@ function queryBase(query: ManagerQuery): Pick<ManagerEvent, 'type' | 'nonce' | '
   return { type: 'FROYEK_3D_MANAGER_EVENT', nonce: query.nonce, requestId: query.requestId, dealId: query.dealId };
 }
 
-export async function consumeHandoffFromHash(): Promise<HandoffSession | null> {
+let handoffPromise: Promise<HandoffSession | null> | null = null;
+let activeHandoffSession: HandoffSession | null = null;
+
+export function getActiveHandoffSession(): HandoffSession | null {
+  return activeHandoffSession;
+}
+
+function parseHandoffDesign(raw: unknown): HandoffDesign | undefined {
+  const house = parseHouseSceneV1(raw);
+  if (house) return { kind: 'house_scene', value: house };
+  const v3 = parseFroyekDesignV3(raw);
+  if (v3.success) return { kind: 'froyek_design_v3', value: v3.design };
+  const project = normalizeProjectData(raw);
+  return project ? { kind: 'project', value: project } : undefined;
+}
+
+function handoffEndpoint(): string | null {
+  const supabaseUrl = String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/+$/, '');
+  if (supabaseUrl) return `${supabaseUrl}/functions/v1/studio-handoff`;
+  const fallback = String(import.meta.env.VITE_STUDIO_HANDOFF_FALLBACK ?? '').trim();
+  return fallback ? (fallback === 'true' ? '/api/studio-handoff' : fallback) : null;
+}
+
+export function consumeHandoffFromHash(): Promise<HandoffSession | null> {
+  if (handoffPromise) return handoffPromise;
+  handoffPromise = consumeHandoffOnce();
+  return handoffPromise;
+}
+
+async function consumeHandoffOnce(): Promise<HandoffSession | null> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return null;
   const hash = window.location.hash.replace(/^#/, '');
   const match = /^(?:handoff|studio-handoff)=([^&]+)$/.exec(hash);
   if (!match) return null;
-  const code = decodeURIComponent(match[1]);
   const cleanUrl = `${window.location.pathname}${window.location.search}`;
   window.history.replaceState(null, '', cleanUrl);
+  let code: string;
+  try { code = decodeURIComponent(match[1]); } catch { return null; }
+  const endpoint = handoffEndpoint();
+  if (!endpoint) return null;
+  const body = JSON.stringify({ action: 'exchange', code, targetOrigin: window.location.origin });
   try {
-    const response = await fetch('/api/studio-handoff', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code }),
-    });
+    let response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    if (!response.ok && endpoint !== '/api/studio-handoff' && String(import.meta.env.VITE_STUDIO_HANDOFF_FALLBACK ?? '').trim()) {
+      response = await fetch('/api/studio-handoff', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    }
     if (!response.ok) return null;
-    const value = await response.json() as Partial<HandoffSession>;
+    const value = await response.json() as Record<string, unknown>;
     if (typeof value.session !== 'string' || typeof value.dealId !== 'string' || typeof value.orgId !== 'string') return null;
-    return value as HandoffSession;
+    const envelope = dealMemoryEnvelopeSchema.safeParse(value.envelope);
+    if (!envelope.success || envelope.data.dealId !== value.dealId || envelope.data.orgId !== value.orgId || envelope.data.revision !== value.revision) return null;
+    const design = value.design === null || value.design === undefined ? undefined : parseHandoffDesign(value.design);
+    if (value.design !== null && value.design !== undefined && !design) return null;
+    activeHandoffSession = { session: value.session, dealId: value.dealId, orgId: value.orgId, envelope: envelope.data, design };
+    return activeHandoffSession;
   } catch {
     return null;
   }

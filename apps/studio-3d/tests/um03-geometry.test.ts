@@ -79,7 +79,17 @@ describe('UM-03 cabinet geometry', () => {
       let hasDoor = false;
       built.group.traverse((object) => { if (object.userData.isDoor) hasDoor = true; });
       expect(hasDoor).toBe(style !== 'open_niche');
-      expect(built.animatables).toHaveLength(style === 'open_niche' ? 0 : 1);
+      if (style === 'swing_door') {
+        expect(built.animatables).toHaveLength(2);
+        const hinge = built.animatables.find((animation) => animation.prop === 'rotation');
+        const pullout = built.animatables.find((animation) => animation.prop === 'position');
+        expect(hinge).toMatchObject({ prop: 'rotation', axis: 'y', closed: 0 });
+        expect(hinge?.open).not.toBe(0);
+        expect(pullout).toMatchObject({ prop: 'position', axis: 'z', closed: 0, open: 380 });
+        expect(hinge?.obj).not.toBe(pullout?.obj);
+      } else {
+        expect(built.animatables).toHaveLength(style === 'open_niche' ? 0 : 1);
+      }
       assertFinite(built.group);
     }
   });

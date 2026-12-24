@@ -4,7 +4,9 @@ import {
   createHandoff,
   exchangeHandoff,
   loadSession,
+  saveContext,
   mapCreateOwnerOrgError,
+  assertWebCallerOrigin,
   sha256Hex,
   type HandoffRow,
   type HandoffStore,
@@ -18,9 +20,18 @@ const ids = {
 };
 const origin = 'https://3d.froyek.com';
 const origins = new Set([origin, 'https://3d.intero.id']);
+const webOrigins = new Set(['https://froyek.com', 'https://app.froyek.com']);
 
 function makeStore(): HandoffStore & { rows: Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>; active: boolean; dealOrg: string } {
   const rows = new Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>();
+  const context: { envelope: unknown; design: { schemaVersion: string }; revision: number } = {
+    envelope: {
+      schemaVersion: 'DealMemoryEnvelopeV1', orgId: ids.org, dealId: ids.deal, sessionId: null, estimationId: null, projectId: null,
+      revision: 1, customer: { displayName: '' }, brief: { roomKind: 'other' }, decisions: [], lessons: [], rollingSummary: '',
+    },
+    design: { schemaVersion: 'design' },
+    revision: 1,
+  };
   return {
     rows,
     active: true,
@@ -38,6 +49,14 @@ function makeStore(): HandoffStore & { rows: Map<string, HandoffRow & { codeHash
       return row;
     },
     async getSession(sessionHash) { return [...this.rows.values()].find((row) => row.sessionHash === sessionHash) ?? null; },
+    async getDealContext() { return context; },
+    async saveContext(input) {
+      if (input.expectedRevision !== context.revision) return { row: null, currentRevision: context.revision };
+      context.envelope = input.envelope;
+      if (input.design !== undefined) context.design = input.design as { schemaVersion: string };
+      context.revision += 1;
+      return { row: { ...context } };
+    },
   };
 }
 
@@ -89,5 +108,24 @@ describe('UM-06 studio handoff defensive behavior', () => {
     const exchanged = await exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
     store.active = false;
     await expect(loadSession({ session: exchanged.session, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+  });
+
+  it('loads deal context and saves it through an opaque session with CAS', async () => {
+    const store = makeStore();
+    const time = clock();
+    const created = await createHandoff({ actorUserId: ids.user, orgId: ids.org, dealId: ids.deal, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
+    const exchanged = await exchangeHandoff({ code: created.code, targetOrigin: origin, allowedOrigins: origins, store, clock: time.clock });
+    const envelope = {
+      schemaVersion: 'DealMemoryEnvelopeV1', orgId: ids.org, dealId: ids.deal, sessionId: null, estimationId: null, projectId: null,
+      revision: 2, customer: { displayName: 'Bu Rina' }, brief: { roomKind: 'kitchen' }, decisions: [], lessons: [], rollingSummary: '',
+    };
+    assertWebCallerOrigin('https://froyek.com', webOrigins);
+    const saved = await saveContext({ session: exchanged.session, targetOrigin: origin, allowedOrigins: origins, callerOrigin: 'https://froyek.com', allowedWebOrigins: webOrigins, envelope, expectedRevision: 1, store, clock: time.clock });
+    expect(saved.revision).toBe(2);
+    expect((saved.envelope as { orgId: string; dealId: string; revision: number }).orgId).toBe(ids.org);
+    expect((saved.envelope as { orgId: string; dealId: string; revision: number }).dealId).toBe(ids.deal);
+    expect((saved.envelope as { orgId: string; dealId: string; revision: number }).revision).toBe(2);
+    expect(() => assertWebCallerOrigin('https://evil.example', webOrigins)).toThrow(HANDOFF_INVALID);
+    await expect(saveContext({ session: exchanged.session, targetOrigin: origin, allowedOrigins: origins, envelope: { ...envelope, revision: 2 }, expectedRevision: 1, store, clock: time.clock })).rejects.toMatchObject({ message: 'REVISION_CONFLICT', currentRevision: 2 });
   });
 });

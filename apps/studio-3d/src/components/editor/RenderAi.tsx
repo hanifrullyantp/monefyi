@@ -1,34 +1,42 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { driftScore } from '../../render/drift';
-import { buildPasses } from '../../render/passes';
+import { captureStructurePasses } from '../../render/passes';
 import { RENDER_LIGHTS, RENDER_STYLES, renderPrompt } from '../../render/prompt';
-import { mockResultImage, providerFromAdmin, runRenderJob } from '../../render/provider';
-import type { CreditAccount, RenderCamera, RenderJob, RenderLight, RenderQuality, RenderStyle } from '../../render/types';
+import { providerFromAdmin, runRenderJob } from '../../render/provider';
+import type { CreditAccount, RenderJob, RenderLight, RenderQuality, RenderStyle } from '../../render/types';
 import { useStore } from '../../store';
 import { sceneRef } from './Viewport';
+
+type OfferPosterInput = {
+  customerName: string;
+  projectName: string;
+  materialSummary: string;
+  priceRp: number;
+  validityDays: number;
+  brandName?: string;
+};
+
+type RenderAiProps = {
+  open: boolean;
+  onClose: () => void;
+  poster?: OfferPosterInput;
+  onPosterPreview?: (svg: string) => void;
+  onPosterDownload?: (svg: string) => void;
+  onRenderReady?: (imageDataUrl: string, driftScore: number) => void;
+};
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function readCamera(): RenderCamera {
-  const ctl = sceneRef.current;
-  if (!ctl) return { position: [3.2, 2.4, 4.2], target: [0, 0.9, 0], fov: 40 };
-  const fov = ctl.camera === ctl.camP ? ctl.camP.fov : 40;
-  return {
-    position: [ctl.camera.position.x, ctl.camera.position.y, ctl.camera.position.z],
-    target: [ctl.controls.target.x, ctl.controls.target.y, ctl.controls.target.z],
-    fov,
-  };
+function escapeXml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char] ?? '');
 }
 
-function currentFrame(): string {
-  try {
-    const shot = sceneRef.current?.screenshot('jpg');
-    if (shot) return shot;
-  } catch { /* tampilan dummy tetap bisa dibuat */ }
-  return mockResultImage('Tampilan dapur', false);
+function buildOfferPosterSvg(input: OfferPosterInput, imageDataUrl: string): string {
+  const price = `Rp ${Math.max(0, Math.round(input.priceRp)).toLocaleString('id-ID')}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000"><rect width="800" height="1000" fill="#f4f5ef"/><rect x="36" y="36" width="728" height="928" rx="34" fill="#123b30"/><text x="80" y="118" fill="#b9e8c5" font-family="Arial,sans-serif" font-size="24">${escapeXml(input.brandName || 'Froyek')}</text><text x="80" y="220" fill="#fff" font-family="Arial,sans-serif" font-size="40">${escapeXml(input.projectName)}</text><text x="80" y="270" fill="#fff" font-family="Arial,sans-serif" font-size="26">${escapeXml(input.customerName)}</text><image x="64" y="300" width="672" height="360" preserveAspectRatio="xMidYMid slice" href="${escapeXml(imageDataUrl)}"/><text x="80" y="720" fill="#fff" font-family="Arial,sans-serif" font-size="22">${escapeXml(input.materialSummary)}</text><text x="80" y="815" fill="#b9e8c5" font-family="Arial,sans-serif" font-size="42">${escapeXml(price)}</text><text x="80" y="880" fill="#fff" font-family="Arial,sans-serif" font-size="20">Berlaku ${Math.max(0, Math.round(input.validityDays))} hari sejak diterbitkan</text></svg>`;
 }
 
 async function samplesOf(url: string): Promise<number[]> {
@@ -55,7 +63,7 @@ async function samplesOf(url: string): Promise<number[]> {
   }
 }
 
-export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function RenderAi({ open, onClose, poster, onPosterPreview, onPosterDownload, onRenderReady }: RenderAiProps) {
   const designDomain = useStore((s) => s.designDomain);
   const houseScene = useStore((s) => s.houseScene);
   const lightingPreset = useStore((s) => s.lightingPreset);
@@ -64,6 +72,7 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
   const settings = useStore((s) => s.settings);
   const [style, setStyle] = useState<RenderStyle>('Modern');
   const [light, setLight] = useState<RenderLight>('siang');
+  const [color, setColor] = useState('#e6efe7');
   const [quality, setQuality] = useState<RenderQuality>('preview');
   const [lockCamera, setLockCamera] = useState(true);
   const [lockMaterials, setLockMaterials] = useState(true);
@@ -73,8 +82,12 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [split, setSplit] = useState(55);
-  const [shown, setShown] = useState<{ before: string; prompt: string; job: RenderJob } | null>(null);
-  const chosen = providerFromAdmin({ renderEndpoint: '', renderModel: '' });
+  const [shown, setShown] = useState<
+    | { kind: 'preview'; before: string; prompt: string; preview: string }
+    | { kind: 'job'; before: string; prompt: string; job: RenderJob; driftVerified: boolean }
+    | null
+  >(null);
+  const [adminProvider, setAdminProvider] = useState(providerFromAdmin({ renderEndpoint: '', renderModel: '' }));
 
   if (!open) return null;
 
@@ -83,33 +96,33 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
     setBusy(true);
     setStatus('antre');
     const isArch = designDomain === 'architecture' && Boolean(houseScene);
-    const before = currentFrame();
+    const ctl = sceneRef.current;
+    if (!ctl) { setBusy(false); setError('Viewport 3D belum siap.'); setStatus('gagal'); return; }
+    let passes;
+    try {
+      passes = captureStructurePasses({ renderer: ctl.renderer, scene: ctl.scene, camera: ctl.camera, width: ctl.renderer.domElement.width, height: ctl.renderer.domElement.height, seed: seed + variation });
+    } catch (captureError) {
+      setBusy(false); setError((captureError as Error).message || 'Capture struktur gagal.'); setStatus('gagal'); return;
+    }
+    const before = passes.shaded;
     if (isArch && houseScene) {
-      const prompt = `Render ${houseScene.facade.style} rumah ${houseScene.levels.length} lantai atap ${houseScene.roof.type} · preset ${lightingPreset} · ${style} · ${light}`;
-      let imgUrl = before;
-      try {
-        imgUrl = sceneRef.current?.screenshot('png') || before;
-      } catch { /* fallback to current frame */ }
+      const prompt = `Render ${houseScene.facade.style} rumah ${houseScene.levels.length} lantai atap ${houseScene.roof.type} · preset ${lightingPreset} · ${style} · ${light} · warna ${color}`;
+      const imgUrl = passes.shaded;
       setBusy(false);
       setShown({
+        kind: 'preview',
         before,
         prompt,
-        job: {
-          id: `arch-render-${Date.now()}`,
-          status: 'selesai',
-          seed: seed + variation,
-          image: imgUrl,
-          watermarked: false,
-          prompt,
-          camera: readCamera(),
-          createdAt: new Date().toISOString(),
-        } as unknown as RenderJob,
+        preview: imgUrl,
       });
-      setStatus('selesai');
+      const edgeSamples = await Promise.all([samplesOf(passes.segment), samplesOf(imgUrl)]);
+      const verifiedDrift = edgeSamples[0].length > 0 && edgeSamples[1].length > 0;
+      const drift = verifiedDrift ? driftScore(edgeSamples[0], edgeSamples[1]) : { score: 1, drifted: true };
+      if (verifiedDrift && !drift.drifted && imgUrl.startsWith('data:image/png;base64,')) onRenderReady?.(imgUrl, drift.score);
+      setStatus('preview');
       setSeed((cur) => cur + 1);
       return;
     }
-    const passes = buildPasses(before, readCamera(), seed + variation);
     const prompt = renderPrompt({
       nama: projectName,
       tinggiTotalCm: Math.round(settings.globalCabinetHeight / 10),
@@ -120,10 +133,21 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
       lockCamera,
       lockMaterials,
     });
+    let chosen = adminProvider;
+    if (chosen.kind === 'unconfigured' && typeof fetch !== 'undefined') {
+      try {
+        const response = await fetch('/api/3d/admin');
+        if (response.ok) {
+          const admin = await response.json() as { settings?: { renderEndpoint?: string; renderModel?: string } };
+          chosen = providerFromAdmin({ renderEndpoint: admin.settings?.renderEndpoint ?? '', renderModel: admin.settings?.renderModel ?? '' });
+          setAdminProvider(chosen);
+        }
+      } catch { /* standalone Studio remains usable without admin */ }
+    }
     const result = await runRenderJob({
       provider: chosen.provider,
       passes,
-      prompt: { text: prompt, style, light },
+      prompt: { text: `${prompt}\nWarna utama: ${color}`, style, light },
       options: { quality, seed, variation, watermark: account.plan === 'gratis', lockCamera, lockMaterials },
       account,
       day: today(),
@@ -134,20 +158,39 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
     if (!('job' in result)) return;
     let job = result.job as RenderJob;
     const edges = await Promise.all([samplesOf(passes.segment), job.image ? samplesOf(job.image) : Promise.resolve([])]);
-    const drift = driftScore(edges[0], edges[1]);
-    if (edges[0].length && edges[1].length) job = { ...job, drift };
-    setShown({ before, prompt, job });
+    const driftVerified = edges[0].length > 0 && edges[1].length > 0;
+    if (driftVerified) {
+      job = { ...job, drift: driftScore(edges[0], edges[1]) };
+    }
+    setShown({ kind: 'job', before, prompt, job, driftVerified });
+    if (job.image && job.image.startsWith('data:image/png;base64,') && job.drift && !job.drift.drifted) onRenderReady?.(job.image, job.drift.score);
     setStatus(job.status);
     setSeed(job.seed);
   };
 
   const share = () => {
-    if (!shown?.job.image) return;
+    if (!shown || shown.kind !== 'job' || !shown.driftVerified || !shown.job.image || !shown.job.drift) return;
     const isPng = shown.job.image.startsWith('data:image/png') || shown.job.image.startsWith('data:image/jpeg');
     const link = document.createElement('a');
     link.href = shown.job.image;
     link.download = isPng ? 'render-froyek-3d.png' : account.plan === 'gratis' ? 'render-klien-watermark.svg' : 'render-klien.svg';
     link.click();
+  };
+
+  const posterSvg = () => {
+    const imageDataUrl = shown?.kind === 'preview' ? shown.preview : shown?.kind === 'job' ? shown.job.image : null;
+    if (!poster || !Number.isFinite(poster.priceRp) || !imageDataUrl?.startsWith('data:image/png;base64,')) return;
+    return buildOfferPosterSvg(poster, imageDataUrl);
+  };
+
+  const previewPoster = () => {
+    const svg = posterSvg();
+    if (svg) onPosterPreview?.(svg);
+  };
+
+  const downloadPoster = () => {
+    const svg = posterSvg();
+    if (svg) onPosterDownload?.(svg);
   };
 
   const isArch = designDomain === 'architecture' && Boolean(houseScene);
@@ -160,10 +203,11 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
       </div>
       <div className="flex flex-col gap-3 px-3.5 pb-3.5 overflow-auto text-[13px]">
         <p style={{ color: 'var(--text-secondary)' }}>
-          {isArch ? 'Mengambil tangkapan WebGL PBR aktif sesuai preset cahaya & kamera 3D.' : 'Prompt dibuat dari proyek. Provider aktif: mock.'}
+          {isArch ? 'Mengambil pass WebGL aktif sesuai preset cahaya & kamera 3D.' : 'Prompt dibuat dari proyek. Endpoint provider wajib dikonfigurasi.'}
         </p>
         <div className="flex flex-wrap gap-1">{RENDER_STYLES.map((item) => <button key={item} type="button" className={`btn btn-sm ${style === item ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setStyle(item)}>{item}</button>)}</div>
         <div className="flex flex-wrap gap-1">{RENDER_LIGHTS.map((item) => <button key={item} type="button" className={`btn btn-sm ${light === item ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setLight(item)}>{item}</button>)}</div>
+        <label className="flex items-center gap-2">Warna utama <input aria-label="Warna utama render" type="color" value={color} onChange={(e) => setColor(e.target.value)} /></label>
         <div className="flex gap-1">
           <button type="button" className={`btn btn-sm ${quality === 'preview' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setQuality('preview')}>Preview</button>
           <button type="button" className={`btn btn-sm ${quality === 'final' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setQuality('final')}>Final</button>
@@ -174,19 +218,21 @@ export function RenderAi({ open, onClose }: { open: boolean; onClose: () => void
         {error && <p style={{ color: '#B42318' }}>{error}</p>}
         {status && <p>Status: {status}</p>}
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void make(0)}>Render AI</button>
-        {shown?.job.image && (
+        {shown && ((shown.kind === 'preview' && shown.preview) || (shown.kind === 'job' && shown.job.image)) && (
           <>
             <div style={{ position: 'relative', height: 180, borderRadius: 8, overflow: 'hidden' }}>
               <img src={shown.before} alt="Sebelum render" style={{ width: '100%', height: 180, objectFit: 'cover' }} />
-              <img src={shown.job.image} alt="Hasil render" style={{ position: 'absolute', inset: 0, width: '100%', height: 180, objectFit: 'cover', clipPath: `inset(0 ${100 - split}% 0 0)` }} />
+              <img src={shown.kind === 'preview' ? shown.preview : shown.job.image || ''} alt="Hasil render" style={{ position: 'absolute', inset: 0, width: '100%', height: 180, objectFit: 'cover', clipPath: `inset(0 ${100 - split}% 0 0)` }} />
             </div>
             <input aria-label="Sebelum dan sesudah" type="range" min={0} max={100} value={split} onChange={(e) => setSplit(Number(e.target.value))} />
             <p style={{ color: 'var(--text-secondary)' }}>{shown.prompt}</p>
             <div className="flex flex-wrap gap-1">
-              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void make(1)}>Ulang dengan variasi</button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={share}>Bagikan ke klien</button>
-            </div>
-            {shown.job.drift?.drifted && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void make(1)}>Bentuk bergeser. Ulang otomatis</button>}
+               <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => void make(1)}>Ulang dengan variasi</button>
+                <button type="button" className="btn btn-secondary btn-sm" disabled={shown.kind !== 'job' || !shown.driftVerified || Boolean(shown.job.drift?.drifted)} onClick={share}>Bagikan ke klien</button>
+                {poster && onPosterPreview && <button type="button" className="btn btn-secondary btn-sm" onClick={previewPoster}>Pratinjau poster</button>}
+                {poster && onPosterDownload && <button type="button" className="btn btn-secondary btn-sm" onClick={downloadPoster}>Unduh poster</button>}
+             </div>
+              {shown.kind === 'job' && (!shown.driftVerified || shown.job.drift?.drifted) && <p style={{ color: '#B42318' }}>{shown.driftVerified && shown.job.drift?.drifted ? 'Drift struktur tinggi.' : 'Verifikasi drift belum tersedia.'} Ekspor diblokir sampai capture ulang terverifikasi.</p>}
           </>
         )}
       </div>

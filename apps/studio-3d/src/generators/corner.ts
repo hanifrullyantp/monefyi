@@ -54,15 +54,18 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     if (cfg.corniceLight) addLed(g, ctx.cache, item, legA - 60, 0, H - corniceH - 6, -legB / 2 + D - 30, 'down');
   }
   // Panel belakang
-  c.add(boxMin(legA, bodyH, BACK_T, m.body, 0, y0, 0));
-  c.add(boxMin(BACK_T, bodyH, legB, m.body, 0, y0, 0));
+  c.add(boxMin(legA, bodyH, BACK_T, m.interior, 0, y0, 0));
+  c.add(boxMin(BACK_T, bodyH, legB, m.interior, 0, y0, 0));
   // Panel ujung (sisi)
   c.add(boxMin(T, bodyH, D, m.side, legA - T, y0, 0));
   c.add(boxMin(D, bodyH, T, m.side, 0, y0, legB - T));
-  // Rak L utuh di tengah
-  if (bodyH > 500) c.add(lPlate(lShape(legA - T, legB - T, D - 30), T, y0 + bodyH / 2, m.body));
-
   const style = cfg.cornerDoorStyle ?? 'bifold';
+  // Open corner has one configurable shelf; other door styles keep the carcass shelf.
+  const shelfCount = Math.max(0, Math.floor(cfg.shelfCount ?? 1));
+  if (bodyH > 500 && style !== 'open_corner' && shelfCount > 0) {
+    const shelf = lPlate(lShape(legA - T, legB - T, D - 30), T, y0 + bodyH / 2, m.body);
+    shelf.userData.isInteriorShelf = true; c.add(shelf);
+  }
   const doorH = bodyH - 2 * GAP;
   const w1 = legA - D - 2 * GAP;   // pintu di bidang z = D
   const w2 = legB - D - 2 * GAP;   // pintu di bidang x = D
@@ -82,7 +85,10 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
 
   if (style === 'open_corner') {
     // Open corner keeps the L-shaped carcass visible and has no door/front mesh.
-    if (bodyH > 500) c.add(lPlate(lShape(legA - T, legB - T, D - 30), T, y0 + bodyH / 2, m.interior));
+    if (bodyH > 500 && shelfCount > 0) {
+      const shelf = lPlate(lShape(legA - T, legB - T, D - 30), T, y0 + bodyH / 2, m.interior);
+      shelf.userData.isInteriorShelf = true; c.add(shelf);
+    }
   } else if (style === 'bifold' && w1 > 80 && w2 > 80) {
     // Pintu A (engsel di ujung legA) + pintu B terlipat via engsel 168° di sudut dalam
     const pivotA = makeDoorA();

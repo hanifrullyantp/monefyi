@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+const saveDealWithHandoffSessionMock = vi.hoisted(() => vi.fn());
+vi.mock('./manager/dealMemoryService', () => ({ saveDealWithHandoffSession: saveDealWithHandoffSessionMock }));
 import { createBuildingModel } from '@rab-module/data/config';
 import { SEED_PROJECTS } from '@rab-module/data/seed';
 import { defaultFacade, defaultSpec } from '@rab-module/data/spec';
@@ -22,6 +24,7 @@ import {
   resolveFroyek3dBaseUrl,
 } from './froyek3dBridge';
 import type { EstimationFormDraft, EstimationItemDraft } from '../types/estimator';
+import type { DealMemoryEnvelope } from './manager/managerContract';
 
 function sampleDraft(): EstimationFormDraft {
   return {
@@ -375,5 +378,64 @@ describe('services/froyek3dBridge', () => {
     expect(next.project.model.area).toBeGreaterThan(baseProject.model.area);
     expect(next.rab.total).toBeGreaterThan(baseline);
     expect(next.snapshot.baselineTotalRp).toBe(baseline);
+  });
+
+  it('saves manager context through the opaque handoff session and emits context_saved', async () => {
+    const fakeWin = createFakeWindow();
+    const studioWin = { postMessage: vi.fn() };
+    const baseProject = SEED_PROJECTS[0];
+    const initialScene = projectToHouseScene(baseProject);
+    const envelope: DealMemoryEnvelope = {
+      schemaVersion: 'DealMemoryEnvelopeV1', orgId: '00000000-0000-4000-8000-000000000001', dealId: '00000000-0000-4000-8000-000000000002', sessionId: null, estimationId: null, projectId: null, revision: 1,
+      customer: { displayName: 'Bu Rina' }, brief: { roomKind: 'kitchen' }, decisions: [], lessons: [], rollingSummary: '',
+    };
+    saveDealWithHandoffSessionMock.mockResolvedValue({ ok: true, envelope: { ...envelope, revision: 2 } });
+    const events: unknown[] = [];
+    const session = createFroyek3dHostSession({ nonce: 'session-nonce-xyz', initialProject: baseProject, initialScene, dealMemory: envelope, handoffSession: { session: 'opaque-session', targetOrigin: 'https://app.froyek.com' }, win: fakeWin, getTargetWindow: () => studioWin, onManagerEvent: (event) => events.push(event) });
+    fakeWin.dispatchMessage({ origin: 'https://3d.froyek.com', source: studioWin as unknown as MessageEventSource, data: { type: 'FROYEK_3D_MANAGER_QUERY', nonce: 'session-nonce-xyz', requestId: '00000000-0000-4000-8000-000000000003', dealId: envelope.dealId, query: { kind: 'save_context', envelope: { ...envelope, revision: 2 }, expectedRevision: 1 } } });
+    await vi.waitFor(() => expect(saveDealWithHandoffSessionMock).toHaveBeenCalled());
+    expect(saveDealWithHandoffSessionMock.mock.calls[0][0]).toEqual({ session: 'opaque-session', targetOrigin: 'https://app.froyek.com' });
+    expect(saveDealWithHandoffSessionMock.mock.calls[0][1]).toBe(envelope.orgId);
+    expect(saveDealWithHandoffSessionMock.mock.calls[0][2]).toBe(envelope.dealId);
+    expect(saveDealWithHandoffSessionMock.mock.calls[0][4]).toBe(1);
+    expect(events).toHaveLength(1);
+    expect((events[0] as { event: { kind: string } }).event.kind).toBe('context_saved');
+    session.dispose();
+  });
+
+  it('emits a typed conflict event when the handoff CAS rejects the save', async () => {
+    const fakeWin = createFakeWindow();
+    const studioWin = { postMessage: vi.fn() };
+    const baseProject = SEED_PROJECTS[0];
+    const initialScene = projectToHouseScene(baseProject);
+    const envelope: DealMemoryEnvelope = {
+      schemaVersion: 'DealMemoryEnvelopeV1', orgId: '00000000-0000-4000-8000-000000000001', dealId: '00000000-0000-4000-8000-000000000002', sessionId: null, estimationId: null, projectId: null, revision: 1,
+      customer: { displayName: '' }, brief: { roomKind: 'other' }, decisions: [], lessons: [], rollingSummary: '',
+    };
+    const events: unknown[] = [];
+    const session = createFroyek3dHostSession({ nonce: 'session-nonce-conflict', initialProject: baseProject, initialScene, dealMemory: envelope, handoffSession: { session: 'opaque-session', targetOrigin: 'https://app.froyek.com' }, win: fakeWin, getTargetWindow: () => studioWin, onManagerEvent: (event) => events.push(event) });
+    saveDealWithHandoffSessionMock.mockResolvedValue({ ok: false, conflict: true, currentRevision: 3 });
+    fakeWin.dispatchMessage({ origin: 'https://3d.froyek.com', source: studioWin as unknown as MessageEventSource, data: { type: 'FROYEK_3D_MANAGER_QUERY', nonce: 'session-nonce-conflict', requestId: '00000000-0000-4000-8000-000000000004', dealId: envelope.dealId, query: { kind: 'save_context', envelope: { ...envelope, revision: 2 }, expectedRevision: 1 } } });
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect((events[0] as { event: { kind: string; currentRevision?: number } }).event).toMatchObject({ kind: 'conflict', currentRevision: 3 });
+    saveDealWithHandoffSessionMock.mockReset();
+    session.dispose();
+  });
+
+  it('fails closed with a conflict event when no opaque handoff session is bound', async () => {
+    const fakeWin = createFakeWindow();
+    const studioWin = { postMessage: vi.fn() };
+    const baseProject = SEED_PROJECTS[0];
+    const initialScene = projectToHouseScene(baseProject);
+    const envelope: DealMemoryEnvelope = {
+      schemaVersion: 'DealMemoryEnvelopeV1', orgId: '00000000-0000-4000-8000-000000000001', dealId: '00000000-0000-4000-8000-000000000002', sessionId: null, estimationId: null, projectId: null, revision: 1,
+      customer: { displayName: '' }, brief: { roomKind: 'other' }, decisions: [], lessons: [], rollingSummary: '',
+    };
+    const events: unknown[] = [];
+    const session = createFroyek3dHostSession({ nonce: 'session-nonce-no-token', initialProject: baseProject, initialScene, dealMemory: envelope, win: fakeWin, getTargetWindow: () => studioWin, onManagerEvent: (event) => events.push(event) });
+    fakeWin.dispatchMessage({ origin: 'https://3d.froyek.com', source: studioWin as unknown as MessageEventSource, data: { type: 'FROYEK_3D_MANAGER_QUERY', nonce: 'session-nonce-no-token', requestId: '00000000-0000-4000-8000-000000000005', dealId: envelope.dealId, query: { kind: 'save_context', envelope: { ...envelope, revision: 2 }, expectedRevision: 1 } } });
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect((events[0] as { event: { kind: string; message: string } }).event).toMatchObject({ kind: 'conflict', message: expect.stringContaining('standalone') });
+    session.dispose();
   });
 });

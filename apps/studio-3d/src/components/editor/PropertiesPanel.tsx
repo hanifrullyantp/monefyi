@@ -215,6 +215,7 @@ function ConfigSection({ item: it, ids, doorCount }: { item: Item; ids: string[]
       {doorCount === 1 && <Field label="Engsel" inline><Select value={cfg.hingeSide ?? 'left'} onChange={(v) => p({ hingeSide: v as 'left' | 'right' })} options={[{ value: 'left', label: 'Kiri' }, { value: 'right', label: 'Kanan' }]} /></Field>}
       {t !== 'sink_base' && <Field label="Jumlah laci" inline><Select value={String(cfg.drawerCount ?? (t === 'drawer_base' ? 3 : t === 'cooktop_base' ? 1 : 0))} onChange={(v) => p({ drawerCount: +v })} options={[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n} laci` }))} /></Field>}
       <Toggle tour="open-shelf-toggle" label="Open shelf (tanpa pintu/laci)" checked={!!cfg.openShelf} onChange={(v) => p({ openShelf: v })} />
+      {(cfg.leftAccessory === 'gas_rack' || cfg.rightAccessory === 'gas_rack') && <Field label="Akses gas" inline><Select value={cfg.gasAccessStyle ?? 'pull_out'} onChange={(v) => p({ gasAccessStyle: v as 'pull_out' | 'swing_door' | 'open_niche' })} options={[{ value: 'pull_out', label: 'Pull-out' }, { value: 'swing_door', label: 'Swing door' }, { value: 'open_niche', label: 'Open niche' }]} /></Field>}
       <Field label="Tinggi toe kick" inline><Num ids={ids} value={cfg.toeKickHeight ?? s.settings.toeKick} min={60} max={150} patch={(v) => ({ config: { toeKickHeight: v } })} /></Field>
     </>);
     if (t === 'wall') return (<>
@@ -222,7 +223,11 @@ function ConfigSection({ item: it, ids, doorCount }: { item: Item; ids: string[]
       <Toggle tour="glass-door-toggle" label="Pintu kaca (glass door)" checked={!!cfg.glassDoor} onChange={(v) => p({ glassDoor: v })} />
       <Field label="Jenis pintu" inline><Select value={cfg.doorType ?? (cfg.liftUp ? 'liftup' : 'swing')} onChange={(v) => p({ doorType: v as 'swing' | 'liftup', liftUp: v === 'liftup' })} options={[{ value: 'swing', label: 'Swing (buka samping)' }, { value: 'liftup', label: 'Pull-up (buka ke atas)' }]} /></Field>
       <Toggle tour="double-stack-toggle" label="Double stack (2 tier)" checked={!!cfg.doubleStack} onChange={(v) => p({ doubleStack: v })} />
-      {cfg.doubleStack && <Field label="Tinggi tier atas" inline><Num ids={ids} value={cfg.upperTierHeight ?? 350} min={200} max={600} patch={(v) => ({ config: { upperTierHeight: v } })} /></Field>}
+      {(cfg.doubleStack || cfg.wallTier1HeightMm !== undefined || cfg.wallTier2HeightMm !== undefined) && <>
+        <Field label="Tinggi tier 1" inline><Num ids={ids} value={cfg.wallTier1HeightMm ?? 700} min={200} max={2800} patch={(v) => ({ config: { wallTier1HeightMm: v } })} /></Field>
+        <Field label="Tinggi tier 2" inline><Num ids={ids} value={cfg.wallTier2HeightMm ?? cfg.upperTierHeight ?? 350} min={200} max={1200} patch={(v) => ({ config: { wallTier2HeightMm: v, upperTierHeight: v } })} /></Field>
+        <Field label="Dalam tier 2" inline><Select value={String(cfg.wallTier2DepthMm ?? 330)} onChange={(v) => p({ wallTier2DepthMm: +v })} options={[330, 400, 500, 600].map((v) => ({ value: String(v), label: `${v} mm` }))} /></Field>
+      </>}
       {corniceControls}
     </>);
     if (t === 'tall') return (<>
@@ -230,7 +235,7 @@ function ConfigSection({ item: it, ids, doorCount }: { item: Item; ids: string[]
       {corniceControls}
     </>);
     if (t === 'corner_base' || t === 'corner_wall') return (<>
-      <Field label="Jenis pintu" inline><Select value={cfg.cornerDoorStyle ?? 'bifold'} onChange={(v) => p({ cornerDoorStyle: v as 'bifold' | 'two' | 'one' })} options={[{ value: 'bifold', label: 'Bi-fold 168°' }, { value: 'two', label: '2 pintu' }, { value: 'one', label: '1 pintu + panel' }]} /></Field>
+      <Field label="Jenis pintu" inline><Select value={cfg.cornerDoorStyle ?? 'bifold'} onChange={(v) => p({ cornerDoorStyle: v as 'bifold' | 'two' | 'one' | 'diagonal' | 'open_corner' })} options={[{ value: 'bifold', label: 'Bi-fold 168°' }, { value: 'diagonal', label: 'Diagonal' }, { value: 'open_corner', label: 'Open corner' }, { value: 'two', label: '2 pintu' }, { value: 'one', label: '1 pintu + panel' }]} /></Field>
       <Field label="Orientasi" inline><Select value={cfg.cornerOrientation ?? 'auto'} onChange={(v) => p({ cornerOrientation: v as 'auto' | 'left' | 'right' })} options={[{ value: 'auto', label: 'Auto-detect tetangga' }, { value: 'left', label: 'Buka ke kanan (sudut kiri)' }, { value: 'right', label: 'Buka ke kiri (sudut kanan)' }]} /></Field>
       {t === 'corner_wall' && corniceControls}
       <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Lebar pintu kiri/kanan = Leg A/B − kedalaman. Handle dibuat pada kedua sub-pintu.</p>

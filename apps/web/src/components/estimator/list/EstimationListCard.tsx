@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ChevronDown, Copy, ExternalLink, GripVertical, Receipt, Rocket, Trash2 } from 'lucide-react';
 import {
   dashboardPillForRow,
@@ -11,6 +11,7 @@ import {
 import { ESTIMATION_STATUS_LABEL, formatRupiahCompact } from '../../../lib/estimatorFormat';
 import { normalizeEstimationStatus } from '../../../lib/estimationStatus';
 import type { Estimation } from '../../../types/estimator';
+import { getSignedImageUrl } from '../../../services/estimationImageService';
 
 type Props = {
   estimation: Estimation;
@@ -114,6 +115,27 @@ export default function EstimationListCard({
   const tone = recencyToneForEstimation(est);
   const pill = dashboardPillForRow(est, newestId);
   const client = est.customer_name?.trim() || 'Tanpa klien';
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const source = est.image_1_url?.trim();
+    if (!source) {
+      setThumbnailUrl(null);
+      return () => { active = false; };
+    }
+    if (/^https?:\/\//i.test(source)) {
+      setThumbnailUrl(source);
+      return () => { active = false; };
+    }
+    setThumbnailUrl(null);
+    void getSignedImageUrl(source).then(url => {
+      if (active) setThumbnailUrl(url);
+    }).catch(() => {
+      if (active) setThumbnailUrl(null);
+    });
+    return () => { active = false; };
+  }, [est.image_1_url]);
 
   const handlePrimaryClick = () => {
     if (selectionMode && onToggleSelect) {
@@ -129,6 +151,7 @@ export default function EstimationListCard({
         }`}
     >
       <div className="flex items-stretch">
+        {thumbnailUrl && <img src={thumbnailUrl} alt={est.image_1_caption?.trim() || est.title || 'Gambar estimasi'} className="h-20 w-20 shrink-0 self-center rounded-lg object-cover" loading="lazy" />}
         {Boolean(dragHandleProps) && !selectionMode && (
           <div
             {...dragHandleProps}

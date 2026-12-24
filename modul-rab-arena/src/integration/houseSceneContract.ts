@@ -30,7 +30,10 @@ export {
   froyekBridgeMessageSchema,
   houseSceneFilename,
   houseSceneV1Schema,
+  isEngineeringStale,
+  mepSystemGraphV1Schema,
   mapFurnitureKind,
+  omitEngineeringGraphs,
   projectToHouseScene,
   pt2dSchema,
   rabResultToSnapshot,
@@ -57,4 +60,6 @@ export type {
   HouseSceneV1,
   Pt2D,
   RabSnapshot,
+  MepSystemGraphV1,
+  StructuralGraphPayloadV1,
 } from "./houseScene";

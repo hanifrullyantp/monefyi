@@ -1,0 +1,174 @@
+import type { Item, ProjectSettings, V3 } from '../types';
+import * as THREE from 'three';
+import { buildPapanPanels } from './engine-papan';
+import type { Panel, ProductionPart, ProductionPartMaterial } from './types';
+
+const PROFILE_DEFAULT = 20;
+const BAR_MATERIAL: ProductionPartMaterial = 'hollow_acp';
+const v = (x: number, y: number, z: number): V3 => ({ x, y, z });
+const box = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => ({ cx, cy, cz, sx, sy, sz });
+const rot = (p: V3, deg: number): V3 => {
+  const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
+};
+
+export interface CabinetFrameOptions {
+  construction?: 'auto' | 'hollow_acp' | 'multiplek18';
+  profileMm?: 20 | 25;
+}
+
+function constructionOf(item: Item, settings: ProjectSettings, opts: CabinetFrameOptions): 'hollow_acp' | 'multiplek18' {
+  const selected = opts.construction ?? settings.production.frameConstruction ?? 'auto';
+  if (selected !== 'auto') return selected;
+  return item.materials.doorMaterial === 'ACP' ? 'hollow_acp' : 'multiplek18';
+}
+
+function addPart(out: ProductionPart[], item: Item, tag: string, n: { value: number }, code: string, kind: ProductionPart['kind'], material: ProductionPartMaterial, b: { cx: number; cy: number; cz: number; sx: number; sy: number; sz: number }, role?: string, cut?: { w: number; h: number; d: number }) {
+  n.value += 1;
+  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role });
+}
+
+function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, acp = false) {
+  for (const p of panels) {
+    if (!p.box) continue;
+    const b = { ...p.box };
+    if (acp) {
+      if (p.kind === 'side') b.sx = 4;
+      else if (p.kind === 'back' || p.kind === 'door' || p.kind === 'drawer' || p.kind === 'toe') b.sz = 4;
+      else b.sy = 4;
+    }
+    const limit = item.dims;
+    b.sx = Math.min(b.sx, limit.w); b.sy = Math.min(b.sy, limit.h); b.sz = Math.min(b.sz, limit.d);
+    b.cx = Math.max(-limit.w / 2 + b.sx / 2, Math.min(limit.w / 2 - b.sx / 2, b.cx));
+    b.cy = Math.max(b.sy / 2, Math.min(limit.h - b.sy / 2, b.cy));
+    b.cz = Math.max(-limit.d / 2 + b.sz / 2, Math.min(limit.d / 2 - b.sz / 2, b.cz));
+    const material = acp ? 'acp4' : p.material === 'ply18' ? 'multiplek18' : p.material;
+    addPart(out, item, tag, n, p.code, 'panel', material, b, p.kind, { w: p.w, h: p.h, d: acp ? 4 : p.t });
+  }
+}
+
+function splitRail(out: ProductionPart[], item: Item, tag: string, n: { value: number }, y: number, z: number, w: number, profile: number, holes: { x: number; w: number }[], role: string) {
+  let cursor = -w / 2;
+  for (const hole of holes.sort((a, b) => a.x - b.x)) {
+    const left = hole.x - hole.w / 2;
+    if (left > cursor + 1) addPart(out, item, tag, n, 'R', 'bar', BAR_MATERIAL, box((cursor + left) / 2, y, z, left - cursor, profile, profile), role);
+    cursor = Math.max(cursor, hole.x + hole.w / 2);
+  }
+  if (cursor < w / 2 - 1) addPart(out, item, tag, n, 'R', 'bar', BAR_MATERIAL, box((cursor + w / 2) / 2, y, z, w / 2 - cursor, profile, profile), role);
+}
+
+function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: ProjectSettings, n: { value: number }, seen: Set<string>, profile: number) {
+  const { w, h, d } = item.dims;
+  const tk = item.config.plinthMm ?? item.config.toeKickHeight ?? settings.toeKick;
+  const top = h;
+  const bottom = item.type === 'wall' ? 0 : tk;
+  const frame = (code: string, b: ReturnType<typeof box>, role: string) => {
+    const p = rot(v(b.cx, b.cy, b.cz), item.rotationY);
+    const ca = Math.abs(Math.cos(item.rotationY * Math.PI / 180)), sa = Math.abs(Math.sin(item.rotationY * Math.PI / 180));
+    const snap = (value: number, step = profile) => Math.round(value / step) * step;
+    const grid = role === 'post' ? profile * 2 : profile;
+    const endpointKey = `${role}|${snap(p.x + item.position.x, grid)}|${Math.round(p.y + item.position.y)}|${snap(p.z + item.position.z, grid)}|${Math.round(b.sx * ca + b.sz * sa)}|${Math.round(b.sy)}|${Math.round(b.sx * sa + b.sz * ca)}`;
+    if (seen.has(endpointKey)) return;
+    seen.add(endpointKey);
+    addPart(out, item, tag, n, code, 'bar', BAR_MATERIAL, b, role);
+  };
+  const xL = -w / 2 + profile / 2, xR = w / 2 - profile / 2;
+  const zF = d / 2 - profile / 2, zB = -d / 2 + profile / 2;
+  for (const x of [xL, xR]) for (const z of [zF, zB]) frame('P', box(x, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
+  if (item.type !== 'wall' && bottom > profile) {
+    const py = bottom / 2;
+    for (const z of [zF, zB]) frame('PL', box(0, py, z, w, profile, profile), 'plinth');
+    for (const x of [xL, xR]) frame('PL', box(x, py, 0, profile, profile, d - 2 * profile), 'plinth');
+  }
+  const holes: { x: number; w: number }[] = [];
+  if (item.type === 'sink_base') holes.push({ x: 0, w: Math.min(w - 2 * profile, Math.max(300, Math.min(w - 120, 760))) });
+  if (item.type === 'cooktop_base') holes.push({ x: 0, w: Math.min(w - 2 * profile, Math.max(300, Math.min(w - 60, 760))) });
+  for (const y of [bottom + profile / 2, top - profile / 2]) {
+    const isTop = y === top - profile / 2;
+    splitRail(out, item, tag, n, y, zF, w - 2 * profile, profile, isTop ? holes : [], isTop ? 'railTop' : 'railBottom');
+    if (isTop) splitRail(out, item, tag, n, y, zB, w - 2 * profile, profile, holes, 'railTop');
+    else frame('C', box(0, y, zB, w - 2 * profile, profile, profile), 'railBottom');
+    for (const x of [xL, xR]) frame('X', box(x, y, 0, profile, profile, d - 2 * profile), 'cross');
+    if (isTop) for (const hole of holes) for (const x of [hole.x - hole.w / 2, hole.x + hole.w / 2]) frame('H', box(x, y, 0, profile, profile, d - 2 * profile), 'openingFrame');
+  }
+  const doors = item.config.doorCount ?? (w > 500 ? 2 : 1);
+  if (doors > 1) frame('M', box(0, (bottom + top) / 2, zF, profile, top - bottom, profile), 'mullion');
+  const drawers = item.config.drawerRatios?.length ?? item.config.drawerCount ?? (item.type === 'drawer_base' ? 3 : item.type === 'cooktop_base' ? 1 : 0);
+  if (drawers > 0) {
+    const ratios = item.config.drawerRatios?.length === drawers ? item.config.drawerRatios : Array(drawers).fill(1);
+    const sum = ratios.reduce((a, b) => a + b, 0);
+    let y = top;
+    ratios.forEach((r, i) => { y -= (top - bottom) * r / sum; frame(`D${i + 1}`, box(0, y, zF, w - 2 * profile, profile, profile), 'drawerRail'); });
+  }
+  if (item.type === 'electronic') {
+    const s1 = { magiccom: 330, dispenser: 580, oven: 340, shelf: 350 }[item.config.slot1 ?? 'magiccom'];
+    frame('S1', box(0, settings.baseHeight + s1, 0, w - 2 * profile, profile, d - 2 * profile), 'slot1');
+    if (item.config.slot1Style === 'framed_pocket') frame('S1F', box(0, settings.baseHeight + s1 + profile, zF, w - 2 * profile, profile, profile), 'slot1Frame');
+  }
+  const tiers = item.config.cabinetTiers ?? [];
+  let tierY = bottom;
+  for (const tier of tiers.slice(0, -1)) {
+    tierY += tier.hMm;
+    if (tierY > bottom + profile && tierY < top - profile) frame('T', box(0, tierY, 0, w - 2 * profile, profile, d - 2 * profile), 'tier');
+  }
+  if (item.type === 'wall' && (item.config.doubleStack || item.config.wallTier2HeightMm || item.config.upperTierHeight)) {
+    const split = item.config.wallTier1HeightMm ?? h - (item.config.wallTier2HeightMm ?? item.config.upperTierHeight ?? 350);
+    if (split > profile && split < h - profile) frame('T', box(0, split, 0, w - 2 * profile, profile, d - 2 * profile), 'tier');
+  }
+  const shelves = item.config.shelfCount ?? (item.type === 'wall' && h > 500 ? 1 : 0);
+  for (let i = 1; i <= shelves; i++) {
+    const sy = bottom + (top - bottom) * i / (shelves + 1);
+    frame(`S${i}`, box(0, sy, 0, w - 2 * profile, profile, d - 2 * profile), 'shelf');
+  }
+}
+
+export function buildCabinetFrameLocal(items: Item[], settings: ProjectSettings, tags?: Record<string, string>, options: CabinetFrameOptions = {}): ProductionPart[] {
+  const out: ProductionPart[] = [], n = { value: 0 }, seen = new Set<string>();
+  for (const item of items) {
+    const tag = tags?.[item.id] ?? item.id;
+    const panels = buildPapanPanels(item, settings, tag);
+    const hollow = constructionOf(item, settings, options) === 'hollow_acp';
+    panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, hollow);
+    if (hollow) hollowParts(out, item, tag, settings, n, seen, options.profileMm ?? settings.production.hollowProfileMm ?? PROFILE_DEFAULT);
+  }
+  const counts = new Map<string, number>();
+  return out.map((part) => {
+    const i = counts.get(part.unitId) ?? 0; counts.set(part.unitId, i + 1);
+    const code = `${String.fromCharCode(65 + i % 26)}${Math.floor(i / 26) + 1}`;
+    return { ...part, code, id: `${part.unitId}-${code}` };
+  });
+}
+
+export function worldCenter(part: ProductionPart): V3 {
+  const p = rot(v(part.box.cx, part.box.cy, part.box.cz), part.transform.rotationY);
+  return { x: p.x + part.transform.position.x, y: p.y + part.transform.position.y, z: p.z + part.transform.position.z };
+}
+
+export function partEnvelope(part: ProductionPart): { min: V3; max: V3 } {
+  const c = worldCenter(part), a = Math.abs(Math.cos(part.transform.rotationY * Math.PI / 180)), b = Math.abs(Math.sin(part.transform.rotationY * Math.PI / 180));
+  const sx = part.box.sx * a + part.box.sz * b, sz = part.box.sx * b + part.box.sz * a;
+  return { min: { x: c.x - sx / 2, y: c.y - part.box.sy / 2, z: c.z - sz / 2 }, max: { x: c.x + sx / 2, y: c.y + part.box.sy / 2, z: c.z + sz / 2 } };
+}
+
+/** Renderer produksi memakai hierarki unit yang sama dengan SceneController: position + rotationY pada parent. */
+export function buildProductionPartGroup(parts: ProductionPart[], items: Item[]): { group: THREE.Group; dispose: () => void } {
+  const group = new THREE.Group(), geos = new Map<string, THREE.BoxGeometry>(), mats = new Map<string, THREE.MeshStandardMaterial>();
+  const byId = new Map(items.map((item) => [item.id, item]));
+  for (const part of parts) {
+    let unit = group.children.find((child) => child.userData.unitId === part.unitId) as THREE.Group | undefined;
+    if (!unit) {
+      unit = new THREE.Group(); unit.userData.unitId = part.unitId;
+      unit.position.set(part.transform.position.x, part.transform.position.y, part.transform.position.z);
+      unit.rotation.y = part.transform.rotationY * Math.PI / 180;
+      group.add(unit);
+    }
+    const d = part.box, gk = `${d.sx}|${d.sy}|${d.sz}`;
+    let geometry = geos.get(gk); if (!geometry) { geometry = new THREE.BoxGeometry(d.sx, d.sy, d.sz); geos.set(gk, geometry); }
+    const item = byId.get(part.unitId);
+    const color = part.kind === 'bar' ? '#A9A9B2' : item?.materials.bodyColor ?? '#F2F2F0';
+    const mk = `${color}|${part.kind}`;
+    let material = mats.get(mk); if (!material) { material = new THREE.MeshStandardMaterial({ color, metalness: part.kind === 'bar' ? 0.75 : 0.02, roughness: 0.42, transparent: part.kind === 'panel' && part.material === 'acp4', opacity: part.kind === 'panel' && part.material === 'acp4' ? 0.3 : 1 }); mats.set(mk, material); }
+    const mesh = new THREE.Mesh(geometry, material); mesh.position.set(d.cx, d.cy, d.cz); mesh.userData.productionPartId = part.id; unit.add(mesh);
+  }
+  return { group, dispose: () => { geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); } };
+}

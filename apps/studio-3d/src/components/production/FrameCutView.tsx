@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FileDown, FileSpreadsheet, Scissors } from 'lucide-react';
-import type { FrameResult } from '../../production/frame';
-import { KERF, PROFILE_LABEL, ROLE_LABEL, exportCutCsv, exportCutPdf, planCuts, totalBuy, type CutPlan } from '../../production/cutlist';
+import { KERF, PROFILE_LABEL, ROLE_LABEL, exportCutCsv, exportCutPdf, planPartCuts, totalBuy, type CutPlan } from '../../production/cutlist';
+import type { ProductionPart } from '../../production/types';
 import { toast } from '../ui';
 import { useStore } from '../../store';
 
@@ -31,9 +31,9 @@ function BarRow({ plan, index }: { plan: CutPlan; index: number }) {
 }
 
 /** Daftar potong rangka: optimasi batang 6 m, visual per batang, tabel potongan terkelompok, ekspor CSV/PDF. */
-export function FrameCutView({ frame }: { frame: FrameResult }) {
+export function FrameCutView({ parts }: { parts: ProductionPart[] }) {
   const name = useStore((s) => s.projectName);
-  const plans = useMemo(() => planCuts(frame), [frame]);
+  const plans = useMemo(() => planPartCuts(parts), [parts]);
   const [sel, setSel] = useState<string>('all');
   const [busy, setBusy] = useState(false);
   const shown = sel === 'all' ? plans : plans.filter((p) => p.profile === sel);

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createManagerBridge, isStrictManagerOrigin } from '../src/architecture/managerBridge';
-import { postBridgeToHost } from '../src/architecture/bridgeRuntime';
+import { consumeHandoffFromHash, createManagerBridge, isStrictManagerOrigin } from '../src/architecture/managerBridge';
+import { applyContextSaveResult, postBridgeToHost } from '../src/architecture/bridgeRuntime';
 
 const dealId = '00000000-0000-4000-8000-000000000002';
 const requestId = '00000000-0000-4000-8000-000000000003';
@@ -12,6 +12,48 @@ function base(query: unknown) {
 }
 
 describe('UM-08 manager bridge', () => {
+  it('applies a context revision only after context_saved', () => {
+    const session = {
+      session: 'opaque-session',
+      dealId,
+      orgId: '00000000-0000-4000-8000-000000000010',
+      envelope: {
+        schemaVersion: 'DealMemoryEnvelopeV1' as const,
+        orgId: '00000000-0000-4000-8000-000000000010',
+        dealId,
+        sessionId: null,
+        estimationId: null,
+        projectId: null,
+        revision: 1,
+        customer: { displayName: 'Bu Rina' },
+        brief: { roomKind: 'kitchen' as const },
+        decisions: [],
+        lessons: [],
+        rollingSummary: 'ringkas',
+      },
+    };
+    const pending = { envelope: { ...session.envelope, revision: 2 } };
+    const contextSaved = { type: 'FROYEK_3D_MANAGER_EVENT' as const, nonce, requestId, dealId, event: { kind: 'context_saved' as const, dealMemory: pending.envelope, revision: 2 } };
+    expect(session.envelope.revision).toBe(1);
+    expect(applyContextSaveResult(session, { ...contextSaved, event: { kind: 'error', code: 'MANAGER_ERROR', message: 'failed' } })).toBe('error');
+    expect(session.envelope.revision).toBe(1);
+    expect(applyContextSaveResult(session, contextSaved)).toBe('saved');
+    expect(session.envelope.revision).toBe(2);
+  });
+
+  it('exchanges handoff against the configured endpoint and removes the fragment first', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', { location: { hash: '#handoff=opaque%20code', pathname: '/studio', search: '?bridge=1', origin: 'https://3d.froyek.com' }, history: { replaceState } });
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ session: 'opaque-session', orgId: '00000000-0000-4000-8000-000000000010', dealId, revision: 1, envelope: { schemaVersion: 'DealMemoryEnvelopeV1', orgId: '00000000-0000-4000-8000-000000000010', dealId, sessionId: null, estimationId: null, projectId: null, revision: 1, customer: { displayName: 'Bu Rina' }, brief: { roomKind: 'kitchen' }, decisions: [], lessons: [], rollingSummary: 'ringkas' }, design: { schemaVersion: 'FroyekDesignV3', projectName: 'Dapur', units: [], customAssemblies: [] } }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const session = await consumeHandoffFromHash();
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/studio?bridge=1');
+    expect(fetchMock).toHaveBeenCalledWith('https://example.supabase.co/functions/v1/studio-handoff', expect.objectContaining({ body: JSON.stringify({ action: 'exchange', code: 'opaque code', targetOrigin: 'https://3d.froyek.com' }) }));
+    expect(session?.session).toBe('opaque-session');
+    expect(session?.design?.kind).toBe('froyek_design_v3');
+    vi.unstubAllGlobals();
+  });
   it('uses a strict origin allowlist', () => {
     expect(isStrictManagerOrigin('https://froyek.com')).toBe(true);
     expect(isStrictManagerOrigin('https://3d.froyek.com')).toBe(true);

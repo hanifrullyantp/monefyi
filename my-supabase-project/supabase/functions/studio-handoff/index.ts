@@ -6,20 +6,29 @@ import { checkRateLimit } from "../_shared/rateLimit.ts";
 import { getAnonClient, getServiceClient } from "../_shared/supabase.ts";
 import {
   HANDOFF_INVALID,
+  HandoffRevisionConflict,
   createHandoff,
   exchangeHandoff,
   loadSession,
+  saveContext,
   mapCreateOwnerOrgError,
+  assertWebCallerOrigin,
   type HandoffRow,
   type HandoffStore,
 } from "../_shared/studioHandoff.ts";
 
 const DEFAULT_STUDIO_ORIGINS = ["https://3d.froyek.com", "https://3d.intero.id"];
+const DEFAULT_WEB_ORIGINS = ["https://froyek.com", "https://www.froyek.com", "https://app.froyek.com", "https://estimator.froyek.com", "http://localhost:5173", "http://localhost:3000"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function allowedOrigins(): ReadonlySet<string> {
   const configured = Deno.env.get("STUDIO_HANDOFF_ALLOWED_ORIGINS")?.split(",").map((value) => value.trim()).filter(Boolean);
   return new Set(configured?.length ? configured : DEFAULT_STUDIO_ORIGINS);
+}
+
+function allowedWebOrigins(): ReadonlySet<string> {
+  const configured = Deno.env.get("STUDIO_HANDOFF_WEB_ORIGINS")?.split(",").map((value) => value.trim()).filter(Boolean);
+  return new Set(configured?.length ? configured : DEFAULT_WEB_ORIGINS);
 }
 
 function isUuid(value: unknown): value is string {
@@ -112,6 +121,22 @@ function makeStore(userClient: ReturnType<typeof createClient>, serviceClient: R
       if (error) throw error;
       return data ? mapRow(data) : null;
     },
+    async getDealContext(dealId, orgId) {
+      const { data, error } = await serviceClient.from("planner_deal_contexts").select("envelope, design, revision").eq("id", dealId).eq("org_id", orgId).maybeSingle();
+      if (error) throw error;
+      return data ? { envelope: data.envelope, design: data.design, revision: data.revision } : null;
+    },
+    async saveContext(input) {
+      const { data, error } = await serviceClient.from("planner_deal_contexts")
+        .update({ envelope: input.envelope, ...(input.design !== undefined ? { design: input.design } : {}), revision: input.expectedRevision + 1 })
+        .eq("id", input.dealId).eq("org_id", input.orgId).eq("revision", input.expectedRevision)
+        .select("envelope, design, revision").maybeSingle();
+      if (error) throw error;
+      if (data) return { row: { envelope: data.envelope, design: data.design, revision: data.revision } };
+      const { data: current, error: currentError } = await serviceClient.from("planner_deal_contexts").select("revision").eq("id", input.dealId).eq("org_id", input.orgId).maybeSingle();
+      if (currentError) throw currentError;
+      return { row: null, currentRevision: current?.revision };
+    },
   };
 }
 
@@ -127,8 +152,9 @@ serve(async (req) => {
     if (!isObject(body) || typeof body.action !== "string") return invalid(req);
 
     const origins = allowedOrigins();
+    const webOrigins = allowedWebOrigins();
     const action = body.action;
-    if (action !== "create" && action !== "exchange" && action !== "session") return invalid(req);
+    if (action !== "create" && action !== "exchange" && action !== "session" && action !== "save_context") return invalid(req);
     let actorUserId: string | null = null;
     if (action === "create") {
       const userClient = getAnonClient(authHeader ?? "");
@@ -138,7 +164,7 @@ serve(async (req) => {
     const clock = { now: () => new Date() };
 
     if (action === "create") {
-      if (!hasOnlyKeys(body, ["action", "orgId", "dealId", "targetOrigin"]) || !isUuid(body.orgId) || !isUuid(body.dealId) || !isOrigin(body.targetOrigin, origins)) return invalid(req);
+      if (!hasOnlyKeys(body, ["action", "orgId", "dealId", "targetOrigin"]) || !isUuid(body.orgId) || !isUuid(body.dealId) || !isOrigin(body.targetOrigin, origins) || !req.headers.get("Origin") || !webOrigins.has(req.headers.get("Origin")!)) return invalid(req);
       await checkRateLimit(serviceClient, actorUserId!, "invitation_create");
       const result = await createHandoff({ actorUserId: actorUserId!, orgId: body.orgId, dealId: body.dealId, targetOrigin: body.targetOrigin, allowedOrigins: origins, store, clock });
       return json(req, result);
@@ -148,14 +174,21 @@ serve(async (req) => {
       const requestOrigin = req.headers.get("Origin");
       if (!hasOnlyKeys(body, ["action", "code", "targetOrigin"]) || typeof body.code !== "string" || !isOrigin(body.targetOrigin, origins) || requestOrigin !== body.targetOrigin) return invalid(req);
       const result = await exchangeHandoff({ code: body.code, targetOrigin: requestOrigin, allowedOrigins: origins, store, clock });
-      return json(req, { session: result.session, envelope: result.row.envelope, design: result.row.design, orgId: result.row.orgId, dealId: result.row.dealId, sessionExpiresAt: result.row.sessionExpiresAt });
+      return json(req, { session: result.session, envelope: result.row.envelope, design: result.row.design, revision: result.row.revision, orgId: result.row.orgId, dealId: result.row.dealId, sessionExpiresAt: result.row.sessionExpiresAt });
     }
 
     if (action === "session") {
       const requestOrigin = req.headers.get("Origin");
       if (!hasOnlyKeys(body, ["action", "session", "targetOrigin"]) || typeof body.session !== "string" || !isOrigin(body.targetOrigin, origins) || requestOrigin !== body.targetOrigin) return invalid(req);
       const row = await loadSession({ session: body.session, targetOrigin: requestOrigin, allowedOrigins: origins, store, clock });
-      return json(req, { envelope: row.envelope, design: row.design, orgId: row.orgId, dealId: row.dealId, sessionExpiresAt: row.sessionExpiresAt });
+      return json(req, { envelope: row.envelope, design: row.design, revision: row.revision, orgId: row.orgId, dealId: row.dealId, sessionExpiresAt: row.sessionExpiresAt });
+    }
+
+    if (action === "save_context") {
+      const requestOrigin = req.headers.get("Origin");
+      if (!hasOnlyKeys(body, ["action", "session", "targetOrigin", "envelope", "design", "expectedRevision"]) || typeof body.session !== "string" || !isOrigin(body.targetOrigin, origins) || !requestOrigin || !webOrigins.has(requestOrigin) || !Number.isInteger(body.expectedRevision)) return invalid(req);
+      const context = await saveContext({ session: body.session, targetOrigin: body.targetOrigin, allowedOrigins: origins, callerOrigin: requestOrigin, allowedWebOrigins: webOrigins, envelope: body.envelope, design: body.design, expectedRevision: body.expectedRevision, store, clock });
+      return json(req, { envelope: context.envelope, design: context.design, revision: context.revision });
     }
 
     return invalid(req);
@@ -164,6 +197,7 @@ serve(async (req) => {
     if (authFailure.status !== 500) return json(req, { error: authFailure.message }, authFailure.status);
     if (error instanceof Error && (error.message === HANDOFF_INVALID || error.message === "UNAUTHORIZED")) return invalid(req);
     if (error instanceof Error && error.message === "RATE_LIMIT_EXCEEDED") return json(req, { error: "RATE_LIMIT_EXCEEDED" }, 429);
+    if (error instanceof HandoffRevisionConflict) return json(req, { error: error.message, currentRevision: error.currentRevision }, 409);
     return json(req, { error: "Handoff unavailable" }, 500);
   }
 });

@@ -4,7 +4,7 @@ import { createElement, type ComponentType } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 const Workspace = ManagerWorkspace as ComponentType<ManagerWorkspaceProps>;
-import { ManagerWorkspace, buildConceptSvg, canGenerate3D, isReadOnlyEstimationStatus, type ManagerWorkspaceProps } from '../ManagerWorkspace';
+import { ManagerWorkspace, buildConceptSvg, buildStudioHandoffLaunchUrl, canGenerate3D, isReadOnlyEstimationStatus, type ManagerWorkspaceProps, validateManagerEstimationInput } from '../ManagerWorkspace';
 
 const estimation = {
   id: 'est-1', org_id: 'org-1', code: 'EST-1', title: 'Kitchen', customer_name: 'Klien', customer_phone: null, customer_address: null,
@@ -45,6 +45,34 @@ describe('ManagerWorkspace concepts', () => {
 
   it('keeps included items without a price blocked', () => {
     expect(canGenerate3D({ hasEstimation: true, readOnly: false, hasUnpricedItems: true, hasPendingChanges: false, approved: true })).toBe(false);
+  });
+
+  it('fails closed when the studio handoff code or target origin is missing', () => {
+    expect(() => buildStudioHandoffLaunchUrl(null, 'opaque-code')).toThrow(/handoff tidak valid/i);
+    expect(() => buildStudioHandoffLaunchUrl('https://3d.froyek.com', null)).toThrow(/handoff tidak valid/i);
+    expect(buildStudioHandoffLaunchUrl('https://3d.froyek.com', 'opaque-code')).toContain('handoff=opaque-code');
+  });
+
+  it('validates full RAB after applying wizard values', () => {
+    const result = validateManagerEstimationInput({
+      orgId: 'org-1',
+      userId: 'user-1',
+      command: 'Hitung RAB rumah lengkap',
+      wizardValues: { panjang: '120 m2' },
+    });
+    expect(result.brief?.intent).toBe('full_rab');
+    expect(result.brief?.dimensions.widthM).toBe(120);
+    expect(result.message).toMatch(/RAB lengkap membutuhkan data proyek/i);
+  });
+
+  it('fails closed when the authenticated user ID is missing', () => {
+    const result = validateManagerEstimationInput({
+      orgId: 'org-1',
+      command: 'Buat penawaran kitchen set 3 meter sink',
+      wizardValues: { susun: 'satu susun' },
+    });
+    expect(result.brief).toBeUndefined();
+    expect(result.message).toMatch(/Sesi pengguna tidak valid/i);
   });
 
   it('renders accessible mobile tabs, approval control, and price block', () => {

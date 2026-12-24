@@ -155,7 +155,7 @@ export function matsFor(cache: MatCache, m: Materials): MatSet {
   const handle = cache.get(m.handleColor, { roughness: handleDark ? 0.3 : 0.4, metalness: handleDark ? 0.6 : 0.9 });
   return {
     door, body, side, toe, handle,
-    interior: cache.get(bodyColor, { roughness: 0.7, metalness: 0.0 }),
+    interior: cache.get(m.interiorColor ?? bodyColor, { roughness: 0.7, metalness: 0.0 }),
     glass: cache.get('#BFE3EE', { roughness: 0.05, metalness: 0.1, opacity: 0.32, side: THREE.DoubleSide }),
     frame: cache.get(m.doorColor, { roughness: 0.4, metalness: 0.3 }),
     steel: cache.get('#C8CCD0', { roughness: 0.35, metalness: 0.85 }),

@@ -89,6 +89,7 @@ export function genSpiceRack(o: AccOpts): AccBuilt {
 // 3. RAK GAS TARIK (12kg pink Pertamina / 3kg hijau / 5.5kg biru)
 export function genGasRack(o: AccOpts): AccBuilt {
   const g = new THREE.Group();
+  const gas = new THREE.Group();
   const type = o.gasType ?? '12kg';
   const spec = type === '12kg' ? { r: 150, h: 520, color: '#F28CB1' } : type === '3kg' ? { r: 110, h: 280, color: '#2E8B57' } : { r: 125, h: 400, color: '#2E6DB4' };
   const iw = o.w - 50, id = o.d - 60;
@@ -97,15 +98,16 @@ export function genGasRack(o: AccOpts): AccBuilt {
   for (let i = 0; i < 4; i++) g.add(boxMin(iw - 10, 6, 10, o.mats.chrome, -(iw - 10) / 2, 40, -id + 20 + i * ((id - 50) / 3)));
   const body = o.cache.get(spec.color, { roughness: 0.35, metalness: 0.4 });
   const cz = -id / 2, cy = 46;
-  g.add(cyl(spec.r, spec.r, spec.h, body, 0, cy + spec.h / 2, cz, 32));
-  const dome = sphere(spec.r, body, 0, cy + spec.h, cz, 24); dome.scale.y = 0.42; g.add(dome);
-  const dome2 = sphere(spec.r, body, 0, cy, cz, 24); dome2.scale.y = 0.3; g.add(dome2);
-  g.add(torus(spec.r * 0.55, 10, body, 0, cy + spec.h + spec.r * 0.42 + 2, cz));
-  const ring = cyl(spec.r * 0.85, spec.r * 0.85, 10, body, 0, cy + 5, cz, 24, true); g.add(ring);
-  g.add(cyl(24, 24, 30, o.mats.steel, 0, cy + spec.h + spec.r * 0.42 + 10, cz, 16)); // valve
-  g.add(box(56, 40, 56, o.mats.black, 0, cy + spec.h + spec.r * 0.42 + 46, cz)); // regulator
-  g.add(cyl(14, 14, 60, o.mats.black, 40, cy + spec.h + spec.r * 0.42 + 46, cz, 12)); // knob
-  const hose = cyl(7, 7, 220, o.mats.black, 0, cy + spec.h + spec.r * 0.42 + 46, cz - 110, 8); hose.rotation.x = Math.PI / 2; g.add(hose);
+   gas.add(cyl(spec.r, spec.r, spec.h, body, 0, cy + spec.h / 2, cz, 32));
+   const dome = sphere(spec.r, body, 0, cy + spec.h, cz, 24); dome.scale.y = 0.42; gas.add(dome);
+   const dome2 = sphere(spec.r, body, 0, cy, cz, 24); dome2.scale.y = 0.3; gas.add(dome2);
+   gas.add(torus(spec.r * 0.55, 10, body, 0, cy + spec.h + spec.r * 0.42 + 2, cz));
+   const ring = cyl(spec.r * 0.85, spec.r * 0.85, 10, body, 0, cy + 5, cz, 24, true); gas.add(ring);
+   gas.add(cyl(24, 24, 30, o.mats.steel, 0, cy + spec.h + spec.r * 0.42 + 10, cz, 16)); // valve
+   gas.add(box(56, 40, 56, o.mats.black, 0, cy + spec.h + spec.r * 0.42 + 46, cz)); // regulator
+   gas.add(cyl(14, 14, 60, o.mats.black, 40, cy + spec.h + spec.r * 0.42 + 46, cz, 12)); // knob
+   const hose = cyl(7, 7, 220, o.mats.black, 0, cy + spec.h + spec.r * 0.42 + 46, cz - 110, 8); hose.rotation.x = Math.PI / 2; gas.add(hose);
+   g.add(gas);
   const style = o.gasAccessStyle ?? 'pull_out';
   if (style === 'pull_out') {
     // Keep the legacy pull-out construction and animation unchanged.
@@ -116,7 +118,7 @@ export function genGasRack(o: AccOpts): AccBuilt {
     const door = makeDoor({ w: o.w - 2, h: o.h, mat: o.mats.door, hinge: 'left', handle: o.handle, openAngle: 110 });
     door.pivot.position.set(-o.w / 2 + 1, 0, T / 2);
     g.add(door.pivot);
-    return { group: g, animatables: [door.anim], ownFront: true };
+     return { group: g, animatables: [door.anim, pulloutAnim(gas, Math.min(380, o.d * 0.7))], ownFront: true };
   }
   // open_niche deliberately leaves the cylinder visible without a front panel.
   return { group: g, animatables: [], ownFront: false };

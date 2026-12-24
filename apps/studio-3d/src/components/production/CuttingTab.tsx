@@ -115,7 +115,7 @@ function CabinetTree({ items, bundle }: { items: Item[]; bundle: ProductionBundl
   );
 }
 
-export function CuttingTab({ items, frame, bundle, methodLabel }: { items: Item[]; frame: FrameResult; bundle: ProductionBundle; methodLabel: string }) {
+export function CuttingTab({ items, bundle, methodLabel }: { items: Item[]; frame: FrameResult; bundle: ProductionBundle; methodLabel: string }) {
   const s = useStore(); const isMobile = useIsMobile();
   const [sub, setSub] = useState<Sub>('frame');
   const [scope, setScope] = useState<'all' | 'selected'>('all');
@@ -149,7 +149,7 @@ export function CuttingTab({ items, frame, bundle, methodLabel }: { items: Item[
         <div className="seg" style={{ minWidth: 'max-content' }}>{tabs.map(([id, label, icon]) => <button key={id} className={sub === id ? 'active' : ''} onClick={() => setSub(id)}>{icon}{label}</button>)}</div>
       </div>
       <div className="flex-1 min-h-0">
-        {sub === 'frame' && <div className="h-full overflow-y-auto"><FrameCutView frame={frame} /></div>}
+        {sub === 'frame' && <div className="h-full overflow-y-auto"><FrameCutView parts={bundle.parts ?? []} /></div>}
         {sub === 'table' && <div className="h-full overflow-y-auto"><PanelTable panels={bundle.panels} items={items} onlyId={selectedId} /></div>}
         {sub === 'status' && <div className="h-full overflow-y-auto"><StatusBoard items={items} bundle={bundle} /></div>}
         {sub === 'panel' && (isMobile ? panelBody : (

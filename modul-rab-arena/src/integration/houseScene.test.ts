@@ -14,6 +14,7 @@ import {
   froyekBridgeMessageSchema,
   houseSceneFilename,
   houseSceneV1Schema,
+  isEngineeringStale,
   projectToHouseScene,
   rabResultToSnapshot,
 } from "./houseSceneContract";
@@ -160,6 +161,41 @@ describe("houseScene — Ekspor & Kontrak HouseSceneV1", () => {
       };
       expect(exportHouseScene(resizedOpening).meta.geometryHash).not.toBe(s1.meta.geometryHash);
     }
+  });
+
+  it("menyertakan graph engineering kanonik, menjaga hash, dan menandai graph stale setelah geometri berubah", () => {
+    const scene = exportHouseScene(makeDemo120Project());
+    expect(scene.structural?.version).toBe("StructuralGraphV1");
+    expect(scene.mep?.version).toBe("MepSystemGraphV1");
+    expect(scene.sourceGeometryHash).toBe(scene.meta.geometryHash);
+    expect(scene.structural?.columns.every((c) => Number.isFinite(c.position.x) && Number.isFinite(c.position.z))).toBe(true);
+
+    const parsed = houseSceneV1Schema.parse(JSON.parse(JSON.stringify(scene)));
+    expect(parsed.structural?.version).toBe("StructuralGraphV1");
+    expect(parsed.mep?.version).toBe("MepSystemGraphV1");
+    expect(parsed.meta.geometryHash).toBe(scene.meta.geometryHash);
+
+    const edited = { ...scene, meta: { ...scene.meta, geometryHash: "0000000000000000" } };
+    expect(isEngineeringStale(edited)).toBe(true);
+  });
+
+  it("menempatkan kolom L-shape di dalam footprint kanonik", () => {
+    const project = makeDemo120Project();
+    project.model.levels[0].footprint.points = [
+      { x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 8 }, { x: 0, y: 8 },
+    ];
+    const scene = exportHouseScene(project);
+    const footprint = scene.levels[0].footprint;
+    const pointInPolygon = (x: number, z: number) => {
+      let inside = false;
+      for (let i = 0, j = footprint.length - 1; i < footprint.length; j = i++) {
+        const a = footprint[i];
+        const b = footprint[j];
+        if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      }
+      return inside;
+    };
+    expect(scene.structural?.columns.filter((c) => c.level === 0).every((c) => pointInPolygon(c.position.x, c.position.z))).toBe(true);
   });
 
   it("memetakan openings & furniture dengan tepat termasuk konversi titik pusat (x + w/2, y + d/2)", () => {

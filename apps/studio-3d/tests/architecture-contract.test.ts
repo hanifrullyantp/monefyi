@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { froyekBridgeMessageSchema, houseSceneV1Schema, parseHouseSceneV1 } from '../src/architecture/contract';
+import { froyekBridgeMessageSchema, houseSceneV1Schema, parseHouseSceneV1, isEngineeringStale } from '../src/architecture/contract';
 
 describe('HouseSceneV1 contract (3d-intero-app)', () => {
   const sampleScene = {
@@ -107,5 +107,28 @@ describe('HouseSceneV1 contract (3d-intero-app)', () => {
   it('menolak dokumen bukan house_scene tanpa crash', () => {
     expect(parseHouseSceneV1({ app: '3d-intero', kind: 'wizard' })).toBeNull();
   });
-});
 
+  it('menerima graph engineering bounded dengan field tambahan dan mempertahankan hash lama', () => {
+    const scene = {
+      ...sampleScene,
+      sourceGeometryHash: '1111111111111111',
+      structural: {
+        version: 'StructuralGraphV1', modelId: 'p-1', disclaimer: 'Pra-rencana', axesX: [], axesZ: [],
+        columns: [{ id: 'c1', level: 0, position: { x: 1, z: 2, vendorTag: 'keep' }, width: 0.2, depth: 0.2, height: 3, elevationZ: 0 }],
+        foundations: [], beams: [], slabs: [], roofTrusses: [], rebarSchedules: [], reconciliation: {
+          columns: {}, kolomPraktis: {}, sloof: {}, stripBatuKali: {}, footplat: {}, foundations: {}, beams: {}, ringBalok: {}, slabs: {}, total: {},
+        },
+      },
+      mep: {
+        version: 'MepSystemGraphV1', seed: 1,
+        electrical: { lighting: [], switches: [], outlets: [], panels: [], circuits: [], luxSummary: [], totalVa: 0, recommendedVa: 0, cableBranchM: 0, feederM: 0, conduitM: 0, pointCount: 0 },
+        plumbing: { fixtures: [], pipes: [] }, hvac: { acUnits: [], exhaustFans: [] }, lighting: [], switches: [], outlets: [], panels: [], circuits: [], takeoff: { lines: [], electricalPointCount: 0, waterPointCount: 0, totalNewItems: 0, variables: {} },
+      },
+    };
+    const parsed = houseSceneV1Schema.safeParse(scene);
+    expect(parsed.success).toBe(true);
+    expect(parsed.success && parsed.data.structural?.columns[0].position.vendorTag).toBe('keep');
+    expect(parsed.success && parsed.data.meta.geometryHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(isEngineeringStale({ meta: { ...sampleScene.meta, geometryHash: '2222222222222222' }, sourceGeometryHash: '1111111111111111' })).toBe(true);
+  });
+});

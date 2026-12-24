@@ -1,14 +1,13 @@
 import * as THREE from 'three';
 import type { RenderCamera, RenderPasses } from './types';
 
-export interface StructurePasses extends RenderPasses {
-  crease: string;
-}
+export type StructurePasses = RenderPasses;
 
-export type LegacyRenderPasses = Omit<RenderPasses, 'depth' | 'normal' | 'segment'> & {
+export type LegacyRenderPasses = Omit<RenderPasses, 'depth' | 'normal' | 'segment' | 'crease'> & {
   depth: null;
   normal: null;
   segment: null;
+  crease: null;
 };
 
 type CaptureInput = {
@@ -21,11 +20,7 @@ type CaptureInput = {
 };
 
 function dataUrl(pixels: Uint8Array, width: number, height: number): string {
-  if (typeof document === 'undefined') {
-    let binary = '';
-    for (const byte of pixels) binary += String.fromCharCode(byte);
-    return `data:application/octet-stream;base64,${btoa(binary)}`;
-  }
+  if (typeof document === 'undefined' || typeof ImageData === 'undefined') throw new Error('Browser PNG capture is unavailable.');
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -33,8 +28,12 @@ function dataUrl(pixels: Uint8Array, width: number, height: number): string {
   for (let y = 0; y < height; y += 1) {
     image.data.set(pixels.subarray(y * width * 4, (y + 1) * width * 4), (height - y - 1) * width * 4);
   }
-  canvas.getContext('2d')?.putImageData(image, 0, 0);
-  return canvas.toDataURL('image/png');
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('PNG capture canvas is unavailable.');
+  context.putImageData(image, 0, 0);
+  const result = canvas.toDataURL('image/png');
+  if (!/^data:image\/png;base64,/.test(result)) throw new Error('PNG capture could not be persisted.');
+  return result;
 }
 
 function objectColor(object: THREE.Object3D): THREE.Color {
@@ -62,6 +61,7 @@ export function captureStructurePasses(input: CaptureInput): StructurePasses {
     overrideMaterial: scene.overrideMaterial,
   };
   const materials = new Map<THREE.Mesh | THREE.LineSegments, THREE.Material | THREE.Material[]>();
+  const visibility = new Map<THREE.Object3D, boolean>();
   let creaseGroup: THREE.Group | null = null;
   const render = (material: THREE.Material | null): string => {
     scene.overrideMaterial = material;
@@ -96,12 +96,19 @@ export function captureStructurePasses(input: CaptureInput): StructurePasses {
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh || !(mesh.geometry instanceof THREE.BufferGeometry)) return;
-      const edges = new THREE.EdgesGeometry(mesh.geometry, 30);
-      const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff }));
+      const edges = new THREE.EdgesGeometry(mesh.geometry, 25);
+      const lines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000 }));
       lines.matrix.copy(mesh.matrixWorld);
       group.add(lines);
     });
     scene.add(group);
+    renderer.setClearColor(0xffffff, 1);
+    scene.traverse((object) => {
+      if (object === group || object.parent === group) return;
+      if (!(object instanceof THREE.Mesh) && !(object instanceof THREE.LineSegments)) return;
+      visibility.set(object, object.visible);
+      object.visible = false;
+    });
     const crease = render(null);
     return {
       shaded, depth, normal, segment, crease,
@@ -119,6 +126,7 @@ export function captureStructurePasses(input: CaptureInput): StructurePasses {
       });
     }
     materials.forEach((material, mesh) => { mesh.material = material; });
+    visibility.forEach((visible, object) => { object.visible = visible; });
     scene.overrideMaterial = original.overrideMaterial;
     renderer.setRenderTarget(original.target);
     renderer.setViewport(original.viewport);
@@ -135,5 +143,5 @@ export function captureStructurePasses(input: CaptureInput): StructurePasses {
 }
 
 export function buildPasses(shaded: string, camera: RenderCamera, seed: number): LegacyRenderPasses {
-  return { shaded, depth: null, normal: null, segment: null, camera, seed };
+  return { shaded, depth: null, normal: null, segment: null, crease: null, camera, seed };
 }

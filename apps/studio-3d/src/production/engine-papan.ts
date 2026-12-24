@@ -210,15 +210,22 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       };
       plate('BT', 'Bottom', 'bottom', tk + T / 2, 'ply18', T);
       plate('TP', 'Top', 'top', tk + bodyH - T / 2, 'ply18', T);
-      if (bodyH > 500) plate('SH', 'Rak L', 'shelf', tk + bodyH / 2, 'ply15', 15);
+       const shelfCount = Math.max(0, Math.floor(cfg.shelfCount ?? 1));
+       if (bodyH > 500 && shelfCount > 0) {
+         for (let i = 1; i <= shelfCount; i++) {
+           plate(`SH${i}`, `Rak L ${i}`, 'shelf', tk + bodyH * i / (shelfCount + 1), 'ply15', 15);
+         }
+       }
       c.add('BK1', 'Back A', 'back', legA, bodyH - 2 * T, 'hdf5', { box: bx(ox + legA / 2, tk + bodyH / 2, oz + BK / 2, legA, bodyH - 2 * T, BK) });
       c.add('BK2', 'Back B', 'back', legB, bodyH - 2 * T, 'hdf5', { box: bx(ox + BK / 2, tk + bodyH / 2, oz + legB / 2, BK, bodyH - 2 * T, legB) });
       c.add('SE1', 'Side Ujung A', 'side', Dc, bodyH, 'ply18', { grain: 'h', hplFaces: sideHpl, edges: FRONT_H, box: bx(ox + legA - T / 2, tk + bodyH / 2, oz + Dc / 2, T, bodyH, Dc) });
       c.add('SE2', 'Side Ujung B', 'side', Dc, bodyH, 'ply18', { grain: 'h', hplFaces: sideHpl, edges: FRONT_H, box: bx(ox + Dc / 2, tk + bodyH / 2, oz + legB - T / 2, Dc, bodyH, T) });
       const w1 = legA - Dc - 2 * GAP, w2 = legB - Dc - 2 * GAP, doorH = bodyH - 2 * GAP;
       const style = cfg.cornerDoorStyle ?? 'bifold';
-      if (w1 > 80) c.add('DRA', 'Pintu Corner A', 'door', w1, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + legA - GAP - w1 / 2, tk + GAP + doorH / 2, oz + Dc + T / 2, w1, doorH, T) });
-      if (style !== 'one' && w2 > 80) c.add('DRB', 'Pintu Corner B', 'door', w2, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + Dc + T / 2, tk + GAP + doorH / 2, oz + legB - GAP - w2 / 2, T, doorH, w2) });
+       if (style !== 'open_corner') {
+         if (w1 > 80) c.add('DRA', 'Pintu Corner A', 'door', w1, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + legA - GAP - w1 / 2, tk + GAP + doorH / 2, oz + Dc + T / 2, w1, doorH, T) });
+         if (style !== 'one' && w2 > 80) c.add('DRB', 'Pintu Corner B', 'door', w2, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + Dc + T / 2, tk + GAP + doorH / 2, oz + legB - GAP - w2 / 2, T, doorH, w2) });
+       }
       if (!isWall && tk > 0) {
         c.add('TK1', 'Toe Kick A', 'toe', legA, tk, 'ply18', { hplFaces: toeHpl, box: bx(ox + legA / 2, tk / 2, oz + Dc - 50, legA, tk, T) });
         c.add('TK2', 'Toe Kick B', 'toe', legB - Dc, tk, 'ply18', { hplFaces: toeHpl, box: bx(ox + Dc - 50, tk / 2, oz + Dc + (legB - Dc) / 2, T, tk, legB - Dc) });

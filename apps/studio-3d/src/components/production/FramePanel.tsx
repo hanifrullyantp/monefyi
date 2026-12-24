@@ -3,7 +3,8 @@ import { Boxes, ChevronDown, ChevronUp, Crosshair, Eye, EyeOff, Layers3, Palette
 import { useStore } from '../../store';
 import type { FrameMaterialId, FrameViewMode } from '../../types';
 import { FRAME_MATERIALS, type FrameResult } from '../../production/frame';
-import { PROFILE_LABEL, planCuts, totalBuy } from '../../production/cutlist';
+import { PROFILE_LABEL, planPartCuts, totalBuy } from '../../production/cutlist';
+import type { ProductionPart } from '../../production/types';
 import { ROLE_LEGEND } from '../../production/frame3d';
 import { fmtRp } from '../../production/hpp';
 import { Select, Toggle } from '../ui';
@@ -13,14 +14,14 @@ const cm = (mm: number) => (Math.round(mm) / 10).toFixed(1);
 const VIEW_LABEL: Record<FrameViewMode, string> = { frame: 'Rangka Only', frame_acp: 'Rangka + ACP Transparan', solid: 'Rangka + ACP Solid', exploded: 'Exploded View' };
 
 /** Panel visualisasi rangka: mode tampil, material, warna per profil, rekap batang, daftar blok (klik = fokus & sorot). */
-export function FramePanel({ result, compact }: { result: FrameResult; compact?: boolean }) {
+export function FramePanel({ result, parts, compact }: { result: FrameResult; parts: ProductionPart[]; compact?: boolean }) {
   const s = useStore();
   const p = s.settings.production;
   const [open, setOpen] = useState(!compact);
   const view: FrameViewMode = p.frameView;
-  const plans = useMemo(() => planCuts(result), [result]);
+  const plans = useMemo(() => planPartCuts(parts), [parts]);
   const fm = FRAME_MATERIALS[p.frameMaterial];
-  const barTotal = plans.reduce((a, pl) => a + pl.buy * (result.barPrice[pl.profile] || fm.bars[pl.profile]), 0);
+  const barTotal = plans.reduce((a, pl) => a + pl.buy * fm.bars[pl.profile], 0);
   const selBlock = result.blocks.find((b) => b.cabinetIds.some((id) => s.selectedIds.includes(id)));
   const set = s.setFrame;
   const focusBlock = (ids: string[]) => { s.setSelection(ids); window.setTimeout(() => sceneRef.current?.focus(ids), 30); };
@@ -79,7 +80,7 @@ export function FramePanel({ result, compact }: { result: FrameResult; compact?:
             </div>
           ))}
           {result.cornerBrackets > 0 && <div className="flex justify-between text-[11.5px]"><span style={{ color: 'var(--text-secondary)' }}>Bracket siku L</span><span className="mono">{result.cornerBrackets} pcs</span></div>}
-          <div className="flex justify-between text-[12px] font-semibold pt-1" style={{ borderTop: '1px solid var(--border)' }}><span>{totalBuy(plans)} batang · {result.totalLengthM.toFixed(1)} m</span><span className="mono">{fmtRp(barTotal)}</span></div>
+          <div className="flex justify-between text-[12px] font-semibold pt-1" style={{ borderTop: '1px solid var(--border)' }}><span>{totalBuy(plans)} batang · {(plans.reduce((sum, plan) => sum + plan.lengthMm, 0) / 1000).toFixed(1)} m</span><span className="mono">{fmtRp(barTotal)}</span></div>
           <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Dihitung dari rencana potong optimal (kerf 3 mm) atau aturan +5% waste, mana yang lebih besar. Detail di tab Cutting List → Potong Rangka.</p>
         </div>
         <div className="flex flex-col gap-1">

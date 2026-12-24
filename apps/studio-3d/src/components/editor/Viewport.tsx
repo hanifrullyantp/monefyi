@@ -11,8 +11,7 @@ import type { V3 } from '../../types';
 import { toast } from '../ui';
 import { countertopSwatch } from '../../lib/constants';
 import { computeDimLines } from '../../dimensions/compute';
-import { buildFrame } from '../../production/frame';
-import { buildFrameGroup } from '../../production/frame3d';
+import { buildCabinetFrameLocal, buildProductionPartGroup } from '../../production/cabinetFrameLocal';
 import {
   drawRoomRect,
   placeOpeningOnNearestWall,
@@ -20,10 +19,27 @@ import {
   polygonBBox2D,
   resizeRoomRect,
   splitOrDrawWall,
+  isOpenOutdoorPerimeterWall,
 } from '../../architecture/geometry';
-import { FLOOR_MATERIALS, type ArchFloorMaterial } from '../../architecture/contract';
+import { FLOOR_MATERIALS, type ArchFloorMaterial, type HouseSceneV1 } from '../../architecture/contract';
+import { cyclePick, samePickPoint } from '../../three/archPicking';
+import { moveRoomOrElement } from '../../architecture/geometry';
 
 export const sceneRef: { current: SceneController | null } = { current: null };
+
+interface ArchitectureSelectionE2EHook {
+  ensureTargets(): { addedWindow: boolean; addedFurniture: boolean };
+  targets(): Record<string, { id: string; label: string; point: { x: number; y: number } } | null>;
+  debugTargets(): unknown;
+  selectedIds(): string[];
+  furniturePosition(id: string): { xM: number; zM: number } | null;
+  houseName(): string | null;
+  undo(): void;
+  rotateToOpening(id: string): void;
+  setDollhouse(): void;
+  setFrontWallsHidden(hidden: boolean): void;
+  frontWallsHidden(): boolean;
+}
 
 /** Bus ringan untuk nilai live (koordinat mouse, FPS) agar tidak me-render ulang seluruh UI lewat store. */
 export const liveBus = {
@@ -48,6 +64,8 @@ export function Viewport() {
   const lastMove = useRef(0);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
+  const archCycle = useRef<{ point: { x: number; y: number }; id: string | null; t: number }>({ point: { x: 0, y: 0 }, id: null, t: 0 });
+  const archDrag = useRef<{ id: string; start: { x: number; z: number }; base: HouseSceneV1; moved: boolean } | null>(null);
   const dragMove = useRef<{ id: string; base: ReturnType<typeof captureDoc>; moved: boolean } | null>(null);
   const walkDrag = useRef<{ lastX: number; lastY: number } | null>(null);
 
@@ -86,7 +104,8 @@ export function Viewport() {
     ctl.setTool(s0.tool);
     ctl.setManualGizmo(!isSimpleShellActive(s0.uiMode));
     ctl.syncDimensions(s0.dimensions);
-    ctl.setSelection(s0.selectedIds);
+     ctl.setSelection(s0.selectedIds);
+     ctl.setArchitectureSelection(s0.selectedArchIds);
     ctl.setPinMarkers(s0.arPins.a, s0.arPins.b);
     if (s0.designDomain !== 'architecture') {
       ctl.setBrightness(s0.brightness);
@@ -98,19 +117,133 @@ export function Viewport() {
       ctl.syncArchitecture(s0.houseScene, {
         activeLevel: s0.activeLevel,
         roofMode: s0.roofMode,
-        soloActiveLevel: s0.soloLevel,
+        soloActiveLevel: s0.soloLevel || s0.roofMode === 'hidden',
         sectionCut: s0.sectionCut,
         openIds: s0.openArchIds,
         openFurnitureIds: s0.openCabinetIds,
         selectedIds: s0.selectedArchIds,
         lightingPreset: s0.lightingPreset,
       });
+      ctl.setFrontWallsHidden(s0.frontWallsHidden, s0.houseScene);
       if (s0.viewMode !== 'perspective') ctl.setViewMode(s0.viewMode, s0.topSubMode);
       else ctl.fitArchitectureCamera();
     } else {
       ctl.setViewMode(s0.viewMode, s0.topSubMode);
       if (s0.items.length) ctl.resetView();
     }
+
+    const e2eHookEnabled = new URLSearchParams(window.location.search).get('e2e-architecture-selection') === '1';
+    const e2eHook: ArchitectureSelectionE2EHook | null = e2eHookEnabled ? {
+      ensureTargets: () => {
+        const state = useStore.getState();
+        const scene = state.houseScene;
+        if (!scene) return { addedWindow: false, addedFurniture: false };
+        let addedWindow = false;
+        let addedFurniture = false;
+         const wall = [...scene.archWalls]
+           .sort((a, b) => a.level - b.level)
+           .find((item) => {
+             const hasWallAbove = scene.archWalls.some((upper) => upper.level > item.level &&
+               ((Math.hypot(upper.start.x - item.start.x, upper.start.z - item.start.z) < 0.1 && Math.hypot(upper.end.x - item.end.x, upper.end.z - item.end.z) < 0.1) ||
+                (Math.hypot(upper.start.x - item.end.x, upper.start.z - item.end.z) < 0.1 && Math.hypot(upper.end.x - item.start.x, upper.end.z - item.start.z) < 0.1)));
+             if (hasWallAbove) return false;
+             if (isOpenOutdoorPerimeterWall(item, scene.rooms) || Math.hypot(item.end.x - item.start.x, item.end.z - item.start.z) < 2.2) return false;
+             return !scene.openings.some((opening) => opening.wallId === item.id);
+           });
+        if (wall) {
+          const openingId = `e2e-window-${Date.now().toString(36)}`;
+          state.updateHouseScene((current) => ({
+            ...current,
+            openings: [...current.openings, {
+              id: openingId, level: wall.level, wallId: wall.id, kind: 'jendela', t: 0.5,
+              widthM: 0.9, heightM: 1.2, sillM: 0.85, swing: 'fixed', frameColor: '#3A2E26',
+            }],
+          }));
+          (window as Window & { __FROYEK_SELECTION_E2E_FIXTURE__?: { windowId?: string; furnitureId?: string } }).__FROYEK_SELECTION_E2E_FIXTURE__ = { ...((window as Window & { __FROYEK_SELECTION_E2E_FIXTURE__?: { windowId?: string; furnitureId?: string } }).__FROYEK_SELECTION_E2E_FIXTURE__ ?? {}), windowId: openingId };
+          addedWindow = true;
+        }
+        const next = useStore.getState();
+        if (!next.houseScene?.furniture.length) {
+          const room = next.houseScene?.rooms.find((item) => item.fungsi === 'ruang_keluarga' || item.fungsi === 'ruang_tamu');
+          if (room) {
+            next.applyArchCommandsToStore([{ type: 'add_furniture', roomId: room.id, level: room.level, kind: 'sofa_3' }]);
+            addedFurniture = true;
+          }
+        }
+        return { addedWindow, addedFurniture };
+      },
+      targets: () => {
+        const scene = useStore.getState().houseScene;
+        if (!scene) return { wall: null, window: null, door: null, furniture: null, room: null, roof: null };
+        const fixture = (window as Window & { __FROYEK_SELECTION_E2E_FIXTURE__?: { windowId?: string } }).__FROYEK_SELECTION_E2E_FIXTURE__;
+        const find = (kind: string, predicate: (id: string) => boolean = () => true, preferredId?: string) => {
+          for (const objectKind of [kind]) {
+            const tagged: { id: string; label: string }[] = [];
+            ctl.root.traverse((object) => {
+              if (object.userData.archKind === objectKind && object.userData.archId && predicate(String(object.userData.archId))) {
+                tagged.push({ id: String(object.userData.archId), label: String(object.userData.archLabel ?? object.userData.archId) });
+              }
+            });
+            const ordered = preferredId ? [...tagged.filter((item) => item.id === preferredId), ...tagged.filter((item) => item.id !== preferredId)] : tagged;
+             for (const item of ordered) {
+               const point = ctl.architectureScreenPoint(item.id);
+               if (!point) continue;
+               if (kind === 'opening') {
+                  const offsets: number[][] = [];
+                  for (let distance = 0; distance <= 120; distance += 12) {
+                    offsets.push([distance, 0], [-distance, 0], [0, distance], [0, -distance]);
+                    if (distance > 0) offsets.push([distance, distance], [-distance, distance], [distance, -distance], [-distance, -distance]);
+                  }
+                 for (const [dx, dy] of offsets) {
+                   const candidate = { x: point.x + dx, y: point.y + dy };
+                   if (ctl.raycastArch(candidate.x, candidate.y)?.id === item.id) return { ...item, point: candidate };
+                 }
+                 continue;
+               }
+              const hit = ctl.raycastArch(point.x, point.y);
+              if (hit?.id === item.id) return { ...item, point };
+            }
+          }
+          return null;
+        };
+        return {
+          wall: find('wall'),
+          window: find('opening', (id) => scene.openings.some((opening) => opening.id === id && !opening.kind.startsWith('pintu')), fixture?.windowId),
+          door: find('opening', (id) => scene.openings.some((opening) => opening.id === id && opening.kind.startsWith('pintu'))),
+          furniture: find('furniture', (id) => scene.furniture.some((furniture) => furniture.id === id)),
+          room: find('room', (id) => scene.rooms.some((room) => room.id === id)),
+          roof: find('roof'),
+        };
+      },
+      debugTargets: () => {
+        const scene = useStore.getState().houseScene;
+        const tagged: Record<string, string[]> = {};
+        ctl.root.traverse((object) => {
+          const kind = object.userData.archKind;
+          const id = object.userData.archId;
+          if (kind && id && (object as { isMesh?: boolean }).isMesh) (tagged[String(kind)] ??= []).push(String(id));
+        });
+        return { openings: scene?.openings.map(({ id, kind }) => ({ id, kind })), furniture: scene?.furniture.map(({ id, kind, roomId }) => ({ id, kind, roomId })), tagged };
+      },
+      selectedIds: () => useStore.getState().selectedArchIds,
+      furniturePosition: (id) => {
+        const furniture = useStore.getState().houseScene?.furniture.find((item) => item.id === id);
+        return furniture ? { xM: furniture.xM, zM: furniture.zM } : null;
+      },
+      houseName: () => useStore.getState().houseScene?.meta.projectName ?? null,
+      undo: () => useStore.getState().undo(),
+      rotateToOpening: (id) => {
+        const scene = useStore.getState().houseScene;
+        const opening = scene?.openings.find((item) => item.id === id);
+        const wall = scene?.archWalls.find((item) => item.id === opening?.wallId);
+        if (!wall) return;
+        ctl.faceArchitectureWall(wall.start, wall.end);
+      },
+      setDollhouse: () => useStore.getState().ui({ roofMode: 'hidden', soloLevel: true }),
+      setFrontWallsHidden: (hidden) => useStore.getState().ui({ frontWallsHidden: hidden }),
+      frontWallsHidden: () => useStore.getState().frontWallsHidden,
+    } : null;
+    if (e2eHook) (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ = e2eHook;
 
     const refreshDims = () => {
       const s = st();
@@ -134,22 +267,8 @@ export function Viewport() {
       ctl.setCabinetVisible(!clean);
       if (!inRangka) { ctl.setSkinOpacity(null); return; }
       ctl.setSkinOpacity(clean ? null : view === 'solid' ? 0.88 : 0.22);
-      const p = s.settings.production;
-      const res = buildFrame(s.items, s.walls, s.settings, p.frameMaterial);
-      const g = buildFrameGroup(res, {
-        material: p.frameMaterial,
-        explode: p.frameView === 'exploded' ? p.frameExplode : 0,
-        labels: p.frameLabels,
-        labelMode: s.frameLabelMode,
-        labelScale: s.frameLabelScale,
-        welds: p.frameWelds,
-        acp: clean ? 'none' : p.frameView === 'solid' ? 'solid' : p.frameView === 'frame_acp' ? 'transparent' : 'none',
-        doorColor: s.items[0]?.materials.doorColor ?? '#C9A97A',
-        colorBy: p.frameColorBy ?? 'material',
-        highlight: res.blocks.filter((b) => b.cabinetIds.some((id) => s.selectedIds.includes(id))).map((b) => b.id),
-        hideBlocks: s.frameHideBlocks,
-        hideDoors: s.frameHideDoors,
-      }, clean ? [] : ctl.getSkins());
+      const parts = buildCabinetFrameLocal(s.items, s.settings);
+      const g = buildProductionPartGroup(parts, s.items);
       ctl.setFrameOverlay(g.group);
       frameCleanup = g.dispose;
     };
@@ -169,7 +288,7 @@ export function Viewport() {
           ctl.syncArchitecture(s.houseScene, {
             activeLevel: s.activeLevel,
             roofMode: s.roofMode,
-            soloActiveLevel: s.soloLevel,
+            soloActiveLevel: s.soloLevel || s.roofMode === 'hidden',
             sectionCut: s.sectionCut,
             openIds: s.openArchIds,
             openFurnitureIds: s.openCabinetIds,
@@ -181,6 +300,9 @@ export function Viewport() {
       if (s.walkthroughMode !== p.walkthroughMode) {
         const lvElev = s.houseScene?.levels.find((l) => l.index === s.activeLevel)?.elevationM ?? 0;
         ctl.setWalkthroughMode(s.walkthroughMode, lvElev);
+      }
+      if (s.frontWallsHidden !== p.frontWallsHidden || s.activeLevel !== p.activeLevel || s.viewMode !== p.viewMode) {
+        if (s.designDomain === 'architecture') ctl.setFrontWallsHidden(s.frontWallsHidden, s.houseScene);
       }
       if (s.walkthroughMode && s.activeLevel !== p.activeLevel && s.houseScene) {
         const lvElev = s.houseScene.levels.find((l) => l.index === s.activeLevel)?.elevationM ?? 0;
@@ -233,13 +355,13 @@ export function Viewport() {
         s.soloLevel !== p.soloLevel ||
         s.openArchIds !== p.openArchIds ||
         s.openCabinetIds !== p.openCabinetIds ||
-        s.selectedArchIds !== p.selectedArchIds ||
+         false ||
         s.lightingPreset !== p.lightingPreset;
       if (archGeomChanged) {
         ctl.syncArchitecture(s.designDomain === 'architecture' ? s.houseScene : null, {
           activeLevel: s.activeLevel,
           roofMode: s.roofMode,
-          soloActiveLevel: s.soloLevel,
+          soloActiveLevel: s.soloLevel || s.roofMode === 'hidden',
           sectionCut: s.sectionCut,
           openIds: s.openArchIds,
           openFurnitureIds: s.openCabinetIds,
@@ -252,12 +374,13 @@ export function Viewport() {
       } else if (s.sectionCut !== p.sectionCut && s.designDomain === 'architecture') {
         ctl.updateArchitectureSectionCut(s.sectionCut);
       }
-      if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
+       if (s.resetViewRequest !== p.resetViewRequest) ctl.resetView();
+       if (s.selectedArchIds !== p.selectedArchIds) ctl.setArchitectureSelection(s.selectedArchIds);
     });
     const ro = new ResizeObserver(() => ctl.resize());
     if (hostRef.current) ro.observe(hostRef.current);
     requestAnimationFrame(() => ctl.resize());
-    return () => { unsub(); ro.disconnect(); if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
+    return () => { unsub(); ro.disconnect(); if (e2eHook && (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ === e2eHook) delete (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__; if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
     } catch {
       setWebglError(true);
       try { ctl.dispose(); } catch { /* abaikan */ }
@@ -277,6 +400,13 @@ export function Viewport() {
     }
     const boxSel = s.tool === 'select' && e.shiftKey;
     down.current = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, boxSel, pointerType: e.pointerType, gizmo: !!ctl.transform.axis };
+    if (s.designDomain === 'architecture' && s.houseScene && s.archTool === 'move' && s.shareMode !== 'view' && !s.froyekSession.readOnly) {
+      const hit = ctl.raycastArch(e.clientX, e.clientY);
+      if (hit) {
+        archDrag.current = { id: hit.id, start: { x: hit.pointM.x, z: hit.pointM.z }, base: s.houseScene, moved: false };
+        ctl.setControlsEnabled(false);
+      }
+    }
     if (boxSel) { ctl.setControlsEnabled(false); setBox({ x1: e.clientX, y1: e.clientY, x2: e.clientX, y2: e.clientY }); }
     if (e.pointerType === 'touch') {
       const hit = ctl.raycastItem(e.clientX, e.clientY);
@@ -304,6 +434,21 @@ export function Viewport() {
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const ctl = sceneRef.current; if (!ctl) return;
+    const current = useStore.getState();
+    if (current.designDomain === 'architecture' && current.houseScene && performance.now() - lastMove.current > 50) {
+      lastMove.current = performance.now();
+      ctl.setArchitectureHover(ctl.raycastArchHits(e.clientX, e.clientY)[0]?.id ?? null);
+    }
+    if (archDrag.current && current.houseScene) {
+      const point = ctl.raycastArchPlaneM(e.clientX, e.clientY, current.houseScene.levels.find((l) => l.index === current.activeLevel)?.elevationM ?? 0);
+      if (point) {
+        const drag = archDrag.current;
+        useStore.getState().updateHouseScene((scene) => moveRoomOrElement(scene, drag.id, point.x - drag.start.x, point.z - drag.start.z), false);
+        drag.start = point;
+        drag.moved = true;
+      }
+      return;
+    }
     if (walkDrag.current && ctl.isWalkthroughActive()) {
       const dx = e.clientX - walkDrag.current.lastX;
       const dy = e.clientY - walkDrag.current.lastY;
@@ -353,6 +498,21 @@ export function Viewport() {
       }
       return;
     }
+    if (archDrag.current) {
+      const drag = archDrag.current;
+      archDrag.current = null;
+      ctl.setControlsEnabled(true);
+      if (drag.moved && useStore.getState().houseScene) {
+        const scene = useStore.getState().houseScene!;
+        useStore.setState((state) => ({
+          houseScene: { ...scene, meta: { ...scene.meta, revision: scene.meta.revision + 1, updatedAt: new Date().toISOString() } },
+          archPast: [...state.archPast.slice(-39), drag.base],
+          archFuture: [],
+          dirty: true,
+        }));
+      }
+      return;
+    }
     const d = down.current; down.current = null;
     if (!d) return;
     const s = useStore.getState();
@@ -374,9 +534,19 @@ export function Viewport() {
       const readOnlyArch = s.shareMode === 'view' || s.froyekSession.readOnly;
       const lv = s.houseScene.levels.find((l) => l.index === s.activeLevel) ?? s.houseScene.levels[0];
       const elevM = lv?.elevationM ?? 0;
-      const hitArch = ctl.raycastArch(e.clientX, e.clientY);
-      if (s.archTool === 'select' || s.archTool === 'move') {
+      const hits = ctl.raycastArchHits(e.clientX, e.clientY);
+      const cycling = samePickPoint(archCycle.current.point, { x: e.clientX, y: e.clientY }) && performance.now() - archCycle.current.t < 700;
+      const hitArch = cyclePick(hits, cycling ? archCycle.current.id : null);
+      archCycle.current = { point: { x: e.clientX, y: e.clientY }, id: hitArch?.id ?? null, t: performance.now() };
+      if (s.archTool === 'select' || s.archTool === 'move' || s.archTool === 'rotate') {
         s.setArchSelection(hitArch ? [hitArch.id] : []);
+        if (hitArch && s.archTool === 'rotate' && !readOnlyArch) {
+          const furniture = s.houseScene.furniture.find((f) => f.id === hitArch.id);
+          if (furniture) {
+            s.updateHouseScene((scene) => ({ ...scene, meta: { ...scene.meta, revision: scene.meta.revision + 1 }, furniture: scene.furniture.map((f) => f.id === furniture.id ? { ...f, rotationDeg: (f.rotationDeg + 90) % 360 } : f) }));
+            toast(`${furniture.label} diputar 90°`, 'success');
+          } else toast('Jenis objek ini tidak mendukung putar.', 'warning');
+        }
         if (readOnlyArch && hitArch?.kind === 'opening') {
           const op = s.houseScene.openings.find((o) => o.id === hitArch.id);
           if (op && op.kind.startsWith('pintu')) {
@@ -389,7 +559,7 @@ export function Viewport() {
       }
       if (s.archTool === 'tape') {
         const planePt = ctl.raycastArchPlaneM(e.clientX, e.clientY, elevM);
-        const pt = hitArch?.pointM ?? (planePt ? { x: planePt.x, y: elevM, z: planePt.z } : null);
+        const pt = hitArch ? { x: hitArch.point.x, y: hitArch.point.y, z: hitArch.point.z } : (planePt ? { x: planePt.x, y: elevM, z: planePt.z } : null);
         if (!pt) return;
         if (!tapeStartPt) {
           setTapeStartPt(pt);
@@ -668,7 +838,7 @@ export function Viewport() {
   };
 
   return (
-    <div ref={hostRef} className={`absolute inset-0 overflow-hidden tool-${tool}`} style={{ background: 'var(--bg-canvas)', touchAction: 'none' }}>
+    <div ref={hostRef} data-selected-arch-ids={selectedArchIds.join(',')} className={`absolute inset-0 overflow-hidden tool-${tool}`} style={{ background: 'var(--bg-canvas)', touchAction: 'none' }}>
       <canvas ref={canvasRef} className="block w-full h-full outline-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { down.current = null; setBox(null); }} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} />
 
       {/* Banner transparansi batas JSON: alternatif geometris yang diterapkan mesin */}

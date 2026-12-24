@@ -10,6 +10,7 @@ import {
   resizeRoomRect,
   splitOrDrawWall,
 } from '../src/architecture/geometry';
+import { isOpenOutdoorPerimeterWall } from '../src/architecture/geometry';
 import { buildHouseArchitectureGroup } from '../src/architecture/meshes';
 import { exportBlueprintSvg, exportSceneGlb } from '../src/architecture/sectionAndExport';
 
@@ -231,5 +232,22 @@ describe('Architecture geometry, 3D PBR builder & SVG blueprint', () => {
     scene = placeOpeningOnNearestWall(scene, 0, { x: wall.start.x + (wall.end.x - wall.start.x) * 0.5, z: wall.start.z + (wall.end.z - wall.start.z) * 0.5 }, 'jendela', len + 1, { wallId: wall.id, t: 0.5 });
     expect(scene.openings.length).toBe(before2);
   });
-});
 
+  it('membangun mesh bertag untuk setiap bukaan pada dinding tertutup', () => {
+    const scene = generateArchitecturalHouse({ areaM2: 90, floors: 2, bedrooms: 3, bathrooms: 2, style: 'tropis' });
+    const built = buildHouseArchitectureGroup(scene);
+    const tagged = new Set<string>();
+    built.group.traverse((object) => {
+      if (object.userData.archKind === 'opening' && typeof object.userData.archId === 'string') tagged.add(object.userData.archId);
+    });
+    const closedOpeningIds = scene.openings
+      .filter((opening) => {
+        const wall = scene.archWalls.find((item) => item.id === opening.wallId);
+        return wall !== undefined && !isOpenOutdoorPerimeterWall(wall, scene.rooms);
+      })
+      .map((opening) => opening.id);
+    expect(closedOpeningIds.length).toBeGreaterThan(0);
+    expect(closedOpeningIds.every((id) => tagged.has(id))).toBe(true);
+    built.dispose();
+  });
+});

@@ -1,5 +1,6 @@
 // 3D Intero — Daftar potong rangka: cutting-stock 1D (batang 6 m, kerf 3 mm), kelompok potongan, ekspor CSV/PDF.
-import type { FrameResult, FrameRole, ProfileKey } from './frame';
+import type { FrameBlock, FrameMember, FrameResult, FrameRole, ProfileKey } from './frame';
+import type { ProductionPart } from './types';
 import { downloadBlob, sanitizeFilename } from '../lib/utils';
 
 export const KERF = 3;
@@ -78,6 +79,26 @@ export function planCuts(res: FrameResult, barLen = BAR_MM): CutPlan[] {
     });
   }
   return plans;
+}
+
+/** Daftar potong hollow dari part kanonik yang juga dipakai renderer produksi. */
+export function planPartCuts(parts: ProductionPart[], barLen = BAR_MM): CutPlan[] {
+  const bars = parts.filter((part) => part.kind === 'bar');
+  const units = [...new Set(bars.map((part) => part.unitId))];
+  const blocks: FrameBlock[] = units.map((unitId) => ({
+    id: unitId, kind: 'standalone', label: bars.find((part) => part.unitId === unitId)?.itemTag ?? unitId,
+    wallId: null, cabinetIds: [unitId], L: 0, depth: 0, y0: 0, height: 0, angle: 0, origin: { x: 0, y: 0, z: 0 },
+    partitions: [], doors: [], shelfLevels: [], trimmedStart: 0, trimmedEnd: 0, corner: false,
+  }));
+  const members: FrameMember[] = bars.map((part) => {
+    const d = part.box;
+    const dims = { x: d.sx, y: d.sy, z: d.sz };
+    const profile: ProfileKey = Math.min(d.sx, d.sy, d.sz) >= 25 ? '1530' : '1515';
+    const role = (part.role === 'post' ? 'post' : part.role === 'railTop' ? 'railTop' : part.role === 'railBottom' || part.role === 'plinth' ? 'railBottom' : part.role === 'shelf' ? 'shelf' : 'midpost') as FrameRole;
+    return { id: part.id, blockId: part.unitId, itemId: part.unitId, role, profile, c: { x: d.cx, y: d.cy, z: d.cz }, d: dims, len: Math.max(d.sx, d.sy, d.sz) };
+  });
+  const res = { blocks, members, joints: [], lengthMm: { '1530': 0, '1515': 0, '2040': 0, alu: 0 }, bars: { '1530': 0, '1515': 0, '2040': 0, alu: 0 }, barPrice: { '1530': 0, '1515': 0, '2040': 0, alu: 0 }, barCount: 0, totalLengthM: 0, cornerBrackets: 0, material: 'galvanis_08' } as FrameResult;
+  return planCuts({ ...res, members }, barLen);
 }
 
 export const totalBuy = (plans: CutPlan[]) => plans.reduce((s, p) => s + p.buy, 0);

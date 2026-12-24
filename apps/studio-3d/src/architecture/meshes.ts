@@ -13,6 +13,8 @@ import type {
   Pt2D,
 } from './contract';
 import { buildRoofBands2D, dist2D, isOpenOutdoorPerimeterWall, orthogonalUnionPolygon2D, polygonBBox2D, polygonEdges2D } from './geometry';
+import { buildRoofSurfaceTriangles } from './roofGeometry';
+import { wallNormal2D } from './frontWallVisibility';
 import { resolveFacadeLayout } from './facadeLayout';
 import { getLightingPreset, type LightingPresetConfig, type LightingPresetId } from '../three/lightingPresets';
 import {
@@ -401,6 +403,11 @@ function tagArch(obj: THREE.Object3D, archId: string, archKind: string, archLabe
   });
 }
 
+function tagRoofCover(mesh: THREE.Mesh, label: string): void {
+  mesh.userData.roofCover = true;
+  tagArch(mesh, 'roof', 'roof', label, false);
+}
+
 function polygonShapeMm(pts: Pt2D[]): THREE.Shape {
   const shape = new THREE.Shape();
   pts.forEach((p, i) => {
@@ -479,7 +486,7 @@ function buildWallSegment(
   if (lenM < 0.05) return g;
 
   const lenMm = lenM * MM;
-  const hMm = wall.heightM * MM;
+  const hMm = wall.heightM * (wall.wallEnclosure === 'half' ? 0.5 : 1) * MM;
   const thickMm = wall.thicknessM * MM;
   const angle = Math.atan2(-(wall.end.z - wall.start.z), wall.end.x - wall.start.x);
   g.position.set(wall.start.x * MM, baseYMm, wall.start.z * MM);
@@ -531,6 +538,7 @@ function buildWallSegment(
     const opGroup = buildOpeningMesh(pool, op, x1 - x0, y1 - y0, thickMm, openIds.has(op.id));
     opGroup.position.set(x0, y0, 0);
     tagArch(opGroup, op.id, 'opening', `${op.kind} (${op.widthM}m)`);
+    opGroup.traverse((child) => { child.userData.parentWallId = wall.id; });
     g.add(opGroup);
 
     cursor = x1;
@@ -728,6 +736,7 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
   const dMm = bb.d * MM + overMm * 2;
   const cx = (bb.minX + bb.w / 2) * MM;
   const cz = (bb.minZ + bb.d / 2) * MM;
+  const rectangularFootprint = topLv.footprint.length === 4;
   const opacity = mode === 'xray' ? 0.25 : 1;
 
   const roofMat = pool.get(
@@ -739,18 +748,70 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
 
   const fasciaH = 200;
   const fasciaT = 50;
-  const addBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, rx = 0, rz = 0, withEdges = true) => {
+  const addBox = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, rx = 0, rz = 0, withEdges = true, roofCover = false) => {
     const m = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(w, h, d)), mat);
     m.position.set(x, y, z);
     if (rx) m.rotation.x = rx;
     if (rz) m.rotation.z = rz;
     if (withEdges && mode !== 'xray') pool.addCreaseEdges(m, 34);
+    if (roofCover || mat === roofMat) tagRoofCover(m, 'Penutup Atap');
     g.add(m);
     return m;
   };
+  const addSurface = (type: 'hip' | 'gable' | 'shed' | 'flat', label: string): THREE.Mesh | null => {
+    const bands = buildRoofBands2D(topLv.footprint, scene.roof.overhangM, scene.roof.pitchDeg);
+    const coverPoly = bands?.eavePoly ?? topLv.footprint;
+    const triangles = buildRoofSurfaceTriangles(topLv.footprint, coverPoly, scene.roof.pitchDeg, type);
+    if (!triangles.length) return null;
+    const positions: number[] = [];
+    for (const t of triangles) positions.push(
+      t.a.x * MM, baseY + t.heightA * MM, t.a.z * MM,
+      t.b.x * MM, baseY + t.heightB * MM, t.b.z * MM,
+      t.c.x * MM, baseY + t.heightC * MM, t.c.z * MM,
+    );
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(pool.trackGeo(geo), roofMat);
+    tagRoofCover(mesh, label);
+    if (mode !== 'xray') pool.addCreaseEdges(mesh, 22);
+    g.add(mesh);
+    return mesh;
+  };
+  const addPolygonEdgeTrim = (material: THREE.Material, height: number, depth: number) => {
+    const poly = buildRoofBands2D(topLv.footprint, scene.roof.overhangM, scene.roof.pitchDeg)?.eavePoly ?? topLv.footprint;
+    for (const e of polygonEdges2D(poly)) {
+      const angle = Math.atan2(-(e.b.z - e.a.z), e.b.x - e.a.x);
+      const mesh = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(e.length * MM, height, depth)), material);
+      mesh.rotation.y = angle;
+      mesh.position.set(((e.a.x + e.b.x) / 2) * MM, baseY + height / 2, ((e.a.z + e.b.z) / 2) * MM);
+      g.add(mesh);
+    }
+  };
+  const addPolygonParapet = (height: number, thickness: number, material: THREE.Material) => {
+    const poly = buildRoofBands2D(topLv.footprint, scene.roof.overhangM, 0)?.eavePoly ?? topLv.footprint;
+    for (const e of polygonEdges2D(poly)) {
+      const angle = Math.atan2(-(e.b.z - e.a.z), e.b.x - e.a.x);
+      const wall = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(e.length * MM, height, thickness)), material);
+      wall.rotation.y = angle;
+      wall.position.set(((e.a.x + e.b.x) / 2) * MM, baseY + 80 + height / 2, ((e.a.z + e.b.z) / 2) * MM);
+      g.add(wall);
+      const cap = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(e.length * MM + 40, 45, thickness + 40)), pool.get('#64748B', { roughness: 0.65, opacity }));
+      cap.rotation.y = angle;
+      cap.position.set(((e.a.x + e.b.x) / 2) * MM, baseY + height + 100, ((e.a.z + e.b.z) / 2) * MM);
+      g.add(cap);
+    }
+  };
 
   if (scene.roof.type === 'datar') {
-    addBox(wMm, 160, dMm, roofMat, cx, baseY + 80, cz);
+    if (!rectangularFootprint) {
+      addSurface('flat', 'Atap Dak Beton');
+      addPolygonParapet(460, 150, wallMat);
+      tagArch(g, 'roof', 'roof', 'Atap Dak Beton');
+      return g;
+    }
+    if (rectangularFootprint) addBox(wMm, 160, dMm, roofMat, cx, baseY + 80, cz, 0, 0, true, true);
+    else addSurface('flat', 'Atap Dak Beton');
     const parH = 460;
     const parT = 150;
     const copingMat = pool.get('#64748B', { roughness: 0.65, opacity });
@@ -759,15 +820,27 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     addBox(parT, parH, dMm, wallMat, cx - wMm / 2 + parT / 2, baseY + parH / 2 + 80, cz);
     addBox(parT, parH, dMm, wallMat, cx + wMm / 2 - parT / 2, baseY + parH / 2 + 80, cz);
     // Coping cap di atas parapet
-    addBox(wMm + 40, 45, parT + 40, copingMat, cx, baseY + parH + 100, cz - dMm / 2 + parT / 2);
-    addBox(wMm + 40, 45, parT + 40, copingMat, cx, baseY + parH + 100, cz + dMm / 2 - parT / 2);
-    addBox(parT + 40, 45, dMm + 40, copingMat, cx - wMm / 2 + parT / 2, baseY + parH + 100, cz);
-    addBox(parT + 40, 45, dMm + 40, copingMat, cx + wMm / 2 - parT / 2, baseY + parH + 100, cz);
+    if (rectangularFootprint) {
+      addBox(wMm + 40, 45, parT + 40, copingMat, cx, baseY + parH + 100, cz - dMm / 2 + parT / 2);
+      addBox(wMm + 40, 45, parT + 40, copingMat, cx, baseY + parH + 100, cz + dMm / 2 - parT / 2);
+      addBox(parT + 40, 45, dMm + 40, copingMat, cx - wMm / 2 + parT / 2, baseY + parH + 100, cz);
+      addBox(parT + 40, 45, dMm + 40, copingMat, cx + wMm / 2 - parT / 2, baseY + parH + 100, cz);
+    } else addPolygonEdgeTrim(copingMat, 45, parT + 40);
     tagArch(g, 'roof', 'roof', 'Atap Dak Beton');
     return g;
   }
 
   if (scene.roof.type === 'sandar') {
+    const slopeMarker = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(1, 1, 1)), trimMat);
+    slopeMarker.rotation.x = Math.max(0.14, Math.min(0.42, (Math.max(8, Math.min(24, scene.roof.pitchDeg)) * Math.PI) / 180));
+    tagArch(slopeMarker, 'roof', 'roof', 'Arah Kemiringan Atap Sandar', false);
+    g.add(slopeMarker);
+    if (!rectangularFootprint) {
+      addSurface('shed', 'Atap Sandar');
+      addPolygonEdgeTrim(trimMat, fasciaH, fasciaT);
+      tagArch(g, 'roof', 'roof', 'Atap Sandar');
+      return g;
+    }
     // Atap Sandar (Mono-Pitch / Shed Roof): miring satu arah naik ke fasad depan (-Z) lengkap dengan sopi-sopi trapesium & dinding atas depan
     const shedPitchRad = Math.max(0.14, Math.min(0.42, (Math.max(8, Math.min(24, scene.roof.pitchDeg)) * Math.PI) / 180));
     const totalRise = Math.min(2400, Math.max(750, dMm * Math.tan(shedPitchRad)));
@@ -777,7 +850,7 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     const midY = baseY + totalRise / 2 + (slabT / 2) * Math.cos(theta);
 
     // Bidang atap miring tunggal (tinggi di z = cz - dMm/2, rendah di z = cz + dMm/2)
-    addBox(wMm, slabT, slopeLen, roofMat, cx, midY, cz, theta, 0);
+    addBox(wMm, slabT, slopeLen, roofMat, cx, midY, cz, theta, 0, true, true);
     // Soffit bawah atap miring
     addBox(wMm - fasciaT * 2, 26, slopeLen - 40, trimMat, cx, midY - slabT * 0.65, cz, theta, 0, false);
     // Lisplang horizontal depan (atas) & belakang (bawah)
@@ -828,6 +901,12 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
   const ridgeH = Math.min(3600, Math.max(850, (span / 2) * Math.tan(pitchRad)));
 
   if (scene.roof.type === 'pelana') {
+    if (!rectangularFootprint) {
+      addSurface('gable', 'Atap Pelana');
+      addPolygonEdgeTrim(trimMat, fasciaH, fasciaT);
+      tagArch(g, 'roof', 'roof', 'Atap Pelana');
+      return g;
+    }
     const halfSpan = (alongX ? dMm : wMm) / 2;
     const len = alongX ? wMm : dMm;
     const theta = Math.atan2(ridgeH, halfSpan);
@@ -890,174 +969,18 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
     return g;
   }
 
-  // Limasan atau Perisai: permukaan atap MENGIKUTI POLIGON FOOTPRINT — nok di sudut cembung,
-  // lembah di sudut cekung untuk denah L/U/courtyard — bukan bounding-box.
-  const verts: number[] = [];
-  const pushTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => {
-    verts.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-  };
-  const pushQuad = (
-    a: [number, number, number],
-    b: [number, number, number],
-    c: [number, number, number],
-    d: [number, number, number],
-  ) => {
-    pushTri(a, b, c);
-    pushTri(a, c, d);
-  };
-
-  const bands = buildRoofBands2D(topLv.footprint, scene.roof.overhangM, scene.roof.pitchDeg);
-  if (bands) {
-    // A solid footprint seal closes small triangulation gaps in concave roofs and
-    // gives the roof a continuous underside when viewed from the courtyard.
-    const sealShape = new THREE.Shape();
-    sealShape.moveTo(topLv.footprint[0].x * MM, -topLv.footprint[0].z * MM);
-    for (let i = 1; i < topLv.footprint.length; i++) {
-      sealShape.lineTo(topLv.footprint[i].x * MM, -topLv.footprint[i].z * MM);
-    }
-    sealShape.closePath();
-    const seal = new THREE.Mesh(pool.trackGeo(new THREE.ShapeGeometry(sealShape)), roofMat);
-    seal.rotation.x = -Math.PI / 2;
-    seal.position.y = baseY + 8;
-    g.add(seal);
-
-    // Pasangkan tiap tepi cincin luar dengan tepi se-axis pada cincin dalam berikutnya
-    const matchInnerEdge = (
-      oa: Pt2D,
-      ob: Pt2D,
-      inner: Pt2D[],
-    ): { fa: Pt2D; fb: Pt2D } | null => {
-      const horiz = Math.abs(ob.x - oa.x) >= Math.abs(ob.z - oa.z);
-      const oaX = Math.min(oa.x, ob.x);
-      const obX = Math.max(oa.x, ob.x);
-      const oaZ = Math.min(oa.z, ob.z);
-      const obZ = Math.max(oa.z, ob.z);
-      for (let i = 0; i < inner.length; i++) {
-        const fa = inner[i];
-        const fb = inner[(i + 1) % inner.length];
-        const fHoriz = Math.abs(fb.x - fa.x) >= Math.abs(fb.z - fa.z);
-        if (fHoriz !== horiz) continue;
-        if (horiz) {
-          if (Math.abs(fa.z - oa.z) > 0.06) continue;
-          const faX = Math.min(fa.x, fb.x);
-          const fbX = Math.max(fa.x, fb.x);
-          const overlap = Math.min(obX, fbX) - Math.max(oaX, faX);
-          if (overlap > 0.15) return { fa, fb };
-        } else {
-          if (Math.abs(fa.x - oa.x) > 0.06) continue;
-          const faZ = Math.min(fa.z, fb.z);
-          const fbZ = Math.max(fa.z, fb.z);
-          const overlap = Math.min(obZ, fbZ) - Math.max(oaZ, faZ);
-          if (overlap > 0.15) return { fa, fb };
-        }
-      }
-      return null;
-    };
-
-    for (let ri = 0; ri < bands.rings.length - 1; ri++) {
-      const outer = bands.rings[ri];
-      const inner = bands.rings[ri + 1];
-      const yo = baseY + outer.heightM * MM;
-      const yi = baseY + inner.heightM * MM;
-      for (let i = 0; i < outer.poly.length; i++) {
-        const oa = outer.poly[i];
-        const ob = outer.poly[(i + 1) % outer.poly.length];
-        const m = matchInnerEdge(oa, ob, inner.poly);
-        if (m) {
-          pushQuad(
-            [oa.x * MM, yo, oa.z * MM],
-            [ob.x * MM, yo, ob.z * MM],
-            [m.fb.x * MM, yi, m.fb.z * MM],
-            [m.fa.x * MM, yi, m.fa.z * MM],
-          );
-        } else if (dist2D(oa, ob) > 0.35) {
-          // Tepi kolap di cincin berikutnya: tutup dengan segitiga ke titik dalam terdekat
-          const mid = { x: (oa.x + ob.x) / 2, z: (oa.z + ob.z) / 2 };
-          let best = inner.poly[0];
-          let bestD = Infinity;
-          for (const p of inner.poly) {
-            const dd = dist2D(p, mid);
-            if (dd < bestD) {
-              bestD = dd;
-              best = p;
-            }
-          }
-          pushTri(
-            [oa.x * MM, yo, oa.z * MM],
-            [ob.x * MM, yo, ob.z * MM],
-            [best.x * MM, yi, best.z * MM],
-          );
-        }
-      }
-    }
-
-    // Tutup datar di puncak (penutup ring terakhir)
-    const ridgeShape = new THREE.Shape();
-    ridgeShape.moveTo(bands.ridgePoly[0].x * MM, -bands.ridgePoly[0].z * MM);
-    for (let i = 1; i < bands.ridgePoly.length; i++) {
-      ridgeShape.lineTo(bands.ridgePoly[i].x * MM, -bands.ridgePoly[i].z * MM);
-    }
-    ridgeShape.closePath();
-    const capMesh = new THREE.Mesh(
-      pool.trackGeo(new THREE.ShapeGeometry(ridgeShape)),
-      roofMat,
-    );
-    capMesh.rotation.x = -Math.PI / 2;
-    capMesh.position.y = baseY + bands.ridgeHeightM * MM;
-    g.add(capMesh);
-
-    // Soffit & lisplang per-tepi mengikuti poligon overstek (bukan bbox, halaman tetap terbuka)
-    const eaveEdges = polygonEdges2D(bands.eavePoly);
-    for (const e of eaveEdges) {
-      const angY = Math.atan2(-(e.b.z - e.a.z), e.b.x - e.a.x);
-      const mx = ((e.a.x + e.b.x) / 2) * MM;
-      const mz = ((e.a.z + e.b.z) / 2) * MM;
-      const lenMm = e.length * MM;
-      const nx = (e.a.z - e.b.z) / e.length; // normal keluar (tepi CCW)
-      const nz = (e.b.x - e.a.x) / e.length;
-      const soffit = new THREE.Mesh(
-        pool.trackGeo(new THREE.BoxGeometry(lenMm, 30, overMm)),
-        trimMat,
-      );
-      soffit.rotation.y = angY;
-      soffit.position.set(mx - nx * (overMm / 2), baseY - 15, mz - nz * (overMm / 2));
-      g.add(soffit);
-      const fascia = new THREE.Mesh(
-        pool.trackGeo(new THREE.BoxGeometry(lenMm + fasciaT, fasciaH, fasciaT)),
-        trimMat,
-      );
-      fascia.rotation.y = angY;
-      fascia.position.set(mx + nx * (fasciaT / 2), baseY - fasciaH * 0.35, mz + nz * (fasciaT / 2));
-      if (mode !== 'xray') pool.addCreaseEdges(fascia, 34);
-      g.add(fascia);
-    }
-
-    // Nok bubungan di tepi cincin teratas yang masih panjang
-    for (const e of polygonEdges2D(bands.ridgePoly)) {
-      if (e.length < 0.3) continue;
-      const angY = Math.atan2(-(e.b.z - e.a.z), e.b.x - e.a.x);
-      const cap = new THREE.Mesh(
-        pool.trackGeo(new THREE.BoxGeometry(e.length * MM + 120, 75, 160)),
-        roofMat,
-      );
-      cap.rotation.y = angY;
-      cap.position.set(((e.a.x + e.b.x) / 2) * MM, baseY + bands.ridgeHeightM * MM + 20, ((e.a.z + e.b.z) / 2) * MM);
-      if (mode !== 'xray') pool.addCreaseEdges(cap, 34);
-      g.add(cap);
-    }
-
-    const roofGeo = new THREE.BufferGeometry();
-    roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-    roofGeo.computeVertexNormals();
-    const roofMesh = new THREE.Mesh(pool.trackGeo(roofGeo), roofMat);
-    if (mode !== 'xray') pool.addCreaseEdges(roofMesh, 22);
-    g.add(roofMesh);
-
-    tagArch(g, 'roof', 'roof', `Atap ${scene.roof.type} (ikut poligon)`);
+  const hipSurface = addSurface('hip', `Atap ${scene.roof.type}`);
+  if (hipSurface) {
+    addPolygonEdgeTrim(trimMat, fasciaH, fasciaT);
+    tagArch(g, 'roof', 'roof', `Atap ${scene.roof.type}`);
     return g;
   }
+  if (!rectangularFootprint) return g;
 
   // Fallback bila poligon tidak bisa di-offset (jejak sangat kecil): bbox lama
+  const verts: number[] = [];
+  const pushTri = (a: [number, number, number], b: [number, number, number], c: [number, number, number]) => verts.push(...a, ...b, ...c);
+  const pushQuad = (a: [number, number, number], b: [number, number, number], c: [number, number, number], d: [number, number, number]) => { pushTri(a, b, c); pushTri(a, c, d); };
   const x0 = cx - wMm / 2;
   const x1 = cx + wMm / 2;
   const z0 = cz - dMm / 2;
@@ -1094,6 +1017,7 @@ function buildRoofMesh(pool: ArchMatPool, scene: HouseSceneV1, mode: 'solid' | '
   hipGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   hipGeo.computeVertexNormals();
   const hipMesh = new THREE.Mesh(pool.trackGeo(hipGeo), roofMat);
+  tagRoofCover(hipMesh, `Atap ${scene.roof.type}`);
   if (mode !== 'xray') pool.addCreaseEdges(hipMesh, 22);
   g.add(hipMesh);
 
@@ -1627,12 +1551,16 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
           );
           curb.position.set(((w.start.x + w.end.x) / 2) * MM, elevMm + 35, ((w.start.z + w.end.z) / 2) * MM);
           curb.rotation.y = Math.atan2(-(w.end.z - w.start.z), w.end.x - w.start.x);
+          tagArch(curb, w.id, 'wall', 'Kanstin Dinding Terbuka');
+          curb.userData.wallNormal = wallNormal2D(w);
           curb.castShadow = false;
           group.add(curb);
         }
         continue;
       }
-      group.add(buildWallSegment(pool, w, scene.openings, elevMm, openIds, solidWalls));
+      const wallGroup = buildWallSegment(pool, w, scene.openings, elevMm, openIds, solidWalls);
+      wallGroup.userData.wallNormal = wallNormal2D(w);
+      group.add(wallGroup);
     }
 
     // Plafon gipsum per lantai di atas ruang dalam (dengan bukaan void tangga, otomatis disembunyikan saat Dollhouse / Tampak Atas)

@@ -18,6 +18,9 @@ import { animateStir, animateWash, animateWalk, buildPerson, type PersonStyle } 
 import { roomBounds, roomCenter, rowOf } from '../engine/walls';
 import { cabinetSig } from '../projectdoc/reconcile';
 import { degToRad, radToDeg } from '../lib/utils';
+import { ArchHighlightLayer } from './archHighlight';
+import { clippingPlanesInWorld, filterArchHits, type ArchPickHit } from './archPicking';
+import { frontWallIdsForCamera, hideAndRemember, restoreVisibility } from '../architecture/frontWallVisibility';
 
 export interface SceneCallbacks {
   onTransformLive?: (id: string, pos: V3, rotY: number) => void;
@@ -53,7 +56,6 @@ export function buildArchitectureSyncKey(
     roofMode?: string;
     openIds?: string[];
     openFurnitureIds?: string[];
-    selectedIds?: string[];
     soloActiveLevel?: boolean;
   },
   hideCeilings: boolean,
@@ -76,7 +78,6 @@ export function buildArchitectureSyncKey(
     opts.roofMode,
     opts.openIds,
     opts.openFurnitureIds,
-    opts.selectedIds,
     opts.soloActiveLevel,
     hideCeilings,
     lightingPreset,
@@ -102,6 +103,9 @@ export class SceneController {
   private archKey = '';
   private archCenterM = { x: 0, z: 0 };
   private archRadiusM = 6;
+  private frontWallsHidden = false;
+  private frontWallVisibilityBackup = new Map<THREE.Object3D, boolean>();
+  private frontWallScene: HouseSceneV1 | null = null;
   private sharedCache = new MatCache();
   private roomGroup: THREE.Group | null = null;
   private ctGroup = new THREE.Group();
@@ -148,6 +152,10 @@ export class SceneController {
   private slowFrameStreak = 0;
   private fastFrameStreak = 0;
   private archLastSectionCut?: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
+  private archClipPlanes: THREE.Plane[] = [];
+  private archHighlights = new ArchHighlightLayer();
+  private archSelectedIds: string[] = [];
+  private archHoverId: string | null = null;
   private items: Item[] = []; private walls: Wall[] = []; private settings: ProjectSettings | null = null;
   private roomKey = '';
   private uiTheme: 'light' | 'dark' = 'dark';
@@ -198,6 +206,7 @@ export class SceneController {
     this.root.scale.setScalar(S);
     this.scene.add(this.root);
     this.root.add(this.ctGroup, this.measureGroup, this.dimGroup, this.previewGroup, this.peopleGroup, this.dimOverlay, this.pinGroup, this.archGroup);
+    this.scene.add(this.archHighlights.group);
 
     this.camP = new THREE.PerspectiveCamera(45, 1, 0.05, 220);
     this.camP.position.set(3, 2.5, 4);
@@ -227,7 +236,10 @@ export class SceneController {
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02; this.controls.minDistance = 0.4; this.controls.maxDistance = 65;
     this.controls.target.set(0, 0.9, 0);
-    this.controls.addEventListener('change', () => this.invalidate(4));
+    this.controls.addEventListener('change', () => {
+      if (this.frontWallsHidden && this.frontWallScene) this.applyFrontWallVisibility(this.frontWallScene, true);
+      this.invalidate(4);
+    });
     if (opts.landing) {
       this.controls.autoRotate = true; this.controls.autoRotateSpeed = 0.35; this.controls.enablePan = false; this.controls.enableZoom = false;
       this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.autoRotatePaused = performance.now(); this.invalidate(6); });
@@ -790,6 +802,47 @@ export class SceneController {
     }
     this.updateTransformAttachment(ids);
   }
+  setArchitectureSelection(ids: string[]) {
+    this.archSelectedIds = ids;
+    this.archHighlights.sync(this.archGroup, ids, this.archHoverId);
+    this.invalidate(4);
+  }
+  setArchitectureHover(id: string | null) {
+    this.archHoverId = id;
+    this.archHighlights.sync(this.archGroup, this.archSelectedIds, id);
+    this.invalidate(2);
+  }
+
+  setFrontWallsHidden(hidden: boolean, sceneData: HouseSceneV1 | null = this.frontWallScene) {
+    this.frontWallsHidden = hidden;
+    if (!sceneData) {
+      this.restoreFrontWallVisibility();
+      return;
+    }
+    this.frontWallScene = sceneData;
+    this.applyFrontWallVisibility(sceneData, hidden);
+    this.archHighlights.sync(this.archGroup, this.archSelectedIds, this.archHoverId);
+    this.invalidate(4);
+  }
+
+  private restoreFrontWallVisibility() {
+    restoreVisibility(this.frontWallVisibilityBackup);
+  }
+
+  private applyFrontWallVisibility(sceneData: HouseSceneV1, hidden: boolean) {
+    this.restoreFrontWallVisibility();
+    if (!hidden) return;
+    const direction = { x: this.camera.position.x - this.controls.target.x, z: this.camera.position.z - this.controls.target.z };
+    const frontIds = frontWallIdsForCamera(sceneData.archWalls, direction);
+    this.archGroup.traverse((object) => {
+      const id = object.userData.archId as string | undefined;
+      const kind = object.userData.archKind as string | undefined;
+      const parentWallId = object.userData.parentWallId as string | undefined;
+      if ((kind === 'wall' && id && frontIds.has(id)) || (kind === 'opening' && parentWallId && frontIds.has(parentWallId))) {
+        hideAndRemember([object], this.frontWallVisibilityBackup);
+      }
+    });
+  }
   private lastSelection: string[] = [];
   private manualGizmo = true;
   setManualGizmo(on: boolean) {
@@ -1213,6 +1266,24 @@ export class SceneController {
     this.manualCamera = true; this.camera = this.camP;
     this.camP.position.copy(pos); this.camP.quaternion.copy(quat); this.camP.fov = fovDeg; this.camP.updateProjectionMatrix(); this.camP.updateMatrixWorld(true);
   }
+  faceArchitectureWall(start: { x: number; z: number }, end: { x: number; z: number }) {
+    const mx = (start.x + end.x) * 0.5 * S;
+    const mz = (start.z + end.z) * 0.5 * S;
+    const dx = end.x - start.x;
+    const dz = end.z - start.z;
+    const length = Math.hypot(dx, dz) || 1;
+    this.camera = this.camP;
+    this.controls.object = this.camP;
+    this.transform.camera = this.camP;
+    this.camP.position.set(mx - dz / length * 12, 2.5, mz + dx / length * 12);
+    this.camP.lookAt(mx, 1.4, mz);
+    this.camP.updateProjectionMatrix();
+    this.camP.updateMatrixWorld(true);
+    this.controls.target.set(mx, 1.4, mz);
+    this.controls.update();
+    this.camP.updateMatrixWorld(true);
+    this.invalidate(6);
+  }
   clearManualCamera() { this.manualCamera = false; }
   raycastFloor(clientX: number, clientY: number): THREE.Vector3 | null {
     const r = this.renderer.domElement.getBoundingClientRect();
@@ -1342,7 +1413,10 @@ export class SceneController {
       lightingPreset?: LightingPresetId;
     } = {},
   ) {
+    this.frontWallScene = sceneData;
     if (!sceneData) {
+      this.restoreFrontWallVisibility();
+      this.frontWallsHidden = false;
       this.archActive = false;
       this.archKey = '';
       if (this.builtArch) {
@@ -1366,6 +1440,7 @@ export class SceneController {
     const key = buildArchitectureSyncKey(sceneData, opts, hideCeilings, this.lightingPreset);
     if (key === this.archKey) {
       this.updateArchitectureSectionCut(opts.sectionCut);
+      this.archHighlights.sync(this.archGroup, this.archSelectedIds, this.archHoverId);
       return;
     }
     const baseKey = buildArchitectureSyncKey(sceneData, { ...opts, openFurnitureIds: [] }, hideCeilings, this.lightingPreset);
@@ -1374,12 +1449,14 @@ export class SceneController {
       this.archKey = key;
       this.animateCabinetDoors(opts.openFurnitureIds ?? [], 0.38);
       this.updateArchitectureSectionCut(opts.sectionCut);
+      this.archHighlights.sync(this.archGroup, this.archSelectedIds, this.archHoverId);
       return;
     }
     const isFirst = !this.builtArch;
     this.archKey = key;
 
     if (this.builtArch) {
+      this.restoreFrontWallVisibility();
       this.archGroup.remove(this.builtArch.group);
       this.builtArch.dispose();
       this.builtArch = null;
@@ -1398,9 +1475,12 @@ export class SceneController {
       z: Number.isFinite(minZ) ? (minZ + maxZ) / 2 : 0,
     };
 
-    const planes = opts.sectionCut?.enabled
+    this.root.updateMatrixWorld(true);
+    const localPlanes = opts.sectionCut?.enabled
       ? [computeSectionPlane(opts.sectionCut.axis, opts.sectionCut.offsetM, estCenter)]
       : [];
+    const planes = clippingPlanesInWorld(localPlanes, this.root.matrixWorld);
+    this.archClipPlanes = planes;
 
     const built = buildHouseArchitectureGroup(sceneData, {
       activeLevel: opts.activeLevel,
@@ -1419,6 +1499,8 @@ export class SceneController {
     this.archCenterM = { x: built.centerMm.x * S, z: built.centerMm.z * S };
     this.archRadiusM = built.radiusMm * S;
     this.archGroup.add(built.group);
+    this.applyFrontWallVisibility(sceneData, this.frontWallsHidden);
+    this.archHighlights.sync(this.archGroup, this.archSelectedIds, this.archHoverId);
     this.animateCabinetDoors(opts.openFurnitureIds ?? [], 0);
     this.applyArchLighting();
     if (isFirst) this.fitArchitectureCamera();
@@ -1456,8 +1538,12 @@ export class SceneController {
     this.archLastSectionCut = sectionCut ?? this.archLastSectionCut;
     if (!this.builtArch) return;
     const sc = this.archLastSectionCut;
-    const planes = sc?.enabled ? [computeSectionPlane(sc.axis, sc.offsetM, this.archCenterM)] : [];
+    const localPlanes = sc?.enabled ? [computeSectionPlane(sc.axis, sc.offsetM, this.archCenterM)] : [];
+    this.root.updateMatrixWorld(true);
+    const planes = clippingPlanesInWorld(localPlanes, this.root.matrixWorld);
     this.builtArch.updateClippingPlanes(planes);
+    this.archClipPlanes = planes;
+    this.archHighlights.sync(this.archGroup, this.archSelectedIds, this.archHoverId);
     this.requestShadowUpdate();
   }
 
@@ -1577,16 +1663,52 @@ export class SceneController {
     return this.withPickCamera(() => {
       this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
       const hits = this.raycaster.intersectObjects([this.archGroup], true);
-      for (const h of hits) {
-        const id = h.object.userData.archId as string | undefined;
-        const kind = h.object.userData.archKind as string | undefined;
-        const label = h.object.userData.archLabel as string | undefined;
-        if (id && kind) {
-          return { id, kind, label: label ?? id, pointM: { x: h.point.x, y: h.point.y, z: h.point.z } };
-        }
-      }
-      return null;
+      const h = filterArchHits(hits, { clippingPlanes: this.archClipPlanes })[0];
+      return h ? { id: h.id, kind: h.kind, label: h.label, pointM: { x: h.point.x, y: h.point.y, z: h.point.z } } : null;
     });
+  }
+  raycastArchHits(clientX: number, clientY: number): ArchPickHit[] {
+    return this.withPickCamera(() => {
+      this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
+      return filterArchHits(this.raycaster.intersectObjects([this.archGroup], true), { clippingPlanes: this.archClipPlanes });
+    });
+  }
+
+  architectureScreenPoint(id: string): { x: number; y: number } | null {
+    this.root.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    let found: { x: number; y: number } | null = null;
+    const project = (point: THREE.Vector3) => {
+      const ndc = point.clone().project(this.camera);
+      return { x: rect.left + (ndc.x + 1) * rect.width / 2, y: rect.top + (1 - ndc.y) * rect.height / 2 };
+    };
+    const tryBounds = (object: THREE.Object3D) => {
+      const bounds = new THREE.Box3().setFromObject(object);
+      if (bounds.isEmpty()) return;
+      const min = bounds.min, max = bounds.max;
+      const candidates = [
+        bounds.getCenter(new THREE.Vector3()),
+        new THREE.Vector3(min.x, (min.y + max.y) / 2, (min.z + max.z) / 2),
+        new THREE.Vector3(max.x, (min.y + max.y) / 2, (min.z + max.z) / 2),
+        new THREE.Vector3((min.x + max.x) / 2, min.y, (min.z + max.z) / 2),
+        new THREE.Vector3((min.x + max.x) / 2, max.y, (min.z + max.z) / 2),
+        new THREE.Vector3((min.x + max.x) / 2, (min.y + max.y) / 2, min.z),
+        new THREE.Vector3((min.x + max.x) / 2, (min.y + max.y) / 2, max.z),
+      ];
+      for (const candidate of candidates) {
+        const screen = project(candidate);
+        if (screen.x < rect.left || screen.x > rect.right || screen.y < rect.top || screen.y > rect.bottom) continue;
+        found = screen;
+        return;
+      }
+    };
+    this.archGroup.traverse((object) => {
+      let visible = true;
+      for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) { visible = false; break; }
+      if (!found && visible && object.userData.archId === id && (object as THREE.Mesh).isMesh) tryBounds(object);
+    });
+    return found;
   }
 
   raycastArchPlaneM(clientX: number, clientY: number, elevationM = 0): { x: number; z: number } | null {

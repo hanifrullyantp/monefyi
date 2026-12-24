@@ -14,7 +14,7 @@ import { StartChat } from './StartChat';
 import { Wizard } from './Wizard';
 import { ComponentBuilder } from './ComponentBuilder';
 import { DragNumber, Field, Modal, Select, toast, useIsMobile } from '../ui';
-import { listMyComponents, loadDraft, loadHouseSceneDraft, loadPrices, loadProjectDocDraft, saveDraft, saveHouseSceneDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
+import { listHouseScenes, listMyComponents, loadDraft, loadHouseSceneDraft, loadPrices, loadProjectDocDraft, saveDraft, saveHouseSceneDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
 import { toProjectData } from '../../projectdoc/adapter';
 import { isProjectDocV1Enabled } from '../../projectdoc/flag';
 import { parseSceneV2 } from '../../kernel/scene';
@@ -52,6 +52,9 @@ import { KernelModelerModal } from '../kernel/KernelModelerModal';
 import { ImportJsonModal } from '../architecture/ImportJsonModal';
 import { McpInstallModal } from '../architecture/McpInstallModal';
 import { parseFroyekLaunchParams } from '../../architecture/bridgeRuntime';
+import { emitActiveRenderReady } from '../../architecture/bridgeRuntime';
+import { activeScenario } from '../../production/hpp';
+import { hppTotals } from '../../production/hpp2';
 
 export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   const s = useStore();
@@ -85,7 +88,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     };
     const ensureStarterHouse = async () => {
       if (useStore.getState().importedSessionLock) return;
-      const savedHouse = await loadHouseSceneDraft('draft');
+      const savedHouse = await loadHouseSceneDraft('draft') ?? (await listHouseScenes())[0];
       const cur = useStore.getState();
       if (cur.importedSessionLock || cur.houseScene || cur.showImportJson || cur.items.length) return;
       const restoreKernel = async () => {
@@ -193,7 +196,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       if (st.shareMode === 'view') return;
       if (st.designDomain === 'architecture' && st.houseScene) {
         await saveHouseSceneDraft(st.houseScene, 'draft');
-        await saveHouseSceneDraft(st.houseScene, st.houseScene.meta.projectId);
+        if (st.houseScene.meta.projectId !== 'draft') await saveHouseSceneDraft(st.houseScene, st.houseScene.meta.projectId);
         if (st.kernelScene) await saveDraft(st.toProjectData());
         st.markSaved();
         return;
@@ -391,6 +394,22 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   const inProd = s.appMode === 'production';
   const shell = isSimpleShellActive(s.uiMode);
   const mobileV2 = isMobile && isMobileUxV2Enabled();
+  const productionScenario = activeScenario(s.settings);
+  const productionRows = s.settings.production.hppRows[productionScenario.id] ?? [];
+  const productionTotals = productionRows.length ? hppTotals(productionRows, productionScenario.margin, productionScenario.ppnOn) : null;
+  const validityMatch = s.settings.production.terms.match(/(?:berlaku|valid|validity)[^0-9]*(\d+)\s*hari/i);
+  const poster = productionTotals && s.settings.production.clientName.trim() && validityMatch
+    ? {
+        customerName: s.settings.production.clientName.trim(),
+        projectName: s.projectName,
+        materialSummary: s.items.map((item) => item.materials.doorColor).filter(Boolean).slice(0, 3).join(' · '),
+        priceRp: productionTotals.sellFinal,
+        validityDays: Number(validityMatch[1]),
+      }
+    : undefined;
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 1400) useStore.getState().ui({ showLayers: false, layersDocked: false });
+  }, []);
   useEffect(() => {
     if (!mobileV2) return;
     try { if (localStorage.getItem(scopedStudioStorageKey('intero_mobile_people_set')) === '1') return; } catch { return; }
@@ -480,7 +499,12 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       <ImportJsonModal />
       <McpInstallModal />
       <AiAssistant open={s.showAiChat} onClose={() => s.ui({ showAiChat: false })} />
-      <RenderAi open={s.showRenderAi} onClose={() => s.ui({ showRenderAi: false })} />
+       <RenderAi
+         open={s.showRenderAi}
+         onClose={() => s.ui({ showRenderAi: false })}
+         poster={poster}
+         onRenderReady={s.froyekSession.connected ? emitActiveRenderReady : undefined}
+       />
       <ArDialog /><PinPickBanner /><PhotoOverlay /><PriceListDialog />
       {s.showBuilder && !shell && <ComponentBuilder onClose={() => s.ui({ showBuilder: false })} />}
       {s.dialog?.kind === 'confirm' && (

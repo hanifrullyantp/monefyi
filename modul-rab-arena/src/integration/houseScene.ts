@@ -20,8 +20,11 @@ import type {
 import { generateFurnitureForLayout } from "../architecture/furniture";
 import { generateLayout } from "../geometry/layout";
 import { boundingBox, polygonArea, polygonEdges, round2, sharedEdgeLength, type Polygon } from "../geometry/polygon";
+import { buildStructuralGraph } from "../structural";
+import { synthesizeMep } from "../mep";
 
 export const HOUSE_SCENE_VERSION = 1 as const;
+export const MAX_ENGINEERING_GRAPH_ELEMENTS = 4096;
 
 export const ROOM_FUNCTIONS = [
   "kamar_utama",
@@ -41,6 +44,8 @@ export const ROOM_FUNCTIONS = [
 ] as const;
 export const ARCH_ROOM_FUNCTIONS = ROOM_FUNCTIONS;
 export type ArchRoomFunction = (typeof ROOM_FUNCTIONS)[number];
+export const WALL_ENCLOSURES = ["closed", "half", "open"] as const;
+export type WallEnclosure = (typeof WALL_ENCLOSURES)[number];
 
 export const FLOOR_MATERIALS = [
   "keramik",
@@ -118,6 +123,7 @@ export const archRoomSchema = z.object({
   zone: z.enum(["depan", "tengah", "belakang"]).optional(),
   floorMaterial: z.enum(FLOOR_MATERIALS).default("keramik"),
   wallColor: z.string().default("#F5F2EB"),
+  wallEnclosure: z.enum(WALL_ENCLOSURES).optional(),
   locked: z.boolean().optional(),
 });
 export type ArchRoom = z.infer<typeof archRoomSchema>;
@@ -132,6 +138,7 @@ export const archWallSchema = z.object({
   interior: z.boolean(),
   color: z.string().default("#F4F1EA"),
   material: z.enum(WALL_MATERIALS).default("plester_cat"),
+  wallEnclosure: z.enum(WALL_ENCLOSURES).optional(),
   custom: z.boolean().optional(),
 });
 export type ArchWall = z.infer<typeof archWallSchema>;
@@ -208,6 +215,67 @@ export const archFacadeSchema = z.object({
   palette: z.string().default("putih-kayu"),
 });
 export type ArchFacade = z.infer<typeof archFacadeSchema>;
+
+const finite = z.number().finite();
+const engineeringPointSchema = z.object({ x: finite, z: finite }).passthrough();
+const engineeringElementSchema = z.object({ id: z.string().min(1) }).passthrough();
+const structuralFoundationSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, topWidth: finite, bottomWidth: finite, height: finite, aanstamping: finite, sand: finite, depth: finite, elevationZ: finite.optional() });
+const structuralBeamSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, width: finite, depth: finite, elevationZ: finite });
+const structuralSlabSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), thickness: finite, drop: finite, polygon: z.array(engineeringPointSchema).min(3).max(32), area: finite, elevationZ: finite });
+const structuralRoofTrussSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, spacing: finite, elevationZ: finite });
+const structuralRebarSchema = engineeringElementSchema.extend({ elementIds: z.array(z.string().min(1)).max(MAX_ENGINEERING_GRAPH_ELEMENTS), coverMm: finite, totalWeightKg: finite, twelveMeterBars: finite, notation: z.string() });
+const structuralAxisSchema = z.object({ id: z.string().min(1), coordinate: finite, spans: z.array(finite).max(128), total: finite }).passthrough();
+const structuralGraphSchema = z.object({
+  version: z.literal("StructuralGraphV1"),
+  modelId: z.string().min(1),
+  disclaimer: z.string().min(1),
+  axesX: z.array(structuralAxisSchema).max(128),
+  axesZ: z.array(structuralAxisSchema).max(128),
+  columns: z.array(engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), position: engineeringPointSchema, width: finite, depth: finite, height: finite, elevationZ: finite })).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  foundations: z.array(structuralFoundationSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  beams: z.array(structuralBeamSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  slabs: z.array(structuralSlabSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  roofTrusses: z.array(structuralRoofTrussSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  rebarSchedules: z.array(structuralRebarSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  reconciliation: z.object({
+    columns: z.unknown(), kolomPraktis: z.unknown(), sloof: z.unknown(), stripBatuKali: z.unknown(), footplat: z.unknown(),
+    foundations: z.unknown(), beams: z.unknown(), ringBalok: z.unknown(), slabs: z.unknown(), total: z.unknown(),
+  }).passthrough(),
+}).passthrough();
+
+const mepPointSchema = z.object({ x: finite, z: finite }).passthrough();
+const mepElementSchema = z.object({ id: z.string().min(1) }).passthrough();
+const mepGraphSchema = z.object({
+  version: z.literal("MepSystemGraphV1"),
+  seed: finite,
+  electrical: z.object({
+    lighting: z.array(mepElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite, lumen: finite, watt: finite })).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+    switches: z.array(mepElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite })).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+    outlets: z.array(mepElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite, watt: finite })).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+    panels: z.array(mepElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite })).max(128),
+    circuits: z.array(mepElementSchema).max(512),
+    luxSummary: z.array(z.object({ roomId: z.string().min(1), roomName: z.string().min(1), level: z.number().int().min(0).max(5), areaM2: finite, targetLux: finite, achievedLux: finite, requiredLumens: finite, installedLumens: finite, ok: z.boolean() }).passthrough()).max(512),
+    totalVa: finite, recommendedVa: finite, cableBranchM: finite, feederM: finite, conduitM: finite, pointCount: finite,
+  }).passthrough(),
+  plumbing: z.object({
+    fixtures: z.array(mepElementSchema.extend({ level: z.number().int().min(0).max(5), x: finite, z: finite })).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+    pipes: z.array(mepElementSchema.extend({ level: z.number().int().min(0).max(5), lengthM: finite, points: z.array(mepPointSchema).max(256) })).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  }).passthrough(),
+  hvac: z.object({
+    acUnits: z.array(mepElementSchema).max(512), exhaustFans: z.array(mepElementSchema).max(512),
+  }).passthrough(),
+  lighting: z.array(mepElementSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  switches: z.array(mepElementSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  outlets: z.array(mepElementSchema).max(MAX_ENGINEERING_GRAPH_ELEMENTS),
+  panels: z.array(mepElementSchema).max(128),
+  circuits: z.array(mepElementSchema).max(512),
+  takeoff: z.object({ lines: z.array(z.object({ code: z.string().min(1), name: z.string().min(1), unit: z.string().min(1), qty: finite, category: z.string().min(1), boqWorkItemId: z.string().min(1), includedInExistingItem: z.boolean(), formula: z.string().min(1) }).passthrough()).max(2048), electricalPointCount: finite, waterPointCount: finite, totalNewItems: finite, variables: z.record(z.string(), finite) }).passthrough(),
+}).passthrough();
+
+export type MepSystemGraphV1 = z.infer<typeof mepGraphSchema>;
+export type StructuralGraphPayloadV1 = z.infer<typeof structuralGraphSchema>;
+export const structuralGraphV1Schema = structuralGraphSchema;
+export const mepSystemGraphV1Schema = mepGraphSchema;
 
 export const archMaterialsSchema = z.object({
   paletteId: z.string().min(1),
@@ -347,6 +415,11 @@ export const houseSceneV1Schema = z.object({
     specGroups: z.record(z.string(), z.string()).optional(),
   }),
   rabSnapshot: rabSnapshotSchema.optional(),
+  /** Hash geometri arsitektur saat graph dihitung; graph tidak ikut computeGeometryHash. */
+  sourceGeometryHash: z.string().regex(/^[0-9a-f]{16}$/).optional(),
+  structural: structuralGraphSchema.optional(),
+  mep: mepGraphSchema.optional(),
+  engineeringOmitted: z.object({ structural: z.boolean().optional(), mep: z.boolean().optional() }).optional(),
   interiorData: z.unknown().optional(),
 });
 export type HouseSceneV1 = z.infer<typeof houseSceneV1Schema>;
@@ -439,6 +512,63 @@ export type FroyekBridgeMessage = z.infer<typeof froyekBridgeMessageSchema>;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const round4 = (value: number) => Math.round(value * 10000) / 10000;
+
+/** Payload kanonik memakai x/z; graph RAB internal memakai x/y denah. */
+function toCanonicalEngineeringCoordinates<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(toCanonicalEngineeringCoordinates) as T;
+  if (!value || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  if (typeof record.x === "number" && typeof record.y === "number" && record.z === undefined) {
+    const { y, ...rest } = record;
+    return { ...rest, z: y } as T;
+  }
+  return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, toCanonicalEngineeringCoordinates(child)])) as T;
+}
+
+function buildEngineeringGraphs(model: BuildingModel, geometryHash: string): Pick<HouseSceneV1, "sourceGeometryHash" | "structural" | "mep"> {
+  const structural = toCanonicalEngineeringCoordinates(buildStructuralGraph(model)) as unknown as StructuralGraphPayloadV1;
+  const pointInPolygon = (x: number, z: number, polygon: Array<{ x: number; z: number }>) => {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[i];
+      const b = polygon[j];
+      if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  structural.columns = structural.columns.filter((column) => {
+    const level = model.levels.find((item) => item.index === column.level) ?? model.levels[column.level];
+    const footprint = level?.footprint.points?.map((point) => ({ x: point.x, z: point.y })) ?? [];
+    return footprint.length < 3 || pointInPolygon(column.position.x, column.position.z, footprint);
+  });
+  const mep = toCanonicalEngineeringCoordinates(synthesizeMep({
+    rooms: model.rooms ?? [],
+    levels: model.levels,
+    walls: model.walls,
+    openings: model.openings,
+    furniture: model.furniture,
+    landWidthM: model.levels[0]?.footprint.width,
+    landDepthM: model.levels[0]?.footprint.depth,
+    footprint: model.levels[0]?.footprint.points,
+    seed: 1,
+  }));
+  return {
+    sourceGeometryHash: geometryHash,
+    structural,
+    mep: { ...mep, version: "MepSystemGraphV1" },
+  } as unknown as Pick<HouseSceneV1, "sourceGeometryHash" | "structural" | "mep">;
+}
+
+export function isEngineeringStale(scene: Pick<HouseSceneV1, "meta" | "sourceGeometryHash">): boolean {
+  return Boolean(scene.sourceGeometryHash && scene.sourceGeometryHash !== scene.meta.geometryHash);
+}
+
+export function omitEngineeringGraphs<T extends HouseSceneV1>(scene: T, omitted: { structural?: boolean; mep?: boolean } = {}): T {
+  const next = { ...scene, engineeringOmitted: { ...omitted } } as T;
+  if (omitted.structural) delete (next as HouseSceneV1).structural;
+  if (omitted.mep) delete (next as HouseSceneV1).mep;
+  return next;
+}
 
 const FURNITURE_KIND_MAP: Record<string, ArchFurnitureKind> = {
   sofa: "sofa_3",
@@ -586,6 +716,9 @@ function buildArchWalls(
         color: exteriorWallColor,
         material: "plester_cat",
         custom: false,
+        ...(rooms.find((r) => r.level === level.index && r.wallEnclosure)?.wallEnclosure
+          ? { wallEnclosure: rooms.find((r) => r.level === level.index && r.wallEnclosure)!.wallEnclosure }
+          : {}),
       });
     });
 
@@ -1092,6 +1225,7 @@ export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV
     level: clamp(r.level, 0, 5),
     polygon: r.polygon.map((p) => ({ x: round4(p.x), z: round4(p.y) })),
     wet: Boolean(r.wet),
+    ...(r.wallEnclosure ? { wallEnclosure: r.wallEnclosure } : {}),
     ...(r.zone ? { zone: r.zone } : {}),
     floorMaterial: r.wet ? "keramik" : defaultFloor,
     wallColor: palette.wall,
@@ -1179,6 +1313,7 @@ export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV
       accentColor: palette.accent,
     },
     furniture,
+    ...buildEngineeringGraphs(model, geometryHash),
     spec: {
       finishing: model.finishing,
       foundation: model.foundation,
