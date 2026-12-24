@@ -1,11 +1,16 @@
 -- Content Hub Drive shared-folder/API-key + OAuth refresh-token hardening.
--- Prerequisite: run scripts/setup-content-autopilot-cron.sql with owner-supplied
--- values before applying this migration. The migration fails closed when the
--- fixed URL or bearer secret is not present in Vault.
+-- Additive and safe to apply more than once.
 
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 CREATE EXTENSION IF NOT EXISTS pg_net;
 CREATE EXTENSION IF NOT EXISTS vault;
+
+CREATE TABLE IF NOT EXISTS public.admin_content_settings (
+  id text PRIMARY KEY DEFAULT 'default'
+);
+
+INSERT INTO public.admin_content_settings (id) VALUES ('default')
+ON CONFLICT (id) DO NOTHING;
 
 -- The encrypted value is stored in admin_content_vault by the existing RPC.
 -- These comments document the supported keys without storing plaintext secrets.

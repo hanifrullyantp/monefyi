@@ -1,5 +1,4 @@
--- Run this setup separately, after the admin_content_vault/settings migrations
--- and before applying 20261224100000_content_hub_drive_oauth_cron.sql.
+-- Run this setup separately before applying the cron migration.
 -- Replace both values locally. They are stored in Supabase Vault, never in a table.
 -- The migration intentionally fails when either named secret is absent.
 

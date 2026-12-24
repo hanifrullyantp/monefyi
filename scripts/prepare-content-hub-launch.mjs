@@ -36,7 +36,7 @@ if (missing.length) {
   console.log(`GOOGLE_OAUTH_CLIENT_ID (optional): ${oauthClientId ? 'configured' : 'missing'}`);
   console.log(`GOOGLE_OAUTH_CLIENT_SECRET (optional): ${oauthClientSecret ? 'configured' : 'missing'}`);
   for (const name of requiredSecretNames) {
-    if (generated[name]) console.log(`${name}: generated locally (value hidden)`);
+    if (generated[name]) console.log(`${name} (generated locally): ${generated[name]}`);
     else console.log(`${name}: already configured (value hidden)`);
   }
   console.log('\nInteractive Vercel commands (enter the value when prompted; no value is included):');

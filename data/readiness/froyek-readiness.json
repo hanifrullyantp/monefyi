@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-24T13:50:13.971Z",
-  "updatedBy": "Codex — Content Hub release candidate lokal",
+  "updatedAt": "2026-12-24T23:16:13.897Z",
+  "updatedBy": "Kilo — Track E Developer Admin Governance",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -262,8 +262,8 @@
     }
   ],
   "overall": {
-    "score": 79,
-    "rawWeightedScore": 81,
+    "score": 52,
+    "rawWeightedScore": 82,
     "targetScore": 90,
     "verdictCode": "BETA_TERKENDALI",
     "verdictLabel": "BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh",
@@ -282,9 +282,9 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 78,
-    "totalRemaining": 23,
+    "totalRemaining": 26,
     "criticalBlockers": 2,
-    "capReason": "Skor ekosistem dibatasi maks. 79/100 karena masih ada 2 blocker KRITIS terbuka (tidak boleh SIAP_PRODUKSI)."
+    "capReason": "Skor ekosistem dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka."
   },
   "modules": [
     {
@@ -394,6 +394,29 @@
           "title": "Isi kredensial Midtrans & Payment Notification URL di Dashboard Midtrans",
           "impact": "Checkout otomatis fallback ke Mayar -> Lynk.id sampai Client Key & Server Key Midtrans diisi di /admin/settings",
           "nextAction": "Masukkan Client Key & Server Key di /admin/settings?tab=payment dan pasang https://froyek.com/api/webhook/midtrans"
+        },
+        {
+          "id": "01-R6",
+          "severity": "SEDANG",
+          "title": "Deploy overhaul landing statis compositor SVG",
+          "impact": "Overhaul lokal sudah mengganti hero dan section publik dengan HTML/CSS/JS ringan, tetapi produksi masih memakai versi live sebelumnya sampai deploy dan verifikasi visual selesai",
+          "nextAction": "Deploy apps/landing, verifikasi froyek.com pada desktop/mobile, cek network tanpa vendor injection, lalu pindahkan 01-R6 ke doneItems dengan bukti live"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo",
+          "summary": "Implementasi command center admin sudah terhubung ke readiness kanonik dan menjaga skor jujur pada cap 52/100 karena dua blocker KRITIS masih terbuka; laporan Track E mencatat bukti lokal tanpa klaim deploy atau kredensial.",
+          "scoreAfter": null,
+          "reportId": "track-e-3044e0bda6ac8361"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
         }
       ]
     },
@@ -448,6 +471,16 @@
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
           "title": "Arsitektur Studio 3D Arsitek & Protokol Sync 2 Arah RAB",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
+          "title": "Master Unified Manager AI × Estimator × RAB × Studio 3D",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
+          "title": "Progress Implementasi Unified Ecosystem",
+          "category": "audit"
         }
       ],
       "weight": 0.13,
@@ -543,6 +576,13 @@
       ],
       "remainingItems": [
         {
+          "id": "02-R12",
+          "severity": "SEDANG",
+          "title": "Kitchen V3/UI remediation kabinet belum dideploy",
+          "evidence": "GlobalCabinet.tsx, PropertiesPanel.tsx, MaterialPanel.tsx, accessories.ts, common.ts, corner.ts, types.ts, dan tests/kitchen-v3-remediation.test.ts. npm run typecheck exit 0; focused Vitest 4/4 lulus. Belum deploy sesuai instruksi user.",
+          "nextAction": "Deploy dan jalankan verifikasi live Studio 3D pada rilis berikutnya setelah user mengizinkan deploy."
+        },
+        {
           "id": "02-R9",
           "severity": "SEDANG",
           "title": "Redeploy Hardening Skema Ketat MCP, Peringatan KDB/GSB Non-Default & Penghapusan Default Yogyakarta",
@@ -555,6 +595,99 @@
           "title": "Akurasi 3D Rumah: Atap Ikut Poligon (L/U/Courtyard), Validasi Bukaan Eksak, Tangga Standar 15–20/25 cm, Jendela Sadar-Ruang",
           "evidence": "Perubahan lokal di apps/studio-3d/src/architecture/{geometry.ts,meshes.ts,floorPlanSolver.ts}: insetPolygon2D + buildRoofBands2D (atap limasan/perisai mengikuti footprint, bukan bbox), bukaan tanpa clamp diam-diam + peringatan OPENING_OVERFLOW/OPENING_OVERLAP, riser 150–200 mm & tread ≥ 25 cm + STAIR_HEADROOM, jendela kamar mandi/kerja bouvenlight (sill 1,4 m) & ruang tamu/keluarga jendela lebar. Vitest 2026-12-17: tests/architecture-geometry-meshes.test.ts + architecture-contract.test.ts 8/8 lulus; tsc --noEmit lulus (0 error, setelah perbaikan div tak tertutup di TopToolbar.tsx) dan vite build sukses 2026-12-17; 2026-12-18 stub konflik sisa merge di geometry.ts (duplikasi pointInPoly2D + marker =======) dibersihkan dan npx tsc --noEmit --skipLibCheck -p tsconfig.json exit 0; E2E belum jalan; belum dideploy ke https://3d.froyek.com.",
           "acceptanceCriteria": "npx tsc --noEmit, vitest apps/studio-3d, vite build, check-3d-canvas-e2e.mjs lulus lalu redeploy ke https://3d.froyek.com; baru pindahkan ke doneItems."
+        },
+        {
+          "id": "02-R11",
+          "severity": "SEDANG",
+          "title": "Redeploy Paket MCP Claude/Gemini, Skill Pratinjau 2D/3D & 3 Tool MCP Baru ke https://3d.froyek.com",
+          "evidence": "Server MCP stdio (src/mcp/stdioServer.ts), studioLink.ts, furnitureSchema.ts, tool get_furniture_schema/validate_froyek_furniture/build_studio_link + openUrl, paket public/downloads/*, skill froyek-3d-design (pratinjau 2D/3D emerald), dan McpInstallModal.tsx sudah lulus lokal: tsc --noEmit exit 0, Vitest 38/38 file (198/198 tes), npm run build sukses, browser modal 1440×900 & 390×844 tanpa overflow. Belum dideploy ke produksi.",
+          "acceptanceCriteria": "Deploy build studio-3d ke https://3d.froyek.com (termasuk public/downloads, public/docs/MCP.md, dan endpoint MCP 14 tool), verifikasi /downloads/* HTTP 200 dan daftar tool MCP live, lalu pindahkan ke doneItems."
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E.",
+          "scoreAfter": null,
+          "reportId": "track-e-5ca1afcdcdc4a0a5"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Menurunkan dinding structural secara deterministik dari rooms atau footprint saat proyek nyata tidak memiliki walls, memastikan S1/RB/B1/strip batu kali, menambahkan sumber dan jumlah walls per level, menjaga RAB identik, serta merapikan DED setelah elemen structural bertambah.",
+          "scoreAfter": null,
+          "reportId": "track-e-2e3ca5410b7e3751"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Melengkapi E2E engineering production dengan assertion explode rumah Y-only/reset, PNG download valid/nonempty dan visibility recovery, serta benchmark nyata projectToHouseScene dua lantai untuk MEP/rebar/truss.",
+          "scoreAfter": null,
+          "reportId": "track-e-dc882dff22dc02e5"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Memperbaiki konversi StructuralGraph ke HouseScene agar elemen tepi tidak hilang, memastikan pasangan rebar dan mesh lengkap, serta menghilangkan overlap label DED dengan leader line.",
+          "scoreAfter": null,
+          "reportId": "track-e-f11c77e9e702f627"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Integrasi rebar/trusses ke engineering layer store/panel, builder MEP 3D lazy dengan tags/skipped/dispose/clipping, toggle bata ekspos, structural ancestor id probe, serta verifikasi penuh Studio 3D.",
+          "scoreAfter": null,
+          "reportId": "track-e-3ed59d816f64dbed"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Lengkap unit wallColor dua sisi/shared/exterior/opening, explode transform helpers dan production controls, camera presentation controls, dan verifikasi Studio 3D.",
+          "scoreAfter": null,
+          "reportId": "track-e-b87c66675cfdb7c3"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Perbaikan RAB HUD click interception, unified six-group tool catalog with presets, calibrated LED/UV/shadows, and per-room wallColor face overlays with rebuild detection.",
+          "scoreAfter": null,
+          "reportId": "track-e-e1dd03b8d3cb0473"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Implementasi AI arsitektur lokal + gateway fallback, preview apply/undo stale guard, command geometri, dan wallColor round-trip opsional.",
+          "scoreAfter": null,
+          "reportId": "track-e-a38aa619dfde192f"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "E2E seleksi arsitektur selesai, integrasi structural engineering layers ke SceneController dan Mode Produksi selesai, serta verifikasi penuh Studio 3D.",
+          "scoreAfter": null,
+          "reportId": "track-e-8d65dbd1462ef078"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Perbaikan satuan dan comparator picking, validasi wall luar fixture, titik bukaan/furniture berbasis koordinat dunia, kamera sisi objek, dan validasi ProjectsDialog.",
+          "scoreAfter": null,
+          "reportId": "track-e-5b7ce59d544dac1f"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Implementasi dollhouse visibility, toggle dinding depan kamera, helper normal kamera murni, dan E2E bertahap berbasis visibility UI.",
+          "scoreAfter": null,
+          "reportId": "track-e-2dbcaab5769ebc4c"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
         }
       ]
     },
@@ -830,6 +963,36 @@
           "impact": "Pada finalisasi Fase F8 (2026-12-06, LAPORAN-AKHIR.md & f8-backtest/REPORT.md), seluruh verifikasi teknis, UI, build, & CI gate hijau dan SCORE.json mencapai 71,54/100 (84,16% dari plafon agen 85/100). Namun 15 poin tetap terblokir oleh 2 gerbang manusia (realisasi-lapangan 10 poin & seed-live-verified 5 poin), 0 proyek realisasi lapangan non-sintetik (BELUM T1), raw median uji 14,73% (>10%), takeoff uji 15,65% & 31,28%, dan masih ada 1 outlier ekstrem (+122,41% rab-06b). Sesuai Rule A1 & AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
           "nextAction": "Tindak lanjuti PERMINTAAN-DATA-USER.md & EKSEKUSI-SEED-PEMILIK.md: kumpulkan >=5 realisasi proyek non-sintetik di >=1 daerah pada data/kalibrasi/realisasi-terverifikasi.json dan >=13 berkas RAB rumah tinggal (termasuk >90 m2 2 lantai independen), serta verifikasi seed live sebelum menutup 03-R4."
         }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Menurunkan dinding structural secara deterministik dari rooms atau footprint saat proyek nyata tidak memiliki walls, memastikan S1/RB/B1/strip batu kali, menambahkan sumber dan jumlah walls per level, menjaga RAB identik, serta merapikan DED setelah elemen structural bertambah.",
+          "scoreAfter": null,
+          "reportId": "track-e-2e3ca5410b7e3751"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Memperbaiki konversi StructuralGraph ke HouseScene agar elemen tepi tidak hilang, memastikan pasangan rebar dan mesh lengkap, serta menghilangkan overlap label DED dengan leader line.",
+          "scoreAfter": null,
+          "reportId": "track-e-f11c77e9e702f627"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Implementasi AI arsitektur lokal + gateway fallback, preview apply/undo stale guard, command geometri, dan wallColor round-trip opsional.",
+          "scoreAfter": null,
+          "reportId": "track-e-a38aa619dfde192f"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
+        }
       ]
     },
     {
@@ -843,7 +1006,9 @@
         "apps/web/src/pages/estimator/",
         "apps/web/src/components/estimator/",
         "apps/web/src/services/estimatorService.ts",
-        "apps/web/src/services/rabService.ts"
+        "apps/web/src/services/rabService.ts",
+        "apps/web/src/services/manager/",
+        "apps/web/src/services/froyek3dBridge.ts"
       ],
       "docPath": "docs/readiness/modules/04-estimator-penawaran.md",
       "relatedDocs": [
@@ -875,6 +1040,16 @@
           "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
           "title": "Launcher Studio 3D dari Estimator",
           "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
+          "title": "Master Unified Manager AI × Estimator × RAB × Studio 3D",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
+          "title": "Progress Implementasi Unified Ecosystem",
+          "category": "audit"
         },
         {
           "path": "docs/audit/rab-92/F7-PRODUKSI.md",
@@ -940,6 +1115,15 @@
           "title": "Portal persetujuan penawaran online publik bertoken unik oleh klien",
           "impact": "Kirim ringkasan WA & salin teks klien sudah otomatis; portal tanda tangan klien publik tanpa login belum dibuat",
           "nextAction": "Tambahkan portal link tanda tangan klien publik dengan token unik & histori persetujuan"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
         }
       ]
     },
@@ -1038,6 +1222,15 @@
           "title": "Deploy perubahan absensi 3 mode & rombakan tab Absensi HR ke produksi lalu uji di perangkat nyata",
           "impact": "Perbaikan baru terverifikasi lokal (typecheck + vitest); absensi geofence/WiFi dan tombol Gunakan lokasi perangkat ini belum diuji di perangkat nyata dan belum dideploy",
           "nextAction": "Deploy apps/web ke Vercel, lalu uji absensi manual, geofence radius 100 m (GPS akurasi ≤50 m), dan WiFi kantor (grace period 3 probe) di ponsel karyawan"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
         }
       ]
     },
@@ -1197,6 +1390,15 @@
           "impact": "Perbaikan kode sudah diterapkan di working tree: pengakuan pendapatan akrual (PSAK 72) dengan opsi cash_limited, invarian kontinuitas tidak lagi lulus palsu, neraca tanpa plug laba, transfer kas nyata, pajak demo tanpa hardcode, PPh 21 progresif, dividen berbasis laba periode, cadangan hutang proyek, dan data demo konsisten. Data demo keuangan-bisnis ditulis ulang sebagai jurnal double-entry per 20 Des 2026 (neraca selisih Rp 0, tidak ada saldo kas negatif, omzet akrual Rp 94,5 jt, laba bersih Rp 10.967.500 + amortisasi prabayar, dividen Rp 4,7 jt sebagai distribusi ekuitas) dan Laporan mode demo kini YTD dengan penyusutan, amortisasi prabayar, PPh Final UMKM 0,5%, serta rincian proyek berbasis pendapatan diakui. 43 suite keuangan (331 tes) lulus lokal; skor akurasiData diturunkan 95→88. Audit halaman keuangan 2026-12-20 (lokal, belum dideploy) memperbaiki periodEnd FinancePlanningPage yang memotong hari terakhir bulan di WIB, default tanggal UTC menjadi helper waktu lokal tanggalHariIni()/bulanSekarang(), NaN%/Infinity pada rasio anggaran Laporan (label menjadi 'Realisasi Anggaran'), dan BEP AnalisaUsaha yang bisa Infinity/NaN. Lapisan data 2026-12-20 (lokal): error muat dibungkus `FinanceLoadError` ber-stage dengan UI error + coba lagi dan empty-state tanpa fallback mock di mode database, `accountService` tidak memblokir non-owner saat COA parsial, `orphanDetectorService` memakai kolom yang benar, dan migrasi `20261220100000_p_finance_rls_hardening.sql` (RLS keuangan berbasis peran, cabut anon) sudah diterapkan ke produksi lewat workflow `Patch Supabase Finance RLS` (run 50572637278 sukses, verifikasi remote lulus) dan SPA ter-deploy lewat `Deploy Planner SPA` (run 50572590971 sukses, commit `c6e0f5d9`); 46 tes keuangan lulus lokal.",
           "nextAction": "Setelah deploy Vercel dari main aktif dan migrasi RLS terpasang, verifikasi UI di lebar ponsel/desktop (termasuk sesi terautentikasi yang sebelumnya gagal memuat), lalu uji alur nyata pengakuan pendapatan akrual (DP + piutang) dan ekspor laporan sebelum memindahkan item ini ke doneItems"
         }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
+        }
       ]
     },
     {
@@ -1243,6 +1445,16 @@
           "path": "RUNBOOK.md",
           "title": "Runbook Deploy & Troubleshooting",
           "category": "panduan"
+        },
+        {
+          "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
+          "title": "Master Unified Manager AI × Estimator × RAB × Studio 3D",
+          "category": "arsitektur"
+        },
+        {
+          "path": "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
+          "title": "Progress Implementasi Unified Ecosystem",
+          "category": "audit"
         }
       ],
       "weight": 0.08,
@@ -1293,6 +1505,15 @@
           "title": "Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a",
           "impact": "Legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi meski seluruh frontend produksi (froyek.com, estimator.froyek.com, froyek.com/app, 3d.froyek.com) sudah live",
           "nextAction": "Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API"
+        }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
         }
       ]
     },
@@ -1656,6 +1877,20 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo",
+          "summary": "Implementasi command center admin sudah terhubung ke readiness kanonik dan menjaga skor jujur pada cap 52/100 karena dua blocker KRITIS masih terbuka; laporan Track E mencatat bukti lokal tanpa klaim deploy atau kredensial.",
+          "scoreAfter": null,
+          "reportId": "track-e-3044e0bda6ac8361"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
+        },
         {
           "date": "2026-12-01",
           "agent": "Audit Ekosistem Awal",
@@ -2369,6 +2604,29 @@
           "impact": "150 video final belum masuk admin_content_items produksi karena folder ada di Google Drive pemilik dan fitur sync folder langsung (09-D6) belum di-deploy",
           "nextAction": "Deploy apps/landing (09-R1), bagikan folder ke email Service Account (Viewer cukup), lalu di /admin/konten-sosmed tab Studio & Drive: Cari Folder 'froyek - 150 Video Final' -> Pakai & Sync"
         }
+      ],
+      "agentHistory": [
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Menyelamatkan perubahan Content Hub Drive OAuth, folder sync, queue, platform OAuth, cron, dan UI admin sebagai source lokal; belum mengklaim deploy produksi atau kredensial Vault.",
+          "scoreAfter": null,
+          "reportId": "track-e-da0ed2946cd00357"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo",
+          "summary": "Implementasi command center admin sudah terhubung ke readiness kanonik dan menjaga skor jujur pada cap 52/100 karena dua blocker KRITIS masih terbuka; laporan Track E mencatat bukti lokal tanpa klaim deploy atau kredensial.",
+          "scoreAfter": null,
+          "reportId": "track-e-3044e0bda6ac8361"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Track E developer/admin evidence update",
+          "scoreAfter": null,
+          "reportId": "track-e-da3b880569a6ad8b"
+        }
       ]
     }
   ],
@@ -2376,45 +2634,335 @@
     {
       "date": "2026-12-24",
       "moduleCode": "09",
-      "agent": "Codex — Content Hub release candidate lokal",
-      "summary": "[Track E] Content Hub release candidate rebased onto latest origin/main and verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Menyelamatkan perubahan Content Hub Drive OAuth, folder sync, queue, platform OAuth, cron, dan UI admin sebagai source lokal; belum mengklaim deploy produksi atau kredensial Vault.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-da0ed2946cd00357"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-5ca1afcdcdc4a0a5"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Menurunkan dinding structural secara deterministik dari rooms atau footprint saat proyek nyata tidak memiliki walls, memastikan S1/RB/B1/strip batu kali, menambahkan sumber dan jumlah walls per level, menjaga RAB identik, serta merapikan DED setelah elemen structural bertambah.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-2e3ca5410b7e3751"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Melengkapi E2E engineering production dengan assertion explode rumah Y-only/reset, PNG download valid/nonempty dan visibility recovery, serta benchmark nyata projectToHouseScene dua lantai untuk MEP/rebar/truss.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-dc882dff22dc02e5"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Memperbaiki konversi StructuralGraph ke HouseScene agar elemen tepi tidak hilang, memastikan pasangan rebar dan mesh lengkap, serta menghilangkan overlap label DED dengan leader line.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f11c77e9e702f627"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Integrasi rebar/trusses ke engineering layer store/panel, builder MEP 3D lazy dengan tags/skipped/dispose/clipping, toggle bata ekspos, structural ancestor id probe, serta verifikasi penuh Studio 3D.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-3ed59d816f64dbed"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Lengkap unit wallColor dua sisi/shared/exterior/opening, explode transform helpers dan production controls, camera presentation controls, dan verifikasi Studio 3D.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-b87c66675cfdb7c3"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Perbaikan RAB HUD click interception, unified six-group tool catalog with presets, calibrated LED/UV/shadows, and per-room wallColor face overlays with rebuild detection.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-e1dd03b8d3cb0473"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Implementasi AI arsitektur lokal + gateway fallback, preview apply/undo stale guard, command geometri, dan wallColor round-trip opsional.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-a38aa619dfde192f"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] E2E seleksi arsitektur selesai, integrasi structural engineering layers ke SceneController dan Mode Produksi selesai, serta verifikasi penuh Studio 3D.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-8d65dbd1462ef078"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Perbaikan satuan dan comparator picking, validasi wall luar fixture, titik bukaan/furniture berbasis koordinat dunia, kamera sisi objek, dan validasi ProjectsDialog.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-5b7ce59d544dac1f"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Implementasi dollhouse visibility, toggle dinding depan kamera, helper normal kamera murni, dan E2E bertahap berbasis visibility UI.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-2dbcaab5769ebc4c"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo",
+      "summary": "[Track E] Implementasi command center admin sudah terhubung ke readiness kanonik dan menjaga skor jujur pada cap 52/100 karena dua blocker KRITIS masih terbuka; laporan Track E mencatat bukti lokal tanpa klaim deploy atau kredensial.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-3044e0bda6ac8361"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Track E developer/admin evidence update",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-da3b880569a6ad8b"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Optimized deterministic Web bridge launch plan to encode the transport scene once and reuse the encoded HouseScene hash for fit checking and final URL construction. Existing hybrid transport contract remains covered by the focused bridge suite; typecheck produced no diagnostics but exceeded the 600s shell limit.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json"
     },
     {
       "date": "2026-12-24",
-      "moduleCode": "09",
-      "agent": "Codex — Content Hub release candidate lokal",
-      "summary": "[Track E] Content Hub release candidate verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Perbaikan prioritas picking berbasis jarak dan parent wall, pengukuran roof geometry, serta verifikasi penuh Studio 3D.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json"
-    },
-    {
-      "date": "2026-12-24",
-      "moduleCode": "09",
-      "agent": "Codex — Content Hub release candidate lokal",
-      "summary": "Memperketat alur cron Content Hub: setup Vault didokumentasikan sebelum dispatcher, queue default paused, Drive sync langsung dan pemulihan job Studio tetap lokal. Skor 09 tetap 86; deploy froyek.com, secret produksi, kredensial Drive/OAuth, dan sinkronisasi folder produksi belum diverifikasi.",
-      "scoreAfter": 86
-    },
-    {
-      "date": "2026-12-24",
-      "moduleCode": "07",
-      "agent": "Codex — Content Hub release candidate lokal",
-      "summary": "Memperjelas prerequisite Vault/pg_cron untuk dispatcher Content Hub dan mempertahankan fail-closed saat secret tidak tersedia. Blocker 07-R2 tetap terbuka; skor tetap 74 dan produksi belum diverifikasi.",
-      "scoreAfter": 74
     },
     {
       "date": "2026-12-24",
       "moduleCode": "01",
-      "agent": "Codex — Content Hub release candidate lokal",
-      "summary": "Mencatat bahwa relasi traffic organik Content Hub ke akuisisi tetap ada, sementara perubahan masih release candidate lokal. Tidak ada item 01 yang dipindahkan dan skor tetap 77; produksi belum diverifikasi.",
-      "scoreAfter": 77
+      "agent": "Kilo — Landing Performance Audit",
+      "summary": "[Track E] Landing live mempertahankan tampilan hero dan menunda pemuatan bundel bawah layar sampai marker mendekati viewport; cache aset images ditetapkan immutable. Draf desain baru disimpan terpisah dan tidak dipakai.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "05",
+      "agent": "Kilo — Track B Web TypeScript remediation",
+      "summary": "[Track E] Narrow Track B TypeScript remediation: fixed the four diagnostics in TrackBCockpit.tsx and TrackBKanban.tsx. The exact Web typecheck now reaches a preexisting syntax error in apps/web/vite.config.ts; focused tests are blocked by the same config error. No generated JSON or workflowDiagramUri.ts was edited.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "07",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Focused integration review wired the landing command center to the canonical Kanban snapshot and verified readiness, docs, admin tests, and landing gates.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Perbaikan geometri structural meshes, picking bukaan, preservasi rumah IndexedDB, dan verifikasi E2E Studio 3D lokal.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "01",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Overhaul landing lokal hadir sebagai compositor statis: #scrolly 360vh, section #cara-kerja/#manfaat/#perubahan/#paket/#faq, HTML/CSS/SVG statis, toggle tahunan dan kalkulator. Tidak ada vendor refs, Canvas, clip-path, stroke-dashoffset, drop-shadow, atau innerHTML pada tiga aset halaman. Raw lokal HTML 24,673 B, CSS 27,100 B, JS 4,905 B, total 56,678 B. npm run test:froyek 32/32 lulus; typecheck/build exit 0. Playwright dicoba tetapi browser backend gagal sebelum navigasi, sehingga runtime 1440/390 belum terverifikasi. Lokal saja, belum deployed; skor tetap 77 dan 01-R6 tetap remaining. Tidak ada klaim CLS atau 60FPS terukur.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "07",
+      "agent": "Kilo — focused integration review",
+      "summary": "[Track E] Focused integration review fixed Kanban schema and canonical snapshot integration; generated docs need a sync that is intentionally withheld to protect workflowDiagramUri.ts.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Track E developer/admin evidence update",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "01",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Landing audit gaps remediated: added #manfaat and #perubahan anchors with #cara-kerja compatibility, completed demo tab and mobile menu ARIA relationships, added keyboard tab navigation and menu link close handling, and added visible focus styles plus solid mobile backgrounds without runtime blur/mask effects.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Menambahkan field engineering opsional structural (StructuralGraphV1) dan mep (MepSystemGraphV1) ke kontrak HouseSceneV1 RAB dan Studio, dengan sourceGeometryHash, helper isEngineeringStale, konversi koordinat RAB x/y ke payload kanonik Studio x/z di mapper tunggal, filter kolom L-shape ke footprint, serta omission eksplisit untuk batas transport.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "07",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Implement Track E developer admin reporting, conservative readiness drift enforcement, and commit hook checks. No UI or migration changes.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "02",
+      "agent": "Kilo — Kitchen V3/UI Remediation",
+      "summary": "Menambahkan kontrol UI Kitchen V3 pada GlobalCabinet, PropertiesPanel, dan MaterialPanel: tinggi tier 1/2 eksplisit, kedalaman tier 2 330/400/500/600, gasAccessStyle, corner bifold/diagonal/open_corner, interiorColor/motif kayu, serta palet enam zona melalui applyMaterialZones. Memperbaiki gas swing_door agar pintu dan pullout gas sama-sama animatable, open_corner agar hanya memiliki satu shelf default dan memakai interiorColor. Verifikasi lokal: Studio npm run typecheck exit 0; focused Vitest kitchen-v3-remediation + unified-studio-realistic-cabinet 4/4. Belum deploy; skor tidak diubah.",
+      "scoreAfter": 91
     },
     {
       "date": "2026-12-23",
       "moduleCode": "02",
       "agent": "Studio 3D — kitchen/roof/selection remediation",
       "summary": "Memisahkan aksi 'Buat Kitchen Set Baru' dari 'Tambah Furnitur' pada dock arsitektur, mereset domain ke interior saat membuat proyek kitchen set baru, mempertahankan metadata raycast komponen anak agar ruang/dinding/bukaan/furnitur dapat dipilih, dan menambahkan seal bidang atap mengikuti footprint untuk menutup celah visual. Typecheck lulus, Vitest Studio 3D 44/44 file dan 239/239 tes lulus, build lulus; E2E visual dan deploy belum dilakukan sehingga skor Modul 02 tetap 91.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "ALL",
+      "agent": "Readiness Ledger — Honest Blocker Cap correction",
+      "summary": "Memulihkan cap ekosistem sesuai AGENTS.md dan docs/readiness/README.md: 2 atau lebih blocker KRITIS membatasi skor keseluruhan maksimal 52/100, sedangkan 1 blocker KRITIS maksimal 74/100. Skor modul, item aktif, dan snapshot historis tidak diubah; skor ekosistem saat ini menjadi 52/100 dari raw 81 karena 03-R4 dan 07-R2 tetap terbuka.",
+      "scoreAfter": 52
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "02",
+      "agent": "Readiness Ledger — Studio CAD/DSL/MCP/downloads remediation record",
+      "summary": "Mencatat remediasi lokal Studio CAD/BIM FroyekSceneV2 dan editor FroyekDSL .f3d di Modeler 3D, hardening skema MCP, tool diagnosis/working drawing, paket Claude/Gemini/skill, serta artefak public/downloads yang dibangun melalui build-downloads.mjs. Belum diverifikasi ulang atau dideploy ke 3d.froyek.com; item produksi tetap terbuka dan skor Modul 02 tetap 91.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "03",
+      "agent": "Readiness Ledger — RAB NextGen layers integration & lumen remediation record",
+      "summary": "Mencatat integrasi lokal solver denah NextGen, massa non-kotak, bukaan/bioiklim, sintesis MEP dan takeoff ke engine RAB, serta perbaikan planLighting agar requiredLumens tetap berasal dari kebutuhan lumen target awal. Verifikasi gate penuh dan deploy belum dilakukan; 03-R4 tetap KRITIS, isRabEnabled() tetap false, dan skor Modul 03 tetap 64.",
+      "scoreAfter": 64
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "05",
+      "agent": "Readiness Ledger — local date handling record",
+      "summary": "Mencatat pemeliharaan helper tanggal lokal untuk tanggal proyek, item kerja demo, dan log progres agar tanggal WIB tidak bergeser akibat serialisasi UTC. Belum dideploy atau diverifikasi ulang terhadap gate produksi; skor Modul 05 tetap 80.",
+      "scoreAfter": 80
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "07",
+      "agent": "Readiness Ledger — Node/build tooling record",
+      "summary": "Mencatat apps/studio-3d/package.json yang menjalankan build-downloads.mjs sebelum Vite build dan menyediakan build:downloads untuk artefak MCP/download lokal. Tidak ada bukti migrasi atau perubahan produksi baru; 07-R2 tetap terbuka dan skor Modul 07 tetap 74.",
+      "scoreAfter": 74
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "02",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Perubahan studio-3d di working tree (MCP stdio/skill, kernel modeler, import JSON, persistence, download builder) dicatat agar drift gate konsisten; build/typecheck studio-3d bukan bagian gate remediasi ini dan belum diverifikasi di sesi ini, sehingga skor tetap.",
+      "scoreAfter": 91
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "01",
+      "agent": "Independent Adversarial Reviewer — AUD-7D-10",
+      "summary": "Konfirmasi scripts/hero-prerender/prerender.mjs membaca Landing page Froyek.com/froyek_3d_scrollytelling_hero (1).html dan menulis hero-frames/ di folder yang sama; folder tidak dihapus/direlokasi karena berisi aset sumber + 53 MB frame dan skrip tanpa mode dry-run. Relokasi ke apps/landing/hero-source dicatat sebagai tindakan pemilik. .kilocodeignore diperketat untuk apps/landing/public/hero-frames/**. Skor tidak berubah; landing belum dideploy ulang.",
+      "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "05",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Default tanggal UTC yang memotong hari WIB diganti helper tanggal lokal di Projects.tsx (tanggal proyek + log harian), WorkerDashboard.tsx (item kerja demo), dan TabV2Progress.tsx (log progres demo/nyata). Absensi HR, daily log service, work item, dan bon tidak diubah struktur maupun RLS. Belum dideploy; skor tetap.",
+      "scoreAfter": 80
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "06",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Migrasi 20261220100000 sudah live di produksi (run 50572637278), sehingga perubahan lanjutan dipindah ke 20261222110000_p_finance_rls_hardening_v2.sql; file lama dikembalikan ke HEAD dan patch script menjalankan kedua file. repository.ts memakai trackOptionalSchema (fixed_assets/prepaid) alih-alih .catch(() => []). Uji statis financeDataLayer mencakup kedua file. Migrasi v2 belum diterapkan ke produksi; skor tetap.",
+      "scoreAfter": 93
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "07",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Tiga migrasi lokal baru: 20261222100000_admin_content_publishes_updated_at.sql (trigger set_updated_at dengan SET search_path = public, pg_temp), 20261222110000_p_finance_rls_hardening_v2.sql (additive, idempoten), dan 20261222120000_chat_workspace_scope_guard.sql (trigger menolak perubahan org_id/user_id chat). Semua belum diterapkan ke produksi; skor tetap.",
+      "scoreAfter": 74
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "08",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "chatWorkspaceService.ts memakai onConflict id eksplisit, menyaring pesan fallback per orgId+userId sesi aktif, dan meneruskan error nyata. RLS chat mensyaratkan anggota org + user_id = auth.uid(); migrasi 20261222120000_chat_workspace_scope_guard.sql mencegah upsert memindahkan/menimpa baris org lain. chatWorkspaceService.test.ts lulus. Migrasi belum live; skor tetap.",
+      "scoreAfter": 82
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "09",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "workerQueue.ts memakai admin_content_publishes.updated_at untuk pemulihan job studio stale; migrasi 20261222100000 menambah kolom idempoten, indeks (status, updated_at), dan trigger set_updated_at dengan SET search_path = public, pg_temp. Migrasi belum diterapkan ke produksi; skor tetap.",
+      "scoreAfter": 86
+    },
+    {
+      "date": "2026-12-22",
+      "moduleCode": "03",
+      "agent": "Independent Adversarial Reviewer — AUD-7D",
+      "summary": "Perubahan modul-rab-arena di working tree (scoreV2/solverV2, polygon, structuralTakeoff, massing typologies, MEP) dicatat agar drift gate konsisten; verifikasi engine RAB bukan bagian gate remediasi ini dan belum dijalankan di sesi ini, sehingga skor tetap.",
+      "scoreAfter": 64
+    },
+    {
+      "date": "2026-12-21",
+      "moduleCode": "02",
+      "agent": "ML AI Code Agent — Paket MCP Claude/Gemini, Skill Pratinjau 2D/3D Emerald & 14 Tool MCP",
+      "summary": "Menambah server MCP stdio lokal (src/mcp/stdioServer.ts), studioLink.ts (buildStudioLink ke https://3d.froyek.com/?import=auto#froyek_lz=...), furnitureSchema.ts (panduan + contoh kitchen set FroyekFurnitureV1), tool get_furniture_schema/validate_froyek_furniture/build_studio_link + openUrl pada validate_design/parse_froyek_dsl/compile_froyek_scene_v2 (total 14 tool). scripts/build-downloads.mjs membangun public/downloads/ (froyek-3d-claude-desktop.mcpb, froyek-3d-gemini-extension.zip, froyek-3d-skill.zip, froyek-mcp-stdio.mjs, manifest.json) + public/docs/MCP.md. Skill skill/froyek-3d-design dengan preview.mjs + preview-template.html offline (sketsa 2D kabinet/denah + 3D isometrik, aksen emerald, tombol satu klik ke 3d.froyek.com) dan McpInstallModal.tsx (menu File, drawer mobile, Impor JSON). Bukti: npx tsc --noEmit exit 0; Vitest 38/38 file (198/198 tes); npm run build sukses; browser 1440×900 modal bersih (0/0/0) & 390×844 tanpa overflow; pratinjau kitchen/rumah emerald. Belum dideploy ke produksi (02-R11); skor tidak diubah.",
       "scoreAfter": 91
     },
     {
@@ -2626,6 +3174,13 @@
       "agent": "ML AI Code Agent — OwnerWizard 01-R1",
       "summary": "OwnerWizard langkah 2 & 3 diisi form nyata: langkah 2 membuat proyek pertama via createProject (+ addProject ke store) dengan nama, tipe (DEFAULT_PROJECT_TYPES), lokasi, dan tanggal mulai/selesai tervalidasi; langkah 3 mengundang anggota tim via email (maks. 10, peran worker/manager) lewat createInvitation + sendInvitationEmails; langkah 4 merangkum proyek & undangan. tsc --noEmit lingkup OwnerWizard (372 file) exit 0. Belum dideploy ke apps/web; 01-R1 tetap di remainingItems.",
       "scoreAfter": 77
+    },
+    {
+      "date": "2026-12-23",
+      "moduleCode": "ALL",
+      "agent": "Readiness Ledger — Unified Manager local implementation record",
+      "summary": "Mencatat implementasi lokal append-only UM-01 sampai UM-12 berdasarkan docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md: UM-01–UM-03 terverifikasi Studio typecheck exit 0, focused Vitest exit 0, dan independent QA exit 0; UM-04 Studio 43 files/236 tests; UM-05 Studio 44 files/239 tests dan Web isolated 158/1047 setelah timeout awal 5s; UM-06 Web 187/1274 dengan Deno check serta RLS dua organisasi belum selesai; UM-07 Studio 45 files/247 tests; UM-08 Studio 46 files/253 tests dan Web typecheck exit 0; UM-09 Web typecheck exit 0 setelah 235.88s serta focused 2 files/7 tests; UM-10 focused 7 tests dan Web 190 files/1288 tests; UM-11 Studio 47 files/257 tests dengan browser visual belum dilakukan; UM-12 Web 191 files/1296 tests. Tidak ada production deployment; handoff config, Deno, live RLS, browser visual, dan integrasi WPC/kernel tetap terbuka. Skor modul dan keseluruhan tidak dinaikkan; skor keseluruhan tetap 52 karena blocker kritis 03-R4 dan 07-R2 tetap terbuka.",
+      "scoreAfter": 52
     }
   ]
 }
