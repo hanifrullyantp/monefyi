@@ -1,0 +1,1484 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-24T13:50:13.971Z",
+  "source": "data/readiness/froyek-readiness.json",
+  "evidencePolicy": "Repository-local presence is recorded as local_present; deployment and live verification remain unverified unless explicitly stated in the ledger evidence.",
+  "domains": [
+    {
+      "id": "01-akuisisi-onboarding",
+      "level": "L1",
+      "code": "01",
+      "name": "Akuisisi Klien, CRM & Onboarding",
+      "stageGroup": "row1",
+      "score": 77,
+      "status": "SIAP_TERBATAS",
+      "children": [
+        {
+          "id": "01-D1",
+          "level": "L4",
+          "title": "Kunci endpoint CRM & hapus password default bawaan",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "01",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "/api/crm/customer & /api/crm/provision wajib Bearer admin (curl produksi mengembalikan 401; crmAuth.test.ts 3/3 lulus)"
+            }
+          ]
+        },
+        {
+          "id": "01-D2",
+          "level": "L4",
+          "title": "Migrasi brand Froyek, rute /reset-password, & alur /join-by-code",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "01",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "FIX_FINAL_REPORT Fase 4 & 5: PlannerLP2 & apps/web bebas label publik lama, CTA /join-by-code terpasang"
+            }
+          ]
+        },
+        {
+          "id": "01-D3",
+          "level": "L4",
+          "title": "Checkout Midtrans Snap / Mayar & deploy produksi 4 domain (21196f0a)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "01",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "CI planner-lp2-deploy #47003595520 (froyek.com), estimator-lp-deploy #47004219108 (estimator.froyek.com), planner-spa-deploy #47004584093 (froyek.com/app), & supabase-planner-deploy #46983860735 (planner-midtrans-webhook v2, planner-checkout v22, monefyi-public-config v29 ACTIVE) seluruhnya sukses; curl live HTTP 200."
+            }
+          ]
+        },
+        {
+          "id": "01-R5",
+          "level": "L4",
+          "title": "Hero 3D Landing Diganti Scrollytelling Pre-render Tanpa Three.js (live di froyek.com, commit e8b1fa93)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "01",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commit e8b1fa93 di origin/main; curl live https://froyek.com/ (2026-12-20) 200 tanpa rujukan froyek-hero-3d dan memuat hero scrollytelling 'Ketik ukuran lahan' + perbaikan visibilitas; /images/hero-stage/ponsel-1000.webp, hasil-640.webp, rumah-1000.webp 200 image/webp; /pilih 200. Gambar lazy per tahap (174 KB desktop / 85 KB ponsel). Sebelumnya: build exit 0, test:froyek 16/16, browser check 1280 & 390 lolos assertion tiap tahap tanpa overflow."
+            }
+          ]
+        },
+        {
+          "id": "01-R1",
+          "level": "L4",
+          "title": "OwnerWizard langkah 2 & 3 masih berupa placeholder tanpa form input langsung",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "01",
+          "evidence": []
+        },
+        {
+          "id": "01-R2",
+          "level": "L4",
+          "title": "Verifikasi SPF/DKIM Resend untuk pengirim @froyek.com & signature webhook LP2",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "01",
+          "evidence": []
+        },
+        {
+          "id": "01-R3",
+          "level": "L4",
+          "title": "Keputusan kuota Free Plan (0 proyek aktif) vs trial 1 proyek (F-04)",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "01",
+          "evidence": []
+        },
+        {
+          "id": "01-R4",
+          "level": "L4",
+          "title": "Isi kredensial Midtrans & Payment Notification URL di Dashboard Midtrans",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "01",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "02-studio-3d-ai",
+      "level": "L1",
+      "code": "02",
+      "name": "Studio 3D Arsitek, Kabinet & AI Co-pilot",
+      "stageGroup": "row1",
+      "score": 91,
+      "status": "SIAP_PAKAI",
+      "children": [
+        {
+          "id": "02-D1",
+          "level": "L4",
+          "title": "Kontrak kanonik HouseSceneV1 & sinkronisasi 2 arah real-time ke Engine RAB",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "contract.ts, houseSceneContract.ts (2/2 tes), bridgeRuntime.ts, froyek3dBridge.ts (7/7 tes)"
+            }
+          ]
+        },
+        {
+          "id": "02-D2",
+          "level": "L4",
+          "title": "Toolset penuh arsitek mudah + pro, Denah 2D SVG, & ekspor glTF (.glb)/OBJ",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "apps/studio-3d vitest 17 file / 79 tes lulus & vite build berhasil (3.089.85 kB raw)"
+            }
+          ]
+        },
+        {
+          "id": "02-D3",
+          "level": "L4",
+          "title": "AI Co-pilot Arsitek (teks + suara id-ID + chip klik 3D + pratinjau diff + undo)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "aiArchitect.ts & commands.ts tervalidasi Zod; AiAssistant.tsx mempertahankan mode kitchen 100%"
+            }
+          ]
+        },
+        {
+          "id": "02-D4",
+          "level": "L4",
+          "title": "Deploy produksi ke branch main intero -> live di https://3d.intero.id",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commit ef65a6c di main intero -> Vercel deployment status=success & curl https://3d.intero.id HTTP/2 200"
+            }
+          ]
+        },
+        {
+          "id": "02-D5",
+          "level": "L4",
+          "title": "Migrasi apps/studio-3d, isolasi Froyek, hapus redirect 308, & deploy --prod https://3d.froyek.com",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Merge main 218fc85f; apps/studio-3d 17/17 (79/79) + check-studio-bridge-e2e.mjs ok: true; Vercel estimator-ddailbhk6-interoproject.vercel.app aliased https://3d.froyek.com (curl HTTP/2 200, CSP frame-ancestors, Playwright ?bridge=1 title 'Froyek 3D Studio', pageErrors: [], authRequests: [])"
+            }
+          ]
+        },
+        {
+          "id": "02-D6",
+          "level": "L4",
+          "title": "Perbaikan export glTF (.glb), suite E2E WebGL kanvas, & workflow CI berkala",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commit 38a06adb di main: TopToolbar/file-actions/SceneController/persistence export .glb, test biner glTF 17/17 (79/79), apps/studio-3d/scripts/check-3d-canvas-e2e.mjs lulus lokal (draw_wall, sectionCut 2.5m, Denah 2D, 532.796 B magic glTF, bridge levels 2->3), & .github/workflows/studio-3d-e2e.yml"
+            }
+          ]
+        },
+        {
+          "id": "02-D7",
+          "level": "L4",
+          "title": "Deploy proyek khusus froyek-studio-3d (38a06adb) & lulus E2E WebGL kanvas live di https://3d.froyek.com",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "studio-3d-deploy #46979973287 sukses; 3d.froyek.com pindah atomik ke prj_67hKKZaCLIudhPobwuPGBGRAZYYF (HTTP/2 200, 3.089.850 B); check-3d-canvas-e2e.mjs live ok: true (glb 532.796 B magic glTF, bridge levels 2->3, authRequests: [], pageErrors: [])"
+            }
+          ]
+        },
+        {
+          "id": "02-D8",
+          "level": "L4",
+          "title": "Audit menyeluruh AUDIT.md & remediasi keamanan/bug Fase 1 (origin/XSS/SW/autosave/UX responsif)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commits 8ab6c553 & f94bb408: chunked Vite build, SW froyek-3d-v4, TRUSTED_VERCEL_PREVIEW_RE, CSP explicit, print DOM escape, 5MB XLSX guard, Dexie houseScenes autosave, #arch= hash share, header/HUD 1440/1280/768/390px bebas overlap."
+            }
+          ]
+        },
+        {
+          "id": "02-D9",
+          "level": "L4",
+          "title": "Geometri atap/fasad/jalan akurat, PBR sRGB/AgX 4 preset (0% clipping), & loop 60 FPS",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commits a1cb1896 & ac2ec0e9 + polish: BufferGeometry atap, hasBalconyAccessDoor, facadeLayout.ts, orthogonalUnionPolygon2D, 4 preset Siang/Sore/Malam/Maket Putih (0% pixel >=250), 18/18 file (85/85 tes) apps/studio-3d, 8/8 modul-rab-arena, 7/7 apps/web, check-3d-canvas-e2e.mjs lokal (.glb 674.236 B)."
+            }
+          ]
+        },
+        {
+          "id": "02-D10",
+          "level": "L4",
+          "title": "Fase 2 — Wizard Rumah Bertahap, 3 Konsep Denah 2D Beda Tipologi, Validator Keras, Kunci Ruang & Riwayat Versi",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commit 004d56b8: floorPlanConcept.ts (linear_hemat, inner_courtyard, split_zonasi) terpisah dari solver deterministik floorPlanSolver.ts (ROOM_OVERLAP m²+X/Z, KDB, GSB, luas/lebar min, BFS sirkulasi tanpa lewat kamar tidur, cahaya, tangga), HouseWizardModal.tsx 3 tahap + 3 kartu SVG 2D sebelum 3D + lock ruang + regenerasi instruksi teks + riwayat versi; tests/phase2-floorplan-wizard.test.ts 4/4 lulus."
+            }
+          ]
+        },
+        {
+          "id": "02-D11",
+          "level": "L4",
+          "title": "Fase 3 — Geometri 3D Presisi 1:1, Atap Sandar, Furnitur Anti-Tabrakan, Walkthrough & Instancing/LOD/1-Draw-Call Edges",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commits 0e28e0e6 & 451c396c: corner trim dinding, kusen/ambang/plafon void tangga, atap Sandar + sopi-sopi trapesium + toRabBridgeCompatibleScene(), detectFurnitureCollisions 0 tabrakan, Walkthrough 1,62m + transisi GSAP, InstancedMesh + LOD + flushMergedCreaseEdges (1 LineSegments), Adaptive DPR, screenshotHD(2) & GLB lazy chunk; tests/phase3-3d-geometry-perf.test.ts 2/2 lulus & check-3d-canvas-e2e.mjs .glb 557.480 B."
+            }
+          ]
+        },
+        {
+          "id": "02-D12",
+          "level": "L4",
+          "title": "Fase 4 — Panel Inspektor Lipat, Kompas 3D Live, Bar Klik Ruang Ganti Material & Undo/Redo Sentuh Mobile",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Commit 47d0411d: Editor.tsx toggle lipat inspektor, Viewport.tsx kompas 3D live 'UTARA · JALAN' & bar kontekstual ruang (P×L, m², 1-klik material lantai & warna dinding terhubung Undo/Redo + Autosave), MobileUI.tsx tombol sentuh Undo/Redo >=36px di 390px; verify-phases-2-5-visual.mjs ok: true (0 pageErrors)."
+            }
+          ]
+        },
+        {
+          "id": "02-D13",
+          "level": "L4",
+          "title": "Fase 5 — Remote MCP Server Streamable HTTP + OAuth 2.1 PKCE S256 (6 Tools) + Skema Ketat + Impor JSON + docs/MCP.md",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "api/mcp.ts + api/oauth.ts + src/mcp/* (@modelcontextprotocol/sdk@1.32.2 StreamableHTTPServerTransport, OAuth 2.1 PKCE S256, RLS studio_3d_designs, rate limit 429, guard 256 KB, skema ketat .strict() tanpa z.any(), tanpa default Yogyakarta, peringatan eksplisit user untuk kdbLimit/setbackFrontM non-default), ImportJsonModal.tsx, docs/MCP.md; tests/phase5-mcp.test.ts 6/6 (total 97/97 tes Studio 3D) & check-mcp-e2e.mjs ok: true."
+            }
+          ]
+        },
+        {
+          "id": "02-D14",
+          "level": "L4",
+          "title": "Deploy Produksi Fase 1–5 ke https://3d.froyek.com & Migrasi RLS studio_3d_designs",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Tabel public.studio_3d_designs + 4 kebijakan RLS diterapkan di Supabase zzwqfmdyncxbolestkqp; MCP_OAUTH_SECRET/SUPABASE_URL/SUPABASE_ANON_KEY disetel di Vercel froyek-studio-3d; deploy --prod sukses ke https://3d.froyek.com (HTTP 200, /.well-known/oauth-* & DCR aktif, /mcp 401 RFC 9728, & STUDIO_3D_URL=https://3d.froyek.com node scripts/check-3d-canvas-e2e.mjs ok: true, .glb 557.480 B, pageErrors: [])."
+            }
+          ]
+        },
+        {
+          "id": "02-D15",
+          "level": "L4",
+          "title": "Overhaul UI/UX Kelas SketchUp (Unified Tool Dock, Inspektor/Struktur, VCB Measurements Box) — merge ke main, deploy & live terverifikasi",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "02",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Branch feat/unified-3d-studio-realistic-cabinets (5f9d5b01) di-merge ke main: unified tool dock, panel kanan Inspektor/Struktur (StructureOutliner), selection pill kontekstual, VCB Ukuran (src/lib/vcb.ts), grid radial-fade + crease edges (src/three/creaseEdges.ts), topbar tunggal dipadatkan di bawah 1600px/2xl, kapsul kontrol tampilan dibatasi left 320px, kontras avatar/seg aktif/status simpan dinaikkan. Verifikasi lokal: tsc --noEmit 0, Vitest 28/28 file (127/127 tes), vite build 0, check-topbar-menus-e2e.mjs ok (1440/1280/1024), check-sketchup-ux-e2e.mjs ok (1440/1280/1024/390), preview browser 1280 & 390 bersih kecuali chip Wizard terpotong di baris gulir horizontal (disengaja)."
+            }
+          ]
+        },
+        {
+          "id": "02-R9",
+          "level": "L4",
+          "title": "Redeploy Hardening Skema Ketat MCP, Peringatan KDB/GSB Non-Default & Penghapusan Default Yogyakarta",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "02",
+          "evidence": []
+        },
+        {
+          "id": "02-R10",
+          "level": "L4",
+          "title": "Akurasi 3D Rumah: Atap Ikut Poligon (L/U/Courtyard), Validasi Bukaan Eksak, Tangga Standar 15–20/25 cm, Jendela Sadar-Ruang",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "02",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "03-engine-rab-ahsp",
+      "level": "L1",
+      "code": "03",
+      "name": "Engine RAB Deterministik & Katalog AHSP",
+      "stageGroup": "row1",
+      "score": 64,
+      "status": "SIAP_TERBATAS",
+      "children": [
+        {
+          "id": "03-D1",
+          "level": "L4",
+          "title": "Fase A Kejujuran Label Keyakinan & Blokir Verifikasi Massal Palsu (F-01, F-02)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "komponenSource.ts memisahkan asumsi vs terverifikasi; 49 harga nasional tidak lagi diklaim 'Akurat'; engine+geometry+auditFixes (64/64) & upgrade.test (31/31) lulus"
+            }
+          ]
+        },
+        {
+          "id": "03-D2",
+          "level": "L4",
+          "title": "Kalkulator RAP/Overhead/Margin/PPN, P10–P90 Monte Carlo, Optimizer & Bridge 3D",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "pricing.ts, optimizer.ts, rab.ts, houseSceneContract.ts sinkron deterministik dengan Studio 3D"
+            }
+          ]
+        },
+        {
+          "id": "03-D3",
+          "level": "L4",
+          "title": "Fase B+C Infrastruktur Riset Harga (draft) & Alat Ukur Backtest 15 RAB Nyata",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "priceResolver.ts, PriceBook.tsx (CSV import), validasi-benchmark.ts (15 kasus: 9 kalibrasi / 6 uji LULUS), dan backtest.ts (uji median 11,97%, skor gabungan 39,94)"
+            }
+          ]
+        },
+        {
+          "id": "03-D4",
+          "level": "L4",
+          "title": "Fase D Re-ekstraksi Lampiran VI SE 47, Master Komponen Granular, & Katalog v2 (A-03, B-01..B-04)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "parse.mjs/validate.mjs (needsReview 2.094 -> 84, diterima 2.490); katalog SE-47-2026-v2 (159 komponen, 123 analisis, 0 se47_diubah, 38 workItems); se47Accuracy.test.ts (8/8); backtest Fase D uji median 11,79% (skor gabungan 40,09)"
+            }
+          ]
+        },
+        {
+          "id": "03-D5",
+          "level": "L4",
+          "title": "Fase E Takeoff Struktur Per Elemen, Bekisting SE 47, Bukaan Denah, Item Wajib & SMKK (C-01..D-03)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "structuralTakeoff.ts, smkk.ts (exemptDirectCost), derived.ts (Opening[] & luas_plafon), katalog SE-47-2026-v2.1 (64 workItems); phaseE.test.ts (5/5) & apps/web (14/14 + build) lulus; backtest struktur 2 lt -1,7%..+4,9%, non-struktur vol 16,81%, gabungan 39,45%"
+            }
+          ]
+        },
+        {
+          "id": "03-D6",
+          "level": "L4",
+          "title": "Fase F & G Struktur Komersial SE 47, Kalibrasi Per Paket/Daerah/Pengguna & Backtest Akhir (E-01, E-02)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "SE47-STRUKTUR-KOMERSIAL.md, DEFAULT_RAP_CONFIG {0,0}, COMMERCIAL_PROFILES, markupBasis, calibration.ts perPaket/perPengguna/sampleCounts, Actuals.tsx; modul-rab-arena 17/17 (215/215) & apps/web 3/3 (14/14 + build 3654 modules); backtest Fase F+G uji median 19,14%, P10-P90 50%, rab_ahsp 10,6%, Skor 27,54, BELUM T1"
+            }
+          ]
+        },
+        {
+          "id": "03-D7",
+          "level": "L4",
+          "title": "Merge main (218fc85f): Denah Arsitektur 100% Layak, Editor Inline, Mesin 3D Terpadu, E-02 Carport/Teras, & Bridge 2 Arah 3d.froyek.com",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "docs/audit/gates/release-phase-5.log: modul-rab-arena 27/27 (272/272), apps/web 7/7 (35/35) + build 3.671 modul, check-studio-bridge-e2e.mjs ok: true (695.552.061 -> 1.221.917.543), check-phase1-browser & check-plan-inline & check-3d lulus, live di https://3d.froyek.com"
+            }
+          ]
+        },
+        {
+          "id": "03-D8",
+          "level": "L4",
+          "title": "Audit Kesiapan Komersial (2026-12-06): UI Profil SE 47 & markupBasis, Salin SSH ke Harga Saya, 186 Draf Harga 8 Daerah, & Live DB Harga",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Settings.tsx & RabDetail.tsx mengekspos 3 profil komersial + basis SE 47 + tombol Harga Saya; PriceBook.tsx tambah Pontianak/Banjarmasin + salin draf SSH; 2026-Q4 186 draf (termasuk Pontianak Perwali 27/2025, Banjarmasin Perwali 66/2024, Medan HSPK Perwali 16/2025); tabel & RLS rab_price_* live di Supabase; commercialSettings.test.tsx (2/2) lulus"
+            }
+          ]
+        },
+        {
+          "id": "03-D9",
+          "level": "L4",
+          "title": "Upgrade Akurasi >90/100: BPS IKK 2025 (552 entri), IHPB (16 titik), SSH Bersih (243/258), Korpus >90 m2 (17 kasus LULUS), Performa <200ms, & UI Badge",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "03",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "ekstrak-ikk.ts --check (38 prov + 514 kab/kota = 552); indeks-bahan.json (16 titik); 243/258 SSH bersih + 47 ref nasional n>=2 + supabase-seed-rab-prices.sql; validasi-benchmark.ts 17 kasus LULUS (termasuk rab-21a/21b 120 m2 Padang); backtest 2026-12-06-faseH IHPB-adjusted 8,12% (Rubrik 87,97); modul-rab-arena 28/28 (275/275) & apps/web 5/5 (25/25) lulus"
+            }
+          ]
+        },
+        {
+          "id": "03-R5-UPLOAD",
+          "level": "L4",
+          "title": "Aktivasi Produksi Upload RAB & Korpus Berpersetujuan (MENUNGGU TINJAUAN HUKUM U8 & DATA NYATA)",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "03",
+          "evidence": []
+        },
+        {
+          "id": "03-R1-DB",
+          "level": "L4",
+          "title": "Eksekusi Seed SQL Live Supabase & Verifikasi Pemilik (MENUNGGU EKSEKUSI PEMILIK)",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "03",
+          "evidence": []
+        },
+        {
+          "id": "03-R4",
+          "level": "L4",
+          "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1 — F6 MENUNGGU DATA USER)",
+          "state": "remaining",
+          "severity": "KRITIS",
+          "moduleCode": "03",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "04-estimator-penawaran",
+      "level": "L1",
+      "code": "04",
+      "name": "Estimator Penawaran & Pipeline Sales",
+      "stageGroup": "row2",
+      "score": 92,
+      "status": "SIAP_PAKAI",
+      "children": [
+        {
+          "id": "04-D1",
+          "level": "L4",
+          "title": "Tabel BOQ Estimator, margin %, diskon/bonus, termin DP/1-3/Pelunasan & 15+ template PDF",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "04",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "EstimatorForm.tsx, EstimatorListPage.tsx, quotationTemplateService, DigitalSignature"
+            }
+          ]
+        },
+        {
+          "id": "04-D2",
+          "level": "L4",
+          "title": "Jembatan 1-klik RAB -> Estimator & Launcher Studio 3D (Kabinet + Rumah Arsitek)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "04",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "RabPage.tsx, Intero3DLaunchModal.tsx, rabService.test.ts (6/6), intero3dService.test.ts (7/7), froyek3dBridge.test.ts (2/2)"
+            }
+          ]
+        },
+        {
+          "id": "04-D3",
+          "level": "L4",
+          "title": "Gating brand & akses Estimator aman bagi user tanpa lisensi",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "04",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "FIX_FINAL_REPORT Fase 4: tidak ada kebocoran menu/teks Estimator ke user Free Plan"
+            }
+          ]
+        },
+        {
+          "id": "04-D4",
+          "level": "L4",
+          "title": "Penutupan 04-R2: Banner pengingat indikatif otomatis & sinkronisasi profil komersial dari RAB",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "04",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "QuotationRequest.meta, RabPage.tsx, rabService.ts [PERINGATAN INDIKATIF RAB], banner amber EstimatorForm.tsx, rabService.test.ts"
+            }
+          ]
+        },
+        {
+          "id": "04-D5",
+          "level": "L4",
+          "title": "Ringkasan klien & kirim persetujuan WhatsApp aman dengan tag [PERINGATAN INDIKATIF RAB]",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "04",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "buildRabShareSummary & buildWhatsAppShareUrl di rabService.ts, tombol Salin Ringkasan Klien & Kirim WA Persetujuan di EstimatorForm.tsx, rabService.test.ts (7/7)"
+            }
+          ]
+        },
+        {
+          "id": "04-R1",
+          "level": "L4",
+          "title": "Portal persetujuan penawaran online publik bertoken unik oleh klien",
+          "state": "remaining",
+          "severity": "RENDAH",
+          "moduleCode": "04",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "05-eksekusi-proyek-sdm",
+      "level": "L1",
+      "code": "05",
+      "name": "Eksekusi Proyek, RAP Control, Gantt & HR/SDM",
+      "stageGroup": "row2",
+      "score": 80,
+      "status": "SIAP_PAKAI",
+      "children": [
+        {
+          "id": "05-D1",
+          "level": "L4",
+          "title": "Perbaikan P0 Stabilitas Proyek: Crash Notif, Infinite Loop TabV2Rap & Wizard Step 3, Worker Logout",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "05",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "FIX_FINAL_REPORT Fase 1: verifikasi live Chrome Desktop & Mobile 375px dengan 0 console/HTTP errors"
+            }
+          ]
+        },
+        {
+          "id": "05-D2",
+          "level": "L4",
+          "title": "Engine CPM (criticalPath.ts), sub-tugas, hapus/duplikat work_item, konflik optimistik, & List-First Gantt 375px",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "05",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "FIX_FINAL_REPORT Fase 3 & 5: workItemService memiliki fallback aman, CPM & Worker 'Tugas Saya' berjalan"
+            }
+          ]
+        },
+        {
+          "id": "05-D3",
+          "level": "L4",
+          "title": "Migrasi SQL work_item CPM/assignee & planner_audit_logs aktif di produksi + optimasi filter realtime Disk I/O",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "05",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "list_migrations zzwqfmdyncxbolestkqp: 20261116120000 & 20261121120000 aktif; useBootstrap.ts & useGanttRealtime.ts di main (823/823 tes apps/web lulus)"
+            }
+          ]
+        },
+        {
+          "id": "05-D4",
+          "level": "L4",
+          "title": "Upgrade UX tab Progress, Analisa, Laporan & Keuangan di detail proyek (hero editorial hijau, tautan antar-tab, tautan cepat kartu proyek via ?tab=, aksi SDM, rincian EVM, export PDF)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "05",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "TabV2Progress/TabV2Analisa/TabV2Laporan + ProjectDetailV2: typecheck apps/web exit 0, vitest projectAnalysisMetrics & analyzeService 25/25 lulus"
+            }
+          ]
+        },
+        {
+          "id": "05-D5",
+          "level": "L4",
+          "title": "Absensi 3 mode (manual, auto-approve geofence radius 100 m + akurasi ≤50 m, WiFi kantor dengan grace period 3 probe) & rombakan keterbacaan tab Absensi HR",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "05",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "attendanceService.ts + utils/attendanceSettings.ts + hooks/useAttendanceAutomation.ts + WorkerDashboard.tsx (check-in sumber geofence saat sah otomatis) + HrEmployees.tsx (panel pengaturan pindah ke tab Absensi, 5 KPI, matriks kehadiran bulanan, filter karyawan/status, ekspor CSV, pagination, kontras) + AttendanceSettingsPanel tombol Gunakan lokasi perangkat ini. Terverifikasi: vitest attendanceService 6/6, readinessLedger 4/4, AdminAgentAiPanel 2/2 lulus; typecheck apps/web exit 0. Belum dideploy ke produksi dan belum diverifikasi visual di browser."
+            }
+          ]
+        },
+        {
+          "id": "05-R2",
+          "level": "L4",
+          "title": "Deploy Edge Function planner-push-notify + tabel froyek_fcm_tokens untuk push notifikasi native Android APK",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "05",
+          "evidence": []
+        },
+        {
+          "id": "05-R3",
+          "level": "L4",
+          "title": "Deploy perubahan absensi 3 mode & rombakan tab Absensi HR ke produksi lalu uji di perangkat nyata",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "05",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "06-keuangan-cfo",
+      "level": "L1",
+      "code": "06",
+      "name": "Keuangan Terpadu, Stok, Budget & Analitik CFO",
+      "stageGroup": "row2",
+      "score": 93,
+      "status": "SIAP_PAKAI",
+      "children": [
+        {
+          "id": "06-D1",
+          "level": "L4",
+          "title": "Kejujuran metrik profitabilitas & Health Score proyek (hapus Math.max(0, laba))",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "06",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "FIX_FINAL_REPORT Fase 2: proyek rugi tampil merah dengan angka negatif sebenarnya; Health Score monotonik turun saat overbudget"
+            }
+          ]
+        },
+        {
+          "id": "06-D2",
+          "level": "L4",
+          "title": "Suite lengkap Kas, Opex, Budget, Stok, Aset, Pra-Bayar, Laporan & Revenue Recognition",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "06",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Terintegrasi di FinanceV2Routes.tsx dengan label Aktiva/Pasiva yang sudah disederhanakan"
+            }
+          ]
+        },
+        {
+          "id": "06-D3",
+          "level": "L4",
+          "title": "Penutupan 06-R1 — Rekonsiliasi mutasi bank CSV di KasPage & gerbang tutup bulan (backtest Rp 0)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "06",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "BankReconciliationPanel.tsx (BCA/Mandiri/BRI/BNI/Generic CSV) terpasang di KasPage.tsx dan tersambung ke previewMonthCloseGate; backtest 1 bulan k3SmartFinanceAndReconciliation.test.ts membuktikan unexplainedDifference = 0"
+            }
+          ]
+        },
+        {
+          "id": "06-D4",
+          "level": "L4",
+          "title": "Penutupan 06-R2 — Laporan Bulanan 1 halaman + PDF/XLSX + SHA-256 & card view mobile <640px",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "06",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "LaporanPage.tsx & KasPage.tsx mendukung kartu responsif <640px; buildMonthlyFinanceReport menghasilkan L/R, Arus Kas, Neraca as-of, RAP vs Realisasi, Aging, status Final/Sementara, hash SHA-256; k2MonthlyReportAndClose.test.ts 13/13 lulus"
+            }
+          ]
+        },
+        {
+          "id": "06-D5",
+          "level": "L4",
+          "title": "Program K0-K3 Akurasi Nyata — single-source engine, 6 invarian, WIB, >5.200 pagination, Q-05 ganda, Orphan Detector & Agen 08c",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "06",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "ledgerReportEngine.ts, reportInvariants.ts, dates.ts (WIB), orphanDetectorService.ts, financeHealthCheck.ts ('cek kesehatan bulan ini'), serta S1-S10 & tes K0-K3 hijau; migrasi K1 & K2 aktif di zzwqfmdyncxbolestkqp"
+            }
+          ]
+        },
+        {
+          "id": "06-R3",
+          "level": "L4",
+          "title": "Pembersihan data historis produksi hasil audit SQL K0 (diagnostic.sql)",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "06",
+          "evidence": []
+        },
+        {
+          "id": "06-R4",
+          "level": "L4",
+          "title": "Uji tulis E2E Keuangan Bisnis (BizFinance ERP) pada tenant pilot pasca-rilis ke main",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "06",
+          "evidence": []
+        },
+        {
+          "id": "06-R5",
+          "level": "L4",
+          "title": "Audit akurasi keuangan: verifikasi pasca-deploy & E2E UI perbaikan pengakuan pendapatan, neraca, pajak, dividen, dan data demo",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "06",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "07-fondasi-data-infrastruktur",
+      "level": "L1",
+      "code": "07",
+      "name": "Fondasi Data Master, Keamanan RLS & Infrastruktur",
+      "stageGroup": "foundation",
+      "score": 74,
+      "status": "SIAP_TERBATAS",
+      "children": [
+        {
+          "id": "07-D1",
+          "level": "L4",
+          "title": "Rotasi & sinkronisasi secret key Supabase baru ke GitHub Secrets & Vercel (T5)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "07",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "docs/migration/orch/T5.md: publishable/secret key baru aktif tanpa menghentikan layanan berjalan"
+            }
+          ]
+        },
+        {
+          "id": "07-D2",
+          "level": "L4",
+          "title": "Hardening storage AI key sisi klien + penulisan SQL Fase 6 & planner-ai-proxy lokal",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "07",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "FIX_FINAL_REPORT Fase 6: AI key dipindah dari localStorage ke sessionStorage/memori; SQL migrasi & Edge Function tersedia di repo"
+            }
+          ]
+        },
+        {
+          "id": "07-D3",
+          "level": "L4",
+          "title": "Lockdown RLS 9 tabel public (0 ERROR), pencabutan RPC anon, Disk I/O, rab_price_tables, & aktivasi planner-ai-proxy produksi",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "07",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "CI supabase-planner-deploy #46871481535 sukses: 20261202000000/103915/140000/153000 tercatat, get_advisors rls_disabled_in_public=0 ERROR, anon SECURITY DEFINER turun 52->47, 73 Edge Functions ACTIVE, AI_SECRET_KEY & VITE_AI_PROXY_ENABLED=true terpasang"
+            }
+          ]
+        },
+        {
+          "id": "07-D4",
+          "level": "L4",
+          "title": "Perbaikan tes regresi g10ChannelsAndProactiveSim.test.ts, pemangkasan deploy Vercel 0-2/push, & isolasi PR feat/rab-design-system",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "07",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "g10ChannelsAndProactiveSim 4/4 & apps/web 117/117 (823/823 tes) + apps/landing 21/21 tes & build lulus; 7 webhook Git Vercel diputus + workflow terfilter"
+            }
+          ]
+        },
+        {
+          "id": "07-D5",
+          "level": "L4",
+          "title": "Hardening SECURITY DEFINER Fase B1 (anon 52->13) & penguncian verify_jwt planner-ai-proxy",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "07",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261206230000_b1_revoke_anon_security_definer.sql verified B1_SQL_GATE_PASS (39 SECURITY DEFINER + 3 INVOKER dicabut dari anon, get_advisors security 0 ERROR) & planner-ai-proxy verify_jwt=true di config.toml + CI"
+            }
+          ]
+        },
+        {
+          "id": "07-R2",
+          "level": "L4",
+          "title": "Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a",
+          "state": "remaining",
+          "severity": "KRITIS",
+          "moduleCode": "07",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "08-agen-manajer-otonom",
+      "level": "L1",
+      "code": "08",
+      "name": "Agen Manajer Otonom (08a–08h)",
+      "stageGroup": "extensions",
+      "score": 82,
+      "status": "SIAP_TERBATAS",
+      "children": [
+        {
+          "id": "08-D1",
+          "level": "L4",
+          "title": "Audit Baseline A0 terverifikasi terhadap produksi Supabase (34 org, 23 proyek, 73 Edge Functions aktif) & rencana induk A0–A12",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Query SQL produksi zzwqfmdyncxbolestkqp, get_advisors security, & docs/agent/PLAN-AGEN-FROYEK.md pada branch feat/agent-a0"
+            }
+          ]
+        },
+        {
+          "id": "08-D2",
+          "level": "L4",
+          "title": "Skema DB agen (22 tabel) + 12 tool registry awal + 10 SOP proyek/keuangan + adapter Telegram dasar tersedia di repo",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "agent-core/src/registry.ts, agent-core/sop/*.yaml (10 SOP), tg-webhook/tg-dispatch/tg-link/tg-secret v16 & planner-ai-proxy v11 ACTIVE"
+            }
+          ]
+        },
+        {
+          "id": "08-D3",
+          "level": "L4",
+          "title": "Fase A1 Selesai Terverifikasi Penuh: 4 bug planner-agent-run (v19 ACTIVE), runtime.ts tunggal, decideActionStatus plafon/13 aksi larangan L0–L3, 14 tool progres, cron laporan statis dimatikan, & RLS 6 tabel presentasi aktif",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Deploy planner-agent-run v19 ACTIVE; sync-agent-shared.mjs --check OK; SQL legacy_placeholder=775, dispatch_return=0, morning_cron_active=false, rowsecurity=true (6 tabel); get_advisors security 0 ERROR; Vitest agentRuntime + peninjau independen lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D4",
+          "level": "L4",
+          "title": "Fase A2 Selesai Terverifikasi: Kernel AgentSpec (6 agen hub-and-spoke), runSopLoop, routeTiered, 4 tabel blackboard ber-RLS + lock + triggers, & planner-agent-run v20 ACTIVE",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Deploy planner-agent-run v20 ACTIVE; migrasi 20261206180000 verified BEGIN..ROLLBACK (lock SKIP LOCKED, UNIQUE idempotency, hub-only CHECK, trigger event bus); agentKernel.test.ts E2E 3 SOP + kill switch + kuota + >=90% tier rendah lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D5",
+          "level": "L4",
+          "title": "Fase A3 Selesai Terverifikasi: Profil perusahaan 20% + auto-infer, tanya 1 hal/giliran, RPC versi ber-RLS, & blokir prasyarat SOP",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Deploy planner-agent-run v22 ACTIVE; migrasi 20261206183000 verified (v1->v2, versi_profil_usang, keselamatan_platform, 0 residu); companyProfile.test.ts 11/11 tes (blokir SOP profil kosong, v1->v2 unblock, auto-infer)"
+            }
+          ]
+        },
+        {
+          "id": "08-D6",
+          "level": "L4",
+          "title": "Fase A4 Selesai Terverifikasi: Agen Proyek / Produksi (08b), loop lapangan Telegram, jam tenang, suara terkonfirmasi, papan tulis anti-CCTV, & 5 anomali berbukti",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Deploy tg-dispatch & tg-webhook v17 ACTIVE (verify_jwt: false); migrasi 20261206190000 verified (rowsecurity=true, 23505, 23514, 0 residu); fieldProjectAgent.test.ts simulasi 7 hari x 1 proyek x 3 pekerja lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D7",
+          "level": "L4",
+          "title": "Fase A5 Selesai Terverifikasi: Agen Keuangan (08c), 13 intent loop, piutang per pihak/proyek, draf penagihan L1, rekonsiliasi harian, kas 13 minggu, draf gaji tukang, & Peninjau Independen",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Deploy planner-agent-run v24 ACTIVE (verify_jwt: true); migrasi 20261206193000 + 20261206194000 verified (53 baris detail, 0 ERROR); sync-agent-shared 41 files; financeAgent.test.ts + financeAgentEval.test.ts + audit peninjau independen lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D8",
+          "level": "L4",
+          "title": "Fase A6 Selesai Terverifikasi: Agen SDM (08d), geofence server-side anti-spoof, 9 anomali absensi berbukti, draft payroll berbasis absensi, & kontrol batas kasbon",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261206200000 verified (planner_haversine_meters, trg_a6_validate_attendance_geofence via transaksi rollback inside/offsite/gps_low_accuracy/offline_no_gps, planner_hr_anomalies RLS true, 0 residu, 0 ERROR); sync-agent-shared 43 files; hrAgent.test.ts 8/8 & 13/13 Vitest lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D9",
+          "level": "L4",
+          "title": "Fase A7 Selesai Terverifikasi: Agen Purchasing (08e), 5 tabel PR/Quote/PO/GRN/Retur ber-RLS & variansi RAP",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261206203000 verified (5 tabel RLS policy_count=3, view planner_v_purchasing_rap_variance security_invoker=true, uji rollback 2 org var=-480000, 0 residu, 0 ERROR); sync-agent-shared 45 files; purchasingAgent.test.ts 6/6 & 14/14 Vitest + tsc + build lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D10",
+          "level": "L4",
+          "title": "Fase A8 Selesai Terverifikasi: Agen CS (08f), CS internal ber-evidence_refs, portal klien baca-saja, tiket/lead triage, & draft pesan keluar",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261206210000 verified (3 tabel RLS policy_count=3, uji rollback 2 org 0 residu, 0 ERROR); sync-agent-shared 47 files; csAgent.test.ts (30 query Indonesia + isolasi 2 org + portal + L3 draft lock) & 15/15 Vitest (107/107) + tsc + build lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D11",
+          "level": "L4",
+          "title": "Fase A9 Selesai & Lulus Re-Audit Independen (PASS): Agen Manajer (08g), blackboard dedupe, 4 konflik, antrean <=5/hari + dailyCap, memori koreksi, & brief pagi/mingguan bukti-terikat",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Re-audit independen PASS (0 CRITICAL, 0 HIGH, 0 MEDIUM); 3 migrasi 20261206213000/213500/214500 verified (planner_manager_weekly_briefs, planner_agent_correction_memory, planner_valid_evidence_refs, 0 residu, 0 ERROR); sync-agent-shared 49 files; simulasi 14 hari + 16/16 Vitest (112/112) + tsc + build lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D12",
+          "level": "L4",
+          "title": "Fase A10 Selesai Terverifikasi Unit/SSR/Build: Halaman Kantor Agen 3D/2D (/app/kantor-agen), tab CS Bu Laras, kill switch instan, undo terpisah & filter legacy_placeholder",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "agentOfficeService.ts + AgentOfficeAtomCanvas.tsx + AgentOfficePage.tsx + AppShell.tsx + tab cs managerAgentService/ManagerWorkspaceModal + AgentHomePanel legacy filter; 18/18 Vitest (223/223 tes termasuk renderToStaticMarkup 2D SVG & g10 parity), tsc 0 error, & vite build lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D13",
+          "level": "L4",
+          "title": "Fase A11 Selesai & Lulus Re-Audit Independen (PASS): Gerbang Eval CI 26 Suite, Mode Bayangan & Tangga Otonomi Per Intent + amount_band + Statement Trigger",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Re-audit A11 Independent Reviewer PASS (0 CRITICAL/HIGH/MEDIUM/LOW); autonomyEvalEngine.ts + runtime.ts (canonicalizeActionKey & EXTRA_HIGH_RISK_LOCKED_ACTIONS) + sync 51 file; planner-agent-run v26 ACTIVE; 5 migrasi (20261206220500-223000) verified A11_HARDENING_SQL_PASS & A11_223000_SQL_PASS (0 ERROR, 0 residu); .github/workflows/agent-eval.yml; 26/26 Vitest (271/271, --testTimeout=15000) & tsc 0 error lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D14",
+          "level": "L4",
+          "title": "Fase A12 Selesai (Siap Pilot): Mesin 6 KPI pilotMeasurement.ts, Evaluasi Bayangan Read-Only (SELECT Only), PILOT-KIT-A12.md & LAPORAN-AKHIR-AGEN.md",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "agent-core/src/pilotMeasurement.ts + sync 53 file + pilotMeasurement.test.ts (5/5) + CI .github/workflows/agent-eval.yml 27 suite; evaluasi bayangan SELECT-only zzwqfmdyncxbolestkqp (41 org, org-072144fe 80/100 siap_kandidat, keputusan perlu_data_pilot, 0 mutasi DB & 0 pesan keluar); docs/agent/PILOT-KIT-A12.md & LAPORAN-AKHIR-AGEN.md"
+            }
+          ]
+        },
+        {
+          "id": "08-D15",
+          "level": "L4",
+          "title": "Fase B0–B2 Selesai Terverifikasi: Audit 9 Celah, Pencabutan anon SECURITY DEFINER (52->13), & Mesin Agen Nyata OpenRouter",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261206230000 (B1_SQL_GATE_PASS, 0 ERROR) & 20261206231000 (4 tabel ber-RLS); llmEngine.ts (5 model :free, 1x JSON auto-repair, fallback 429/402/5xx); planner-ai-proxy v12 & planner-agent-run v28 ACTIVE (verify_jwt: true) tanpa nilai stub 20/12/0"
+            }
+          ]
+        },
+        {
+          "id": "08-D16",
+          "level": "L4",
+          "title": "Fase B3–B4 Selesai Terverifikasi Unit/SSR/Build: Kantor AI Terpadu (/app/kantor-agen?tab=chat), Nav Utama & Tab Admin Agen AI",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "KantorAiChatPanel.tsx + OpenRouterSettingsPanel.tsx + kantorAiService.ts + Layout.tsx (✦/Agent ke chat utama, paywall & worker terjaga) + AdminAgentAiPanel.tsx; kantorAiService.test.ts (7/7), AdminAgentAiPanel.test.ts (2/2), tsc 0 error, & vite build (3688 modul) lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D17",
+          "level": "L4",
+          "title": "Fase B5–B10 Selesai Terverifikasi Produksi Intero & Audit Independen: Cron Opt-In, Allowlist L2, Suite 32 Skenario, Hygiene Reversible & Penutupan 7 Temuan B10",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Snapshot B5 & B9; migrasi 20261206232000 (dispatched_count=1 khusus Intero, 0 tenant lain); 120 shadow evals promosi L2 4 intent non-finansial; faseBScenarioSuite.test.ts (32/32, Group G 0 pelanggaran); 10 tugas + 10 undo 7 hari + 5 inbox DRAF di Intero; 7 temuan audit B10 tertutup (v28)"
+            }
+          ]
+        },
+        {
+          "id": "08-D18",
+          "level": "L4",
+          "title": "Fase B13 Selesai: Penyatuan Dashboard Kantor AI Futuristic HQ (/app) & Command Center Chat (/app/kantor-agen)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Port Futuristic HQ 407e0570 (hqAgentOfficeService.ts + futuristicAdapter.ts + Dashboard.tsx) terhubung ke planner_agent_inbox/tasks/messages/reports/weekly_briefs/Undo L2/planner-agent-run v28; rute kantor-agen/* + tab default chat + ?tab=models; Layout tombol Froyek AI; perbaikan agent-staging-canary.yml & 34 suite CI"
+            }
+          ]
+        },
+        {
+          "id": "08-D19",
+          "level": "L4",
+          "title": "Fase C Selesai Terverifikasi Playwright C5 & Deploy Backend v29: Unifikasi Kantor AI di Dashboard (/app?tab=home), Default Light AA, Jeda Per-Agen Server & Redirect /app/kantor-agen",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261207070000_c2_paused_agents_column + rollback; planner-agent-run v29 ACTIVE (verify_jwt: true, HTTP 423 agen_dijeda); useAgentOffice.ts + changeOrgAutonomySafe + chat dry_run default + Dashboard ?view=ringkasan|chat|monitor|model|audit + AppShell redirect + hqTheme froyek.hq.theme.v2 + hapus AgentHomePanel; 11 screenshot Playwright C5 (1280x800 & 380x812 Light/Dark) + 36 suite CI + tsc + vite build lulus"
+            }
+          ]
+        },
+        {
+          "id": "08-D20",
+          "level": "L4",
+          "title": "Fase D Selesai Terverifikasi (D0–D9, Audit Independen PASS): Orkestrator Rencana Perbaikan 6-Langkah, Pemeriksa Bisnis 6 Domain, Popup 7 Tab + Kanban Aman, Chat Multi-Sesi Persisten, Studi Model D8 & Playwright D9",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261207100000 & 20261207100500 (+ rollbacks di supabase/rollbacks/, 7 tabel RLS ketat D1_RLS_ROLLBACK_PASS, 4 tabel Realtime, get_advisors 0 ERROR); businessAuditor.ts + planOrchestrator.ts + faseDModelStudy.ts (67 file sinkron sync-agent-shared --check); planner-ai-proxy v15 (quota), planner-agent-run v31 (sesi persisten dry_run & execute), planner-agent-plan v2 & planner-agent-execute-plan v3 (ACTIVE, verify_jwt: true); UI NotificationAiCard, OrchestratorPlanCard, OrchestratorPlanPage, PlanExecutionResultPage (+ Keluhan Sistem), AgentDetailModal 7-tab, & KantorAiChatPanel Multi-Sesi; studi OpenRouter D8 (d8-model-study.json); AdminAgentAiPanel D0–D9; 40/40 Vitest (336/336), tsc 0 error, vite build 3710 modul, 10 screenshot Playwright D9 (1280x800 & 380x812 Light/Dark, 0 overflow, 0 errors), Audit Independen Ronde 3 VERDICT: PASS, & 0 mutasi bisnis pada Intero"
+            }
+          ]
+        },
+        {
+          "id": "08-D22",
+          "level": "L4",
+          "title": "Perombakan UX Pengguna Awam, Kebenaran Angka, Pemandu Rapikan Bisnis, Migrasi DB Snapshot Terpasang & Penyelarasan UI froyek.com/app",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "honestNumberFormat.ts + metricRegistry.ts + dedupeRupiahImpactByEntity (businessAuditor.ts); penyelarasan font Inter tabular-nums (agentic-hq.css), tombol hijau Chat Agent (AtomOffice.tsx), 3 kartu ringkasan Nilai Data Usaha / Catatan Perlu Dicek / Tahap Perbaikan + 1 tombol Mulai Perbaiki (NotificationAiCard.tsx), AgentDrawer 2 tab Rencana & Proses tanpa Realisasi/Analisa (Overlays.tsx), SafeDecisionCard 3 detik di #keputusan, deduplikasi penuh LogPanel termasuk reversibleUndoList (activityLogDedupe.ts), dataCleanupEngine.ts + RapikanBisnisWizard.tsx, migrasi ux_data_cleanup_snapshots APPLIED di zzwqfmdyncxbolestkqp; ux-jargon-lint, ux-docs-gate-check, Vitest 16/16 (61/61), tsc 0 error, vite build, & Playwright after-v4-*.png"
+            }
+          ]
+        },
+        {
+          "id": "08-D23",
+          "level": "L4",
+          "title": "Fase E (E0–E8): Satu Sumber Kebenaran planner_agent_findings, Rumus Skor Monotonik Non-Jenuh, Anti-Macet tertunda, Panduan Bimbing Saya, Bahasa Awam Bu Rina & Zero Fallback Karangan",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi 20261208110000_e1_findings_sot_and_plan_choices.sql terpasang di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR); Edge Function planner-agent-plan v3 ACTIVE (verify_jwt: true) ter-deploy via GitHub Actions run 48181180692; businessAuditor.ts & planOrchestrator.ts (67 file sync; snapshot read-only Intero 4406 diperiksa, 691 temuan, reconciled=true, skor 83->98); artefak 168cc974 ditandai tertunda + event 7ac8f91f; OrchestratorPlanPage v2 + FindingsBreakdownTable + IndividualFindingsModal + ClusterDetailDrawer + GuidedCleanupWizardModal + OnboardingTourModal; penghapusan bobot palsu/+6,2%/sparkline/execScore 70 kosong; faseETruth.test.ts (7/7), ux-jargon-lint (0), & Playwright 10 screenshot (topDiffPx=0, overflowPx=0, CTA >=44px, 0 errors)"
+            }
+          ]
+        },
+        {
+          "id": "08-D24",
+          "level": "L4",
+          "title": "Fase F Selesai Terverifikasi (F0–F10): Model Pekerjaan AI Terpadu, Registri Resmi 7 Agen, Laci/Modal Tunggal, Chat Perintah Pemilik & Penyatuan /app/kantor-agen",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi aditif 20261208120000_f1_work_items_read_model.sql (+ rollback, view public.planner_v_agent_work_items security_invoker=true, anon=false, get_advisors 0 ERROR); agent-core/src/officialAgents.ts (7 agen resmi: GM, Proyek, Keuangan, SDM, Pembelian, Layanan Klien, Estimator: Belum aktif; sync-agent-shared 70 file); workItemLabels.ts + workItemsService.ts (workItems.test.ts 8/8, grup tugas berulang 10x Intero); AtomOffice.tsx + AtomOffice3d.tsx 7 agen + AgentOfficePanel.tsx + WorkItemDetailModal.tsx (5 pilihan pemilik & Detail teknis terlipat); AgentDrawer badge LIVE jujur berbasis Realtime; Chat berkonteks + kartu konfirmasi perintah_pemilik; penyatuan /app/kantor-agen memakai komponen Dashboard + hapus kode mati AgentDetailModal.tsx & AgentOfficeAtomCanvas.tsx; AdminAgentAiPanel Registri 7 Agen & F0-F10; 160/160 Vitest penuh pasca integrasi Fase E (1080/1080 tes), tsc 0 error, build produksi bersih 3751 modul; Playwright Demo 11 screenshot (0 overflow, 0 error, 6/6 check true) + Penguji Awam Putaran 3 PUAS; Audit Independen VERDICT: PASS; 0 mutasi bisnis pada Intero."
+            }
+          ]
+        },
+        {
+          "id": "08-D25",
+          "level": "L4",
+          "title": "Fase G (G0–G9): Chat AI Sebagai Pusat Kerja Tunggal (/app/chat & Modal), Migrasi G1/G6 Terpasang, KB Terpadu GM+CS, @mention, Scan->Perbaiki->Undo & Penahanan UI Lama (uiFeatureFlags)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "08",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "Migrasi SQL G1/G6 (20261208210000_g1_chat_sessions_and_blocks & 20261208210500_g6_health_snapshots_and_flags) TERPASANG di zzwqfmdyncxbolestkqp (RLS ketat, get_advisors 0 ERROR pada tabel Fase G); chatWorkspaceStore (Zustand + localStorage + cross-tab sync + soft-delete 30 hari); pageContextRegistry + openChat + chatMentionSearchService (8 tipe entitas ber-isolasi orgId); scripts/sync-app-knowledge.mjs --check + cariPengetahuanAplikasi (76 file sync); chatCommandEngine + businessHealthSnapshotService (handler deterministik kas SVG, tabel piutang CSV, kartu proyek, scan->perbaiki->rescan->Undo, larangan Selalu setuju untuk uang & 29 intent terlarang, mode baca-saja, anti prompt-injection); 5 komponen UI chat browser-style + ChatPage /app/chat + /app/chat/:sessionId + BusinessHealthSummaryCard + uiFeatureFlags (6 permukaan UI lama default false); Vitest 161/161 (1087/1087 tes, termasuk faseGChatCore 7/7 & tolok ukur 20 pertanyaan KB 100% akurat/0 halusinasi), tsc 0 error, build produksi bersih, Playwright Demo 7/7 skenario (1280x800 Light/Dark & 380x812, 0 error, 0 overflow), Penguji Awam Putaran 2 PUAS, AdminAgentAiPanel G0–G9, & Re-Audit Independen VERDICT: PASS tanpa 1 pun mutasi bisnis pada Intero."
+            }
+          ]
+        },
+        {
+          "id": "08-R6",
+          "level": "L4",
+          "title": "Uji Inferensi Live 5 Model OpenRouter :free & Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "08",
+          "evidence": []
+        },
+        {
+          "id": "08-R4",
+          "level": "L4",
+          "title": "Eksekusi Pilot Hidup 2–4 Minggu pada Intero / Org Ramah (L1/L2 Reversible)",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "08",
+          "evidence": []
+        },
+        {
+          "id": "08-R5",
+          "level": "L4",
+          "title": "Verifikasi Browser Live Sesi Pemilik Terautentikasi untuk Dashboard Kantor AI",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "08",
+          "evidence": []
+        },
+        {
+          "id": "08-R7",
+          "level": "L4",
+          "title": "Penautan Akun Telegram Pemilik untuk Kanal Proaktif Pagi",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "08",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "id": "09-konten-admin-mcp",
+      "level": "L1",
+      "code": "09",
+      "name": "Pusat Konten Admin, Google Drive & Otomasi MCP",
+      "stageGroup": "extensions",
+      "score": 86,
+      "status": "SIAP_TERBATAS",
+      "children": [
+        {
+          "id": "09-D1",
+          "level": "L4",
+          "title": "Perbaikan migrasi SQL K + Migrasi K2 Vault & Pengaturan Global aktif di Supabase Cloud (zzwqfmdyncxbolestkqp)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "09",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "20261213130000 bebas sa.user_id; 20261214070000 applied (admin_content_settings, admin_content_vault, 5 RPC prosecdef=true, is_super_admin SET search_path=public); get_advisors security 0 ERROR & anon privilege false"
+            }
+          ]
+        },
+        {
+          "id": "09-D2",
+          "level": "L4",
+          "title": "Engine Deterministik Google Drive v3, Vault AES-256-GCM & Stream Video Range",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "09",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "googleDriveClient.ts (JWT RS256 via node:crypto, 5 folder baku, validasi + karantina .error.txt), vaultCrypto.ts (AES-256-GCM + HMAC signed stream token), & /api/admin/content/drive/*"
+            }
+          ]
+        },
+        {
+          "id": "09-D3",
+          "level": "L4",
+          "title": "OAuth2, Refresh Token, Auto-Upload 4 Platform, Kill Switch & Cron Scheduler",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "09",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "socialPlatforms.ts + /api/admin/content/oauth/[platform]/*, accounts, items, schedule, research, analytics/sync, mcp-exec, worker, & /api/cron/content-tick"
+            }
+          ]
+        },
+        {
+          "id": "09-D4",
+          "level": "L4",
+          "title": "Upgrade @froyek/content-mcp v1.1.0 (6 Tool Kanonik + Playwright Studio Worker)",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "09",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "mcp/froyek-content-mcp: npm run typecheck & npm test (4/4 lulus)"
+            }
+          ]
+        },
+        {
+          "id": "09-D5",
+          "level": "L4",
+          "title": "Redesign UI /admin/konten-sosmed 4-Tab Simpel & Cepat Bebas Data Dummy",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "09",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "ContentMcpHubClient.tsx + 4 panel modular terhubung penuh ke API nyata; apps/landing typecheck, test:froyek (16/16), & next build (87/87 static + dynamic routes) lulus"
+            }
+          ]
+        },
+        {
+          "id": "09-D6",
+          "level": "L4",
+          "title": "Sync Folder Video Final Langsung (Siap Upload Tanpa Sidecar) & Pencarian Folder Google Drive di Studio & Drive",
+          "state": "done",
+          "severity": null,
+          "moduleCode": "09",
+          "evidence": [
+            {
+              "kind": "ledger",
+              "status": "recorded",
+              "detail": "GET /api/admin/content/drive/folders?q= (searchDriveFolders) + tombol 'Pakai & Sync' di StudioDrivePanel; normalizeDriveFolderId menerima ID/URL folder di settings & sync; syncDriveInbox mode direct (tanpa 01_INBOX_RAW) mengimpor semua .mp4 folder & subfoldernya (paginasi 200, 4 level) sebagai status ready, drive_folder_stage=FOLDER_LANGSUNG, idempoten per drive_file_id, tanpa membuat/memindah file. Lokal: npx tsx --test contentHub.test.ts 9/9 lulus & npx tsc --noEmit bersih. Belum di-deploy."
+            }
+          ]
+        },
+        {
+          "id": "09-R1",
+          "level": "L4",
+          "title": "Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel",
+          "state": "remaining",
+          "severity": "TINGGI",
+          "moduleCode": "09",
+          "evidence": []
+        },
+        {
+          "id": "09-R2",
+          "level": "L4",
+          "title": "Pengisian kredensial produksi Google Drive Service Account & OAuth App 4 Platform di Vault",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "09",
+          "evidence": []
+        },
+        {
+          "id": "09-R3",
+          "level": "L4",
+          "title": "Sinkronisasi folder Drive 'froyek - 150 Video Final V6.4 (@vitoraffy)' ke antrean siap upload produksi",
+          "state": "remaining",
+          "severity": "SEDANG",
+          "moduleCode": "09",
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}

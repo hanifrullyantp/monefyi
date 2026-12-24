@@ -1,0 +1,1629 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-24T13:50:13.971Z",
+  "source": "data/readiness/froyek-readiness.json",
+  "evidencePolicy": "This index describes declared repository evidence. Local files do not establish deployment, production activity, or live verification.",
+  "overall": {
+    "score": 79,
+    "verdictCode": "BETA_TERKENDALI",
+    "criticalBlockers": 2,
+    "deploymentStatus": "unverified"
+  },
+  "modules": [
+    {
+      "id": "01-akuisisi-onboarding",
+      "code": "01",
+      "name": "Akuisisi Klien, CRM & Onboarding",
+      "stageGroup": "row1",
+      "score": 77,
+      "status": "SIAP_TERBATAS",
+      "repoPaths": [
+        {
+          "path": "apps/landing/src/app/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/landing/src/lib/readiness/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/landing/src/app/api/crm/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/auth/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/onboarding/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/join/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/01-akuisisi-onboarding.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "OPEN-DECISIONS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/01-akuisisi-onboarding.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/ADMIN_RUNBOOK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "OPEN-DECISIONS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "01-D1",
+          "01-D2",
+          "01-D3",
+          "01-R5"
+        ],
+        "remaining": [
+          "01-R1",
+          "01-R2",
+          "01-R3",
+          "01-R4"
+        ]
+      },
+      "criticalBlockers": 0
+    },
+    {
+      "id": "02-studio-3d-ai",
+      "code": "02",
+      "name": "Studio 3D Arsitek, Kabinet & AI Co-pilot",
+      "stageGroup": "row1",
+      "score": 91,
+      "status": "SIAP_PAKAI",
+      "repoPaths": [
+        {
+          "path": "apps/studio-3d/src/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/studio-3d/api/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "intero/3d-intero-app/src/architecture/",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "intero/3d-intero-app/src/components/architecture/",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "intero/3d-intero-app/src/three/SceneController.ts",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/services/froyek3dBridge.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/components/studio3d/Froyek3DStudioModal.tsx",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/02-studio-3d-ai.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/MCP.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/02-studio-3d-ai.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "AUDIT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/AUDIT-DENAH-MEP-3D-NEXTGEN.md",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/FROYEK-3D-AI-LANGUAGE.md",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/MCP.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "02-D1",
+          "02-D2",
+          "02-D3",
+          "02-D4",
+          "02-D5",
+          "02-D6",
+          "02-D7",
+          "02-D8",
+          "02-D9",
+          "02-D10",
+          "02-D11",
+          "02-D12",
+          "02-D13",
+          "02-D14",
+          "02-D15"
+        ],
+        "remaining": [
+          "02-R9",
+          "02-R10"
+        ]
+      },
+      "criticalBlockers": 0
+    },
+    {
+      "id": "03-engine-rab-ahsp",
+      "code": "03",
+      "name": "Engine RAB Deterministik & Katalog AHSP",
+      "stageGroup": "row1",
+      "score": 64,
+      "status": "SIAP_TERBATAS",
+      "repoPaths": [
+        {
+          "path": "modul-rab-arena/src/engine/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "modul-rab-arena/src/geometry/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "modul-rab-arena/src/architecture/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "modul-rab-arena/src/mep/",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "modul-rab-arena/src/data/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "data/katalog/se-47-2026/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/03-engine-rab-ahsp.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/RAB-AUDIT-2026-12-01.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/prompts/ORCH-RAB-ENGINE-AKURASI.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/03-engine-rab-ahsp.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/AUDIT-DENAH-MEP-3D-NEXTGEN.md",
+          "exists": false,
+          "status": "missing_local",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/backtest/2026-12-06-faseH/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/RAB-ENGINE-AKURASI-2026-12-01.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/SE47-STRUKTUR-KOMERSIAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/RAB-AUDIT-2026-12-01.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/prompts/ORCH-RAB-ENGINE-AKURASI.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "modul-rab-arena/CHANGELOG.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/BASELINE-SCORE.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/PROGRESS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/UJI-LOG.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/F1-HIPOTESIS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/f1-backtest/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/F2-WAKTU-HARGA.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/CAKUPAN-SSH.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/f2-backtest/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/f3-backtest/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/F4-TAKEOFF-GEOMETRI.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/f4-backtest/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/F5-KALIBRASI-MC.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/f5-backtest/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/PERMINTAAN-DATA-USER.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/F7-PRODUKSI.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/EKSEKUSI-SEED-PEMILIK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/f8-backtest/REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-upload/LAPORAN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-upload/PROGRESS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-upload/U1-PARSING.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-upload/U2-PEMETAAN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/legal/DRAF-PERSETUJUAN-KORPUS-RAB.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/legal/DRAF-KEBIJAKAN-PRIVASI-RAB.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "03-D1",
+          "03-D2",
+          "03-D3",
+          "03-D4",
+          "03-D5",
+          "03-D6",
+          "03-D7",
+          "03-D8",
+          "03-D9"
+        ],
+        "remaining": [
+          "03-R5-UPLOAD",
+          "03-R1-DB",
+          "03-R4"
+        ]
+      },
+      "criticalBlockers": 1
+    },
+    {
+      "id": "04-estimator-penawaran",
+      "code": "04",
+      "name": "Estimator Penawaran & Pipeline Sales",
+      "stageGroup": "row2",
+      "score": 92,
+      "status": "SIAP_PAKAI",
+      "repoPaths": [
+        {
+          "path": "apps/web/src/pages/estimator/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/components/estimator/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/services/estimatorService.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/services/rabService.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/04-estimator-penawaran.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/04-estimator-penawaran.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/PANDUAN_PENGGUNAAN_ESTIMATOR.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/MONEFYI_PRODUCT_ENTITLEMENTS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/F7-PRODUKSI.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-92/LAPORAN-AKHIR.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/rab-upload/LAPORAN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "04-D1",
+          "04-D2",
+          "04-D3",
+          "04-D4",
+          "04-D5"
+        ],
+        "remaining": [
+          "04-R1"
+        ]
+      },
+      "criticalBlockers": 0
+    },
+    {
+      "id": "05-eksekusi-proyek-sdm",
+      "code": "05",
+      "name": "Eksekusi Proyek, RAP Control, Gantt & HR/SDM",
+      "stageGroup": "row2",
+      "score": 80,
+      "status": "SIAP_PAKAI",
+      "repoPaths": [
+        {
+          "path": "apps/web/src/pages/Projects.tsx",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/HrEmployees.tsx",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/WorkerDashboard.tsx",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/components/projects/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/05-eksekusi-proyek-sdm.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/MONEFYI_PLANNER_MASTER.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "05-D1",
+          "05-D2",
+          "05-D3",
+          "05-D4",
+          "05-D5"
+        ],
+        "remaining": [
+          "05-R2",
+          "05-R3"
+        ]
+      },
+      "criticalBlockers": 0
+    },
+    {
+      "id": "06-keuangan-cfo",
+      "code": "06",
+      "name": "Keuangan Terpadu, Stok, Budget & Analitik CFO",
+      "stageGroup": "row2",
+      "score": 93,
+      "status": "SIAP_PAKAI",
+      "repoPaths": [
+        {
+          "path": "apps/web/src/pages/keuangan-bisnis/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/finance-v2/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/services/financeV2/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/lib/financeV2/reports/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "packages/domain/src/cfoAnalytics.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "packages/domain/src/revenueRecognition.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "packages/domain/src/ledgerReportEngine.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "packages/domain/src/reportInvariants.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "packages/domain/src/monthlyFinanceReport.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "packages/domain/src/orphanDetector.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "agent-core/src/financeHealthCheck.ts",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/06-keuangan-cfo.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/CHANGELOG.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/DEPLOY-RUNBOOK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/06-keuangan-cfo.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/CHANGELOG.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/PHASES/K0-diagnosis.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/PHASES/K1-report.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/PHASES/K2-report.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/PHASES/K3-report.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/DEPLOY-RUNBOOK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/BIZFINANCE-WIRING.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/bizfinance/INTEGRATION.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/bizfinance/API-CONTRACT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/bizfinance/EVENTS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/finance/bizfinance/AI-AGENT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "06-D1",
+          "06-D2",
+          "06-D3",
+          "06-D4",
+          "06-D5"
+        ],
+        "remaining": [
+          "06-R3",
+          "06-R4",
+          "06-R5"
+        ]
+      },
+      "criticalBlockers": 0
+    },
+    {
+      "id": "07-fondasi-data-infrastruktur",
+      "code": "07",
+      "name": "Fondasi Data Master, Keamanan RLS & Infrastruktur",
+      "stageGroup": "foundation",
+      "score": 74,
+      "status": "SIAP_TERBATAS",
+      "repoPaths": [
+        {
+          "path": "apps/web/src/pages/DatabaseMaster.tsx",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/web/src/pages/rab/AhspImport.tsx",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "my-supabase-project/supabase/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": ".github/workflows/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "FIX_FINAL_REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "PLAN_AGENT_100.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/migration/orch/FINAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "PLAN_AGENT_100.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "EDGE_FUNCTION_AUDIT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "RISK_ANALYSIS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "RUNBOOK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "07-D1",
+          "07-D2",
+          "07-D3",
+          "07-D4",
+          "07-D5"
+        ],
+        "remaining": [
+          "07-R2"
+        ]
+      },
+      "criticalBlockers": 1
+    },
+    {
+      "id": "08-agen-manajer-otonom",
+      "code": "08",
+      "name": "Agen Manajer Otonom (08a–08h)",
+      "stageGroup": "extensions",
+      "score": 82,
+      "status": "SIAP_TERBATAS",
+      "repoPaths": [
+        {
+          "path": "agent-core/src/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "agent-core/sop/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "my-supabase-project/supabase/functions/planner-agent-run/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "my-supabase-project/supabase/functions/_shared/agent/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/PLAN-AGEN-FROYEK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/08-agen-manajer-otonom.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/PLAN-AGEN-FROYEK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/AGENT_MANUAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "PLAN_AGENT_100.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/08-agen-manajer-otonom.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/PLAN-AGEN-FROYEK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/AGENT_MANUAL.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/STATUS-ORKESTRATOR.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "PLAN_AGENT_100.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/CATATAN-PINDAH-FROYEK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/PILOT-KIT-A12.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-B.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-B.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/PARITAS-FITUR-KANTOR-AI.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-C.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-C.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/D-DESAIN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-D.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-D.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/ux/AUDIT-REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/ux/DATA-ISSUES-CATALOG.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/ux/METRIC-REGISTRY.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/ux/DESIGN-DECISIONS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/ux/FINAL-REPORT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/E-AUDIT-KEBENARAN-DATA.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/DETEKTOR-DAN-DAMPAK.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-E.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-E.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/OPEN-DECISIONS.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/F-PETA-LAYAR.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-F.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-F.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/G-AUDIT-CHAT.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/G-DITAHAN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-FASE-G.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/agent/LAPORAN-AKHIR-AGEN-G.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "08-D1",
+          "08-D2",
+          "08-D3",
+          "08-D4",
+          "08-D5",
+          "08-D6",
+          "08-D7",
+          "08-D8",
+          "08-D9",
+          "08-D10",
+          "08-D11",
+          "08-D12",
+          "08-D13",
+          "08-D14",
+          "08-D15",
+          "08-D16",
+          "08-D17",
+          "08-D18",
+          "08-D19",
+          "08-D20",
+          "08-D22",
+          "08-D23",
+          "08-D24",
+          "08-D25"
+        ],
+        "remaining": [
+          "08-R6",
+          "08-R4",
+          "08-R5",
+          "08-R7"
+        ]
+      },
+      "criticalBlockers": 0
+    },
+    {
+      "id": "09-konten-admin-mcp",
+      "code": "09",
+      "name": "Pusat Konten Admin, Google Drive & Otomasi MCP",
+      "stageGroup": "extensions",
+      "score": 86,
+      "status": "SIAP_TERBATAS",
+      "repoPaths": [
+        {
+          "path": "apps/landing/src/components/admin/content-hub/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/landing/src/lib/content-hub/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/landing/src/app/api/admin/content/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "apps/landing/src/app/api/cron/content-tick/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "mcp/froyek-content-mcp/",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "documents": [
+        {
+          "path": "docs/readiness/modules/09-konten-admin-mcp.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/readiness/modules/09-konten-admin-mcp.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        },
+        {
+          "path": "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md",
+          "exists": true,
+          "status": "local_present",
+          "deploymentStatus": "unverified"
+        }
+      ],
+      "features": {
+        "done": [
+          "09-D1",
+          "09-D2",
+          "09-D3",
+          "09-D4",
+          "09-D5",
+          "09-D6"
+        ],
+        "remaining": [
+          "09-R1",
+          "09-R2",
+          "09-R3"
+        ]
+      },
+      "criticalBlockers": 0
+    }
+  ],
+  "relations": [
+    {
+      "id": "rel-01-02",
+      "from": "01-akuisisi-onboarding",
+      "to": "02-studio-3d-ai",
+      "kind": "flow",
+      "label": "Brief & Proyek Baru",
+      "protocol": "Workspace Tenant + Brief Klien -> HouseSceneV1",
+      "description": "Tenant aktif & proyek baru masuk ke Studio 3D untuk membuat model rumah atau kabinet."
+    },
+    {
+      "id": "rel-02-03",
+      "from": "02-studio-3d-ai",
+      "to": "03-engine-rab-ahsp",
+      "kind": "sync_2way",
+      "label": "HouseSceneV1 ⇄ RAB Live",
+      "protocol": "postMessage + BroadcastChannel('froyek-3d-sync') (±180ms)",
+      "description": "Setiap perubahan ruang, dinding, pintu/jendela, lantai, & material di Studio 3D memicu computeRab dan mengembalikan RabSnapshot real-time ke HUD 3D."
+    },
+    {
+      "id": "rel-02-04",
+      "from": "02-studio-3d-ai",
+      "to": "04-estimator-penawaran",
+      "kind": "flow",
+      "label": "3D Launcher ⇄ Penawaran",
+      "protocol": "Intero3DLaunchModal + Froyek3DStudioModal (#arch=)",
+      "description": "Dari Estimator dapat meluncurkan Studio 3D (Kabinet & Rumah Arsitek), dan dari Studio 3D dapat langsung memicu 'Buat Penawaran'."
+    },
+    {
+      "id": "rel-03-04",
+      "from": "03-engine-rab-ahsp",
+      "to": "04-estimator-penawaran",
+      "kind": "flow",
+      "label": "Buat Penawaran 1-Klik",
+      "protocol": "host.onCreateQuotation -> rabProjectToEstimationDraft",
+      "description": "Item BOQ, volume, & harga hasil kalkulasi RAB dikirim menjadi draft penawaran PDF di Estimator."
+    },
+    {
+      "id": "rel-04-05",
+      "from": "04-estimator-penawaran",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "flow",
+      "label": "Closing -> RAP Proyek",
+      "protocol": "Status 'closing' -> Proyek Aktif + Modal RAP",
+      "description": "Penawaran yang disetujui klien dikonversi menjadi proyek aktif lengkap dengan target RAP & termin penagihan."
+    },
+    {
+      "id": "rel-05-06",
+      "from": "05-eksekusi-proyek-sdm",
+      "to": "06-keuangan-cfo",
+      "kind": "flow",
+      "label": "Jurnal, Kas & Realisasi",
+      "protocol": "Transaksi Proyek & Payroll -> Finance V2 Ledger",
+      "description": "Belanja material, upah tukang, piutang klien, & hutang vendor dari lapangan mengalir ke arus kas & laporan CFO."
+    },
+    {
+      "id": "rel-06-03",
+      "from": "06-keuangan-cfo",
+      "to": "03-engine-rab-ahsp",
+      "kind": "feedback",
+      "label": "Kalibrasi Harga & Realisasi",
+      "protocol": "ActualRecord -> calibration.ts & Pricelist Daerah",
+      "description": "Biaya aktual lapangan & perubahan harga pasar mengkalibrasi faktor akurasi Engine RAB berikutnya."
+    },
+    {
+      "id": "rel-07-03",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "03-engine-rab-ahsp",
+      "kind": "foundation",
+      "label": "Katalog AHSP & Harga",
+      "protocol": "katalog.json (SE 47/2026) + /app/rab/ahsp-import",
+      "description": "Engine RAB membaca koefisien AHSP terverifikasi dan harga komponen dari fondasi master."
+    },
+    {
+      "id": "rel-07-04",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "04-estimator-penawaran",
+      "kind": "foundation",
+      "label": "Pricelist & Auth Tenant",
+      "protocol": "DatabaseMaster + Supabase RLS",
+      "description": "Estimator memakai pricelist master perusahaan & isolasi tenant Supabase."
+    },
+    {
+      "id": "rel-07-05",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "foundation",
+      "label": "DB Proyek, Push & Offline",
+      "protocol": "Supabase + IndexedDB Dexie + FCM",
+      "description": "Proyek & tugas lapangan sinkron antar-perangkat melalui cloud dan antrean offline."
+    },
+    {
+      "id": "rel-07-06",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "06-keuangan-cfo",
+      "kind": "foundation",
+      "label": "Ledger Cloud & RLS",
+      "protocol": "Supabase Financial RPCs + Audit Logs",
+      "description": "Seluruh transaksi keuangan & laporan CFO dilindungi isolasi RLS tenant."
+    },
+    {
+      "id": "rel-05-08",
+      "from": "05-eksekusi-proyek-sdm",
+      "to": "08-agen-manajer-otonom",
+      "kind": "flow",
+      "label": "Event Proyek, Progres & SDM",
+      "protocol": "Trigger DB -> planner_agent_events + Telegram lapangan",
+      "description": "Perubahan progres, absensi, jadwal, & kendala lapangan mengalir ke Agen Manajer untuk ditindaklanjuti."
+    },
+    {
+      "id": "rel-06-08",
+      "from": "06-keuangan-cfo",
+      "to": "08-agen-manajer-otonom",
+      "kind": "flow",
+      "label": "Event Kas, RAP & Piutang",
+      "protocol": "Trigger DB -> planner_agent_events + financeEntryEngine",
+      "description": "Realisasi biaya, piutang jatuh tempo, & deviasi RAP mengalir ke Agen Keuangan & Manajer."
+    },
+    {
+      "id": "rel-08-05",
+      "from": "08-agen-manajer-otonom",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "feedback",
+      "label": "Update Lapangan & Tugas SDM",
+      "protocol": "prepare_progress_update / daily_assignments -> Projects & HR",
+      "description": "Jawaban tim lapangan, eskalasi kendala, & draft absensi/payroll dikembalikan ke modul Proyek & SDM dengan bukti."
+    },
+    {
+      "id": "rel-08-06",
+      "from": "08-agen-manajer-otonom",
+      "to": "06-keuangan-cfo",
+      "kind": "feedback",
+      "label": "Draft Jurnal, Tagihan & Audit",
+      "protocol": "prepare_entry / commit_entry + collection_drafts",
+      "description": "Entri keuangan terverifikasi, pengingat piutang, & rekonsiliasi kas harian mengalir balik ke Finance V2."
+    },
+    {
+      "id": "rel-07-08",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "08-agen-manajer-otonom",
+      "kind": "foundation",
+      "label": "RLS, AI Proxy, Edge & Cron",
+      "protocol": "Supabase RLS + planner-ai-proxy + planner-agent-run + pg_cron",
+      "description": "Seluruh eksekusi agen, kuota, kill switch, & penjadwalan berjalan di atas fondasi keamanan & cloud Supabase."
+    },
+    {
+      "id": "rel-06-05",
+      "from": "06-keuangan-cfo",
+      "to": "05-eksekusi-proyek-sdm",
+      "kind": "flow",
+      "label": "Termin, Biaya & Project dari Keuangan Bisnis",
+      "protocol": "createProjectIncome / createCostRealization (RPC atomik + item RAP) / createProject",
+      "description": "Modul Keuangan Bisnis mencatat termin & realisasi biaya proyek langsung ke tabel proyek (planner_project_incomes / cost realizations) sehingga RAP vs realisasi dan kas proyek tetap satu sumber dengan modul Eksekusi Proyek."
+    },
+    {
+      "id": "rel-07-09",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "09-konten-admin-mcp",
+      "kind": "foundation",
+      "label": "RLS Super Admin, Vault & Cron",
+      "protocol": "is_super_admin() + admin_content_* + Vault AES-256-GCM + /api/cron/content-tick",
+      "description": "Seluruh akun sosial, secret terenkripsi, antrean upload, & pengaturan Google Drive dilindungi RLS Super Admin dan RPC terproteksi."
+    },
+    {
+      "id": "rel-09-01",
+      "from": "09-konten-admin-mcp",
+      "to": "01-akuisisi-onboarding",
+      "kind": "flow",
+      "label": "Traffic Organik Multi-Platform -> froyek.com",
+      "protocol": "TikTok + YT Shorts + IG Reels + FB Reels -> Landing & CRM Leads",
+      "description": "Konten video edukasi konstruksi yang terbit otomatis di 4 platform mengarahkan klik profil organik ke halaman akuisisi froyek.com."
+    }
+  ]
+}

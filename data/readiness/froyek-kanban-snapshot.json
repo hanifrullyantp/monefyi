@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24T13:12:45.307Z",
+  "updatedAt": "2026-12-24T13:50:13.971Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "title": "Track E · Developer Admin Evidence",
       "status": "in_progress",
-      "updatedAt": "2026-12-24T13:12:45.307Z",
+      "updatedAt": "2026-12-24T13:50:13.971Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]

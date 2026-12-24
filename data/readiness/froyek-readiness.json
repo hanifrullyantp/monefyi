@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-24T13:12:45.307Z",
+  "updatedAt": "2026-12-24T13:50:13.971Z",
   "updatedBy": "Codex — Content Hub release candidate lokal",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -2373,6 +2373,14 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-24",
+      "moduleCode": "09",
+      "agent": "Codex — Content Hub release candidate lokal",
+      "summary": "[Track E] Content Hub release candidate rebased onto latest origin/main and verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
     {
       "date": "2026-12-24",
       "moduleCode": "09",

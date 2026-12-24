@@ -1,18 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-1798117965307",
+  "id": "track-e-1798120213968",
   "track": "E",
-  "generatedAt": "2026-12-24T13:12:45.307Z",
+  "generatedAt": "2026-12-24T13:50:13.971Z",
   "actor": "Codex — Content Hub release candidate lokal",
-  "summary": "Content Hub release candidate verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
+  "summary": "Content Hub release candidate rebased onto latest origin/main and verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
   "moduleCodes": [
     "09"
   ],
   "changedFiles": [
-    "apps/landing/src/app/api/admin/content/",
-    "apps/landing/src/app/api/cron/content-tick/route.ts",
-    "apps/landing/src/components/admin/content-hub/",
-    "apps/landing/src/lib/content-hub/",
+    "apps/landing/",
+    "data/readiness/dev-admin-report.json",
+    "data/readiness/froyek-kanban-snapshot.json",
+    "data/readiness/froyek-readiness.json",
+    "docs/readiness/modules/09-konten-admin-mcp.md",
     "my-supabase-project/supabase/migrations/20261222100000_admin_content_publishes_updated_at.sql",
     "my-supabase-project/supabase/migrations/20261224100000_content_hub_drive_oauth_cron.sql",
     "my-supabase-project/supabase/migrations/20261224140000_admin_content_queue_claim_defaults.sql",
@@ -49,11 +50,32 @@
   ],
   "tests": [
     {
-      "name": "Content Hub release gates",
-      "command": "apps/landing typecheck, focused test, engine suite, lint, build",
-      "status": "unverified",
-      "exitCode": null,
-      "output": "Recorded before gate execution; final terminal results reported separately."
+      "name": "Readiness check",
+      "command": "node scripts/sync-readiness.mjs --check",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "READINESS_SYNC_OK score=79/100 modules=9 relations=19 docs=105/107 critical=2; READINESS_DRIFT_OK"
+    },
+    {
+      "name": "Landing typecheck",
+      "command": "npm run typecheck:landing",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "tsc --noEmit"
+    },
+    {
+      "name": "Landing focused tests",
+      "command": "npm --prefix apps/landing run test:froyek",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "34 passed, 0 failed"
+    },
+    {
+      "name": "Landing engine tests",
+      "command": "npm --prefix apps/landing run test:all-engine",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "33+16+12+19+6+7 passed; Eval Gate 8 scenarios passed"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -63,7 +85,7 @@
     "id": "track-e-dev-admin-governance",
     "title": "Track E · Developer Admin Evidence",
     "status": "in_progress",
-    "updatedAt": "2026-12-24T13:12:45.307Z",
+    "updatedAt": "2026-12-24T13:50:13.971Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "supabase": {
