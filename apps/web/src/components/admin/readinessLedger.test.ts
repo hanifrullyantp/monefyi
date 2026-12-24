@@ -44,9 +44,11 @@ describe('froyek-readiness dynamic graph, docs bundle & anti-whitewash cap rules
       expect(moduleCodes.has(entry.moduleCode) || globalCodes.has(entry.moduleCode)).toBe(true);
       expect(entry.agent.trim().length).toBeGreaterThan(0);
       expect(entry.summary.trim().length).toBeGreaterThan(0);
-      if (entry.scoreAfter !== undefined) {
+      if (typeof entry.scoreAfter === 'number') {
         expect(entry.scoreAfter).toBeGreaterThanOrEqual(0);
         expect(entry.scoreAfter).toBeLessThanOrEqual(100);
+      } else {
+        expect(entry.scoreAfter).toBeNull();
       }
     }
   });

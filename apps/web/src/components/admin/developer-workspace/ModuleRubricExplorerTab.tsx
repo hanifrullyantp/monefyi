@@ -9,8 +9,9 @@ import {
   Search,
   ShieldAlert,
 } from 'lucide-react';
-import type { ReadinessLedger, ReadinessModule } from '../AdminHelicopterReadinessTab';
+import type { ReadinessLedger } from '../AdminHelicopterReadinessTab';
 import type { BundledDocItem } from '../ReadinessDocViewerModal';
+import type { ReadinessHistoryEntry } from '../readinessHistory';
 import { exportWorkspaceJson, exportWorkspaceMarkdown } from '../../../data/developerWorkspaceData';
 import {
   Card,
@@ -25,6 +26,7 @@ interface ModuleRubricExplorerTabProps {
   docs: BundledDocItem[];
   onOpenDoc: (path: string, title: string, category: string) => void;
   selectedModuleCode: string | null;
+  selectedModuleHistory: ReadinessHistoryEntry[];
   onSelectModule: (code: string | null) => void;
 }
 
@@ -50,23 +52,12 @@ const SUB_SCORE_LABEL: Record<string, string> = {
   pengujianOtomatis: 'Pengujian Otomatis',
 };
 
-interface AgentHistoryRow {
-  date?: string;
-  agent?: string;
-  summary?: string;
-  scoreAfter?: number;
-}
-
-function getAgentHistory(module: ReadinessModule): AgentHistoryRow[] {
-  const raw = (module as unknown as { agentHistory?: AgentHistoryRow[] }).agentHistory;
-  return Array.isArray(raw) ? raw : [];
-}
-
 export default function ModuleRubricExplorerTab({
   ledger,
   docs,
   onOpenDoc,
   selectedModuleCode,
+  selectedModuleHistory,
   onSelectModule,
 }: ModuleRubricExplorerTabProps) {
   const [query, setQuery] = useState('');
@@ -389,17 +380,16 @@ export default function ModuleRubricExplorerTab({
                   </ul>
                 </div>
 
-                {getAgentHistory(selectedModule).length ? (
+                {selectedModuleHistory.length ? (
                   <div className="mt-3">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                      Riwayat agen ({getAgentHistory(selectedModule).length})
+                      Riwayat agen ({selectedModuleHistory.length})
                     </p>
                     <ul className="mt-1.5 max-h-36 space-y-1 overflow-y-auto pr-1 text-[11px] text-slate-700">
-                      {getAgentHistory(selectedModule)
-                        .slice(-5)
-                        .reverse()
+                      {selectedModuleHistory
+                        .slice(0, 5)
                         .map((h, i) => (
-                          <li key={`${h.date ?? 'x'}-${i}`} className="rounded-md border border-slate-200 px-2 py-1">
+                          <li key={`${h.date}-${i}`} className="rounded-md border border-slate-200 px-2 py-1">
                             <span className="font-semibold">{h.date || '—'}</span> · {h.agent || 'Agent'} · {h.summary || ''}
                           </li>
                         ))}

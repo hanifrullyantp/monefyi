@@ -7,7 +7,7 @@ import type {
   LayerId,
 } from '../../../data/developerWorkspaceData';
 
-export type WorkspaceTab = 'cockpit' | 'workflow' | 'backlog' | 'gaps' | 'agent_ops' | 'modules';
+export type WorkspaceTab = 'cockpit' | 'workflow' | 'backlog' | 'gaps' | 'agent_ops' | 'modules' | 'track_b';
 
 export const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string }> = [
   { id: 'cockpit', label: 'Cockpit Kesiapan', shortLabel: 'Cockpit' },
@@ -16,6 +16,7 @@ export const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string; shortLabel
   { id: 'gaps', label: 'Matriks Gap & Audit Kebenaran', shortLabel: 'Matriks Gap' },
   { id: 'agent_ops', label: 'Monitor Agen AI & Operasional', shortLabel: 'Agen AI' },
   { id: 'modules', label: 'Audit 9 Modul & Pusat Dokumen', shortLabel: 'Audit Modul' },
+  { id: 'track_b', label: 'Track B · Command Center', shortLabel: 'Track B' },
 ];
 
 export const LAYER_STYLE: Record<LayerId, { badge: string; dot: string; label: string }> = {

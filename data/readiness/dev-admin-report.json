@@ -1,0 +1,2082 @@
+{
+  "schemaVersion": 1,
+  "id": "track-e-5ca1afcdcdc4a0a5",
+  "track": "E",
+  "generatedAt": "2026-12-24T20:49:00.554Z",
+  "actor": "Kilo — Track E Developer Admin Governance",
+  "summary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E.",
+  "moduleCodes": [
+    "02"
+  ],
+  "team": null,
+  "changedFiles": [
+    "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+    "apps/studio-3d/src/components/editor/Viewport.tsx",
+    "apps/studio-3d/src/components/production/ProductionMode.tsx",
+    "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+    "apps/studio-3d/tests/mep-meshes-3d.test.ts"
+  ],
+  "evidence": [
+    {
+      "path": "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+      "label": "Per-type graph/drawn/skipped accounting for pipes, fixtures, lighting, switches, outlets and panels",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+      "label": "Browser assertions for explode, reset, PNG, MEP accounting and missing structural wizard",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/studio-3d/src/components/production/ProductionMode.tsx",
+      "label": "Structural controls hidden when graph missing; explanatory status remains",
+      "status": "local_presence_only"
+    }
+  ],
+  "tests": [
+    {
+      "name": "typecheck",
+      "command": "npm run typecheck",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "tsc --noEmit exit 0"
+    },
+    {
+      "name": "build",
+      "command": "npm run build",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "Vite/MCP build succeeded in 42.73s; existing warnings only"
+    },
+    {
+      "name": "npm test",
+      "command": "npm test",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "60 files, 316 tests passed; duration 94.71s"
+    },
+    {
+      "name": "real engineering performance",
+      "command": "npx vitest run tests/engineering-real-scene-perf.test.ts",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "2 levels; MEP 5 meshes/59.18ms; rebar 214 meshes/1418 instances/0 skipped; trusses 28 meshes; structural 181.85ms"
+    },
+    {
+      "name": "engineering-production-e2e",
+      "command": "node scripts/check-engineering-production-e2e.mjs --no-build",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "ok true; per-type accounting balanced; house explode/reset and PNG assertions pass; missing structural has 0 toggles and explanatory text; pageErrors empty"
+    },
+    {
+      "name": "all check E2E",
+      "command": "for script in scripts/check-*-e2e.mjs; do node $script --no-build; done",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "3d canvas, architecture selection, engineering production, MCP, share doors, SketchUp UX, structural layers, topbar all pass"
+    },
+    {
+      "name": "readiness-sync-check",
+      "command": "node scripts/sync-readiness.mjs --check",
+      "status": "unverified",
+      "exitCode": 0,
+      "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK"
+    }
+  ],
+  "reportPath": "data/readiness/dev-admin-report.json",
+  "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+  "verification": {
+    "mode": "record-only",
+    "gates": "unverified"
+  },
+  "featureIds": [],
+  "kanban": {
+    "id": "landing-performance-audit",
+    "title": "Landing froyek.com performance audit",
+    "status": "in_progress",
+    "updatedAt": "2026-12-24T20:49:00.554Z",
+    "reportPath": "data/readiness/dev-admin-report.json",
+    "columnStatus": "in_progress",
+    "assignedTeam": "owner",
+    "assigneeName": "Kilo — Track E Developer Admin Governance",
+    "lastAgentSummary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E."
+  },
+  "generatorCommands": [
+    {
+      "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+      "status": "unverified",
+      "exitCode": null,
+      "reason": "--verify-auto tidak diberikan"
+    },
+    {
+      "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+      "status": "unverified",
+      "exitCode": null,
+      "reason": "--verify-auto tidak diberikan"
+    },
+    {
+      "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+      "status": "unverified",
+      "exitCode": null,
+      "reason": "--verify-auto tidak diberikan"
+    },
+    {
+      "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+      "status": "unverified",
+      "exitCode": null,
+      "reason": "--verify-auto tidak diberikan"
+    },
+    {
+      "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+      "status": "unverified",
+      "exitCode": null,
+      "reason": "--verify-auto tidak diberikan"
+    }
+  ],
+  "supabase": {
+    "attempted": false,
+    "reason": "not_requested"
+  },
+  "reports": [
+    {
+      "schemaVersion": 1,
+      "id": "track-e-1798123058269",
+      "track": "E",
+      "generatedAt": "2026-12-24T14:37:38.269Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Optimized deterministic Web bridge launch plan to encode the transport scene once and reuse the encoded HouseScene hash for fit checking and final URL construction. Existing hybrid transport contract remains covered by the focused bridge suite; typecheck produced no diagnostics but exceeded the 600s shell limit.",
+      "moduleCodes": [
+        "02"
+      ],
+      "changedFiles": [
+        "apps/web/src/services/froyek3dBridge.ts",
+        "apps/web/src/services/froyek3dBridge.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/web/src/services/froyek3dBridge.ts",
+          "kind": "source",
+          "description": "Single encoded transport hash reused for fit check and inline URL.",
+          "status": "local"
+        },
+        {
+          "path": "apps/web/src/services/froyek3dBridge.test.ts",
+          "kind": "test",
+          "description": "Existing focused assertions cover inline hash, MAX_ARCH_HASH_CHARS, postMessage fallback, URL safety, and round trip decoding.",
+          "status": "local"
+        }
+      ],
+      "tests": [
+        {
+          "name": "froyek3dBridge focused Vitest",
+          "command": "npx vitest run src/services/froyek3dBridge.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Test Files 1 passed; Tests 10 passed; real 44.02s"
+        },
+        {
+          "name": "apps/web TypeScript",
+          "command": "npx tsc --noEmit --pretty false",
+          "status": "unverified",
+          "exitCode": null,
+          "output": "No diagnostics were emitted; shell harness terminated after 600s without an exit code."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T14:37:38.269Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-2dbcaab5769ebc4c",
+      "track": "E",
+      "generatedAt": "2026-12-24T15:18:43.691Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Implementasi dollhouse visibility, toggle dinding depan kamera, helper normal kamera murni, dan E2E bertahap berbasis visibility UI.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/architecture/frontWallVisibility.ts",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/components/editor/ViewControls.tsx",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/components/architecture/ArchStudioBar.tsx",
+        "apps/studio-3d/scripts/check-architecture-selection-e2e.mjs",
+        "apps/studio-3d/tests/front-wall-visibility.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/architecture/frontWallVisibility.ts",
+          "label": "Pure wall normal, camera facing, and visibility restoration helpers",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/three/SceneController.ts",
+          "label": "Visibility-only front wall hiding and restoration lifecycle",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/editor/ViewControls.tsx",
+          "label": "toggle-front-walls UI control",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "vite build and MCP API bundle succeeded"
+        },
+        {
+          "name": "selection-e2e-run-1",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Residual: window target unavailable after camera rotation; pageErrors empty"
+        },
+        {
+          "name": "selection-e2e-run-2",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Residual: window target unavailable after camera rotation; pageErrors empty"
+        },
+        {
+          "name": "sketchup-ux-e2e",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; 4 viewports; no overlaps or overflow"
+        },
+        {
+          "name": "topbar-menus-e2e",
+          "command": "node scripts/check-topbar-menus-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; failures empty"
+        },
+        {
+          "name": "3d-canvas-e2e",
+          "command": "node scripts/check-3d-canvas-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; draw wall, section cut, blueprint, GLB, live bridge pass; pageErrors empty"
+        },
+        {
+          "name": "focused-vitest",
+          "command": "npx vitest run tests/front-wall-visibility.test.ts tests/arch-picking-tools.test.ts tests/architecture-geometry-meshes.test.ts tests/structural-meshes.test.ts tests/roof-geometry.test.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "5 files, 22 tests passed"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T15:18:43.691Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Implementasi dollhouse visibility, toggle dinding depan kamera, helper normal kamera murni, dan E2E bertahap berbasis visibility UI."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-2e3ca5410b7e3751",
+      "track": "E",
+      "generatedAt": "2026-12-24T20:29:58.265Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Menurunkan dinding structural secara deterministik dari rooms atau footprint saat proyek nyata tidak memiliki walls, memastikan S1/RB/B1/strip batu kali, menambahkan sumber dan jumlah walls per level, menjaga RAB identik, serta merapikan DED setelah elemen structural bertambah.",
+      "moduleCodes": [
+        "02",
+        "03"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "modul-rab-arena/src/structural/structuralGraph.ts",
+        "modul-rab-arena/src/structural/types.ts",
+        "modul-rab-arena/src/structural/structuralGraph.test.ts",
+        "modul-rab-arena/src/integration/houseScene.ts",
+        "modul-rab-arena/src/integration/houseScene.test.ts",
+        "modul-rab-arena/src/ded/dedCadSheets.ts"
+      ],
+      "evidence": [
+        {
+          "path": "modul-rab-arena/src/architecture/wallsAndOpenings.ts",
+          "note": "extractWallSegments dipakai sebagai fungsi repo untuk walls dari rooms dan footprint.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/structural/structuralGraph.ts",
+          "note": "wallSource dan wallCountsByLevel mencatat sumber/jumlah walls yang dipakai graph.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/structural/structuralGraph.test.ts",
+          "note": "Jalur proyek 1/2 lantai, fallback footprint, invariant elemen, dan RAB sebelum/sesudah diuji.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/ded/ded-layout-measure.ts",
+          "note": "58 pengukuran final: overlap 0, out-of-paper 0, title collision 0, below minimum 0.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "modul-rab-arena typecheck",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit exit 0"
+        },
+        {
+          "name": "modul-rab-arena full test",
+          "command": "npm test",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "55 files passed, 434 tests passed"
+        },
+        {
+          "name": "modul-rab-arena build",
+          "command": "npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "vite build exit 0, 2400 modules transformed"
+        },
+        {
+          "name": "DED layout measure",
+          "command": "npx tsx src/ded/ded-layout-measure.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "58 measurements; overlap=0; outOfPaper=0; overTitle=0; belowMinimum=0"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T20:29:58.265Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Menurunkan dinding structural secara deterministik dari rooms atau footprint saat proyek nyata tidak memiliki walls, memastikan S1/RB/B1/strip batu kali, menambahkan sumber dan jumlah walls per level, menjaga RAB identik, serta merapikan DED setelah elemen structural bertambah."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-3044e0bda6ac8361",
+      "track": "E",
+      "generatedAt": "2026-12-24T15:09:57.289Z",
+      "actor": "Kilo",
+      "summary": "Implementasi command center admin sudah terhubung ke readiness kanonik dan menjaga skor jujur pada cap 52/100 karena dua blocker KRITIS masih terbuka; laporan Track E mencatat bukti lokal tanpa klaim deploy atau kredensial.",
+      "moduleCodes": [
+        "01",
+        "08",
+        "09"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/app/admin/readiness/page.tsx",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/lib/readiness/commandCenter.ts",
+        "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
+        "apps/landing/src/app/admin/readiness/page.ssr.test.tsx"
+      ],
+      "evidence": [],
+      "tests": [
+        {
+          "name": "apps/landing typecheck",
+          "command": "npx tsc --noEmit -p apps/landing/tsconfig.json",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "name": "apps/landing scoped tests",
+          "command": "npx tsx --test apps/landing/src/lib/readiness/workspaceSummary.test.ts apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T15:09:57.289Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo",
+        "lastAgentSummary": "Implementasi command center admin sudah terhubung ke readiness kanonik dan menjaga skor jujur pada cap 52/100 karena dua blocker KRITIS masih terbuka; laporan Track E mencatat bukti lokal tanpa klaim deploy atau kredensial."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-3ed59d816f64dbed",
+      "track": "E",
+      "generatedAt": "2026-12-24T19:51:33.036Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Integrasi rebar/trusses ke engineering layer store/panel, builder MEP 3D lazy dengan tags/skipped/dispose/clipping, toggle bata ekspos, structural ancestor id probe, serta verifikasi penuh Studio 3D.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/tests/mep-meshes-3d.test.ts",
+        "apps/studio-3d/scripts/check-engineering-production-e2e.mjs"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+          "label": "Lazy MEP mesh builder for pipes, fixtures, lights, switches, outlets and MCB with missing-coordinate skip",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/three/SceneController.ts",
+          "label": "Lazy rebar/truss/MEP integration, clipping, disposal, exposed-brick material restore",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+          "label": "Browser E2E toggles rebar/truss/MEP/brick, camera presets and photo request with pageErrors",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit exit 0"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Vite, downloads and MCP API bundles succeeded in 50.92s; warnings only"
+        },
+        {
+          "name": "full npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "59 files, 315 tests passed; duration 102.28s"
+        },
+        {
+          "name": "engineering E2E",
+          "command": "node scripts/check-engineering-production-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "all layer toggles, five camera buttons and photo request pass; pageErrors empty; MEP fixture produced 5 meshes, 0 skipped, build time recorded by probe"
+        },
+        {
+          "name": "selection E2E",
+          "command": "node scripts/check-architecture-selection-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "pass"
+        },
+        {
+          "name": "structural E2E",
+          "command": "node scripts/check-structural-layers-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "pass"
+        },
+        {
+          "name": "MCP E2E",
+          "command": "node scripts/check-mcp-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "pass"
+        },
+        {
+          "name": "SketchUp UX E2E",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "pass"
+        },
+        {
+          "name": "topbar E2E",
+          "command": "node scripts/check-topbar-menus-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "pass"
+        },
+        {
+          "name": "canvas E2E",
+          "command": "node scripts/check-3d-canvas-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "pass"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T19:51:33.036Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Integrasi rebar/trusses ke engineering layer store/panel, builder MEP 3D lazy dengan tags/skipped/dispose/clipping, toggle bata ekspos, structural ancestor id probe, serta verifikasi penuh Studio 3D."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-5b7ce59d544dac1f",
+      "track": "E",
+      "generatedAt": "2026-12-24T16:07:48.580Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Perbaikan satuan dan comparator picking, validasi wall luar fixture, titik bukaan/furniture berbasis koordinat dunia, kamera sisi objek, dan validasi ProjectsDialog.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/three/archPicking.ts",
+        "apps/studio-3d/tests/arch-picking-tools.test.ts",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/components/editor/ProjectsDialog.tsx",
+        "apps/studio-3d/scripts/check-architecture-selection-e2e.mjs"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/three/archPicking.ts",
+          "label": "Distance-first meter comparator with parent-wall 0.3m promotion pass",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/arch-picking-tools.test.ts",
+          "label": "7 picking regressions including three-object and 5m depth cases",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-architecture-selection-e2e.mjs",
+          "label": "Camera rotation, dollhouse, front-wall UI, IndexedDB and ProjectsDialog E2E",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "vite build and MCP API bundle succeeded"
+        },
+        {
+          "name": "selection-e2e-run-1",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Residual: furniture target unavailable; probe shows nearest hits wall/room before furniture"
+        },
+        {
+          "name": "selection-e2e-run-2",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Residual identical: furniture hit remains behind wall/room; pageErrors empty"
+        },
+        {
+          "name": "sketchup-ux-e2e",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; 4 viewports; no overlaps or overflow"
+        },
+        {
+          "name": "topbar-menus-e2e",
+          "command": "node scripts/check-topbar-menus-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; failures empty"
+        },
+        {
+          "name": "arch-picking-tools",
+          "command": "npx vitest run tests/arch-picking-tools.test.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "7 tests passed"
+        },
+        {
+          "name": "full npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "54 files, 289 tests passed; duration 61.37s"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T16:07:48.580Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Perbaikan satuan dan comparator picking, validasi wall luar fixture, titik bukaan/furniture berbasis koordinat dunia, kamera sisi objek, dan validasi ProjectsDialog."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-5ca1afcdcdc4a0a5",
+      "track": "E",
+      "generatedAt": "2026-12-24T20:49:00.554Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+        "apps/studio-3d/tests/mep-meshes-3d.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+          "label": "Per-type graph/drawn/skipped accounting for pipes, fixtures, lighting, switches, outlets and panels",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+          "label": "Browser assertions for explode, reset, PNG, MEP accounting and missing structural wizard",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/production/ProductionMode.tsx",
+          "label": "Structural controls hidden when graph missing; explanatory status remains",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit exit 0"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Vite/MCP build succeeded in 42.73s; existing warnings only"
+        },
+        {
+          "name": "npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "60 files, 316 tests passed; duration 94.71s"
+        },
+        {
+          "name": "real engineering performance",
+          "command": "npx vitest run tests/engineering-real-scene-perf.test.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "2 levels; MEP 5 meshes/59.18ms; rebar 214 meshes/1418 instances/0 skipped; trusses 28 meshes; structural 181.85ms"
+        },
+        {
+          "name": "engineering-production-e2e",
+          "command": "node scripts/check-engineering-production-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; per-type accounting balanced; house explode/reset and PNG assertions pass; missing structural has 0 toggles and explanatory text; pageErrors empty"
+        },
+        {
+          "name": "all check E2E",
+          "command": "for script in scripts/check-*-e2e.mjs; do node $script --no-build; done",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "3d canvas, architecture selection, engineering production, MCP, share doors, SketchUp UX, structural layers, topbar all pass"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T20:49:00.554Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Audit MEP per jenis dengan accounting graph/drawn/skipped, E2E explode lengkap, missing structural wizard proof, dan verifikasi seluruh Studio 3D E2E."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-8d65dbd1462ef078",
+      "track": "E",
+      "generatedAt": "2026-12-24T17:18:04.014Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "E2E seleksi arsitektur selesai, integrasi structural engineering layers ke SceneController dan Mode Produksi selesai, serta verifikasi penuh Studio 3D.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/three/archPicking.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/architecture/engineeringLayers.ts",
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "apps/studio-3d/src/components/architecture/ArchStudioBar.tsx",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/scripts/check-structural-layers-e2e.mjs",
+        "apps/studio-3d/tests/structural-meshes.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/three/SceneController.ts",
+          "label": "Lazy structural group, in-place layer visibility, clipping, disposal, ground opacity restoration",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/production/ProductionMode.tsx",
+          "label": "Architecture production engineering panel with Pondasi, Beton, X-Ray and status text",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-structural-layers-e2e.mjs",
+          "label": "Structural fixture E2E toggle on/off with negative Y mesh and ground restoration",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-architecture-selection-e2e.mjs",
+          "label": "Selection, Dollhouse level visibility, drag undo, IndexedDB, reload and ProjectsDialog reopen",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "vite build and MCP API bundle succeeded"
+        },
+        {
+          "name": "selection-e2e-1",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "all wall/door/roof/window/furniture/room pass; drag changed; undo restored; IndexedDB matchesId true; reload and ProjectsDialog reopen houseName pass; pageErrors empty"
+        },
+        {
+          "name": "selection-e2e-2",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "same result, second consecutive pass"
+        },
+        {
+          "name": "structural-layers-e2e",
+          "command": "node scripts/check-structural-layers-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "status ok; foundation minY -0.8/-1/-0.9 while on; effective visibility false and groundOpacity 1 while off; pageErrors empty"
+        },
+        {
+          "name": "sketchup-ux-e2e",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; 4 viewports; no overlaps or overflow"
+        },
+        {
+          "name": "topbar-menus-e2e",
+          "command": "node scripts/check-topbar-menus-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; failures empty"
+        },
+        {
+          "name": "3d-canvas-e2e",
+          "command": "node scripts/check-3d-canvas-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; draw wall, section cut, blueprint, GLB, live bridge pass; pageErrors empty"
+        },
+        {
+          "name": "focused-structural",
+          "command": "npx vitest run tests/structural-meshes.test.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "6 tests passed"
+        },
+        {
+          "name": "full npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "55 files, 295 tests passed; duration 65.64s"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T17:18:04.014Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "E2E seleksi arsitektur selesai, integrasi structural engineering layers ke SceneController dan Mode Produksi selesai, serta verifikasi penuh Studio 3D."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-a38aa619dfde192f",
+      "track": "E",
+      "generatedAt": "2026-12-24T18:14:43.961Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Implementasi AI arsitektur lokal + gateway fallback, preview apply/undo stale guard, command geometri, dan wallColor round-trip opsional.",
+      "moduleCodes": [
+        "02",
+        "03"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/architecture/aiArchitect.ts",
+        "apps/studio-3d/src/architecture/commands.ts",
+        "apps/studio-3d/src/architecture/contract.ts",
+        "apps/studio-3d/src/ai/gateway.ts",
+        "apps/studio-3d/src/ai/client.ts",
+        "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+        "modul-rab-arena/src/integration/houseScene.ts",
+        "modul-rab-arena/src/data/types.ts",
+        "apps/studio-3d/tests/ai-architect.test.ts",
+        "apps/studio-3d/tests/ai-gateway.test.ts",
+        "apps/studio-3d/tests/architecture-contract.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/ai/gateway.ts",
+          "note": "Gateway arsitektur server-side dengan validasi Zod dan fallback jujur.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/ai-gateway.test.ts",
+          "note": "Fake gateway valid, invalid, dangerous, timeout.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/integration/houseScene.ts",
+          "note": "wallColor opsional pada round-trip HouseSceneV1.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "studio typecheck",
+          "command": "npx tsc --noEmit --skipLibCheck -p tsconfig.json",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "name": "studio full vitest",
+          "command": "npx vitest run",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "56 files / 301 tests passed"
+        },
+        {
+          "name": "rab typecheck",
+          "command": "npx tsc --noEmit",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "name": "rab integration vitest",
+          "command": "npx vitest run src/integration",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "3 files / 14 tests passed"
+        },
+        {
+          "name": "readiness sync check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T18:14:43.961Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Implementasi AI arsitektur lokal + gateway fallback, preview apply/undo stale guard, command geometri, dan wallColor round-trip opsional."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-b87c66675cfdb7c3",
+      "track": "E",
+      "generatedAt": "2026-12-24T19:31:14.351Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Lengkap unit wallColor dua sisi/shared/exterior/opening, explode transform helpers dan production controls, camera presentation controls, dan verifikasi Studio 3D.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "apps/studio-3d/src/engine/animation.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/generators/common.ts",
+        "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
+        "apps/studio-3d/src/components/editor/ViewControls.tsx",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/src/components/production/FramePanel.tsx",
+        "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
+        "apps/studio-3d/src/lib/toolCatalog.ts",
+        "apps/studio-3d/tests/architecture-visuals.test.ts",
+        "apps/studio-3d/tests/tool-catalog.test.ts",
+        "apps/studio-3d/tests/explode-transforms.test.ts",
+        "apps/studio-3d/scripts/check-architecture-selection-e2e.mjs",
+        "apps/studio-3d/scripts/check-structural-layers-e2e.mjs",
+        "apps/studio-3d/scripts/check-mcp-e2e.mjs",
+        "apps/studio-3d/scripts/check-3d-canvas-e2e.mjs"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/architecture/meshes.ts",
+          "label": "room.wallColor face overlays, wall tags, opening cutouts, 1mm face offset",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/engine/animation.ts",
+          "label": "local explode transform, vertical house explode and visibility restoration helper",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/production/ProductionMode.tsx",
+          "label": "construction selector, view mode, part CSV, house volume/MEP summaries, explode slider",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Vite and MCP API bundle succeeded; Zod annotation, mixed imports, large chunk warnings"
+        },
+        {
+          "name": "selection-e2e",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "all objects, drag undo, IndexedDB, reload and ProjectsDialog reopen pass; pageErrors empty"
+        },
+        {
+          "name": "structural-e2e",
+          "command": "node scripts/check-structural-layers-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "foundation y below zero visible on, hidden off, ground opacity restored"
+        },
+        {
+          "name": "mcp-e2e",
+          "command": "node scripts/check-mcp-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "14 tools, OAuth PKCE, import JSON, viewer canvas pass; pageErrors 0"
+        },
+        {
+          "name": "sketchup-ux-e2e",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "all four viewport checks pass, no overlaps or overflow"
+        },
+        {
+          "name": "topbar-menus-e2e",
+          "command": "node scripts/check-topbar-menus-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; failures empty"
+        },
+        {
+          "name": "3d-canvas-e2e",
+          "command": "node scripts/check-3d-canvas-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "draw wall, section cut, blueprint, GLB and live bridge pass; pageErrors empty"
+        },
+        {
+          "name": "full npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "58 files, 313 tests passed; duration 66.78s"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T19:31:14.351Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Lengkap unit wallColor dua sisi/shared/exterior/opening, explode transform helpers dan production controls, camera presentation controls, dan verifikasi Studio 3D."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-da3b880569a6ad8b",
+      "track": "E",
+      "generatedAt": "2026-12-24T15:08:24.101Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Track E developer/admin evidence update",
+      "moduleCodes": [],
+      "team": null,
+      "changedFiles": [],
+      "evidence": [],
+      "tests": [],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T15:08:24.101Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Track E Developer Admin",
+        "lastAgentSummary": "Track E developer/admin evidence update"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-dc882dff22dc02e5",
+      "track": "E",
+      "generatedAt": "2026-12-24T20:25:32.714Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Melengkapi E2E engineering production dengan assertion explode rumah Y-only/reset, PNG download valid/nonempty dan visibility recovery, serta benchmark nyata projectToHouseScene dua lantai untuk MEP/rebar/truss.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "apps/studio-3d/tests/engineering-real-scene-perf.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+          "label": "Browser assertions for house explode transforms/reset, PNG download, pixel variation, visibility recovery and engineering diagnostics",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/engineering-real-scene-perf.test.ts",
+          "label": "Real two-floor projectToHouseScene benchmark for MEP/rebar/truss counts and timing",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/three/SceneController.ts",
+          "label": "Level group explode diagnostics and presentation capture restoration",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit exit 0"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Vite/MCP build succeeded in 28.82s; existing warnings only"
+        },
+        {
+          "name": "real-engineering-performance",
+          "command": "npx vitest run tests/engineering-real-scene-perf.test.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "2 levels; MEP 5 meshes/16.17ms; rebar 214 meshes/1418 instances/0 skipped; trusses 28 meshes; structural lazy build 141.86ms"
+        },
+        {
+          "name": "npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "59 files, 315 tests passed; duration 96.21s"
+        },
+        {
+          "name": "check-3d-canvas-e2e",
+          "command": "node scripts/check-3d-canvas-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; GLB 649196 bytes; pageErrors empty"
+        },
+        {
+          "name": "check-architecture-selection-e2e",
+          "command": "node scripts/check-architecture-selection-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; all targets, drag undo, IndexedDB, reload and ProjectsDialog reopen pass"
+        },
+        {
+          "name": "check-engineering-production-e2e",
+          "command": "node scripts/check-engineering-production-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; house level 1 and roof moved +800mm Y with X/Z unchanged; reset restored within 1mm; PNG 1920x928 variation 650 nonEmpty 1781760; MEP fixture 6 meshes/5.5ms; pageErrors empty"
+        },
+        {
+          "name": "check-mcp-e2e",
+          "command": "node scripts/check-mcp-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; 14 tools, import JSON and viewer canvas pass; pageErrors 0"
+        },
+        {
+          "name": "check-share-view-doors-e2e",
+          "command": "node scripts/check-share-view-doors-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; doorCount 10; failures empty"
+        },
+        {
+          "name": "check-sketchup-ux-e2e",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; all viewports and thresholds pass"
+        },
+        {
+          "name": "check-structural-layers-e2e",
+          "command": "node scripts/check-structural-layers-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; foundation negative Y visible/on and hidden/off; ground opacity restored"
+        },
+        {
+          "name": "check-topbar-menus-e2e",
+          "command": "node scripts/check-topbar-menus-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; failures empty"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T20:25:32.714Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Melengkapi E2E engineering production dengan assertion explode rumah Y-only/reset, PNG download valid/nonempty dan visibility recovery, serta benchmark nyata projectToHouseScene dua lantai untuk MEP/rebar/truss."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-e1dd03b8d3cb0473",
+      "track": "E",
+      "generatedAt": "2026-12-24T18:45:04.354Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Perbaikan RAB HUD click interception, unified six-group tool catalog with presets, calibrated LED/UV/shadows, and per-room wallColor face overlays with rebuild detection.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": null,
+      "changedFiles": [
+        "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
+        "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
+        "apps/studio-3d/src/lib/toolCatalog.ts",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/components/editor/ViewControls.tsx",
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "apps/studio-3d/src/generators/common.ts",
+        "apps/studio-3d/scripts/check-mcp-e2e.mjs",
+        "apps/studio-3d/scripts/check-3d-canvas-e2e.mjs",
+        "apps/studio-3d/tests/architecture-visuals.test.ts",
+        "apps/studio-3d/tests/tool-catalog.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
+          "label": "HUD moved to right bottom and pointer layering corrected for dock/modal actions",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/lib/toolCatalog.ts",
+          "label": "Six ordered groups, action metadata, presets and hints",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/architecture/meshes.ts",
+          "label": "Meter UV, furniture shadows, and room wallColor side overlays tagged by wall id",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Only remaining error is agent-owned src/architecture/structuralRebar3d.ts:87 unused dummy; no target-owned type errors"
+        },
+        {
+          "name": "build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Vite and MCP API bundle succeeded; existing Zod/dynamic import/chunk warnings"
+        },
+        {
+          "name": "focused catalog visual",
+          "command": "npx vitest run tests/tool-catalog.test.ts tests/architecture-visuals.test.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "2 files, 4 tests passed"
+        },
+        {
+          "name": "selection-e2e",
+          "command": "node scripts/check-architecture-selection-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "all objects, drag undo, IndexedDB, reload and ProjectsDialog reopen passed"
+        },
+        {
+          "name": "structural-e2e",
+          "command": "node scripts/check-structural-layers-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "foundation negative Y visible on, hidden off, ground opacity restored"
+        },
+        {
+          "name": "mcp-e2e",
+          "command": "node scripts/check-mcp-e2e.mjs --no-build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "transport, OAuth PKCE, 14 tools, import JSON fallback, viewer canvas passed; pageErrors 0"
+        },
+        {
+          "name": "sketchup-ux-e2e",
+          "command": "node scripts/check-sketchup-ux-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; all four viewports pass thresholds and no overlaps"
+        },
+        {
+          "name": "topbar-menus-e2e",
+          "command": "node scripts/check-topbar-menus-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; failures empty"
+        },
+        {
+          "name": "3d-canvas-e2e",
+          "command": "node scripts/check-3d-canvas-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "ok true; draw wall, section cut, blueprint, GLB, live bridge pass; pageErrors empty"
+        },
+        {
+          "name": "full npm test",
+          "command": "npm test",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "56 files, 305 passed, 1 failed; agent-owned structural rebar assertion expected 628 received 298"
+        },
+        {
+          "name": "readiness-sync-check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T18:45:04.354Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Perbaikan RAB HUD click interception, unified six-group tool catalog with presets, calibrated LED/UV/shadows, and per-room wallColor face overlays with rebuild detection."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-f11c77e9e702f627",
+      "track": "E",
+      "generatedAt": "2026-12-24T19:53:44.243Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Memperbaiki konversi StructuralGraph ke HouseScene agar elemen tepi tidak hilang, memastikan pasangan rebar dan mesh lengkap, serta menghilangkan overlap label DED dengan leader line.",
+      "moduleCodes": [
+        "02",
+        "03"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "modul-rab-arena/src/integration/houseScene.ts",
+        "modul-rab-arena/src/integration/houseScene.test.ts",
+        "modul-rab-arena/src/ded/dedCadSheets.ts",
+        "apps/studio-3d/tests/structural-meshes.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "modul-rab-arena/src/integration/houseScene.ts",
+          "note": "Filter point-in-polygon lossy dihapus; konversi mempertahankan graph lengkap.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/integration/houseScene.test.ts",
+          "note": "Regression kotak 1 lantai, kotak 2 lantai, dan L membandingkan jumlah serta pasangan member.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/ded/ded-layout-measure.ts",
+          "note": "Pengukuran semua sheet A3/A4 menunjukkan overlap 0 dan out-of-paper 0 setelah patch.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "modul-rab-arena typecheck",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit exit 0"
+        },
+        {
+          "name": "modul-rab-arena integration structural ded",
+          "command": "npm exec vitest run src/integration src/structural src/ded --reporter=verbose",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "5 files passed, 36 tests passed"
+        },
+        {
+          "name": "apps/studio-3d typecheck",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit exit 0"
+        },
+        {
+          "name": "apps/studio-3d structural meshes",
+          "command": "npm exec vitest run tests/structural-meshes.test.ts --reporter=verbose",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "1 file passed, 9 tests passed"
+        },
+        {
+          "name": "DED layout measure",
+          "command": "npx tsx src/ded/ded-layout-measure.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "all measured sheets textOverlapPairs=0, outOfPaper=0, textOverTitleBlock=0, textBelowMinimumMm=0"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-24T19:53:44.243Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Memperbaiki konversi StructuralGraph ke HouseScene agar elemen tepi tidak hilang, memastikan pasangan rebar dan mesh lengkap, serta menghilangkan overlap label DED dengan leader line."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    }
+  ]
+}
