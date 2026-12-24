@@ -35,10 +35,33 @@ interface ArchitectureSelectionE2EHook {
   furniturePosition(id: string): { xM: number; zM: number } | null;
   houseName(): string | null;
   undo(): void;
-  rotateToOpening(id: string): void;
+  rotateToOpening(id: string): boolean;
+  rotateToFurniture(id: string): boolean;
   setDollhouse(): void;
   setFrontWallsHidden(hidden: boolean): void;
   frontWallsHidden(): boolean;
+  windowProbe(): unknown;
+  furnitureProbe(): unknown;
+  viewProbe(): unknown;
+}
+
+interface StructuralLayersE2EHook {
+  ensureStructuralFixture(): boolean;
+  structuralProbe(): unknown;
+  ensureMepFixture(): boolean;
+  mepProbe(): unknown;
+  brickProbe(): unknown;
+  explodeProbe(): unknown;
+  cameraPhotoProbe(): unknown;
+  explodeDiagnostics(): unknown;
+  engineeringDiagnostics(): unknown;
+  capturePresentation(): unknown;
+  realEngineeringProbe(): unknown;
+  missingStructuralProbe(): unknown;
+  cabinetExplodeDiagnostics(): unknown;
+  ensureCabinetExplodeFixture(): unknown;
+  cabinetExplodeResetChecks(): unknown;
+  selectCabinetForExplode(id: string): void;
 }
 
 /** Bus ringan untuk nilai live (koordinat mouse, FPS) agar tidak me-render ulang seluruh UI lewat store. */
@@ -111,7 +134,8 @@ export function Viewport() {
       ctl.setBrightness(s0.brightness);
     }
     ctl.setPeopleVisible(s0.showPeople);
-    ctl.setLightsOn(s0.lightsOn);
+      ctl.setLightsOn(s0.lightsOn);
+      ctl.setLedBrightness(s0.ledBrightness);
     if (s0.openIds.length) ctl.setOpenItems(s0.openIds, true);
     if (s0.designDomain === 'architecture' && s0.houseScene) {
       ctl.syncArchitecture(s0.houseScene, {
@@ -125,6 +149,8 @@ export function Viewport() {
         lightingPreset: s0.lightingPreset,
       });
       ctl.setFrontWallsHidden(s0.frontWallsHidden, s0.houseScene);
+      const initialEngineering = ctl.setEngineeringLayers(s0.engineeringLayers, s0.houseScene);
+      if (initialEngineering.rebarSkipped !== s0.engineeringRebarSkipped) st().ui({ engineeringRebarSkipped: initialEngineering.rebarSkipped });
       if (s0.viewMode !== 'perspective') ctl.setViewMode(s0.viewMode, s0.topSubMode);
       else ctl.fitArchitectureCamera();
     } else {
@@ -133,6 +159,7 @@ export function Viewport() {
     }
 
     const e2eHookEnabled = new URLSearchParams(window.location.search).get('e2e-architecture-selection') === '1';
+    const structuralE2eEnabled = new URLSearchParams(window.location.search).get('e2e-structural-layers') === '1';
     const e2eHook: ArchitectureSelectionE2EHook | null = e2eHookEnabled ? {
       ensureTargets: () => {
         const state = useStore.getState();
@@ -163,8 +190,8 @@ export function Viewport() {
           addedWindow = true;
         }
         const next = useStore.getState();
-        if (!next.houseScene?.furniture.length) {
-          const room = next.houseScene?.rooms.find((item) => item.fungsi === 'ruang_keluarga' || item.fungsi === 'ruang_tamu');
+        if (!next.houseScene?.furniture.some((item) => item.level === next.activeLevel)) {
+          const room = next.houseScene?.rooms.find((item) => item.level === next.activeLevel && (item.fungsi === 'ruang_keluarga' || item.fungsi === 'ruang_tamu'));
           if (room) {
             next.applyArchCommandsToStore([{ type: 'add_furniture', roomId: room.id, level: room.level, kind: 'sofa_3' }]);
             addedFurniture = true;
@@ -185,9 +212,17 @@ export function Viewport() {
               }
             });
             const ordered = preferredId ? [...tagged.filter((item) => item.id === preferredId), ...tagged.filter((item) => item.id !== preferredId)] : tagged;
-             for (const item of ordered) {
-               const point = ctl.architectureScreenPoint(item.id);
-               if (!point) continue;
+              for (const item of ordered) {
+                const furniture = kind === 'furniture' ? scene.furniture.find((candidate) => candidate.id === item.id) : undefined;
+                const room = kind === 'room' ? scene.rooms.find((candidate) => candidate.id === item.id) : undefined;
+                const level = furniture ? scene.levels.find((candidate) => candidate.index === furniture.level) : room ? scene.levels.find((candidate) => candidate.index === room.level) : undefined;
+                const roomCenter = room ? room.polygon.reduce((acc, vertex) => ({ x: acc.x + vertex.x / room.polygon.length, z: acc.z + vertex.z / room.polygon.length }), { x: 0, z: 0 }) : null;
+                const point = furniture && level
+                  ? ctl.architectureWorldScreenPoint({ x: furniture.xM, y: level.elevationM + furniture.yM + furniture.hM / 2, z: furniture.zM })
+                  : room && roomCenter && level
+                    ? ctl.architectureWorldScreenPoint({ x: roomCenter.x, y: level.elevationM + 0.02, z: roomCenter.z })
+                    : ctl.architectureScreenPoint(item.id);
+                if (!point) continue;
                if (kind === 'opening') {
                   const offsets: number[][] = [];
                   for (let distance = 0; distance <= 120; distance += 12) {
@@ -200,14 +235,23 @@ export function Viewport() {
                  }
                  continue;
                }
-              const hit = ctl.raycastArch(point.x, point.y);
-              if (hit?.id === item.id) return { ...item, point };
+                const offsets: number[][] = kind === 'furniture' ? [] : [[0, 0]];
+                if (kind === 'furniture') {
+                  for (let distance = 0; distance <= 300; distance += 15) {
+                    offsets.push([distance, 0], [-distance, 0], [0, distance], [0, -distance]);
+                    if (distance > 0) offsets.push([distance, distance], [-distance, distance], [distance, -distance], [-distance, -distance]);
+                  }
+                }
+                for (const [dx, dy] of offsets) {
+                  const hit = ctl.raycastArch(point.x + dx, point.y + dy);
+                  if (hit?.id === item.id) return { ...item, point: { x: point.x + dx, y: point.y + dy } };
+                }
             }
           }
           return null;
         };
         return {
-          wall: find('wall'),
+          wall: find('wall', (id) => scene.archWalls.some((wall) => wall.id === id && !wall.interior && !isOpenOutdoorPerimeterWall(wall, scene.rooms))),
           window: find('opening', (id) => scene.openings.some((opening) => opening.id === id && !opening.kind.startsWith('pintu')), fixture?.windowId),
           door: find('opening', (id) => scene.openings.some((opening) => opening.id === id && opening.kind.startsWith('pintu'))),
           furniture: find('furniture', (id) => scene.furniture.some((furniture) => furniture.id === id)),
@@ -236,14 +280,180 @@ export function Viewport() {
         const scene = useStore.getState().houseScene;
         const opening = scene?.openings.find((item) => item.id === id);
         const wall = scene?.archWalls.find((item) => item.id === opening?.wallId);
-        if (!wall) return;
-        ctl.faceArchitectureWall(wall.start, wall.end);
+        const level = scene?.levels.find((item) => item.index === opening?.level);
+        if (!opening || !wall || !level) return false;
+        return ctl.faceArchitectureOpening({
+          x: (wall.start.x + (wall.end.x - wall.start.x) * opening.t) * 0.001,
+          y: level.elevationM + opening.sillM + opening.heightM / 2,
+          z: (wall.start.z + (wall.end.z - wall.start.z) * opening.t) * 0.001,
+        }, id);
+      },
+      rotateToFurniture: (id) => {
+        const scene = useStore.getState().houseScene;
+        const furniture = scene?.furniture.find((item) => item.id === id);
+        const level = scene?.levels.find((item) => item.index === furniture?.level);
+        if (!furniture || !level) return false;
+        return ctl.faceArchitectureObject({ x: furniture.xM, y: level.elevationM + furniture.yM + furniture.hM / 2, z: furniture.zM }, id);
       },
       setDollhouse: () => useStore.getState().ui({ roofMode: 'hidden', soloLevel: true }),
       setFrontWallsHidden: (hidden) => useStore.getState().ui({ frontWallsHidden: hidden }),
       frontWallsHidden: () => useStore.getState().frontWallsHidden,
+      windowProbe: () => {
+        const scene = useStore.getState().houseScene;
+        const id = (window as Window & { __FROYEK_SELECTION_E2E_FIXTURE__?: { windowId?: string } }).__FROYEK_SELECTION_E2E_FIXTURE__?.windowId;
+        const opening = scene?.openings.find((item) => item.id === id);
+        const wall = scene?.archWalls.find((item) => item.id === opening?.wallId);
+        const level = scene?.levels.find((item) => item.index === opening?.level);
+        if (!opening || !wall || !level) return null;
+        const midpoint = { x: (wall.start.x + (wall.end.x - wall.start.x) * opening.t) * 0.001, y: level.elevationM + opening.sillM + opening.heightM / 2, z: (wall.start.z + (wall.end.z - wall.start.z) * opening.t) * 0.001 };
+        const point = ctl.architectureWorldScreenPoint(midpoint);
+        return { wallInterior: wall.interior, wallId: wall.id, camera: { x: ctl.camP.position.x, y: ctl.camP.position.y, z: ctl.camP.position.z }, midpoint, point, hits: point ? ctl.raycastArchHits(point.x, point.y).map((hit) => ({ id: hit.id, kind: hit.kind, distance: hit.distance })) : [] };
+      },
+      furnitureProbe: () => {
+        const scene = useStore.getState().houseScene;
+        return scene?.furniture.map((item) => {
+          const level = scene.levels.find((candidate) => candidate.index === item.level);
+          const point = level ? ctl.architectureWorldScreenPoint({ x: item.xM, y: level.elevationM + item.yM + item.hM / 2, z: item.zM }) : null;
+          return { id: item.id, level: item.level, xM: item.xM, yM: item.yM, zM: item.zM, visible: item.level === useStore.getState().activeLevel, point, hits: point ? ctl.raycastArchHits(point.x, point.y).map((hit) => ({ id: hit.id, kind: hit.kind, distance: hit.distance })) : [] };
+        }) ?? [];
+      },
+      viewProbe: () => {
+        const scene = useStore.getState().houseScene;
+        const furniture = scene?.furniture.find((item) => item.level === useStore.getState().activeLevel);
+        const walls = scene?.archWalls.map((wall) => {
+          const dx = wall.end.x - wall.start.x;
+          const dz = wall.end.z - wall.start.z;
+          const lengthSquared = dx * dx + dz * dz || 1;
+          const t = furniture ? Math.max(0, Math.min(1, ((furniture.xM - wall.start.x) * dx + (furniture.zM - wall.start.z) * dz) / lengthSquared)) : 0;
+          const px = wall.start.x + dx * t;
+          const pz = wall.start.z + dz * t;
+          return { id: wall.id, interior: wall.interior, distanceM: furniture ? Math.hypot(furniture.xM - px, furniture.zM - pz) : null };
+        }).sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity)).slice(0, 5);
+        return { storeViewMode: useStore.getState().viewMode, activeLevel: useStore.getState().activeLevel, camera: ctl.architectureCameraDiagnostics(), furniture, nearestWalls: walls };
+      },
     } : null;
     if (e2eHook) (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ = e2eHook;
+    const structuralHook: StructuralLayersE2EHook | null = structuralE2eEnabled ? {
+      ensureStructuralFixture: () => {
+        const scene = useStore.getState().houseScene;
+        if (!scene) return false;
+        if (!scene.structural) {
+          const footprint = scene.levels[0]?.footprint ?? [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 4 }, { x: 0, z: 4 }];
+          const first = footprint[0];
+          const second = footprint[1] ?? { x: first.x + 4, z: first.z };
+          useStore.getState().updateHouseScene((current) => ({
+            ...current,
+            sourceGeometryHash: current.meta.geometryHash,
+            structural: {
+              version: 'StructuralGraphV1', modelId: 'e2e-structural-fixture', disclaimer: 'Test fixture only', axesX: [], axesZ: [],
+              columns: [], beams: [], slabs: [], roofTrusses: [], rebarSchedules: [],
+              foundations: [{ id: 'e2e-foundation', level: 0, kind: 'strip_batu_kali', start: first, end: second, topWidth: 0.3, bottomWidth: 0.5, height: 0.5, aanstamping: 0.1, sand: 0.1, depth: -0.8 }],
+              reconciliation: { columns: {}, kolomPraktis: {}, sloof: {}, stripBatuKali: {}, footplat: {}, foundations: {}, beams: {}, ringBalok: {}, slabs: {}, total: {} },
+            },
+          }));
+        }
+        return true;
+      },
+      structuralProbe: () => {
+        const state = useStore.getState();
+        const group = ctl.getStructuralGroup();
+        if (!group) return { state: state.engineeringLayers, group: null };
+        group.updateMatrixWorld(true);
+        const meshes: Array<{ id: string; visible: boolean; minY: number }> = [];
+        group.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          let layerNode: THREE.Object3D | null = object;
+          while (layerNode && layerNode.userData.engineeringLayer !== 'foundation') layerNode = layerNode.parent;
+          if (!mesh.isMesh || !layerNode) return;
+          mesh.geometry.computeBoundingBox();
+          const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld);
+          let visible = true;
+          for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) if (!ancestor.visible) { visible = false; break; }
+          let taggedNode: THREE.Object3D | null = object;
+          while (taggedNode && typeof taggedNode.userData.archId !== 'string') taggedNode = taggedNode.parent;
+          meshes.push({ id: String(taggedNode?.userData.archId ?? layerNode.userData.archId), visible, minY: box.min.y });
+        });
+        return { state: state.engineeringLayers, status: group.userData.engineeringStatus, meshes, groundOpacity: ctl.getEngineeringGroundOpacity() };
+      },
+      ensureMepFixture: () => {
+        const scene = useStore.getState().houseScene;
+        if (!scene) return false;
+        const next = { ...scene, sourceGeometryHash: scene.meta.geometryHash, mep: {
+          version: 'MepSystemGraphV1' as const, seed: 22,
+          electrical: {
+            lighting: [{ id: 'e2e-light', level: 0, x: 1, y: 2.6, z: 1, type: 'downlight_led', lumen: 800, watt: 8, circuitId: 'L1', targetLux: 300, roomLuxAchieved: 280 }],
+            switches: [{ id: 'e2e-switch', level: 0, x: 1.2, y: 1.2, z: 1, type: 'single', controls: [], side: 'wall', distanceFromOpeningM: 0.2 }],
+            outlets: [{ id: 'e2e-outlet', level: 0, x: 1.4, y: 0.3, z: 1, type: 'wall_general', heightCm: 30, watt: 100, circuitId: 'G1', waterproof: false }],
+            panels: [{ id: 'e2e-mcb', level: 0, x: 0.3, y: 1, z: 0.3, label: 'MCB', mainBreakerA: 20, circuitIds: [] }], circuits: [], luxSummary: [], totalVa: 0, recommendedVa: 0, cableBranchM: 0, feederM: 0, conduitM: 0, pointCount: 3,
+          },
+          plumbing: { fixtures: [{ id: 'e2e-tank', kind: 'roof_tank', label: 'Toren', level: 1, x: 2, y: 3, z: 2 }], pipes: [{ id: 'e2e-pipe', network: 'clean_water', from: 'a', to: 'b', diameterInch: 1, lengthM: 2, level: 0, material: 'PPR', points: [{ x: 1, y: 0.4, z: 1 }, { x: 2, y: 0.4, z: 1 }], trunk: true }] },
+          hvac: { acUnits: [], exhaustFans: [] }, lighting: [], switches: [], outlets: [], panels: [], circuits: [], takeoff: { lines: [], electricalPointCount: 3, waterPointCount: 1, totalNewItems: 0, variables: {} },
+        } };
+        useStore.getState().updateHouseScene(() => next);
+        return true;
+      },
+      mepProbe: () => {
+        const built = ctl.getMepBuild();
+        return built ? { status: built.status, meshCount: built.meshCount, skipped: built.skipped, buildMs: built.buildMs, accounting: built.accounting, visible: built.group.visible, tags: built.group.children.map((child) => ({ id: child.userData.archId, kind: child.userData.archKind })) } : null;
+      },
+      brickProbe: () => {
+        const values: Array<{ id: string; colors: string[]; opacity: number[] }> = [];
+        const root = ctl.getArchitectureGroup();
+        root?.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh || mesh.userData.archKind !== 'wall') return;
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          values.push({ id: String(mesh.userData.archId), colors: materials.map((material) => (material as THREE.MeshStandardMaterial).color?.getHexString?.() ?? ''), opacity: materials.map((material) => material.opacity) });
+        });
+        return values;
+      },
+      explodeProbe: () => ({ mode: st().appMode, amount: st().explodeAmount, houseAmount: st().explodeHouseAmount, positions: st().items.map((item) => ({ id: item.id, position: item.position })) }),
+      cameraPhotoProbe: () => ({ cameraPresetRequest: st().cameraPresetRequest, photoRequest: st().presentationPhotoRequest }),
+      explodeDiagnostics: () => ({ state: { cabinet: st().explodeAmount, house: st().explodeHouseAmount, appMode: st().appMode }, groups: ctl.getExplodeDiagnostics() }),
+  engineeringDiagnostics: () => ctl.getEngineeringDiagnostics(),
+      capturePresentation: () => ctl.capturePresentation(),
+      realEngineeringProbe: () => {
+        const scene = st().houseScene;
+        const result = scene ? ctl.setEngineeringLayers({ rebar: true, trusses: true, mep: true }, scene) : null;
+        return { levels: scene?.levels.length ?? 0, hasStructural: Boolean(scene?.structural), hasMep: Boolean(scene?.mep), result: result ? { status: result.status, rebarSkipped: result.rebarSkipped, mep: result.mep ? { status: result.mep.status, meshCount: result.mep.meshCount, skipped: result.mep.skipped, buildMs: result.mep.buildMs } : null } : null, diagnostics: ctl.getEngineeringDiagnostics() };
+      },
+      missingStructuralProbe: async () => {
+        const scene = st().houseScene;
+        if (!scene) return null;
+        const missing = { ...scene, structural: undefined };
+        st().updateHouseScene(() => missing, false);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const panel = { status: 'missing', structuralToggleCount: document.querySelectorAll('[data-testid^="toggle-structural-"]').length, text: document.querySelector('[data-testid="structural-status"]')?.textContent ?? '' };
+        st().updateHouseScene(() => scene, false);
+        return panel;
+      },
+      cabinetExplodeDiagnostics: () => ({ state: { amount: st().explodeAmount, appMode: st().appMode, itemCount: st().items.length }, units: ctl.getCabinetExplodeDiagnostics() }),
+      ensureCabinetExplodeFixture: () => {
+        const state = st();
+        state.setDesignDomain('interior');
+        state.newProject('E2E Cabinet Explode');
+        const first = state.addItem({ id: 'e2e-cabinet-0', type: 'base', name: 'Kabinet 0 derajat', dims: { w: 800, h: 800, d: 600 }, position: { x: 0, y: 0, z: 0 }, rotationY: 0 }, null, { select: false, history: false });
+        const second = state.addItem({ id: 'e2e-cabinet-90', type: 'base', name: 'Kabinet 90 derajat', dims: { w: 800, h: 800, d: 600 }, position: { x: 1200, y: 0, z: 0 }, rotationY: 90 }, null, { select: false, history: false });
+        state.setAppMode('production');
+        state.setSelection([first]);
+        return { first, second };
+      },
+      cabinetExplodeResetChecks: () => {
+        const state = st();
+        const before = state.explodeAmount;
+        state.setExplodeView(0);
+        state.patchItem('e2e-cabinet-0', { position: { x: 250, y: 0, z: 100 } }, false);
+        const afterMove = st().explodeAmount;
+        state.setExplodeView(500);
+        state.addItem({ id: 'e2e-cabinet-added', type: 'base', name: 'Kabinet tambahan', dims: { w: 600, h: 800, d: 600 }, position: { x: 2200, y: 0, z: 0 }, rotationY: 0 }, null, { select: false, history: false });
+        const afterAdd = st().explodeAmount;
+        state.setExplodeView(500);
+        state.setAppMode('design');
+        return { before, afterMove, afterAdd, afterMode: st().explodeAmount };
+      },
+      selectCabinetForExplode: (id) => { st().setAppMode('production'); st().setSelection([id]); },
+    } : null;
+    if (structuralHook) (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__ = structuralHook;
 
     const refreshDims = () => {
       const s = st();
@@ -304,6 +514,12 @@ export function Viewport() {
       if (s.frontWallsHidden !== p.frontWallsHidden || s.activeLevel !== p.activeLevel || s.viewMode !== p.viewMode) {
         if (s.designDomain === 'architecture') ctl.setFrontWallsHidden(s.frontWallsHidden, s.houseScene);
       }
+      if (s.engineeringLayers !== p.engineeringLayers || s.houseScene !== p.houseScene) {
+        const engineering = ctl.setEngineeringLayers(s.engineeringLayers, s.houseScene);
+        if (engineering.rebarSkipped !== s.engineeringRebarSkipped) st().ui({ engineeringRebarSkipped: engineering.rebarSkipped });
+        if (engineering.mep) st().ui({ mepStatus: engineering.mep.status, mepMeshCount: engineering.mep.meshCount, mepSkipped: engineering.mep.skipped, mepBuildMs: engineering.mep.buildMs });
+      }
+      if (s.exposedBrick !== p.exposedBrick) ctl.setExposedBrick(s.exposedBrick);
       if (s.walkthroughMode && s.activeLevel !== p.activeLevel && s.houseScene) {
         const lvElev = s.houseScene.levels.find((l) => l.index === s.activeLevel)?.elevationM ?? 0;
         ctl.moveWalkthrough(0, 0, lvElev);
@@ -321,6 +537,21 @@ export function Viewport() {
       }
       if (s.showPeople !== p.showPeople) ctl.setPeopleVisible(s.showPeople);
       if (s.lightsOn !== p.lightsOn) ctl.setLightsOn(s.lightsOn);
+      if (s.ledBrightness !== p.ledBrightness) ctl.setLedBrightness(s.ledBrightness);
+      if (s.explodeAmount !== p.explodeAmount || s.explodeSelectedOnly !== p.explodeSelectedOnly || s.selectedIds !== p.selectedIds) ctl.setProductionExplode(s.explodeAmount, s.selectedIds, s.explodeSelectedOnly);
+      if (s.explodeHouseAmount !== p.explodeHouseAmount || s.activeLevel !== p.activeLevel) ctl.setHouseExplode(s.explodeHouseAmount, s.activeLevel);
+      if (s.cameraPresetRequest !== p.cameraPresetRequest && s.cameraPresetRequest) ctl.setCameraPreset(s.cameraPresetRequest.preset);
+      if (s.presentationPhotoRequest !== p.presentationPhotoRequest && s.presentationPhotoRequest) {
+        const image = ctl.screenshotPresentation();
+        const link = document.createElement('a'); link.href = image; link.download = 'presentasi-rumah.png'; link.click();
+      }
+      if (s.appMode !== p.appMode && s.appMode !== 'production') {
+        s.ui({ explodeAmount: 0, explodeHouseAmount: 0 });
+      }
+      if (s.items !== p.items || s.walls !== p.walls) {
+        if (s.explodeAmount > 0) s.setExplodeView(0);
+        if (s.explodeHouseAmount > 0) s.setHouseExplode(0);
+      }
       if (s.xray !== p.xray) ctl.setXray(s.xray);
       if (s.explode !== p.explode) ctl.setExplodeMode(s.explode);
       if (s.theme !== p.theme || s.settings.appearance?.canvasColor !== p.settings.appearance?.canvasColor) ctl.setBackground(s.theme, s.settings.appearance?.canvasColor);
@@ -354,9 +585,16 @@ export function Viewport() {
         s.roofMode !== p.roofMode ||
         s.soloLevel !== p.soloLevel ||
         s.openArchIds !== p.openArchIds ||
-        s.openCabinetIds !== p.openCabinetIds ||
-         false ||
-        s.lightingPreset !== p.lightingPreset;
+         s.openCabinetIds !== p.openCabinetIds ||
+         s.lightingPreset !== p.lightingPreset;
+      const wallColorChanged = s.houseScene?.rooms.some((room, index) => room.wallColor !== p.houseScene?.rooms[index]?.wallColor) || s.houseScene?.rooms.length !== p.houseScene?.rooms.length;
+      if (wallColorChanged) {
+        // room.wallColor is a visual input, so it must rebuild the wall face overlays.
+        ctl.syncArchitecture(s.houseScene, {
+          activeLevel: s.activeLevel, roofMode: s.roofMode, soloActiveLevel: s.soloLevel || s.roofMode === 'hidden', sectionCut: s.sectionCut,
+          openIds: s.openArchIds, openFurnitureIds: s.openCabinetIds, selectedIds: s.selectedArchIds, lightingPreset: s.lightingPreset,
+        });
+      }
       if (archGeomChanged) {
         ctl.syncArchitecture(s.designDomain === 'architecture' ? s.houseScene : null, {
           activeLevel: s.activeLevel,
@@ -380,7 +618,7 @@ export function Viewport() {
     const ro = new ResizeObserver(() => ctl.resize());
     if (hostRef.current) ro.observe(hostRef.current);
     requestAnimationFrame(() => ctl.resize());
-    return () => { unsub(); ro.disconnect(); if (e2eHook && (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ === e2eHook) delete (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__; if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
+    return () => { unsub(); ro.disconnect(); if (e2eHook && (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ === e2eHook) delete (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__; if (structuralHook && (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__ === structuralHook) delete (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__; if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
     } catch {
       setWebglError(true);
       try { ctl.dispose(); } catch { /* abaikan */ }

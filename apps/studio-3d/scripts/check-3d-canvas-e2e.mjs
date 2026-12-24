@@ -203,8 +203,8 @@ async function run() {
     }
 
     // Shell tunggal: ?bridge=1 langsung membuka mode arsitek; pastikan topbar & segmen mode UI siap
-    await page.getByRole('button', { name: /Arsitek Pro/i }).waitFor();
-    await page.getByRole('button', { name: /Arsitek Pro/i }).click();
+    await page.getByRole('button', { name: /Arsitek Pro/i }).first().waitFor();
+    await page.getByRole('button', { name: /Arsitek Pro/i }).first().click();
 
     const canvas = page.locator('canvas').first();
     await canvas.waitFor();
@@ -216,13 +216,13 @@ async function run() {
 
     // 2. Uji interaksi pointer draw_wall
     const dock = page.locator('[data-testid="unified-tool-dock"]');
-    await dock.locator('button[aria-label="Ruang & Dinding"]').click();
+    await dock.getByTestId('tool-group-build').click();
     await page.getByRole('button', { name: /Sekat Dinding/i }).click();
     await page.mouse.click(bbox.x + bbox.width * 0.42, bbox.y + bbox.height * 0.52);
     await page.waitForTimeout(160);
     await page.mouse.click(bbox.x + bbox.width * 0.58, bbox.y + bbox.height * 0.56);
     await page.waitForFunction(() => /Dinding ditambahkan/i.test(document.body.innerText), null, { timeout: 10000 });
-    await dock.locator('button[aria-label="Pilih"]').click();
+    await dock.getByTestId('tool-group-select').click();
 
     // 3. Uji interaksi sectionCut (Potongan)
     await page.getByRole('button', { name: /^Potongan$/i }).click();
@@ -342,4 +342,3 @@ run().catch((err) => {
   console.error('[check-3d-canvas-e2e] FAILED:', err);
   process.exit(1);
 });
-

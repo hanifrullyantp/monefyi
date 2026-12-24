@@ -8,6 +8,7 @@ import { buildFrame } from '../../production/frame';
 import { planPartCuts, totalBuy } from '../../production/cutlist';
 import { hppTotals } from '../../production/hpp2';
 import { overallProgress } from '../../production/status';
+import { downloadBlob } from '../../lib/utils';
 import { useIsMobile } from '../ui';
 import { CuttingTab } from './CuttingTab';
 import { FramePanel } from './FramePanel';
@@ -38,6 +39,16 @@ export function ProductionMode() {
   const worstWaste = bundle.nests.reduce((a, n) => Math.max(a, n.wastePct), 0);
   const progress = overallProgress(s.items.map((i) => i.config.prodStatus));
   const methodLabel = scenario.method === 'papan_hpl' ? 'Papan + HPL' : 'Rangka + ACP';
+  const isArchitecture = s.designDomain === 'architecture' && Boolean(s.houseScene);
+  const structuralStatus = !s.houseScene?.structural ? 'missing' : s.houseScene.sourceGeometryHash !== s.houseScene.meta.geometryHash ? 'stale' : 'ready';
+  const structural = s.houseScene?.structural;
+  const foundationVolume = structural?.foundations.reduce((sum, foundation) => sum + ((foundation.topWidth + foundation.bottomWidth) / 2) * foundation.height * Math.hypot(foundation.end.x - foundation.start.x, foundation.end.z - foundation.start.z), 0) ?? 0;
+  const concreteVolume = structural ? structural.columns.reduce((sum, column) => sum + column.width * column.depth * column.height, 0) + structural.beams.reduce((sum, beam) => sum + beam.width * beam.depth * Math.hypot(beam.end.x - beam.start.x, beam.end.z - beam.start.z), 0) + structural.slabs.reduce((sum, slab) => sum + slab.area * slab.thickness, 0) : 0;
+  const exportPartsCsv = () => {
+    const lines = [['Kode', 'Kabinet', 'Jenis', 'Material', 'Lebar mm', 'Tinggi mm', 'Tebal mm'], ...(bundle.parts ?? []).map((part) => [part.code, part.itemTag, part.kind, part.material, part.cut.w, part.cut.h, part.cut.d])];
+    const csv = lines.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+    downloadBlob(`${s.projectName}_daftar-potong.csv`, new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
+  };
 
   const tabs: [ProdTab, string, React.ReactNode][] = [['rangka', 'Rangka 3D', <Box size={13} key="a" />], ['cutting', 'Cutting List', <Scissors size={13} key="b" />], ['hpp', 'HPP', <Receipt size={13} key="c" />]];
   const rangka = tab === 'rangka';
@@ -54,11 +65,43 @@ export function ProductionMode() {
             <KpiChip label="Est. HPP" value={rows.length ? fmtRp(totals.estTotal) : '—'} sub={rows.length ? `${rows.length} item` : 'buka tab HPP'} />
             <KpiChip label="Harga Jual" value={rows.length ? fmtRp(totals.sellFinal) : '—'} sub={`margin ${scenario.margin}%${scenario.ppnOn ? ' + PPN' : ''}`} tone="ok" />
             <KpiChip label="Progres" value={`${progress}%`} sub="status produksi" />
+            {!isArchitecture && <div className="flex items-center gap-1" data-testid="interior-production-controls">
+              <span className="text-[10px] font-semibold">Visual:</span>
+              {(['solid', 'frame', 'exploded'] as const).map((view) => <button key={view} type="button" className={`btn btn-sm ${prod.frameView === view ? 'pill-active' : 'btn-ghost'}`} data-testid={`production-view-${view}`} onClick={() => s.setFrame({ frameView: view })}>{view === 'solid' ? 'Rakitan Utuh' : view === 'frame' ? 'Rangka' : 'Urai'}</button>)}
+              <select aria-label="Konstruksi kabinet" value={prod.frameConstruction ?? 'auto'} onChange={(event) => s.setFrame({ frameConstruction: event.target.value as 'auto' | 'multiplek18' | 'hollow_acp' })}><option value="multiplek18">Multiplek 18 mm</option><option value="hollow_acp">Hollow + ACP</option><option value="auto">Otomatis</option></select>
+              <label className="flex items-center gap-1 text-[10px]">Urai Kabinet<input aria-label="Urai Kabinet" data-testid="cabinet-explode-slider" type="range" min="0" max="1000" step="50" value={s.explodeAmount} onChange={(event) => s.setExplodeView(Number(event.target.value), true)} /></label>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={exportPartsCsv}>Unduh daftar potong CSV</button>
+            </div>}
           </div>
           <span className="flex-1" />
           <span className="badge shrink-0 hidden sm:inline-flex" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-secondary)', fontSize: 11 }}>{methodLabel}</span>
           <button className="btn btn-sm btn-secondary shrink-0" style={{ height: 28, padding: '0 10px' }} onClick={() => s.setAppMode('design')}><ChevronLeft size={14} />Desain</button>
         </div>
+        {isArchitecture && (
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2" data-testid="engineering-layer-panel" style={{ borderTop: '1px solid var(--border)', pointerEvents: 'auto' }}>
+            <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>Struktur 3D</span>
+            {structural && <>
+              <button type="button" className={`btn btn-sm ${s.engineeringLayers.foundation ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-structural-foundation" onClick={() => s.ui({ engineeringLayers: { ...s.engineeringLayers, foundation: !s.engineeringLayers.foundation } })}>Pondasi</button>
+              <button type="button" className={`btn btn-sm ${s.engineeringLayers.concrete ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-structural-concrete" onClick={() => s.ui({ engineeringLayers: { ...s.engineeringLayers, concrete: !s.engineeringLayers.concrete } })}>Beton</button>
+              <button type="button" className={`btn btn-sm ${s.engineeringLayers.rebar ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-structural-rebar" onClick={() => s.ui({ engineeringLayers: { ...s.engineeringLayers, rebar: !s.engineeringLayers.rebar } })}>Tulangan Besi</button>
+              <button type="button" className={`btn btn-sm ${s.engineeringLayers.trusses ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-structural-trusses" onClick={() => s.ui({ engineeringLayers: { ...s.engineeringLayers, trusses: !s.engineeringLayers.trusses } })}>Kuda-Kuda</button>
+              <button type="button" className={`btn btn-sm ${s.engineeringLayers.xray ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-structural-xray" onClick={() => s.ui({ engineeringLayers: { ...s.engineeringLayers, xray: !s.engineeringLayers.xray } })}>X-Ray</button>
+            </>}
+            <button type="button" className={`btn btn-sm ${s.engineeringLayers.mep ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-mep-layer" onClick={() => s.ui({ engineeringLayers: { ...s.engineeringLayers, mep: !s.engineeringLayers.mep } })}>Pipa & Titik MEP</button>
+            <button type="button" className={`btn btn-sm ${s.exposedBrick ? 'pill-active' : 'btn-secondary'}`} data-testid="toggle-exposed-brick" onClick={() => s.ui({ exposedBrick: !s.exposedBrick })}>Dinding Bata</button>
+            {s.engineeringLayers.mep && <span className="text-[10px]" data-testid="mep-status">MEP {s.mepStatus}: {s.mepMeshCount} mesh · {s.mepSkipped} dilewati · {s.mepBuildMs.toFixed(1)} ms</span>}
+            {s.engineeringLayers.rebar && <span className="text-[10px]" data-testid="rebar-skipped-count">Tulangan dilewati: {s.engineeringRebarSkipped}</span>}
+            <span className="text-[11px]" data-testid="structural-status" style={{ color: structuralStatus === 'ready' ? 'var(--brand-primary)' : 'var(--warning)' }}>
+          {structuralStatus === 'ready' ? 'Graph struktur siap' : structuralStatus === 'stale' ? 'Graph struktur stale: hitung ulang dari geometri terbaru' : 'Graph struktur belum tersedia; geometri tidak dibuat'}
+            </span>
+            <div className="flex gap-2 text-[10px]" data-testid="house-volume-summary">
+              {structural ? <><span>Pondasi {(foundationVolume / 1e9).toFixed(2)} m³</span><span>Beton {(concreteVolume / 1e9).toFixed(2)} m³</span></> : <span>Volume pondasi/beton belum tersedia karena graph struktur belum dihitung.</span>}
+              {s.houseScene?.mep ? <span>MEP: {s.houseScene.mep.electrical.lighting.length} lampu · {s.houseScene.mep.electrical.outlets.length} stopkontak</span> : <span>Data MEP belum tersedia.</span>}
+            </div>
+            {s.explodeHouseAmount > 0 && <button type="button" className="btn btn-sm btn-primary" data-testid="reassemble-explode" onClick={() => s.setHouseExplode(0)}>Rakit Kembali (Tutup Urai)</button>}
+            <label className="flex items-center gap-2 text-[11px]">Urai Per Lantai<input aria-label="Urai Per Lantai" type="range" min="0" max="2400" step="100" value={s.explodeHouseAmount} onChange={(event) => s.setHouseExplode(Number(event.target.value))} /></label>
+          </div>
+        )}
       </div>
 
       {rangka && (
@@ -72,6 +115,8 @@ export function ProductionMode() {
           )}
         </div>
       )}
+      {rangka && !isArchitecture && s.explodeAmount > 0 && <button type="button" className="fixed bottom-5 right-5 z-[80] btn btn-primary shadow-xl" data-testid="reassemble-explode" style={{ pointerEvents: 'auto' }} onClick={() => s.setExplodeView(0)}>Rakit Kembali (Tutup Urai)</button>}
+      {!isArchitecture && (tab === 'rangka' || tab === 'cutting') && (bundle.parts ?? []).length > 0 && <div className="fixed right-4 bottom-16 z-[80] max-h-44 overflow-auto rounded-lg p-2 text-[10px]" data-testid="production-part-codes" style={{ pointerEvents: 'auto', background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>{(bundle.parts ?? []).map((part) => <div key={part.id} className="mono">{part.code} · {part.itemTag} · {part.kind}</div>)}</div>}
       {tab === 'cutting' && <div className="flex-1 min-h-0"><CuttingTab items={s.items} frame={frame} bundle={bundle} methodLabel={methodLabel} /></div>}
       {tab === 'hpp' && <div className="flex-1 min-h-0"><HppTab items={s.items} walls={s.walls} settings={s.settings} scenario={scenario} /></div>}
     </div>

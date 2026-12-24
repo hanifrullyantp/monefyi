@@ -10,6 +10,8 @@ import {
   HOUSE_SCENE_VERSION,
   OPENING_KINDS,
   rabSnapshotSchema,
+  mepSystemGraphV1Schema,
+  structuralGraphV1Schema,
   resolveFacadePalette,
   ROOF_MATERIALS,
   ROOF_TYPES,
@@ -359,6 +361,10 @@ export const aiDesignInputSchema = z
         ceilingHeightM: 3.2,
       }),
     rabSnapshot: rabSnapshotSchema.optional(),
+    sourceGeometryHash: z.string().regex(GEOMETRY_HASH_REGEX).optional(),
+    structural: structuralGraphV1Schema.optional(),
+    mep: mepSystemGraphV1Schema.optional(),
+    engineeringOmitted: z.object({ structural: z.boolean().optional(), mep: z.boolean().optional() }).optional(),
     // Ekstensi kapabilitas & catatan mesin dari skill AI (JSON A) — diekstrak ke properti native.
     ext: z
       .array(
@@ -790,6 +796,10 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
       ...(parsed.spec.specGroups ? { specGroups: parsed.spec.specGroups } : {}),
     },
     ...(parsed.rabSnapshot ? { rabSnapshot: parsed.rabSnapshot } : {}),
+    ...(parsed.sourceGeometryHash ? { sourceGeometryHash: parsed.sourceGeometryHash } : {}),
+    ...(parsed.structural ? { structural: parsed.structural } : {}),
+    ...(parsed.mep ? { mep: parsed.mep } : {}),
+    ...(parsed.engineeringOmitted ? { engineeringOmitted: parsed.engineeringOmitted } : {}),
   });
 
   const withDoors = ensureBalconyAccessDoor(scene);

@@ -117,4 +117,3 @@
 - **Fitur "Buat Penawaran" (`src/ui/screens/RabDetail.tsx`, `src/data/types.ts`, `src/ui/context.tsx`)**: Menambahkan tombol **"Buat penawaran"** di bar aksi `RabDetail` dan modal Ekspor, mengirim item BOQ lengkap beserta `volume` dan `paket` ke `host.onCreateQuotation` dengan toast status.
 - **Perbaikan Interaksi Editor Denah (`src/ui/screens/LayoutEditor.tsx`)**: Handle resize dan vertex dirender pada layer teratas setelah `rooms.map`, `handlePointerUp` memakai `applySnap`, skala pan proporsional terhadap rasio `viewBox`, dan tombol `Escape` membatalkan drag / melepas mode sudut atau seleksi.
 - **Pengujian (`src/ui/auditFixes.test.tsx`)**: Menambahkan tes regresi untuk fallback IndexedDB, impor AHSP terverifikasi parsial/lengkap, dan trigger `Buat penawaran`.
-

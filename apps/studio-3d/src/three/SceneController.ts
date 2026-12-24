@@ -8,12 +8,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { DimensionLine, Item, ProjectSettings, RowKind, ToolId, TopSubMode, V3, ViewMode, Wall } from '../types';
 import type { HouseSceneV1 } from '../architecture/contract';
 import { buildHouseArchitectureGroup, type BuiltArchScene } from '../architecture/meshes';
+import { buildStructuralGroup, setEngineeringLayers, type StructuralGroupBuild } from '../architecture/structuralMeshes3d';
+import { buildMepGroup, type MepBuild } from '../architecture/mepMeshes3d';
 import { computeSectionPlane, exportSceneGlb, prepareSceneForGlbExport } from '../architecture/sectionAndExport';
 import { applyPresetLights, getLightingPreset, type LightingPresetId } from './lightingPresets';
 import { MatCache, makeLabel, makeDimLabel, setGroupOpacity } from '../generators/common';
 import { buildItem, buildRoom, type GenCtx } from '../generators';
 import { computeCountertopRuns, genCountertopRun } from '../generators/countertop';
-import { AnimationController, setExplode } from '../engine/animation';
+import { AnimationController, setExplode, explodeHouseOffset, withTemporaryVisibility } from '../engine/animation';
 import { animateStir, animateWash, animateWalk, buildPerson, type PersonStyle } from '../generators/people';
 import { roomBounds, roomCenter, rowOf } from '../engine/walls';
 import { cabinetSig } from '../projectdoc/reconcile';
@@ -100,6 +102,14 @@ export class SceneController {
   private archGroup = new THREE.Group();
   private kernelGroup: THREE.Group | null = null;
   private builtArch: BuiltArchScene | null = null;
+  private builtStructural: StructuralGroupBuild | null = null;
+  private structuralGroup: THREE.Group | null = null;
+  private productionLayers = { foundation: false, concrete: false, rebar: false, trusses: false, xray: false, mep: false };
+  private builtMep: MepBuild | null = null;
+  private mepGroup: THREE.Group | null = null;
+  private mepScene: HouseSceneV1 | null = null;
+  private wallOriginalMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  private structuralScene: HouseSceneV1 | null = null;
   private archKey = '';
   private archCenterM = { x: 0, z: 0 };
   private archRadiusM = 6;
@@ -162,6 +172,13 @@ export class SceneController {
   private viewMode: ViewMode = 'perspective'; private topSub: TopSubMode = 'all';
   private tool: ToolId = 'select';
   private xray = false; private exploded = false;
+  private productionExplode = 0;
+  private productionExplodeBases = new Map<THREE.Object3D, THREE.Vector3>();
+  private productionExplodeMaterials = new Map<THREE.Material, { opacity: number; transparent: boolean }>();
+  private houseExplode = 0;
+  private explodeSelectedOnly = true;
+  private houseExplodeBases = new Map<THREE.Object3D, THREE.Vector3>();
+  private explodeGuides = new THREE.Group();
   private dimOverlay = new THREE.Group();
   private frameGroup: THREE.Group | null = null;
   private pinGroup = new THREE.Group();
@@ -205,7 +222,7 @@ export class SceneController {
     this.scene.background = new THREE.Color('#DCE5F0');
     this.root.scale.setScalar(S);
     this.scene.add(this.root);
-    this.root.add(this.ctGroup, this.measureGroup, this.dimGroup, this.previewGroup, this.peopleGroup, this.dimOverlay, this.pinGroup, this.archGroup);
+    this.root.add(this.ctGroup, this.measureGroup, this.dimGroup, this.previewGroup, this.peopleGroup, this.dimOverlay, this.pinGroup, this.archGroup, this.explodeGuides);
     this.scene.add(this.archHighlights.group);
 
     this.camP = new THREE.PerspectiveCamera(45, 1, 0.05, 220);
@@ -813,9 +830,172 @@ export class SceneController {
     this.invalidate(2);
   }
 
+  setEngineeringLayers(layers: { foundation?: boolean; concrete?: boolean; rebar?: boolean; trusses?: boolean; xray?: boolean; mep?: boolean }, sceneData: HouseSceneV1 | null = this.frontWallScene) {
+    this.productionLayers = { foundation: Boolean(layers.foundation), concrete: Boolean(layers.concrete), rebar: Boolean(layers.rebar), trusses: Boolean(layers.trusses), xray: Boolean(layers.xray), mep: Boolean(layers.mep) };
+    if (!sceneData) { this.disposeMep(); return { status: 'missing' as const, layers: { ...this.productionLayers, foundation: false, concrete: false, rebar: false, trusses: false, xray: false, mep: false }, rebarSkipped: 0, mep: null }; }
+    const wantsGeometry = Boolean(layers.foundation || layers.concrete || layers.rebar || layers.trusses || layers.xray);
+    if (layers.mep) this.ensureMep(sceneData);
+    if (this.mepGroup) this.mepGroup.visible = Boolean(layers.mep);
+    if (!wantsGeometry) {
+      if (this.structuralGroup) this.structuralGroup.visible = false;
+      this.setGroundEngineeringOpacity(false);
+      return { status: this.builtStructural?.status ?? (layers.mep ? this.builtMep?.status : 'missing') ?? 'missing', layers: { ...this.productionLayers, foundation: false, concrete: false, rebar: false, trusses: false, xray: false }, rebarSkipped: 0, mep: this.builtMep };
+    }
+    if (!this.builtStructural || this.structuralScene !== sceneData) {
+      this.disposeStructural();
+      this.builtStructural = buildStructuralGroup(sceneData);
+      this.structuralScene = sceneData;
+      this.structuralGroup = this.builtStructural.group;
+      this.root.add(this.structuralGroup);
+      this.structuralGroup.scale.setScalar(1);
+      this.updateStructuralClipping(this.archClipPlanes);
+    }
+    const structuralGroup = this.structuralGroup;
+    if (!structuralGroup || !this.builtStructural) return { status: 'missing' as const, layers: { ...this.productionLayers, foundation: false, concrete: false, rebar: false, trusses: false, xray: false }, rebarSkipped: 0, mep: this.builtMep };
+    structuralGroup.visible = true;
+    const next = setEngineeringLayers(structuralGroup, layers);
+    this.setGroundEngineeringOpacity(Boolean(next.foundation));
+    const rebarGroup = this.builtStructural.ensureRebar();
+    const trussGroup = this.builtStructural.ensureTrusses();
+    if (rebarGroup) rebarGroup.group.visible = Boolean(next.rebar);
+    if (trussGroup) trussGroup.group.visible = Boolean(next.trusses);
+    return { status: this.builtStructural.status, layers: { ...next, mep: Boolean(layers.mep) }, rebarSkipped: rebarGroup?.skipped.length ?? 0, mep: this.builtMep };
+  }
+
+  private ensureMep(sceneData: HouseSceneV1) {
+    if (this.builtMep && this.mepScene === sceneData) return;
+    this.disposeMep();
+    this.builtMep = buildMepGroup(sceneData);
+    this.mepGroup = this.builtMep.group;
+    this.mepScene = sceneData;
+    this.root.add(this.mepGroup);
+    this.updateMepClipping(this.archClipPlanes);
+  }
+  private disposeMep() {
+    if (this.builtMep) this.builtMep.dispose();
+    if (this.mepGroup) this.root.remove(this.mepGroup);
+    this.builtMep = null; this.mepGroup = null; this.mepScene = null;
+  }
+  private updateMepClipping(planes: THREE.Plane[]) {
+    this.mepGroup?.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.clippingPlanes = planes;
+    });
+  }
+  getMepBuild() { return this.builtMep; }
+  getArchitectureGroup() { return this.archGroup; }
+  getEngineeringDiagnostics() {
+    const rebar = this.builtStructural?.ensureRebar();
+    const trusses = this.builtStructural?.ensureTrusses();
+    return {
+      mep: this.builtMep ? { meshCount: this.builtMep.meshCount, skipped: this.builtMep.skipped, buildMs: this.builtMep.buildMs } : null,
+      rebar: rebar ? { meshCount: rebar.meshCount, instanceCount: rebar.instanceCount, skipped: rebar.skipped.length } : null,
+      trusses: trusses ? { meshCount: trusses.meshCount, pointCount: trusses.pointCount } : null,
+    };
+  }
+  getExplodeDiagnostics() {
+    const groups: Array<{ id: string; kind: string; x: number; y: number; z: number }> = [];
+    const architectureRoot = this.builtArch?.group ?? this.archGroup;
+    architectureRoot.children.forEach((object) => {
+      if (typeof object.userData.archKind === 'string') groups.push({ id: String(object.userData.archId ?? object.uuid), kind: String(object.userData.archKind), x: object.position.x, y: object.position.y, z: object.position.z });
+    });
+    if (this.structuralGroup) groups.push({ id: 'structural', kind: 'structural', x: this.structuralGroup.position.x, y: this.structuralGroup.position.y, z: this.structuralGroup.position.z });
+    return groups;
+  }
+  getCabinetExplodeDiagnostics() {
+    const units: Array<{ id: string; rotationY: number; doors: Array<{ id: string; x: number; y: number; z: number }>; handles: Array<{ id: string; x: number; y: number; z: number }> }> = [];
+    for (const [id, entry] of this.built) {
+      const doors: Array<{ id: string; x: number; y: number; z: number }> = [];
+      const handles: Array<{ id: string; x: number; y: number; z: number }> = [];
+      entry.group.traverse((object) => {
+        const world = new THREE.Vector3();
+        if (object.userData.isDoorPivot || object.userData.isDoor) { object.getWorldPosition(world); doors.push({ id: object.uuid, x: world.x, y: world.y, z: world.z }); }
+        if (object.userData.isHandle || object.name.toLowerCase().includes('handle')) { object.getWorldPosition(world); handles.push({ id: object.uuid, x: world.x, y: world.y, z: world.z }); }
+      });
+      units.push({ id, rotationY: entry.group.rotation.y, doors, handles });
+    }
+    return units;
+  }
+  capturePresentationDiagnostics() {
+    const before = { grid: this.grid.visible, guides: this.explodeGuides.visible, selected: this.archHighlights.group.visible, helpers: [...this.selHelpers.values()].map((item) => item.visible) };
+    const dataUrl = this.screenshotPresentation();
+    const after = { grid: this.grid.visible, guides: this.explodeGuides.visible, selected: this.archHighlights.group.visible, helpers: [...this.selHelpers.values()].map((item) => item.visible) };
+    return { dataUrl, before, after };
+  }
+  capturePresentation() { return this.capturePresentationDiagnostics(); }
+  setExposedBrick(enabled: boolean) {
+    this.archGroup.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh || mesh.userData.archKind !== 'wall') return;
+      if (!enabled) {
+        const original = this.wallOriginalMaterials.get(mesh);
+        if (original) { mesh.material = original; this.wallOriginalMaterials.delete(mesh); }
+        return;
+      }
+      if (!this.wallOriginalMaterials.has(mesh)) this.wallOriginalMaterials.set(mesh, mesh.material);
+      const originals = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mesh.material = originals.map((original) => {
+        const brick = original.clone();
+        const standard = brick as THREE.MeshStandardMaterial;
+        standard.color.multiply(new THREE.Color('#a65e42'));
+        standard.roughness = 0.92;
+        return brick;
+      });
+    });
+    if (!enabled) this.wallOriginalMaterials.clear();
+    this.invalidate(5);
+  }
+
+  private setGroundEngineeringOpacity(dimmed: boolean) {
+    this.archGroup.traverse((object) => {
+      if (!object.userData.engineeringGround || !(object as THREE.Mesh).isMesh) return;
+      const mesh = object as THREE.Mesh;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const current of materials) {
+        current.transparent = dimmed;
+        current.opacity = dimmed ? 0.42 : 1;
+        current.depthWrite = !dimmed;
+        current.needsUpdate = true;
+      }
+    });
+  }
+  getStructuralGroup() { return this.structuralGroup; }
+  getEngineeringGroundOpacity(): number | null {
+    let opacity: number | null = null;
+    this.archGroup.traverse((object) => {
+      if (!object.userData.engineeringGround || !(object as THREE.Mesh).isMesh) return;
+      const material = (object as THREE.Mesh).material;
+      const first = Array.isArray(material) ? material[0] : material;
+      opacity = first.opacity;
+    });
+    return opacity;
+  }
+
+  private updateStructuralClipping(planes: THREE.Plane[]) {
+    if (!this.structuralGroup) return;
+    this.structuralGroup.traverse((object) => {
+      const material = (object as THREE.Mesh).material;
+      if ((object as THREE.Mesh).isMesh) {
+        const materials = Array.isArray(material) ? material : [material];
+        for (const current of materials) current.clippingPlanes = planes;
+      }
+    });
+  }
+
+  private disposeStructural() {
+    if (!this.builtStructural || !this.structuralGroup) return;
+    this.root.remove(this.structuralGroup);
+    this.builtStructural.dispose();
+    this.builtStructural = null;
+    this.structuralGroup = null;
+    this.structuralScene = null;
+    this.setGroundEngineeringOpacity(false);
+  }
+
   setFrontWallsHidden(hidden: boolean, sceneData: HouseSceneV1 | null = this.frontWallScene) {
     this.frontWallsHidden = hidden;
     if (!sceneData) {
+      this.disposeStructural();
       this.restoreFrontWallVisibility();
       return;
     }
@@ -1080,6 +1260,17 @@ export class SceneController {
     if (split) this.setOrthoAspect(this.aspect);
     return r;
   }
+  architectureCameraDiagnostics() {
+    return this.withPickCamera(() => ({
+      viewMode: this.viewMode,
+      topSub: this.topSub,
+      activeCamera: this.camera === this.camO ? 'orthographic' : 'perspective',
+      position: { x: this.camera.position.x, y: this.camera.position.y, z: this.camera.position.z },
+      target: { x: this.controls.target.x, y: this.controls.target.y, z: this.controls.target.z },
+      pickCamera: this.camera === this.camO ? 'orthographic' : 'perspective',
+      tweening: gsap.isTweening(this.camO.position) || gsap.isTweening(this.camP.position) || gsap.isTweening(this.controls.target),
+    }));
+  }
   raycastItem(clientX: number, clientY: number): { id: string; point: V3 } | null { return this.withPickCamera(() => this.raycastItemInner(clientX, clientY)); }
   hitsCountertop(clientX: number, clientY: number): boolean {
     return this.withPickCamera(() => {
@@ -1167,6 +1358,98 @@ export class SceneController {
   setOpenItems(ids: string[], open: boolean) { this.anim.setOpenFor(ids, open); }
   setXray(on: boolean) { this.xray = on; for (const e of this.built.values()) setGroupOpacity(e.group, on ? 0.28 : null, true); this.applyViewVisibility(); }
   setExplodeMode(on: boolean) { this.exploded = on; for (const e of this.built.values()) setExplode(e.group, on); }
+  setProductionExplode(amount: number, selectedIds: string[], selectedOnly: boolean) {
+    this.productionExplode = Math.max(0, amount);
+    this.explodeSelectedOnly = selectedOnly;
+    const selected = new Set(selectedIds);
+    for (const [id, entry] of this.built) {
+      const active = this.productionExplode > 0 && (!selectedOnly || selected.has(id));
+      entry.group.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const material of materials) {
+          if (active && !this.productionExplodeMaterials.has(material)) this.productionExplodeMaterials.set(material, { opacity: material.opacity, transparent: material.transparent });
+          if (active && !selected.has(id)) { material.transparent = true; material.opacity = 0.18; }
+          if (!active) {
+            const base = this.productionExplodeMaterials.get(material);
+            if (base) { material.opacity = base.opacity; material.transparent = base.transparent; this.productionExplodeMaterials.delete(material); }
+          }
+        }
+      });
+      let drawerIndex = 0;
+      entry.group.traverse((object) => {
+        if (object === entry.group) return;
+        const base = this.productionExplodeBases.get(object);
+        if (!active) {
+          if (base) object.position.copy(base);
+          this.productionExplodeBases.delete(object);
+          return;
+        }
+        const role = object.userData.isDoorPivot ? 'door' : object.userData.isDrawer ? 'drawer' : object.userData.isCountertop ? 'countertop' : '';
+        if (!role) return;
+        const tier = role === 'drawer' ? drawerIndex++ : 0;
+        const original = base ?? object.position.clone();
+        if (!base) this.productionExplodeBases.set(object, original);
+        const localAxis = (role === 'countertop' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)).applyAxisAngle(new THREE.Vector3(0, 1, 0), entry.group.rotation.y);
+        const distance = this.productionExplode * (role === 'drawer' ? 0.45 + tier * 0.28 : 1);
+        object.position.copy(original).addScaledVector(localAxis, distance);
+      });
+    }
+    this.syncExplodeGuides();
+    this.invalidate(8);
+  }
+  setHouseExplode(amount: number, activeLevel: number) {
+    for (const [object, base] of this.houseExplodeBases) object.position.copy(base);
+    this.houseExplodeBases.clear();
+    this.houseExplode = Math.max(0, amount);
+    if (this.houseExplode > 0) {
+      const architectureRoot = this.builtArch?.group ?? this.archGroup;
+      for (const object of architectureRoot.children) {
+        if (!object.userData.archKind || object.userData.archKind === 'opening') continue;
+        const level = Number(object.userData.level ?? activeLevel);
+        const roof = object.userData.archKind === 'roof';
+        const offset = explodeHouseOffset(level, activeLevel, this.houseExplode, roof);
+        if (offset === 0) continue;
+        this.houseExplodeBases.set(object, object.position.clone());
+        object.position.y += offset;
+      }
+      if (this.structuralGroup && (this.productionLayers.foundation || this.productionLayers.concrete || this.productionLayers.xray)) {
+        this.houseExplodeBases.set(this.structuralGroup, this.structuralGroup.position.clone());
+        this.structuralGroup.position.y += this.houseExplode;
+      }
+    }
+    this.syncExplodeGuides();
+    this.invalidate(8);
+  }
+  setCameraPreset(preset: 'front' | 'left' | 'right' | 'top' | 'reset') {
+    if (preset === 'reset') { this.fitArchitectureCamera(true); return; }
+    const modes = { front: 'front', left: 'left', right: 'right', top: 'top' } as const;
+    this.setViewMode(modes[preset], this.topSub);
+  }
+  screenshotPresentation(): string {
+    const candidates: THREE.Object3D[] = [this.grid, this.dimGroup, this.measureGroup, this.previewGroup, this.pinGroup, this.archHighlights.group, ...this.selHelpers.values(), ...this.explodeGuides.children];
+    const data = withTemporaryVisibility(candidates, false, () => {
+      this.renderer.render(this.scene, this.camera);
+      return this.renderer.domElement.toDataURL('image/png');
+    });
+    this.renderer.render(this.scene, this.camera);
+    this.invalidate(3);
+    return data;
+  }
+  private syncExplodeGuides() {
+    for (const child of [...this.explodeGuides.children]) { this.explodeGuides.remove(child); this.disposeObject(child); }
+    const amount = Math.max(this.productionExplode, this.houseExplode);
+    if (amount <= 0) return;
+    for (const entry of this.built.values()) {
+      if (this.explodeSelectedOnly && !this.archSelectedIds.includes(entry.item.id) && this.productionExplode > 0) continue;
+      const bounds = new THREE.Box3().setFromObject(entry.group);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([center, center.clone().add(new THREE.Vector3(0, amount, 0))]), new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 45, gapSize: 30, depthTest: false }));
+      line.computeLineDistances();
+      this.explodeGuides.add(line);
+    }
+  }
   setLightsOn(on: boolean) {
     this.root.traverse((o) => {
       const l = o as THREE.PointLight;
@@ -1175,6 +1458,18 @@ export class SceneController {
       if (m.isMesh && m.userData.isLed) {
         const mat = m.material as THREE.MeshStandardMaterial;
         if (mat && mat.emissive) mat.emissiveIntensity = on ? 1.6 : 0.05;
+      }
+    });
+  }
+  setLedBrightness(value: number) {
+    const scale = Math.max(0, Math.min(1, value));
+    this.root.traverse((object) => {
+      const light = object as THREE.PointLight;
+      if (light.isLight && light.userData.isLed) light.intensity = (light.userData.baseIntensity as number ?? 1.25) * scale;
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.userData.isLed) {
+        const material = mesh.material as THREE.MeshStandardMaterial;
+        if (material.emissive) material.emissiveIntensity = 0.6 + 0.3 * scale;
       }
     });
   }
@@ -1275,7 +1570,11 @@ export class SceneController {
     this.camera = this.camP;
     this.controls.object = this.camP;
     this.transform.camera = this.camP;
-    this.camP.position.set(mx - dz / length * 12, 2.5, mz + dx / length * 12);
+    const nx = -dz / length;
+    const nz = dx / length;
+    const fromCenter = { x: mx - this.archCenterM.x, z: mz - this.archCenterM.z };
+    const sign = nx * fromCenter.x + nz * fromCenter.z >= 0 ? 1 : -1;
+    this.camP.position.set(mx + nx * sign * 12, 2.5, mz + nz * sign * 12);
     this.camP.lookAt(mx, 1.4, mz);
     this.camP.updateProjectionMatrix();
     this.camP.updateMatrixWorld(true);
@@ -1283,6 +1582,56 @@ export class SceneController {
     this.controls.update();
     this.camP.updateMatrixWorld(true);
     this.invalidate(6);
+  }
+  faceArchitectureOpening(point: { x: number; y: number; z: number }, id: string): boolean {
+    const center = new THREE.Vector3(this.archCenterM.x, point.y, this.archCenterM.z);
+    const target = new THREE.Vector3(point.x, point.y, point.z);
+    const directions = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI, (5 * Math.PI) / 4, (3 * Math.PI) / 2, (7 * Math.PI) / 4];
+    for (const angle of directions) {
+      const direction = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+      this.camera = this.camP;
+      this.controls.object = this.camP;
+      this.transform.camera = this.camP;
+      this.camP.position.copy(target).addScaledVector(direction, 12);
+      this.camP.lookAt(target);
+      this.camP.updateProjectionMatrix();
+      this.camP.updateMatrixWorld(true);
+      this.controls.target.copy(target);
+      this.controls.update();
+      const screen = this.architectureWorldScreenPoint(point);
+      if (screen && this.raycastArch(screen.x, screen.y)?.id === id) return true;
+    }
+    this.camP.position.set(center.x + 12, 2.5, center.z + 12);
+    this.camP.lookAt(target);
+    this.camP.updateMatrixWorld(true);
+    return false;
+  }
+  faceArchitectureObject(point: { x: number; y: number; z: number }, id: string): boolean {
+    const target = new THREE.Vector3(point.x, point.y, point.z);
+    for (let index = 0; index < 16; index += 1) {
+      const angle = (index / 16) * Math.PI * 2;
+      this.camera = this.camP;
+      this.controls.object = this.camP;
+      this.transform.camera = this.camP;
+      this.camP.position.set(target.x + Math.cos(angle) * 12, target.y + 8, target.z + Math.sin(angle) * 12);
+      this.camP.lookAt(target);
+      this.camP.updateProjectionMatrix();
+      this.camP.updateMatrixWorld(true);
+      this.controls.target.copy(target);
+      this.controls.update();
+      const screen = this.architectureWorldScreenPoint(point);
+      if (screen && this.raycastArch(screen.x, screen.y)?.id === id) return true;
+    }
+    return false;
+  }
+  architectureWorldScreenPoint(point: { x: number; y: number; z: number }): { x: number; y: number } | null {
+    this.root.updateMatrixWorld(true);
+    this.camera.updateMatrixWorld(true);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector3(point.x, point.y, point.z).project(this.camera);
+    const x = rect.left + (ndc.x + 1) * rect.width / 2;
+    const y = rect.top + (1 - ndc.y) * rect.height / 2;
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom ? { x, y } : null;
   }
   clearManualCamera() { this.manualCamera = false; }
   raycastFloor(clientX: number, clientY: number): THREE.Vector3 | null {
@@ -1415,6 +1764,7 @@ export class SceneController {
   ) {
     this.frontWallScene = sceneData;
     if (!sceneData) {
+      this.disposeMep();
       this.restoreFrontWallVisibility();
       this.frontWallsHidden = false;
       this.archActive = false;
@@ -1456,6 +1806,8 @@ export class SceneController {
     this.archKey = key;
 
     if (this.builtArch) {
+      this.disposeStructural();
+      this.disposeMep();
       this.restoreFrontWallVisibility();
       this.archGroup.remove(this.builtArch.group);
       this.builtArch.dispose();
@@ -1543,6 +1895,8 @@ export class SceneController {
     const planes = clippingPlanesInWorld(localPlanes, this.root.matrixWorld);
     this.builtArch.updateClippingPlanes(planes);
     this.archClipPlanes = planes;
+    this.updateStructuralClipping(planes);
+    this.updateMepClipping(planes);
     this.archHighlights.sync(this.archGroup, this.archSelectedIds, this.archHoverId);
     this.requestShadowUpdate();
   }

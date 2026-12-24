@@ -2,9 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createBuildingModel } from "../data/config";
-import { buildAutoRooms } from "../geometry/layout";
-import { synthesizeMep } from "../mep";
-import type { GardenZone } from "../architecture/openingsAndBioclimatic";
+import { searchArchitecturalLayouts } from "../architecture/search";
 import { FloorPlanView } from "./FloorPlanView";
 
 afterEach(() => cleanup());
@@ -12,25 +10,28 @@ afterEach(() => cleanup());
 describe("FloorPlanView MEP layers", () => {
   it("renders MEP and garden SVG layers and toggles them independently", () => {
     const base = createBuildingModel({ area: 70, floors: 1 });
-    const rooms = buildAutoRooms(base);
-    const mep = synthesizeMep({ rooms, seed: 7 });
-    const garden: GardenZone = {
-      id: "garden-test",
-      kind: "front_setback",
-      label: "Taman depan",
-      function: "udara",
-      level: 0,
-      polygon: [{ x: -1, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 2 }, { x: -1, y: 2 }],
-      areaM2: 2,
-      permeable: true,
-      drainageTarget: "resapan",
+    const alt = searchArchitecturalLayouts(
+      { area: 70, floors: 1, bedrooms: 3, bathrooms: 2, roadDirection: 0, seed: 45 },
+      1,
+      undefined,
+      { nextGen: true },
+    )[0]!;
+    const model = {
+      ...base,
+      rooms: alt.rooms,
+      levels: alt.levels,
+      openings: alt.openings,
+      furniture: alt.furniture,
+      outdoorFeatures: alt.outdoorFeatures,
+      gardens: alt.gardens,
+      mep: alt.mep,
     };
-    const model = { ...base, rooms, mep, gardens: [garden] };
     render(<FloorPlanView model={model} level={0} />);
 
     expect(document.querySelector('[data-layer="mep-light"]')).toBeTruthy();
     expect(document.querySelector('[data-layer="mep-switch"]')).toBeTruthy();
     expect(document.querySelector('[data-layer="mep-outlet"]')).toBeTruthy();
+    expect(document.querySelector('[data-layer="mep-panel"]')).toBeTruthy();
     expect(document.querySelector('[data-layer="mep-pipe"]')).toBeTruthy();
     expect(document.querySelector('[data-layer="garden-airflow"]')).toBeTruthy();
 

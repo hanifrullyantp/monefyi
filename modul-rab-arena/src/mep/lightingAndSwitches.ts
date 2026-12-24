@@ -295,6 +295,7 @@ export function planSwitches(input: MepPlanInput & { lighting: readonly Lighting
       // Saklar hotel 2-arah: bawah & atas tangga
       const pairId = `hotel_stair_${room.level}_${room.id}`;
       const controls = roomLights.map((l) => l.id);
+      const maxLevel = sortedRooms.reduce((max, candidate) => Math.max(max, candidate.level), room.level);
       switches.push({
         id: nextId(),
         roomId: room.id,
@@ -313,7 +314,7 @@ export function planSwitches(input: MepPlanInput & { lighting: readonly Lighting
       switches.push({
         id: nextId(),
         roomId: room.id,
-        level: room.level + 1,
+        level: Math.min(room.level + 1, maxLevel),
         x: upper.x,
         y: upper.y,
         type: "hotel_2way",

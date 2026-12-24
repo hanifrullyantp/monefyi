@@ -6,12 +6,12 @@ export interface StudioCapability {
   description: string;
 }
 
-export const STUDIO_3D_CAPABILITY_REGISTRY_VERSION = '2026-12-18.1';
+export const STUDIO_3D_CAPABILITY_REGISTRY_VERSION = '2026-12-24.1';
 
 export const STUDIO_3D_CAPABILITIES: StudioCapability[] = [
   // Import & UX
-  { id: 'import.froyek-furniture-v1', status: 'partial', description: 'Kompilasi FroyekFurnitureV1 (meter) menjadi ProjectData mm dan ArchFurniture.' },
-  { id: 'import.froyek-furniture-v2', status: 'partial', description: 'Kompilasi FroyekFurnitureV2 dengan room, windowZones, ext[], dan notices[].' },
+  { id: 'import.froyek-furniture-v1', status: 'supported', description: 'Kompilasi FroyekFurnitureV1 (meter) menjadi ProjectData mm dan ArchFurniture.' },
+  { id: 'import.froyek-furniture-v2', status: 'supported', description: 'Kompilasi FroyekFurnitureV2 dengan room, windowZones, ext[], notices[], orientasi dinding, dan laporan tabrakan.' },
   { id: 'import.projectdata-intero', status: 'supported', description: 'Buka dokumen ProjectData (.intero) melalui Buka File, Impor JSON, dan auto-import URL.' },
   { id: 'import.auto-url', status: 'supported', description: 'Auto-import via URL ?import=auto dengan hash #froyek_b64= atau #froyek_lz=.' },
   { id: 'import.postmessage', status: 'supported', description: 'Auto-import dari Canvas AI lewat window.postMessage { type: FROYEK_3D_AUTO_IMPORT }.' },
@@ -29,16 +29,16 @@ export const STUDIO_3D_CAPABILITIES: StudioCapability[] = [
   { id: 'furniture.partial-override', status: 'partial', description: 'Override parsial cabinetSpec dan auto-furnish hanya ruang tanpa furnitur eksplisit.' },
 
   // Kitchen set universal
-  { id: 'kitchen.elevation-override', status: 'missing', description: 'Menghormati position.y eksplisit untuk ambalan melayang dan kabinet bertumpuk.' },
+  { id: 'kitchen.elevation-override', status: 'supported', description: 'Menghormati yM eksplisit untuk ambalan melayang dan kabinet bertumpuk.' },
   { id: 'kitchen.corner-45-diagonal', status: 'missing', description: 'Karkas sudut diagonal 45 derajat dengan pintu miring dan countertop menyatu.' },
   { id: 'kitchen.end-shape', status: 'missing', description: 'Rak ujung trapesium miring atau seperempat lingkaran.' },
-  { id: 'kitchen.floating-shelf', status: 'missing', description: 'Papan ambalan kayu melayang tanpa pipi dengan strip LED hangat.' },
+  { id: 'kitchen.floating-shelf', status: 'partial', description: 'Papan ambalan kayu melayang tanpa pipi dengan dukungan LED; collision dengan kabinet dilaporkan.' },
   { id: 'kitchen.knee-space', status: 'missing', description: 'Ruang lutut kosong pada meja belajar, rias, atau bar.' },
   { id: 'kitchen.base-support', status: 'missing', description: 'Penumpu kaki: plinth, kaki kayu, kaki besi hollow, atau wall-hung.' },
   { id: 'kitchen.waterfall', status: 'missing', description: 'Countertop waterfall turun ke lantai pada ujung bebas.' },
   { id: 'kitchen.countertop-marble-grey', status: 'missing', description: 'Preset countertop marmer abu-abu hangat #9E9A95.' },
   { id: 'kitchen.side-backsplash-return', status: 'missing', description: 'Panel side backsplash return 14 mm pada pipi kabinet tinggi.' },
-  { id: 'kitchen.window-zone', status: 'missing', description: 'Bukaan/jendela dinding dapur pada zona jendela.' },
+  { id: 'kitchen.window-zone', status: 'partial', description: 'Zona jendela dapur dipakai untuk melewati kabinet atas yang bertabrakan dan dicatat sebagai notice.' },
   { id: 'kitchen.sink-matte-black', status: 'missing', description: 'Bak sink dan keran leher angsa hitam matte.' },
   { id: 'kitchen.face-style', status: 'missing', description: 'Gaya muka pintu flat, shaker, beadboard, dan wood slat.' },
   { id: 'kitchen.fluted-glass-led', status: 'missing', description: 'Kaca fluted berbingkai aluminium hitam dengan LED ambalan hangat.' },
@@ -64,6 +64,11 @@ export const STUDIO_3D_CAPABILITIES: StudioCapability[] = [
   // Produksi
   { id: 'production.new-properties-safe', status: 'missing', description: 'Engine produksi (papan, rangka, hardware, HPP) aman untuk seluruh properti ItemConfig baru.' },
 ];
+
+export function renderCapabilityReference(): string {
+  const rows = STUDIO_3D_CAPABILITIES.map((capability) => `| ${capability.id} | ${capability.status} | ${capability.description} |`);
+  return `# Froyek 3D Capability Reference\n\nGenerated from \`src/mcp/capabilities.ts\` registry version \`${STUDIO_3D_CAPABILITY_REGISTRY_VERSION}\`.\n\n| ID | Status | Description |\n| --- | --- | --- |\n${rows.join('\n')}\n`;
+}
 
 export function getStudioCapabilities() {
   return {

@@ -171,6 +171,7 @@ export function makeHandle(spec: HandleSpec, orientation: 'v' | 'h', faceW: numb
   const g = new THREE.Group();
   const L = Math.min(spec.length, orientation === 'h' ? faceW - 60 : spec.length);
   if (spec.type === 'push') return null;
+  g.userData.isHandle = true;
   if (spec.type === 'bar') {
     const bar = cyl(5, 5, L, spec.mat, 0, 0, 22, 16);
     if (orientation === 'h') bar.rotation.z = Math.PI / 2;
@@ -201,6 +202,7 @@ export interface DoorOpts { w: number; h: number; mat: THREE.Material; hinge: 'l
 export function makeDoor(o: DoorOpts): { pivot: THREE.Group; anim: Animatable } {
   const thick = o.thick ?? T;
   const pivot = new THREE.Group();
+  pivot.userData.isDoorPivot = true;
   const dir = o.hinge === 'left' ? 1 : -1;
   const cx = dir * (o.w / 2);
   if (o.glass) {
@@ -230,6 +232,7 @@ export function makeDoor(o: DoorOpts): { pivot: THREE.Group; anim: Animatable } 
 /** Pintu lift-up (engsel atas). Pivot di tepi atas pintu. */
 export function makeLiftDoor(w: number, h: number, mat: THREE.Material, handle: HandleSpec | null): { pivot: THREE.Group; anim: Animatable } {
   const pivot = new THREE.Group();
+  pivot.userData.isDoorPivot = true;
   const d = box(w, h, T, mat, 0, -h / 2, 0); d.userData.isDoor = true; pivot.add(d);
   if (handle) { const hg = makeHandle({ ...handle, length: Math.min(handle.length, w - 80) }, 'h', w); if (hg) { hg.position.set(0, -h + 60, T / 2); pivot.add(hg); } }
   return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0 } };
@@ -240,6 +243,7 @@ export interface DrawerOpts { w: number; h: number; d: number; frontMat: THREE.M
 /** Origin: tengah-x, bawah laci, z = bidang depan carcass (front plate z∈[0,T], box ke -d). */
 export function makeDrawer(o: DrawerOpts): { group: THREE.Group; anim: Animatable } {
   const g = new THREE.Group();
+  g.userData.isDrawer = true;
   const front = box(o.w, o.h, T, o.frontMat, 0, o.h / 2, T / 2); front.userData.isDoor = true; g.add(front);
   const bw = o.w - 2 * GAP - 24, bd = o.d - 40, bh = Math.max(40, o.h - 50);
   const wallT = 12;
@@ -279,11 +283,11 @@ export function ledHex(temp: LedTemp) { return LED_TEMPS.find((t) => t.value ===
 export function makeLedStrip(cache: MatCache, len: number, temp: LedTemp, intensity01: number, withLight = true): { group: THREE.Group; light: THREE.PointLight | null; mesh: THREE.Mesh } {
   const g = new THREE.Group();
   const hex = ledHex(temp);
-  const m = box(len, 5, 10, cache.get(hex, { emissive: hex, emissiveIntensity: 1.6 + intensity01 }), 0, 0, 0);
+  const m = box(len, 5, 10, cache.get(hex, { emissive: hex, emissiveIntensity: 0.6 + 0.3 * intensity01 }), 0, 0, 0);
   m.castShadow = false; m.userData.isLed = true; g.add(m);
   let light: THREE.PointLight | null = null;
   if (withLight) {
-    light = new THREE.PointLight(hex, intensity01 * 6, 1.6, 2);
+    light = new THREE.PointLight(hex, 1 + 0.5 * intensity01, 1.6, 2);
     light.position.set(0, -20, 40); light.userData.isLed = true; light.userData.baseIntensity = intensity01 * 6;
     g.add(light);
   }

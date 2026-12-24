@@ -153,6 +153,7 @@ export function planElectrical(
   const openings = input.openings ?? [];
   const walls = input.walls ?? [];
   const sortedRooms = [...input.rooms].sort((a, b) => a.level - b.level || a.id.localeCompare(b.id));
+  const baseLevel = sortedRooms.length ? Math.min(...sortedRooms.map((r) => r.level)) : 0;
   const outlets: PowerOutlet[] = [];
   let outletSeq = 0;
 
@@ -271,7 +272,7 @@ export function planElectrical(
   const panels: McbPanel[] = [
     {
       id: "MCB-MAIN-L1",
-      level: 1,
+      level: baseLevel,
       x: round2(panelPos.x),
       y: round2(panelPos.y),
       label: "Panel Utama MCB + Grounding",
@@ -279,13 +280,13 @@ export function planElectrical(
       circuitIds: [],
     },
   ];
-  const l2Rooms = sortedRooms.filter((r) => r.level >= 2);
+  const l2Rooms = sortedRooms.filter((r) => r.level > baseLevel);
   if (l2Rooms.length) {
     const subHost = l2Rooms.find((r) => r.fungsi === "tangga") ?? l2Rooms.find((r) => r.fungsi === "koridor") ?? l2Rooms[0];
     const sp = pointOnRoomWall(subHost, 1, 0.5, 0.25);
     panels.push({
       id: "MCB-SUB-L2",
-      level: 2,
+      level: baseLevel + 1,
       x: sp.x,
       y: sp.y,
       label: "Sub-Panel Lantai 2",
@@ -295,7 +296,7 @@ export function planElectrical(
   }
   let feederM = 0;
   for (const panel of panels) {
-    const panelCircuits = circuits.filter((c) => (panel.level === 1 ? c.level <= 1 : c.level >= panel.level));
+    const panelCircuits = circuits.filter((c) => (panel.level === baseLevel ? c.level <= baseLevel : c.level >= panel.level));
     panel.circuitIds = panelCircuits.map((c) => c.id);
     const panelVa = panelCircuits.reduce((s, c) => {
       const acc = circuitMap.get(c.id)!;

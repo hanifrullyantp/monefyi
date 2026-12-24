@@ -398,6 +398,9 @@ function prepareInput(raw: unknown): PreparedInput {
     units = kept;
   }
 
+  if (room) units = units.map((unit) => wallAttachedUnit(unit, room));
+  appendFurnitureCollisionNotices(units, notices);
+
   return {
     raw: input,
     units,
@@ -425,6 +428,33 @@ function rotationOf(unit: FroyekFurnitureUnit): number {
       return 180;
     default:
       return 0;
+  }
+}
+
+function wallAttachedUnit(unit: FroyekFurnitureUnit, room: PreparedInput['room']): FroyekFurnitureUnit {
+  if (!room || unit.kind === 'kitchen_island' || unit.kind === 'kitchen_peninsula') return unit;
+  const orientation = unit.orientation ?? 'back';
+  const x = unit.xM ?? unit.x ?? 0;
+  const z = unit.zM ?? unit.z ?? 0;
+  if (orientation === 'left') return { ...unit, xM: unit.depthM / 2, zM: z, rotationDeg: unit.rotationDeg ?? unit.rotation ?? 90 };
+  if (orientation === 'right') return { ...unit, xM: room.widthMm / 1000 - unit.depthM / 2, zM: z, rotationDeg: unit.rotationDeg ?? unit.rotation ?? -90 };
+  if (orientation === 'front') return { ...unit, xM: x, zM: unit.depthM / 2, rotationDeg: unit.rotationDeg ?? unit.rotation ?? 180 };
+  return { ...unit, xM: x, zM: room.depthMm / 1000 - unit.depthM / 2, rotationDeg: unit.rotationDeg ?? unit.rotation ?? 0 };
+}
+
+function appendFurnitureCollisionNotices(units: FroyekFurnitureUnit[], notices: FroyekNotice[]): void {
+  const boxes = units.map((unit) => {
+    const x = unit.xM ?? unit.x ?? 0; const z = unit.zM ?? unit.z ?? 0;
+    const rotated = Math.abs(rotationOf(unit)) % 180 === 90;
+    const w = rotated ? unit.depthM : unit.lengthM; const d = rotated ? unit.lengthM : unit.depthM;
+    const y = unit.yM ?? unit.y ?? defaultElevationMm(unit) / 1000;
+    return { unit, minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, minY: y, maxY: y + unit.heightM };
+  });
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i]; const b = boxes[j];
+    if (a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ && a.minY < b.maxY && a.maxY > b.minY) {
+      notices.push({ severity: 'warning', element: `${a.unit.id},${b.unit.id}`, userMessage: `Tabrakan furnitur antara ${a.unit.id} dan ${b.unit.id} terdeteksi; posisi dipertahankan.` });
+    }
   }
 }
 
@@ -784,9 +814,10 @@ function buildLed(unit: FroyekFurnitureUnit): LedConfig {
 function buildWalls(prep: PreparedInput, items: Item[]): Wall[] {
   if (prep.room) {
     const { widthMm: w, walls } = prep.room;
-    const list: Wall[] = [{ id: 'w-back', name: 'Dinding Belakang', start: { x: 0, z: -10 }, end: { x: w, z: -10 } }];
-    if (walls === 'L' || walls === 'U') list.push({ id: 'w-left', name: 'Dinding Kiri', start: { x: 0, z: -10 }, end: { x: 0, z: 0 } });
-    if (walls === 'U') list.push({ id: 'w-right', name: 'Dinding Kanan', start: { x: w, z: -10 }, end: { x: w, z: 0 } });
+    const d = prep.room.depthMm;
+    const list: Wall[] = [{ id: 'w-back', name: 'Dinding Belakang', start: { x: 0, z: d }, end: { x: w, z: d } }];
+    if (walls === 'L' || walls === 'U') list.push({ id: 'w-left', name: 'Dinding Kiri', start: { x: 0, z: 0 }, end: { x: 0, z: d } });
+    if (walls === 'U') list.push({ id: 'w-right', name: 'Dinding Kanan', start: { x: w, z: 0 }, end: { x: w, z: d } });
     return list;
   }
   if (items.length === 0) return [];

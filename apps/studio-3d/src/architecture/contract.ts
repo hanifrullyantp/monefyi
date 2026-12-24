@@ -5,6 +5,12 @@ export const HOUSE_SCENE_SCHEMA_VERSION = 'HouseSceneV1' as const;
 export const GEOMETRY_HASH_REGEX = /^[0-9a-f]{16}$/;
 export const MAX_ENGINEERING_GRAPH_ELEMENTS = 4096;
 const finite = z.number().finite();
+/**
+ * Engineering graph coordinates keep the RAB planner's `y` as the second
+ * plan axis for round-trip compatibility and add canonical Studio `z`.
+ * `y` is never world elevation; elevation belongs to `level` plus the scene's
+ * `levels[].elevationM` (and element-specific mounting height).
+ */
 const engineeringPointSchema = z.object({ x: finite, z: finite }).passthrough();
 const engineeringElementSchema = z.object({ id: z.string().min(1) }).passthrough();
 const structuralFoundationSchema = engineeringElementSchema.extend({ level: z.number().int().min(0).max(5), start: engineeringPointSchema, end: engineeringPointSchema, topWidth: finite, bottomWidth: finite, height: finite, aanstamping: finite, sand: finite, depth: finite, elevationZ: finite.optional() });
@@ -165,7 +171,8 @@ export const archRoomSchema = z.object({
   wet: z.boolean(),
   zone: z.enum(['depan', 'tengah', 'belakang']).optional(),
   floorMaterial: z.enum(FLOOR_MATERIALS).default('keramik'),
-  wallColor: z.string().default('#F5F2EB'),
+  /** Warna dinding per ruang; metadata material ini sengaja tidak masuk geometryHash. */
+  wallColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#F5F2EB'),
   wallEnclosure: z.enum(WALL_ENCLOSURES).optional(),
   locked: z.boolean().optional(),
 });

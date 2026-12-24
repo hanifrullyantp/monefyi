@@ -61,7 +61,9 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   const rooms = [...input.rooms].sort((a, b) => a.level - b.level || a.id.localeCompare(b.id));
   const gardens = input.gardens ?? [];
   const openings = input.openings ?? [];
-  const maxLevel = rooms.reduce((m, r) => Math.max(m, r.level), 1);
+  const baseLevel = rooms.length ? Math.min(...rooms.map((r) => r.level)) : 0;
+  const maxLevel = rooms.length ? Math.max(...rooms.map((r) => r.level)) : baseLevel;
+  const floorCount = rooms.length ? maxLevel - baseLevel + 1 : 1;
   const levelHeightM = 3.2;
 
   const roomPoints = rooms.flatMap((r) => r.polygon);
@@ -248,7 +250,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   const waterMeter = addFixture({
     kind: "water_meter",
     label: "Meter PDAM / sumber air bersih",
-    level: 1,
+    level: baseLevel,
     x: round2(Math.min(1.0, siteW * 0.12)),
     y: round2(Math.min(0.8, siteD * 0.08)),
     network: "clean_water",
@@ -256,7 +258,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   });
 
   /* -------------------- 2. Toren, pompa & wet-stack ----------------------- */
-  const groundWet = wetRooms.filter((r) => r.level === 1);
+  const groundWet = wetRooms.filter((r) => r.level === baseLevel);
   const stackSource = groundWet.length ? groundWet : wetRooms.length ? wetRooms : rooms.slice(0, 1);
   const stackCentroid = stackSource.length
     ? {
@@ -267,7 +269,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   const roofTank = addFixture({
     kind: "roof_tank",
     label: "Toren air atas (Roof Tank)",
-    level: maxLevel + 1,
+    level: baseLevel + floorCount,
     x: stackCentroid.x,
     y: stackCentroid.y,
     network: "clean_water",
@@ -276,7 +278,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   addFixture({
     kind: "booster_pump",
     label: "Booster pump / pompa distribusi",
-    level: 1,
+    level: baseLevel,
     x: stackCentroid.x,
     y: stackCentroid.y,
     network: "clean_water",
@@ -302,7 +304,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   const bioSeptic = addFixture({
     kind: "bio_septic_tank",
     label: `Bio-Septic Tank ${septicVolumeM3} m³`,
-    level: 1,
+    level: baseLevel,
     x: septicPos.x,
     y: septicPos.y,
     network: "blackwater",
@@ -332,7 +334,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   const controlTank = addFixture({
     kind: "control_tank",
     label: "Bak kontrol greywater",
-    level: 1,
+    level: baseLevel,
     x: controlPos.x,
     y: controlPos.y,
     network: "greywater",
@@ -365,7 +367,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       addFixture({
         kind: "soakaway",
         label: `Sumur resapan #${i + 1}`,
-        level: 1,
+        level: baseLevel,
         x: pos.x,
         y: pos.y,
         network: "rainwater",
@@ -395,7 +397,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       addFixture({
         kind: "rain_downpipe",
         label: `Talang tegak (rainwater downpipe) #${i + 1}`,
-        level: 1,
+        level: baseLevel,
         x: uniqueCorners[i].x,
         y: uniqueCorners[i].y,
         network: "rainwater",
@@ -439,7 +441,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     const acOut = addFixture({
       kind: "ac_outdoor",
       label: `AC outdoor ${btu} BTU — ${room.name}`,
-      level: 1,
+      level: baseLevel,
       x: outdoorPos.x,
       y: outdoorPos.y,
       network: "hvac_condensate",
@@ -503,7 +505,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   // 6a. Air bersih: meter -> toren (naik) -> header basah; cabang ke setiap fixture
   const meterPt = { x: waterMeter.x, y: waterMeter.y };
   const tankPt = { x: roofTank.x, y: roofTank.y };
-  const riseM = maxLevel * levelHeightM;
+  const riseM = floorCount * levelHeightM;
   const tMeterTank = addPipe(
     "clean_water",
     waterMeter.id,
@@ -544,7 +546,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       'PVC AW 1/2"',
       false,
       undefined,
-      fixture.level > 1 ? (fixture.level - 1) * levelHeightM : 0,
+      fixture.level > baseLevel ? (fixture.level - baseLevel) * levelHeightM : 0,
     );
     cleanWaterBranchM += seg.lengthM;
   }
@@ -564,7 +566,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       'PVC D 4"',
       false,
       2,
-      closet.level > 1 ? (closet.level - 1) * levelHeightM : 0,
+      closet.level > baseLevel ? (closet.level - baseLevel) * levelHeightM : 0,
     );
     blackwaterBranchM += seg.lengthM;
   }
@@ -583,6 +585,23 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       2,
     );
     blackwaterTrunkM = trunk.lengthM;
+  }
+
+  const septicSoakaway = soakaways[0];
+  if (septicSoakaway) {
+    const effluent = addPipe(
+      "blackwater",
+      bioSeptic.id,
+      { x: bioSeptic.x, y: bioSeptic.y },
+      septicSoakaway.id,
+      { x: septicSoakaway.x, y: septicSoakaway.y },
+      4,
+      baseLevel,
+      'PVC D 4"',
+      true,
+      2,
+    );
+    blackwaterTrunkM += effluent.lengthM;
   }
 
   // 6c. Greywater: dapur -> grease trap -> bak kontrol; KM/cuci -> bak kontrol; bak kontrol -> resapan/drainase
@@ -690,7 +709,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       'PVC D 3/4"',
       false,
       undefined,
-      ac.level > 1 ? (ac.level - 1) * levelHeightM : 0,
+      ac.level > baseLevel ? (ac.level - baseLevel) * levelHeightM : 0,
     );
     const gardenTarget = soakaways[0] ?? controlTank;
     const seg2 = addPipe(
@@ -713,8 +732,8 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   /* ------------------------ 7. Ringkasan & skor --------------------------- */
   const wetClustering = input.wetClusteringScore ?? computeWetClusteringScore(rooms);
   let verticalShaftOk = false;
-  for (const upper of wetRooms.filter((r) => r.level >= 2)) {
-    for (const lower of wetRooms.filter((r) => r.level === 1)) {
+  for (const upper of wetRooms.filter((r) => r.level > baseLevel)) {
+    for (const lower of wetRooms.filter((r) => r.level === baseLevel)) {
       if (wetRoomOverlap(upper, lower) >= 1) verticalShaftOk = true;
     }
   }

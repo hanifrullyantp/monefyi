@@ -271,8 +271,9 @@ class ArchMatPool {
         for (let y = 0; y < 256; y += 32) {
           ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
         }
-      }, 6, 6);
-      return this.get('#EDE8DF', { roughness: 0.48, metalness: 0.04, map });
+      }, 1 / 0.6, 1 / 0.6);
+       map?.repeat.set(1 / 0.6, 1 / 0.6);
+       return this.get('#EDE8DF', { roughness: 0.48, metalness: 0.04, map });
     }
     if (kind === 'granit') {
       const map = makeProceduralTex(STATIC_ARCH_TEXTURES, 'arch-granit', 256, 256, (ctx) => {
@@ -284,8 +285,9 @@ class ArchMatPool {
         ctx.strokeRect(128, 0, 128, 128);
         ctx.strokeRect(0, 128, 128, 128);
         ctx.strokeRect(128, 128, 128, 128);
-      }, 5, 5);
-      return this.get('#ECEAE4', { roughness: 0.34, metalness: 0.05, map });
+      }, 1 / 0.6, 1 / 0.6);
+       map?.repeat.set(1 / 0.6, 1 / 0.6);
+       return this.get('#ECEAE4', { roughness: 0.34, metalness: 0.05, map });
     }
     if (kind === 'beton_ekspos') {
       return this.get('#9CA3AF', { roughness: 0.85, metalness: 0.02 });
@@ -302,8 +304,9 @@ class ArchMatPool {
         ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
       }
-    }, 6, 6);
-    return this.get('#ECEAE4', { roughness: 0.4, metalness: 0.04, map });
+    }, 1 / 0.6, 1 / 0.6);
+     map?.repeat.set(1 / 0.6, 1 / 0.6);
+     return this.get('#ECEAE4', { roughness: 0.4, metalness: 0.04, map });
   }
 
   wallMat(kind: ArchWallMaterial, color: string, vertexColors = false): THREE.MeshStandardMaterial {
@@ -480,6 +483,7 @@ function buildWallSegment(
   baseYMm: number,
   openIds: Set<string>,
   levelSolidWalls: ArchWall[] = [],
+  rooms: HouseSceneV1['rooms'] = [],
 ): THREE.Group {
   const g = new THREE.Group();
   const lenM = dist2D(wall.start, wall.end);
@@ -497,6 +501,7 @@ function buildWallSegment(
   const xMaxWall = lenMm + trim.endOffsetMm;
 
   const wallMat = pool.wallMat(wall.material, wall.color, true);
+  const roomFaces = findRoomWallFaces(wall, rooms);
   const sortedOps = [...openings]
     .filter((o) => o.wallId === wall.id)
     .sort((a, b) => a.t - b.t);
@@ -514,6 +519,7 @@ function buildWallSegment(
 
   if (!sortedOps.length) {
     boxPiece(xMinWall, xMaxWall, 0, hMm, wallMat);
+    addRoomWallFaces(g, wall.id, thickMm, lenMm, roomFaces, xMinWall, xMaxWall, hMm, sortedOps, pool);
     tagArch(g, wall.id, 'wall', wall.interior ? 'Dinding Dalam' : 'Dinding Luar');
     return g;
   }
@@ -546,6 +552,7 @@ function buildWallSegment(
   if (cursor < xMaxWall - 10) {
     boxPiece(cursor, xMaxWall, 0, hMm, wallMat);
   }
+  addRoomWallFaces(g, wall.id, thickMm, lenMm, roomFaces, xMinWall, xMaxWall, hMm, sortedOps, pool);
 
   g.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -553,6 +560,68 @@ function buildWallSegment(
   });
   tagArch(g, wall.id, 'wall', wall.interior ? 'Dinding Dalam' : 'Dinding Luar');
   return g;
+}
+
+function findRoomWallFaces(wall: ArchWall, rooms: HouseSceneV1['rooms']): { color: string; side: 1 | -1; startMm: number; endMm: number }[] {
+  const dx = wall.end.x - wall.start.x;
+  const dz = wall.end.z - wall.start.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = -dz / len;
+  const nz = dx / len;
+  return rooms.filter((room) => room.level === wall.level && room.wallColor && room.polygon.length >= 3).flatMap((room) => {
+    const matches: { t: number; side: 1 | -1 }[] = [];
+    for (let index = 0; index < room.polygon.length; index += 1) {
+      const a = room.polygon[index];
+      const b = room.polygon[(index + 1) % room.polygon.length];
+      const near = Math.abs((a.x - wall.start.x) * dz - (a.z - wall.start.z) * dx) / len < 0.03 && Math.abs((b.x - wall.start.x) * dz - (b.z - wall.start.z) * dx) / len < 0.03;
+      if (!near) continue;
+      const t0 = ((a.x - wall.start.x) * dx + (a.z - wall.start.z) * dz) / (len * len);
+      const t1 = ((b.x - wall.start.x) * dx + (b.z - wall.start.z) * dz) / (len * len);
+      const centroid = room.polygon.reduce((sum, point) => ({ x: sum.x + point.x / room.polygon.length, z: sum.z + point.z / room.polygon.length }), { x: 0, z: 0 });
+      const midpoint = { x: wall.start.x + dx * ((t0 + t1) / 2), z: wall.start.z + dz * ((t0 + t1) / 2) };
+      const side = (nx * (centroid.x - midpoint.x) + nz * (centroid.z - midpoint.z) >= 0 ? 1 : -1) as 1 | -1;
+      matches.push({ t: Math.min(t0, t1), side }, { t: Math.max(t0, t1), side });
+    }
+    if (matches.length < 2) return [];
+    const ordered = matches.sort((a, b) => a.t - b.t);
+    return [{ color: room.wallColor, side: ordered[0].side, startMm: Math.max(0, ordered[0].t * len * MM), endMm: Math.min(len * MM, ordered.at(-1)!.t * len * MM) }];
+  });
+}
+
+function addRoomWallFaces(g: THREE.Group, wallId: string, thickMm: number, wallLenMm: number, faces: { color: string; side: 1 | -1; startMm: number; endMm: number }[], xMinWall: number, xMaxWall: number, hMm: number, openings: ArchOpening[], pool: ArchMatPool) {
+  for (const face of faces) {
+    const start = Math.max(xMinWall, face.startMm);
+    const end = Math.min(xMaxWall, face.endMm);
+    if (end <= start) continue;
+    const material = pool.get(face.color, { roughness: 0.82, preserveColorInMaket: true });
+    const cutouts = openings.map((opening) => ({ x0: opening.t * wallLenMm - opening.widthM * MM / 2, x1: opening.t * wallLenMm + opening.widthM * MM / 2, y0: opening.sillM * MM, y1: opening.sillM * MM + opening.heightM * MM }));
+    const intervals = [{ x0: start, x1: end, y0: 0, y1: hMm }];
+    for (const cutout of cutouts) {
+      const next: typeof intervals = [];
+      for (const interval of intervals) {
+        const x0 = Math.max(interval.x0, cutout.x0), x1 = Math.min(interval.x1, cutout.x1);
+        const y0 = Math.max(interval.y0, cutout.y0), y1 = Math.min(interval.y1, cutout.y1);
+        if (x0 >= x1 || y0 >= y1) { next.push(interval); continue; }
+        if (interval.x0 < x0) next.push({ ...interval, x1: x0 });
+        if (x1 < interval.x1) next.push({ ...interval, x0: x1 });
+        if (interval.y0 < y0) next.push({ x0, x1, y0: interval.y0, y1: y0 });
+        if (y1 < interval.y1) next.push({ x0, x1, y0: y1, y1: interval.y1 });
+      }
+      intervals.splice(0, intervals.length, ...next);
+    }
+    for (const interval of intervals) {
+      if (interval.x1 - interval.x0 < 1 || interval.y1 - interval.y0 < 1) continue;
+      const mesh = new THREE.Mesh(pool.trackGeo(new THREE.BoxGeometry(interval.x1 - interval.x0, interval.y1 - interval.y0, 2)), material);
+      mesh.position.set((interval.x0 + interval.x1) / 2, (interval.y0 + interval.y1) / 2, face.side * (thickMm / 2 + 1));
+      mesh.userData.wallColorFace = true;
+      mesh.userData.archId = wallId;
+      mesh.userData.archKind = 'wall';
+      mesh.userData.wallColorSide = face.side;
+      mesh.userData.wallColorRoom = face.color;
+      mesh.userData.wallColorOpenings = openings.map((opening) => opening.id);
+      g.add(mesh);
+    }
+  }
 }
 
 function buildOpeningMesh(
@@ -1296,6 +1365,8 @@ function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: 
   const h = item.hM * MM;
   const d = item.dM * MM;
   const mainMat = pool.get(item.color || '#C9A97A', { roughness: 0.6 });
+  g.userData.archFurnitureShadow = true;
+  g.traverse((object) => { const mesh = object as THREE.Mesh; if (mesh.isMesh) { mesh.castShadow = true; mesh.receiveShadow = true; } });
   const darkMat = pool.get('#2F353B', { roughness: 0.45, metalness: 0.25 });
   const cushionMat = pool.get('#F5F2EB', { roughness: 0.85 });
 
@@ -1361,7 +1432,7 @@ function buildArchFurnitureMesh(pool: ArchMatPool, item: ArchFurniture, elevMm: 
 
   g.position.set(item.xM * MM, elevMm + item.yM * MM, item.zM * MM);
   g.rotation.y = (item.rotationDeg * Math.PI) / 180;
-  tagArch(g, item.id, 'furniture', item.label, false);
+  tagArch(g, item.id, 'furniture', item.label, true);
   return g;
 }
 
@@ -1390,6 +1461,7 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
   grass.position.set(centerX, -22, lotCenterZMm);
   grass.receiveShadow = true;
   grass.castShadow = false;
+  grass.userData.engineeringGround = true;
   pool.addCreaseEdges(grass, 36);
   group.add(grass);
 
@@ -1493,6 +1565,13 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
   for (const lv of scene.levels) {
     if (opts.soloActiveLevel && opts.activeLevel !== undefined && lv.index !== opts.activeLevel) continue;
     const elevMm = lv.elevationM * MM;
+    const levelChildren = new Set(group.children);
+    const levelGroup = new THREE.Group();
+    levelGroup.name = `architecture-level-${lv.index}`;
+    levelGroup.userData.archKind = 'level';
+    levelGroup.userData.level = lv.index;
+    levelGroup.userData.archId = `level-${lv.index}`;
+    group.add(levelGroup);
 
     // Lubang tangga bila level di atas 0
     const holes: Pt2D[][] = [];
@@ -1523,6 +1602,7 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
     // Lantai keramik/parket per ruangan
     for (const r of scene.rooms.filter((rm) => rm.level === lv.index)) {
       const rMesh = buildExtrudedPolygon(pool, r.polygon, 16, pool.floorMat(r.floorMaterial), elevMm + 1);
+      rMesh.userData.floorUvRepeat = 1 / 0.6;
       if (selectedIds.has(r.id)) {
         const hl = buildExtrudedPolygon(
           pool,
@@ -1558,7 +1638,7 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
         }
         continue;
       }
-      const wallGroup = buildWallSegment(pool, w, scene.openings, elevMm, openIds, solidWalls);
+      const wallGroup = buildWallSegment(pool, w, scene.openings, elevMm, openIds, solidWalls, scene.rooms);
       wallGroup.userData.wallNormal = wallNormal2D(w);
       group.add(wallGroup);
     }
@@ -1613,6 +1693,12 @@ export function buildHouseArchitectureGroup(scene: HouseSceneV1, opts: ArchBuild
     if (opts.showFurniture !== false) {
       for (const f of scene.furniture.filter((fn) => fn.level === lv.index)) {
         group.add(buildArchFurnitureMesh(pool, f, elevMm, new Set(opts.openFurnitureIds ?? [])));
+      }
+    }
+    for (const child of [...group.children]) {
+      if (child !== levelGroup && !levelChildren.has(child)) {
+        group.remove(child);
+        levelGroup.add(child);
       }
     }
   }

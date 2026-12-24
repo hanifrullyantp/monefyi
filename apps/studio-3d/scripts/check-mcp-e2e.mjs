@@ -287,7 +287,7 @@ async function main() {
 
     // Uji fallback JSON dari UI saat ini (tool dock → Impor JSON (AI)).
     await page.goto(`${baseUrl}/?bridge=1&nonce=mcp-e2e-import`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Kabinet & Perabot' }).click();
+    await page.getByTestId('tool-group-build').click();
     await page.getByRole('button', { name: 'Impor JSON (AI)' }).click();
     await page.getByRole('button', { name: 'Contoh Rumah' }).click();
     await page.click('text=Validasi JSON');

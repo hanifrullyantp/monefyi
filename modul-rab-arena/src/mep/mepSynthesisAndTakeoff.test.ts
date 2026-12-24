@@ -91,6 +91,13 @@ describe("Sintesis MEP otomatis & takeoff BOQ", () => {
     expect(networks.has("rainwater")).toBe(true);
     expect(mep.plumbing.septicVolumeM3).toBeGreaterThan(0);
     expect(mep.plumbing.soakawayCount).toBeGreaterThanOrEqual(1);
+    const effluent = mep.plumbing.pipes.find((pipe) => pipe.from.startsWith("F-") && pipe.to.startsWith("F-") && pipe.network === "blackwater" && pipe.diameterInch === 4 && pipe.slopePct === 2);
+    const septic = mep.plumbing.fixtures.find((fixture) => fixture.kind === "bio_septic_tank");
+    const soakaway = mep.plumbing.fixtures.find((fixture) => fixture.kind === "soakaway");
+    expect(effluent).toBeDefined();
+    expect(effluent?.from).toBe(septic?.id);
+    expect(effluent?.to).toBe(soakaway?.id);
+    expect(mep.takeoff.lines.find((line) => line.code === "mep.pipa_air_kotor")?.qty).toBe(mep.plumbing.blackwaterTrunkM);
   });
 
   it("takeoff MEP memetakan setiap baris ke workItem katalog dan volume positif", () => {

@@ -94,6 +94,18 @@ function findTargetRoomId(scene: HouseSceneV1, lower: string, selectedIds: strin
   return selectedRoom?.id ?? null;
 }
 
+function colorHex(lower: string): string | null {
+  const hex = lower.match(/#[0-9a-f]{6}\b/i)?.[0];
+  if (hex) return hex.toUpperCase();
+  return WALL_COLORS.find((c) => c.keys.some((key) => lower.includes(key)))?.hex ?? null;
+}
+
+function selectedFurnitureIds(scene: HouseSceneV1, lower: string, selectedIds: string[]): string[] {
+  const selected = scene.furniture.filter((item) => selectedIds.includes(item.id)).map((item) => item.id);
+  if (selected.length && /(ini|terpilih|dipilih)/i.test(lower)) return selected;
+  return scene.furniture.filter((item) => lower.includes(item.label.toLowerCase())).map((item) => item.id);
+}
+
 /**
  * AI Architect Co-pilot deterministik bahasa Indonesia.
  * Menghasilkan daftar ArchCommand tervalidasi + pratinjau diff (tanpa mengarang angka Rupiah).
@@ -108,8 +120,40 @@ export function executeLocalArchAiCommand(
   const lower = text.toLowerCase();
   const commands: ArchCommand[] = [];
 
+  // Perintah lokal yang eksak diprioritaskan sebelum gateway.
+  if (/(gabung|satukan|jadikan satu)/i.test(lower)) {
+    const selectedRooms = scene.rooms.filter((room) => selectedIds.includes(room.id));
+    const roomIds = selectedRooms.length >= 2 ? selectedRooms.slice(0, 2).map((room) => room.id) : scene.rooms.filter((room) => lower.includes(room.name.toLowerCase())).slice(0, 2).map((room) => room.id);
+    if (roomIds.length === 2) commands.push({ type: 'merge_rooms', roomAId: roomIds[0], roomBId: roomIds[1] });
+  }
+
+  if (/(denah|bentuk)\s+l\b|\bl[- ]shape\b/i.test(lower)) {
+    const dims = parseDimsM(lower) ?? { w: 8, d: 10 };
+    const notch = lower.match(/potong(?:an)?\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)/i);
+    commands.push({ type: 'set_l_floorplan', level: activeLevel, widthM: dims.w, depthM: dims.d, notchWidthM: notch ? parseFloat(notch[1].replace(',', '.')) : Math.max(1.5, dims.w * 0.45), notchDepthM: notch ? parseFloat(notch[2].replace(',', '.')) : Math.max(1.5, dims.d * 0.4) });
+  }
+
+  if (/(warna|cat)\s+(?:atap|roof)/i.test(lower)) {
+    const color = colorHex(lower);
+    if (color) commands.push({ type: 'set_roof', color });
+  }
+  if (/(geser|pindah).*(jendela|bukaan)|(?:jendela|bukaan).*?(geser|pindah)/i.test(lower)) {
+    const opening = scene.openings.find((item) => selectedIds.includes(item.id) && /jendela/.test(item.kind)) ?? scene.openings.find((item) => /jendela/.test(item.kind));
+    const amount = lower.match(/(\d+(?:[.,]\d+)?)\s*(cm|meter|m)\b/i);
+    if (opening && amount) {
+      const value = Number(amount[1].replace(',', '.')) * (amount[2] === 'cm' ? 0.01 : 1);
+      commands.push({ type: 'move_opening', targetId: opening.id, deltaM: /kiri|mundur|kembali/i.test(lower) ? -value : value });
+    }
+  }
+
+  if (/(warna|cat)\s+(?:furnitur|mebel)/i.test(lower)) {
+    const color = colorHex(lower);
+    const ids = selectedFurnitureIds(scene, lower, selectedIds);
+    if (color && ids.length) commands.push({ type: 'set_furniture_color', targetIds: ids, color });
+  }
+
   // 1. Buat rumah baru dari deskripsi
-  if (/(buat(?:kan)?|desain(?:kan)?|bangun)\s+(?:rumah|desain)/i.test(lower)) {
+  if (!commands.length && /(buat(?:kan)?|desain(?:kan)?|bangun)\s+(?:rumah|desain)/i.test(lower)) {
     const areaMatch = lower.match(/\b(?:tipe|type|luas)\s*(\d{2,3})\b/i) ?? lower.match(/\b(\d{2,3})\s*(?:m2|m²|meter)\b/i);
     const floorsMatch = lower.match(/(\d)\s*(?:lantai|lt)\b/i);
     const ktMatch = lower.match(/(\d)\s*(?:kamar\s*tidur|kt\b)/i);
@@ -185,7 +229,7 @@ export function executeLocalArchAiCommand(
   }
 
   // 8. Pasang pintu / jendela
-  if (/(pasang|tambah(?:kan)?|beri)\s+(?:pintu|jendela|bouvenlight|kaca\s*mati)/i.test(lower)) {
+  if (/(pasang|tambah(?:kan)?|beri)\s+(?:pintu|jendela|bouvenlight|kaca\s*mati)/i.test(lower) && !/(?:jendela|bukaan).*(?:geser|pindah)|(?:geser|pindah).*(?:jendela|bukaan)/i.test(lower)) {
     let kind: ArchOpeningKind = 'jendela';
     if (/pintu\s*geser|sliding/i.test(lower)) kind = 'pintu_geser';
     else if (/pintu\s*ganda|kup[uo]|double/i.test(lower)) kind = 'pintu_ganda';
@@ -233,7 +277,7 @@ export function executeLocalArchAiCommand(
     else if (/beton\s*ekspos/i.test(lower)) floorMaterial = 'beton_ekspos';
     else if (/batu\s*alam/i.test(lower)) floorMaterial = 'batu_alam';
 
-    const col = WALL_COLORS.find((c) => c.keys.some((k) => lower.includes(k)))?.hex;
+     const col = colorHex(lower);
     const roomId = findTargetRoomId(scene, lower, selectedIds);
     if (floorMaterial || col) {
       commands.push({
@@ -275,7 +319,7 @@ export function executeLocalArchAiCommand(
 
   const applied = applyArchCommands(scene, commands);
   return {
-    reply: `Siap — ${applied.lines.join('; ')}.${scene.rabSnapshot ? ' RAB Froyek otomatis menghitung ulang dampaknya.' : ''}`,
+    reply: applied.violations.length ? `Pratinjau ditolak: ${applied.violations.join(' ')}` : `Siap, pratinjau perubahan tersedia. Belum diterapkan.${scene.rabSnapshot ? ' RAB Froyek akan menghitung ulang setelah diterapkan.' : ''}`,
     commands,
     lines: applied.lines,
     violations: applied.violations,
@@ -283,4 +327,3 @@ export function executeLocalArchAiCommand(
     changed: true,
   };
 }
-

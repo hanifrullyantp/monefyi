@@ -5,6 +5,8 @@ import { fromProjectData, toProjectData } from '../projectdoc/adapter';
 import { isProjectDocV1Enabled } from '../projectdoc/flag';
 import { flushDocHistory } from '../projectdoc/session';
 import { useStore } from '../store';
+import type { ArchCommand } from '../architecture/commands';
+import type { HouseSceneV1 } from '../architecture/contract';
 
 export async function requestAiGateway(utterance: string): Promise<AiGatewayResult> {
   const s = useStore.getState();
@@ -19,6 +21,27 @@ export async function requestAiGateway(utterance: string): Promise<AiGatewayResu
     throw new Error(data?.error || 'Gateway AI tidak menjawab.');
   }
   return data;
+}
+
+export async function requestArchAiGateway(utterance: string, scene: HouseSceneV1, selectedIds: string[]): Promise<AiGatewayResult> {
+  const res = await fetch('/api/3d/ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ domain: 'architecture', utterance, scene, selectedIds }),
+  });
+  const data = await res.json().catch(() => null) as (AiGatewayResult & { error?: string }) | null;
+  if (!res.ok || !data || !Array.isArray(data.archCommands) || !data.archPreview) throw new Error(data?.error || 'Gateway AI arsitektur tidak menjawab.');
+  return data;
+}
+
+export function applyArchGatewayCommands(commands: ArchCommand[], baseRevision: number, baseGeometryHash: string): { ok: boolean; reason?: string } {
+  const s = useStore.getState();
+  if (s.shareMode === 'view' || s.froyekSession.readOnly) return { ok: false, reason: 'Mode lihat-saja tidak dapat menerapkan perubahan.' };
+  if (!s.houseScene) return { ok: false, reason: 'Scene arsitektur tidak tersedia.' };
+  if (s.houseScene.meta.revision !== baseRevision || s.houseScene.meta.geometryHash !== baseGeometryHash) return { ok: false, reason: 'Pratinjau kedaluwarsa karena scene sudah berubah. Kirim ulang perintah.' };
+  const result = s.applyArchCommandsToStore(commands);
+  if (result.violations.length) return { ok: false, reason: result.violations.join(' ') };
+  return { ok: true };
 }
 
 export function applyGatewayCommands(commands: Command[]): boolean {

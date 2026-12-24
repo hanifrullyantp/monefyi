@@ -51,8 +51,11 @@ interface UIState {
   selectedIds: string[]; hoverId: string | null;
   tool: ToolId; viewMode: ViewMode; topSubMode: TopSubMode;
   openIds: string[]; xray: boolean; explode: boolean;
+  explodeAmount: number; explodeHouseAmount: number; explodeSelectedOnly: boolean;
+  cameraPresetRequest: { id: number; preset: 'front' | 'left' | 'right' | 'top' | 'reset' } | null;
+  presentationPhotoRequest: number;
   shareMode: 'view' | 'edit' | null;
-  brightness: number; showPeople: boolean; lightsOn: boolean;
+  brightness: number; ledBrightness: number; showPeople: boolean; lightsOn: boolean;
   appMode: AppMode; prodView: ProdView; prodTab: ProdTab; prices: PriceItem[]; catalog: CatalogItem[]; designThumb: string | null;
   showDimensions: boolean; showDimPanel: boolean; dimLayers: DimLayers; dimUnit: DimUnit; dimDecimals: 0 | 1 | 2;
   arPins: { a: V3 | null; b: V3 | null }; pickingPin: 'a' | 'b' | null;
@@ -89,6 +92,10 @@ interface UIState {
   activeLevel: number;
   roofMode: 'solid' | 'xray' | 'hidden';
   frontWallsHidden: boolean;
+  engineeringLayers: { foundation: boolean; concrete: boolean; rebar: boolean; trusses: boolean; xray: boolean; mep: boolean };
+  exposedBrick: boolean;
+  mepStatus: 'ok' | 'missing' | 'stale'; mepMeshCount: number; mepSkipped: number; mepBuildMs: number;
+  engineeringRebarSkipped: number;
   soloLevel: boolean;
   sectionCut: { enabled: boolean; axis: 'y' | 'x' | 'z'; offsetM: number };
   archTool: ArchToolId;
@@ -152,14 +159,15 @@ export interface EditorStore extends Snapshot, UIState {
   setSelection: (ids: string[]) => void; toggleSelect: (id: string) => void; selectAll: () => void; clearSelection: () => void;
   setTool: (t: ToolId) => void; setViewMode: (v: ViewMode) => void; setTopSubMode: (s: TopSubMode) => void;
   setTheme: (t: Theme) => void; setUiMode: (m: UiMode) => void; toggleOpenMode: () => void; setOpenMode: (o: boolean) => void;
-  setBrightness: (v: number) => void; setShowPeople: (v: boolean) => void; setLightsOn: (v: boolean) => void; toggleLights: () => void;
+  setBrightness: (v: number) => void; setLedBrightness: (v: number) => void; setShowPeople: (v: boolean) => void; setLightsOn: (v: boolean) => void; toggleLights: () => void;
   setLightingPreset: (preset: LightingPresetId) => void;
   setExposure: (v: number) => void;
   setAppMode: (m: AppMode) => void;
   setDim: (p: Partial<{ showDimensions: boolean; dimLayers: DimLayers; dimUnit: DimUnit; dimDecimals: 0 | 1 | 2 }>) => void;
   setProduction: (p: Partial<ProductionSettings>) => void;
   setProdTab: (t: ProdTab) => void;
-  setFrame: (p: Partial<Pick<ProductionSettings, 'frameMaterial' | 'frameView' | 'frameLabels' | 'frameWelds' | 'frameExplode' | 'frameColorBy'>>) => void;
+  setFrame: (p: Partial<Pick<ProductionSettings, 'frameMaterial' | 'frameView' | 'frameLabels' | 'frameWelds' | 'frameExplode' | 'frameColorBy' | 'frameConstruction'>>) => void;
+  setExplodeView: (value: number, selectedOnly?: boolean) => void; setHouseExplode: (value: number) => void;
   setBacksplashHeight: (h: number) => void;
   applyToAll: (patch: ItemPatch) => void;
   applyScope: (scope: ItemScope, patch: ItemPatch) => void;
@@ -229,8 +237,11 @@ const initialUI: UIState = {
   selectedIds: [], hoverId: null,
   tool: 'select', viewMode: 'perspective', topSubMode: storage.get<TopSubMode>('intero_topSubMode', 'all'),
   openIds: [], xray: false, explode: false,
+  explodeAmount: 0, explodeHouseAmount: 0, explodeSelectedOnly: true,
+  cameraPresetRequest: null, presentationPhotoRequest: 0,
   shareMode: null,
   brightness: storage.get<number>('intero_brightness', 1),
+  ledBrightness: storage.get<number>('intero_ledBrightness', 1),
   showPeople: storage.get<boolean>('intero_showPeople', true),
   lightsOn: storage.get<boolean>('intero_lightsOn', true),
   appMode: 'design', prodView: '3d', prodTab: 'rangka', prices: DEFAULT_PRICES, catalog: [], designThumb: null,
@@ -260,6 +271,10 @@ const initialUI: UIState = {
   activeLevel: 0,
   roofMode: 'solid',
   frontWallsHidden: false,
+  engineeringLayers: { foundation: false, concrete: false, rebar: false, trusses: false, xray: false, mep: false },
+  exposedBrick: false,
+  mepStatus: 'missing', mepMeshCount: 0, mepSkipped: 0, mepBuildMs: 0,
+  engineeringRebarSkipped: 0,
   soloLevel: false,
   sectionCut: { enabled: false, axis: 'y', offsetM: 1.5 },
   archTool: 'select',
@@ -500,7 +515,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
       visible: true, locked: false, colorLabel: null, createdAt: new Date().toISOString(),
     };
     const items = repackAll([...st.items, item], st.walls, st.settings);
-    set({ items, dirty: true, ...(opts.select === false ? {} : { selectedIds: [id] }) });
+    set({ items, dirty: true, explodeAmount: 0, ...(opts.select === false ? {} : { selectedIds: [id] }) });
     return id;
   },
   addItems: (inputs) => {
@@ -547,7 +562,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
       }
     }
     items = repackAll(items, st.walls, st.settings);
-    set({ items, dirty: true });
+    set({ items, dirty: true, explodeAmount: 0 });
   },
 
   removeItems: (ids) => {
@@ -685,6 +700,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   }),
   setOpenMode: (o) => set((s) => ({ openIds: o ? s.items.map((i) => i.id) : [] })),
   setBrightness: (v) => { storage.set('intero_brightness', v); set({ brightness: v }); },
+  setLedBrightness: (v: number) => { const ledBrightness = Math.max(0, Math.min(1, v)); storage.set('intero_ledBrightness', ledBrightness); set({ ledBrightness }); },
   setLightingPreset: (preset) => {
     const cfg = getLightingPreset(preset);
     storage.set('froyek_lightingPreset', cfg.id);
@@ -698,7 +714,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   },
   setShowPeople: (v) => { storage.set('intero_showPeople', v); set({ showPeople: v }); },
   setLightsOn: (v) => { storage.set('intero_lightsOn', v); set({ lightsOn: v }); },
-  setAppMode: (m) => set({ appMode: m, selectedIds: m === 'production' ? get().selectedIds : get().selectedIds }),
+  setAppMode: (m) => set({ appMode: m, explodeAmount: m === 'production' ? get().explodeAmount : 0, explodeHouseAmount: m === 'production' ? get().explodeHouseAmount : 0, selectedIds: get().selectedIds }),
   setDim: (p) => {
     if (p.showDimensions !== undefined) storage.set('intero_showDims', p.showDimensions);
     if (p.dimLayers) storage.set('intero_dimLayers', p.dimLayers);
@@ -709,6 +725,8 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setProduction: (p) => set((s) => ({ settings: { ...s.settings, production: { ...s.settings.production, ...p } }, dirty: true })),
   setProdTab: (t) => set({ prodTab: t }),
   setFrame: (p) => set((s) => ({ settings: { ...s.settings, production: { ...s.settings.production, ...p } }, dirty: true })),
+  setExplodeView: (value, selectedOnly = get().explodeSelectedOnly) => set({ explodeAmount: Math.max(0, value), explodeSelectedOnly: selectedOnly }),
+  setHouseExplode: (value) => set({ explodeHouseAmount: Math.max(0, value) }),
   toggleLights: () => set((s) => { const v = !s.lightsOn; storage.set('intero_lightsOn', v); return { lightsOn: v }; }),
   setBacksplashHeight: (h) => {
     const s = get();

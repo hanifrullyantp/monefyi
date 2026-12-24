@@ -1774,10 +1774,11 @@ function preferredMassingFor(typology: LayoutTypology, floors: number, seed: num
 }
 
 function footprintPolygonOfAlternative(alt: LayoutAlternative): Pt[] {
-  const level1 = alt.levels.find((l) => l.index === 1) ?? alt.levels[0];
-  const pts = level1?.footprint?.points;
+  const minLevel = alt.rooms.length ? Math.min(...alt.rooms.map((r) => r.level)) : 0;
+  const groundLevel = alt.levels.find((l) => l.index === minLevel) ?? alt.levels[0];
+  const pts = groundLevel?.footprint?.points;
   if (pts && pts.length >= 4) return ensureCCW(pts.map((p) => ({ x: p.x, y: p.y })));
-  const ground = alt.rooms.filter((r) => r.level === 1);
+  const ground = alt.rooms.filter((r) => r.level === minLevel);
   if (ground.length) {
     const all = ground.flatMap((r) => r.polygon);
     const box = boundingBox(all);
@@ -1798,12 +1799,13 @@ export function enrichAlternativeWithNextGen(
   massingCandidatesInput?: MassingCandidate[],
 ): LayoutAlternative {
   const footprint = footprintPolygonOfAlternative(alt);
+  const minRoomLevel = alt.rooms.length ? Math.min(...alt.rooms.map((r) => r.level)) : 0;
   const fpBox = boundingBox(footprint);
   const W = brief.landWidth ?? Math.max(fpBox.x + fpBox.w + 1, 8);
   const D = brief.landDepth ?? Math.max(fpBox.y + fpBox.h + 1, 8);
   const floors = Math.max(1, brief.floors ?? alt.levels.length);
   const levelArea =
-    alt.area && alt.area > 0 ? alt.area / floors : alt.rooms.filter((r) => r.level === 1).reduce((s, r) => s + polygonArea(r.polygon), 0);
+    alt.area && alt.area > 0 ? alt.area / floors : alt.rooms.filter((r) => r.level === minRoomLevel).reduce((s, r) => s + polygonArea(r.polygon), 0);
   const isHook = Boolean(brief.isHook || (brief.roadSides && brief.roadSides.length >= 2));
   const roadSides: ("front" | "left" | "right" | "back")[] = isHook
     ? ["front", (brief.seed ?? 1) % 2 === 0 ? "right" : "left"]
@@ -1841,7 +1843,7 @@ export function enrichAlternativeWithNextGen(
     site: siteBox,
     footprints: [footprint],
     kdhMinRatio: 0.2,
-    level: 1,
+    level: minRoomLevel,
   });
   const gardens = gardenPlan.gardens.length ? gardenPlan.gardens : massing?.gardens ?? [];
 

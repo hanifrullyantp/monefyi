@@ -55,18 +55,19 @@ export function RabLiveHud() {
   return (
     <div
       data-testid="rab-live-hud"
-      className={`fixed bottom-3 left-3 z-30 max-w-[calc(100vw-24px)] rounded-2xl shadow-xl backdrop-blur-md transition-all ${collapsed ? 'h-[34px]' : 'w-64'}`}
+      className={`fixed top-[112px] right-3 z-50 max-w-[calc(100vw-24px)] rounded-2xl shadow-xl backdrop-blur-md transition-all ${collapsed ? 'h-[34px]' : 'w-64'}`}
       style={{
         background: 'var(--bg-panel)',
         border: '1px solid var(--border)',
         color: 'var(--text-primary)',
+        pointerEvents: 'none',
       }}
     >
       {/* Header / capsule */}
       <div
         className={`flex items-center justify-between cursor-pointer ${collapsed ? 'h-[34px] px-3 gap-2 whitespace-nowrap' : 'px-3.5 py-2.5'}`}
-        style={{ borderBottom: collapsed ? 'none' : '1px solid var(--border)' }}
         onClick={() => setCollapsed((v) => !v)}
+        style={{ borderBottom: collapsed ? 'none' : '1px solid var(--border)', pointerEvents: 'auto' }}
         role="button"
         aria-expanded={!collapsed}
         aria-label="Buka atau lipat rincian RAB live"
@@ -218,7 +219,7 @@ export function RabLiveHud() {
           )}
 
           {/* Actions */}
-          <div className="flex items-center gap-1.5 pt-1">
+          <div className="flex items-center gap-1.5 pt-1" style={{ pointerEvents: 'auto' }}>
             {connected && !s.froyekSession.readOnly && (
               <>
                 <button
@@ -259,4 +260,3 @@ export function RabLiveHud() {
     </div>
   );
 }
-

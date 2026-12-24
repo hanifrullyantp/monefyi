@@ -65,12 +65,12 @@ export async function saveHouseSceneDraft(scene: HouseSceneV1, id = 'draft'): Pr
     savedAt: Date.now(),
   };
   memoryHouseScenes.set(`${getStudioStoragePrefix()}${id}`, record);
+  if (typeof indexedDB === 'undefined') return normalized;
   try {
-    if (typeof indexedDB !== 'undefined') {
-      await db.houseScenes.put(record);
-    }
-  } catch {
-    /* fallback in-memory tetap aktif */
+    await db.houseScenes.put(record);
+  } catch (error) {
+    memoryHouseScenes.delete(`${getStudioStoragePrefix()}${id}`);
+    throw error;
   }
   return normalized;
 }

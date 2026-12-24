@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { archContextChips, executeLocalArchAiCommand } from '../src/architecture/aiArchitect';
+import { applyArchCommands } from '../src/architecture/commands';
 import { generateArchitecturalHouse, polygonArea2D } from '../src/architecture/geometry';
 
 describe('AI Architect Co-pilot & ArchCommand', () => {
@@ -75,5 +76,34 @@ describe('AI Architect Co-pilot & ArchCommand', () => {
     expect(budgeted.nextScene.meta.budgetTargetRp).toBe(250_000_000);
     expect(budgeted.nextScene.spec.finishing).toBe('standar');
   });
-});
 
+  it('mendukung warna per ruang/atap/furnitur, geser jendela, gabung ruang, dan denah L lokal', () => {
+    const room = baseScene.rooms[0];
+    const wall = baseScene.archWalls.find((item) => !item.interior)!;
+    const windowed = { ...baseScene, openings: [...baseScene.openings, { id: 'win-ai', level: wall.level, wallId: wall.id, kind: 'jendela' as const, t: 0.75, widthM: 1.0, heightM: 1.2, sillM: 0.8, swing: 'fixed' as const, frameColor: '#222222' }] };
+    const wallColor = executeLocalArchAiCommand('Cat dinding ruang ini hijau', baseScene, [room.id]);
+    expect(wallColor.commands[0]).toMatchObject({ type: 'set_room_material', targetIds: [room.id], wallColor: '#DCE5DA' });
+    expect(wallColor.nextScene.meta.geometryHash).toBe(baseScene.meta.geometryHash);
+    expect(executeLocalArchAiCommand('Warna atap jadi biru #345678', baseScene).nextScene.roof.color).toBe('#345678');
+    const sofa = baseScene.furniture.find((item) => item.kind === 'sofa_3')!;
+    expect(executeLocalArchAiCommand('Ubah warna furnitur ini merah #AA3344', baseScene, [sofa.id]).nextScene.furniture.find((item) => item.id === sofa.id)?.color).toBe('#AA3344');
+    const movedWindow = executeLocalArchAiCommand('Geser jendela 20 cm ke kiri', windowed, ['win-ai']);
+    expect(movedWindow.commands[0]).toMatchObject({ type: 'move_opening', targetId: 'win-ai', deltaM: -0.2 });
+    expect(movedWindow.violations.length).toBeLessThanOrEqual(1);
+    const twoRooms = { ...baseScene, rooms: [baseScene.rooms[0], { ...baseScene.rooms[1], polygon: baseScene.rooms[1].polygon.map((p) => ({ x: p.x, z: p.z })) }] };
+    const merged = applyArchCommands(twoRooms, [{ type: 'merge_rooms', roomAId: twoRooms.rooms[0].id, roomBId: twoRooms.rooms[1].id }]);
+    expect(merged.violations).toEqual([]);
+    const lPlan = executeLocalArchAiCommand('Buat denah L 8x10m', baseScene);
+    expect(lPlan.commands[0]?.type).toBe('set_l_floorplan');
+    expect(lPlan.nextScene.levels[0].footprint).toHaveLength(6);
+  });
+
+  it('menolak geometri gabung dan geser bukaan yang melanggar batas', () => {
+    const room = baseScene.rooms[0];
+    const invalidMerge = applyArchCommands(baseScene, [{ type: 'merge_rooms', roomAId: room.id, roomBId: 'missing' }]);
+    expect(invalidMerge.violations).toContain('Pilih dua ruang yang berbeda.');
+    const opening = baseScene.openings[0];
+    const invalidMove = applyArchCommands(baseScene, [{ type: 'move_opening', targetId: opening.id, deltaM: 20 }]);
+    expect(invalidMove.violations).toContain('Geseran ditolak karena bukaan akan melewati ujung dinding.');
+  });
+});

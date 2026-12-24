@@ -95,6 +95,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
                       <button
                         type="button"
                         className="flex-1 text-left min-w-0"
+                        data-testid={`saved-house-${h.id}`}
                         onClick={() => {
                           useStore.getState().loadHouseScene(h.scene);
                           toast(`"${h.name}" dibuka`, 'success');

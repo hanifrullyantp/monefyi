@@ -55,7 +55,6 @@ export function FramePanel({ result, parts, compact }: { result: FrameResult; pa
         <div className="flex flex-col gap-1">
           <Toggle label="Warna per profil" hint="Biru tiang · amber rel · ungu sekat · pink pintu" checked={p.frameColorBy === 'profile'} onChange={(v) => set({ frameColorBy: v ? 'profile' : 'material' })} />
           <Toggle label="Label ukuran" checked={p.frameLabels} onChange={(v) => set({ frameLabels: v })} />
-          <Toggle label="Sembunyikan rangka pintu" checked={s.frameHideDoors} onChange={(v) => s.ui({ frameHideDoors: v })} />
           <Toggle label="Sambungan las" checked={p.frameWelds} onChange={(v) => set({ frameWelds: v })} />
         </div>
         {p.frameLabels && (

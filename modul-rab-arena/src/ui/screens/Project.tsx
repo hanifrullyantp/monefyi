@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, Box, Check, CheckCircle2, ChevronRight, Download, FileJson, FileSpreadsheet, FileText, Flag, LayoutGrid, MapPin, MessageCircle, MessageSquare, Mic, MicOff, Pencil, Percent, Printer, Save, Send, ShieldAlert, ShieldCheck, Sparkles, Target, TrendingDown, TrendingUp, Upload, WandSparkles } from "lucide-react";
 import type { BuildingModel, Project, Provenance, RabResult } from "../../data/types";
 import { CONFIG, FINISHING_LABEL, ROOF_LABEL } from "../../data/config";
@@ -15,6 +15,8 @@ import { ModelViewer } from "../../viz3d/Viewer";
 import { numberId, rupiah, shortRupiah } from "../format";
 import { cn } from "../../utils/cn";
 import { BackChip } from "../Shell";
+
+const DedPackagePanel = lazy(() => import("../ded/DedPackagePanel").then((module) => ({ default: module.DedPackagePanel })));
 
 type SpeechLike = { lang: string; interimResults: boolean; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<{ 0: { transcript: string } }>; resultIndex: number }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null };
 
@@ -67,6 +69,7 @@ export function ProjectScreen({ project }: { project: Project }) {
   const [condensed, setCondensed] = useState(false);
   const [inlinePlanDirty, setInlinePlanDirty] = useState(false);
   const [pendingRoute, setPendingRoute] = useState<Route | null>(null);
+  const [dedOpen, setDedOpen] = useState(false);
   const planActionsRef = useRef<{ apply: () => void; reset: () => void } | null>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const m = project.model;
@@ -109,8 +112,9 @@ export function ProjectScreen({ project }: { project: Project }) {
           {has3dStudio && <Button variant="secondary" onClick={() => open3dStudio(project, rab)}><Box className="h-4 w-4" /> Buka di Froyek 3D Studio</Button>}
           <Button variant="secondary" onClick={() => guardedNavigate({ name: "layout", projectId: project.id })}><LayoutGrid className="h-4 w-4" /> Editor denah</Button>
           <Button variant="secondary" onClick={() => guardedNavigate({ name: "planner", projectId: project.id })}><Target className="h-4 w-4" /> Planner harga</Button>
-          <Button onClick={() => guardedNavigate({ name: "rab", projectId: project.id })}><FileText className="h-4 w-4" /> RAB lengkap</Button>
-          <Button variant="secondary" onClick={() => setExportOpen(true)} disabled={!rab}><Download className="h-4 w-4" /> Ekspor</Button>
+           <Button onClick={() => guardedNavigate({ name: "rab", projectId: project.id })}><FileText className="h-4 w-4" /> RAB lengkap</Button>
+           <Button variant="secondary" data-testid="open-ded-package" onClick={() => setDedOpen(true)}><FileText className="h-4 w-4" /> Paket gambar kerja</Button>
+           <Button variant="secondary" onClick={() => setExportOpen(true)} disabled={!rab}><Download className="h-4 w-4" /> Ekspor</Button>
         </div>
       </div>
 
@@ -182,6 +186,7 @@ export function ProjectScreen({ project }: { project: Project }) {
       <AiChatSheet project={project} rab={rab} open={chatOpen} onClose={() => setChatOpen(false)} />
 
       <AssumptionSheet sheetKey={sheetKey} project={project} onClose={() => setSheetKey(null)} onChange={(k, v) => { editAssumption(project.id, k, v); setSheetKey(null); }} onReport={() => { setSheetKey(null); setReportOpen(true); }} onChip={setSheetKey} />
+      {dedOpen && <Modal open={dedOpen} onClose={() => setDedOpen(false)} title="Paket Gambar Kerja Sipil (2D CAD & DXF)" size="xl"><Suspense fallback={<div className="p-6 text-sm text-muted">Memuat paket gambar kerja…</div>}><DedPackagePanel model={m} mep={m.mep} /></Suspense></Modal>}
       {rab && <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} rab={rab} onSubmit={(value, note) => {
         const numeric = Number(value.replace(/[^\d]/g, ""));
         addCorrection({ id: `corr-${Date.now()}`, projectId: project.id, context: { type: m.type, area: m.area, floors: m.floors, location: m.location, finishing: m.finishing }, field: "laporan_total", proposed: rab.total, corrected: numeric > 0 ? numeric : value, at: new Date().toISOString(), approval: "pending", source: "pengguna", total: numeric > 0 ? numeric - rab.total : undefined, perPackage: note ? { catatan: 1 } : undefined });
