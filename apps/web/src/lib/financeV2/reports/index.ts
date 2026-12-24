@@ -4,7 +4,7 @@ import { evaluateReportInvariants } from '@domain/reportInvariants';
 import type { FinanceReportBundle, JournalLineEnriched, ReportFilters } from './types';
 import { buildProfitLossFromLines } from './profitLossReport';
 import { buildBalanceSheetReport } from './balanceSheetReport';
-import { buildCashFlowFromLines } from './cashFlowReport';
+import { buildCashFlowFromLines, sumKasBalance } from './cashFlowReport';
 import { buildProjectReports } from './projectReport';
 import { buildInvestorReport } from './investorReport';
 import {
@@ -143,12 +143,15 @@ export async function buildFinanceReportBundle(filters: ReportFilters): Promise<
     ...(profitLoss.integrityWarnings ?? []),
   ];
 
+  const isMonthStart = /^\d{4}-\d{2}-01$/.test(filters.dateFrom);
+  const priorClosingCash = isMonthStart ? sumKasBalance(filteredBefore) : undefined;
   const invariants = evaluateReportInvariants({
     periodLines: plLines,
     reportedNetProfit: profitLoss.netProfit,
     totalAktiva: balanceSheet.totalAktiva,
     totalPasiva: balanceSheet.totalPasiva,
     openingCash: cashFlow.openingBalance,
+    priorClosingCash,
     accountsLive: canCheckLiveDrift ? ctx.accountsLive : undefined,
     allLinesReplay: canCheckLiveDrift ? allLinesReplay : undefined,
     loaderWarnings: combinedWarnings,
