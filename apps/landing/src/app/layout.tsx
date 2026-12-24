@@ -1,17 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { BRANDS } from "@/lib/brand/brand.config";
 import { isFroyekMarketingHost } from "@/lib/config/publicHosts";
 import "./globals.css";
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-  preload: true,
-  variable: "--font-jakarta",
-});
 
 const brand = BRANDS.estimator;
 
@@ -98,7 +89,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={plusJakartaSans.variable} suppressHydrationWarning>
+    <html lang="id" suppressHydrationWarning>
       <head>
         {/* Meta Pixel Resmi: Aktif instan saat load & terverifikasi oleh Meta Pixel Helper */}
         <script
@@ -175,7 +166,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${plusJakartaSans.className} font-sans antialiased bg-[var(--bg)] text-[var(--ink)]`}
+        className="font-sans antialiased bg-[var(--bg)] text-[var(--ink)]"
         suppressHydrationWarning
       >
         {children}
