@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "track-e-1798117965307",
+  "track": "E",
+  "generatedAt": "2026-12-24T13:12:45.307Z",
+  "actor": "Codex — Content Hub release candidate lokal",
+  "summary": "Content Hub release candidate verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
+  "moduleCodes": [
+    "09"
+  ],
+  "changedFiles": [
+    "apps/landing/src/app/api/admin/content/",
+    "apps/landing/src/app/api/cron/content-tick/route.ts",
+    "apps/landing/src/components/admin/content-hub/",
+    "apps/landing/src/lib/content-hub/",
+    "my-supabase-project/supabase/migrations/20261222100000_admin_content_publishes_updated_at.sql",
+    "my-supabase-project/supabase/migrations/20261224100000_content_hub_drive_oauth_cron.sql",
+    "my-supabase-project/supabase/migrations/20261224140000_admin_content_queue_claim_defaults.sql",
+    "scripts/prepare-content-hub-launch.mjs",
+    "scripts/dev-admin-report.mjs",
+    "scripts/setup-content-autopilot-cron.sql"
+  ],
+  "evidence": [
+    {
+      "kind": "source",
+      "path": "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+      "status": "local"
+    },
+    {
+      "kind": "source",
+      "path": "apps/landing/src/app/api/cron/content-tick/route.ts",
+      "status": "local"
+    },
+    {
+      "kind": "doc",
+      "path": "docs/readiness/modules/09-konten-admin-mcp.md",
+      "status": "local"
+    },
+    {
+      "kind": "verification",
+      "path": "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+      "status": "local"
+    },
+    {
+      "kind": "deployment",
+      "status": "unverified",
+      "note": "No production deploy or Supabase operation was performed."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Content Hub release gates",
+      "command": "apps/landing typecheck, focused test, engine suite, lint, build",
+      "status": "unverified",
+      "exitCode": null,
+      "output": "Recorded before gate execution; final terminal results reported separately."
+    }
+  ],
+  "reportPath": "data/readiness/dev-admin-report.json",
+  "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+  "featureIds": [],
+  "kanban": {
+    "id": "track-e-dev-admin-governance",
+    "title": "Track E · Developer Admin Evidence",
+    "status": "in_progress",
+    "updatedAt": "2026-12-24T13:12:45.307Z",
+    "reportPath": "data/readiness/dev-admin-report.json"
+  },
+  "supabase": {
+    "attempted": false,
+    "reason": "not_requested"
+  }
+}

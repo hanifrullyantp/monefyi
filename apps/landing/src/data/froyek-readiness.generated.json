@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T17:19:13+07:00",
-  "updatedBy": "ML AI Code Agent — Sync Folder Video Google Drive ke Pusat Konten Admin",
+  "updatedAt": "2026-12-24T13:12:45.307Z",
+  "updatedBy": "Codex — Content Hub release candidate lokal",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -2373,6 +2373,35 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-24",
+      "moduleCode": "09",
+      "agent": "Codex — Content Hub release candidate lokal",
+      "summary": "[Track E] Content Hub release candidate verified locally; production deployment, Vault credentials, Drive access, OAuth credentials, and production sync remain unverified.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "09",
+      "agent": "Codex — Content Hub release candidate lokal",
+      "summary": "Memperketat alur cron Content Hub: setup Vault didokumentasikan sebelum dispatcher, queue default paused, Drive sync langsung dan pemulihan job Studio tetap lokal. Skor 09 tetap 86; deploy froyek.com, secret produksi, kredensial Drive/OAuth, dan sinkronisasi folder produksi belum diverifikasi.",
+      "scoreAfter": 86
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "07",
+      "agent": "Codex — Content Hub release candidate lokal",
+      "summary": "Memperjelas prerequisite Vault/pg_cron untuk dispatcher Content Hub dan mempertahankan fail-closed saat secret tidak tersedia. Blocker 07-R2 tetap terbuka; skor tetap 74 dan produksi belum diverifikasi.",
+      "scoreAfter": 74
+    },
+    {
+      "date": "2026-12-24",
+      "moduleCode": "01",
+      "agent": "Codex — Content Hub release candidate lokal",
+      "summary": "Mencatat bahwa relasi traffic organik Content Hub ke akuisisi tetap ada, sementara perubahan masih release candidate lokal. Tidak ada item 01 yang dipindahkan dan skor tetap 77; produksi belum diverifikasi.",
+      "scoreAfter": 77
+    },
     {
       "date": "2026-12-23",
       "moduleCode": "02",

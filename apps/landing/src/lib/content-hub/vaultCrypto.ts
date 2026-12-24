@@ -3,6 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const VAULT_SECRET_KEYS = [
   "gdrive_service_account_json",
+  "gdrive_oauth_client_id",
+  "gdrive_oauth_client_secret",
+  "gdrive_oauth_refresh_token",
+  "gdrive_oauth_access_token",
   "tiktok_client_key",
   "tiktok_client_secret",
   "youtube_client_id",
@@ -17,6 +21,10 @@ export type VaultSecretKey = (typeof VAULT_SECRET_KEYS)[number];
 
 const ENV_FALLBACK_MAP: Record<VaultSecretKey, string[]> = {
   gdrive_service_account_json: ["GOOGLE_SERVICE_ACCOUNT_JSON"],
+  gdrive_oauth_client_id: ["GOOGLE_OAUTH_CLIENT_ID"],
+  gdrive_oauth_client_secret: ["GOOGLE_OAUTH_CLIENT_SECRET"],
+  gdrive_oauth_refresh_token: ["GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN"],
+  gdrive_oauth_access_token: [],
   tiktok_client_key: ["TIKTOK_CLIENT_KEY"],
   tiktok_client_secret: ["TIKTOK_CLIENT_SECRET"],
   youtube_client_id: ["YOUTUBE_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_ID"],
@@ -297,4 +305,3 @@ export async function writeAccountTokens(
   if (error) return { ok: false, error: error.message };
   return { ok: true };
 }
-

@@ -1,5 +1,11 @@
-import crypto from "node:crypto";
 import { z } from "zod";
+import { sha256Hex } from "./sha256";
+
+export { getJakartaNowParts, getJakartaTodayStr } from "./jakartaTime";
+
+function createSha256Hex(input: string): string {
+  return sha256Hex(input);
+}
 
 export type PlatformKey = "tiktok" | "youtube" | "instagram" | "facebook";
 export type AuthMode = "official_api" | "studio_session";
@@ -262,11 +268,7 @@ export function validateSidecarJsonText(rawText: string): SidecarValidationResul
     warnings.push("Disarankan menambahkan #Shorts pada caption YouTube.");
   }
 
-  const idempotencyHash = crypto
-    .createHash("sha256")
-    .update(cleaned)
-    .digest("hex")
-    .slice(0, 16);
+  const idempotencyHash = createSha256Hex(cleaned).slice(0, 16);
 
   return { ok: true, data, warnings, idempotencyHash };
 }
@@ -277,29 +279,9 @@ export function computePublishIdempotencyKey(
   codeSlug: string,
   platform: PlatformKey,
 ): string {
-  return crypto
-    .createHash("sha256")
-    .update(`${scheduledDate.trim()}|${slotWib.trim()}|${codeSlug.trim()}|${platform}`)
-    .digest("hex")
-    .slice(0, 32);
-}
-
-export function getJakartaNowParts(date: Date = new Date()): {
-  dateStr: string;
-  timeStr: string;
-} {
-  const fmt = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const formatted = fmt.format(date); // YYYY-MM-DD HH:mm
-  const [dateStr, timeStr] = formatted.split(" ");
-  return { dateStr, timeStr };
+  return createSha256Hex(
+    `${scheduledDate.trim()}|${slotWib.trim()}|${codeSlug.trim()}|${platform}`,
+  ).slice(0, 32);
 }
 
 export function buildStandardAiPrompt(params: {
@@ -335,4 +317,3 @@ ATURAN BAKU WAJIB:
 4. "captions.youtube" WAJIB <= 100 karakter dan diakhiri "#Shorts".
 5. "preferred_slot_wib" pilih satu dari: "07:30", "11:30", "15:30", "18:30", "20:30".`;
 }
-

@@ -8,6 +8,7 @@ import {
 } from "@/lib/content-hub/schema";
 import {
   autoFillWibSchedule,
+  autoPlanWibSchedule,
   executePublishJob,
 } from "@/lib/content-hub/socialPlatforms";
 import { runWithSupabaseFallback } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
 
   const body = (await req.json().catch(() => ({}))) as {
-    action?: "assign_slot" | "auto_fill" | "publish_now" | "retry_failed";
+    action?: "assign_slot" | "auto_fill" | "auto_plan" | "publish_now" | "retry_failed";
     contentId?: string;
     date?: string;
     dates?: string[];
@@ -119,6 +120,23 @@ export async function POST(req: NextRequest) {
         return { data: out, error: null };
       }
 
+      if (body.action === "auto_plan") {
+        const { data: settings } = await sb
+          .from("admin_content_settings")
+          .select("wib_slots")
+          .eq("id", "default")
+          .maybeSingle();
+        const out = await autoPlanWibSchedule({
+          supabase: sb,
+          platforms: body.platforms?.length ? body.platforms : undefined,
+          slots:
+            Array.isArray(settings?.wib_slots) && settings.wib_slots.length > 0
+              ? settings.wib_slots
+              : DAILY_WIB_SLOTS,
+        });
+        return { data: out, error: null };
+      }
+
       if (body.action === "publish_now") {
         if (!body.publishId) throw new Error("publishId wajib diisi.");
         const out = await executePublishJob({
@@ -182,4 +200,3 @@ export async function DELETE(req: NextRequest) {
   }
   return NextResponse.json({ ok: true });
 }
-

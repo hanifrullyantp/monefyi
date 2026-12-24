@@ -7,21 +7,34 @@ import {
   Calendar,
   CheckCircle2,
   Cpu,
+  Eye,
   Film,
+  FolderOpen,
   Link2,
   Loader2,
+  Rocket,
   RefreshCw,
+  ShieldCheck,
+  SkipForward,
+  Trash2,
 } from "lucide-react";
 import { AccountsVaultPanel } from "./AccountsVaultPanel";
 import { AnalyticsResearchPanel } from "./AnalyticsResearchPanel";
 import { ScheduleQueuePanel } from "./ScheduleQueuePanel";
 import { StudioDrivePanel } from "./StudioDrivePanel";
-import type { DriveFolderOption, HubTabId, PlatformKey } from "./types";
+import { PLATFORM_META, type DriveFolderOption, type HubTabId, type PlatformKey } from "./types";
 import { useContentHub } from "./useContentHub";
 
 export function ContentMcpHubClient() {
   const [activeTab, setActiveTab] = useState<HubTabId>("jadwal");
   const [studioFocusId, setStudioFocusId] = useState<string | null>(null);
+  const [setupFolderLink, setSetupFolderLink] = useState("");
+  const [setupStep, setSetupStep] = useState<"idle" | "syncing" | "review">("idle");
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const [reviewPlatform, setReviewPlatform] = useState<PlatformKey>("tiktok");
+  const [reviewCaptionDraft, setReviewCaptionDraft] = useState<{ key: string; value: string } | null>(null);
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
+  const [selectedPlatformKeys, setSelectedPlatformKeys] = useState<PlatformKey[] | null>(null);
   const { data, loading, busyKey, error, toast, notify, refreshState, callAction } =
     useContentHub();
 
@@ -103,6 +116,204 @@ export function ContentMcpHubClient() {
 
   if (!data) return null;
 
+  const reviewItems = data.items.filter(
+    (item) => item.status !== "published" && !skippedIds.includes(item.id),
+  );
+  const reviewItem = reviewItems.find((item) => item.id === reviewId) || reviewItems[0] || null;
+  const reviewCaptionKey = `${reviewItem?.id || ""}:${reviewPlatform}`;
+  const reviewCaption = reviewCaptionDraft?.key === reviewCaptionKey
+    ? reviewCaptionDraft.value
+    : reviewItem?.platform_variants_json?.captions?.[reviewPlatform] || "";
+  const connectedPlatforms = data.accounts.filter((account) => account.connection_status === "connected");
+  const connectedPlatformKeys = connectedPlatforms.map((account) => account.platform);
+  const activePlatformKeys = (selectedPlatformKeys || connectedPlatformKeys).filter((platform) =>
+    connectedPlatformKeys.includes(platform),
+  );
+  const reviewQueue = reviewItems.filter((item) => item.status === "ready" || item.status === "scheduled");
+
+  const handlePlatformOAuth = async (platform: PlatformKey) => {
+    const res = await callAction<{ authorizeUrl?: string }>(
+      "oauth_start",
+      `/api/admin/content/oauth/${platform}/start`,
+      { method: "POST", body: "{}" },
+    );
+    if (res?.authorizeUrl && typeof window !== "undefined") {
+      window.location.href = res.authorizeUrl;
+    }
+  };
+
+  const handlePlatformBadge = (platform: PlatformKey) => {
+    if (!connectedPlatformKeys.includes(platform)) {
+      void handlePlatformOAuth(platform);
+      return;
+    }
+    setSelectedPlatformKeys((current) => {
+      const active = current || connectedPlatformKeys;
+      return active.includes(platform)
+        ? active.filter((key) => key !== platform)
+        : [...active, platform];
+    });
+  };
+
+  const handleSetup = async () => {
+    if (activePlatformKeys.length === 0) {
+      notify("Hubungkan dan pilih minimal satu platform sebelum menyiapkan jadwal.", "amber");
+      setActiveTab("akun");
+      return;
+    }
+    if (!setupFolderLink.trim()) {
+      notify("Tempel link folder Google Drive terlebih dahulu.", "amber");
+      return;
+    }
+    setSetupStep("syncing");
+    const saved = await callAction(
+      "setup_save",
+      "/api/admin/content/settings",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          settings: {
+            drive_root_folder_name: "Folder Konten Froyek",
+            drive_root_folder_id: setupFolderLink.trim(),
+            queue_paused: true,
+          },
+        }),
+      },
+      "Folder tersimpan. Antrean tetap dijeda untuk review.",
+    );
+    if (!saved) {
+      setSetupStep("idle");
+      return;
+    }
+    const synced = await callAction(
+      "setup_sync",
+      "/api/admin/content/drive/sync",
+      { method: "POST", body: JSON.stringify({ rootFolderId: setupFolderLink.trim() }) },
+      "Drive selesai dipindai.",
+    );
+    if (!synced) {
+      setSetupStep("idle");
+      return;
+    }
+    const scheduled = await callAction(
+      "setup_schedule",
+      "/api/admin/content/schedule",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "auto_plan",
+          platforms: activePlatformKeys,
+        }),
+      },
+      "Draft sudah dimasukkan ke review dan rencana jadwal dibuat.",
+    );
+    if (scheduled) {
+      setSetupStep("review");
+      setActiveTab("studio");
+      setReviewId(null);
+    } else {
+      setSetupStep("idle");
+    }
+  };
+
+  const handleDriveOAuth = async () => {
+    const res = await callAction<{ authorizeUrl?: string }>(
+      "drive_oauth_start",
+      "/api/admin/content/oauth/drive/start",
+      { method: "POST", body: "{}" },
+    );
+    if (res?.authorizeUrl && typeof window !== "undefined") {
+      window.location.href = res.authorizeUrl;
+    } else if (res) {
+      notify("Server tidak mengembalikan URL otorisasi Google Drive.", "rose");
+    }
+  };
+
+  const handleReviewSelection = (id: string) => {
+    setReviewId(id);
+  };
+
+  const handleReviewPlatform = (platform: PlatformKey) => {
+    setReviewPlatform(platform);
+  };
+
+  const handleApproveReview = async () => {
+    if (!reviewItem) return;
+    const result = await callAction(
+      "review_approve",
+      "/api/admin/content/items",
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          id: reviewItem.id,
+          captions: { [reviewPlatform]: reviewCaption },
+          status: reviewItem.status === "scheduled" ? "scheduled" : "ready",
+        }),
+      },
+      "Konten disetujui dan siap diluncurkan.",
+    );
+    if (result) {
+      setReviewCaptionDraft(null);
+    }
+  };
+
+  const handleSkipReview = async () => {
+    if (!reviewItem) return;
+    const queuedJobs = data.publishes.filter(
+      (publish) => publish.content_id === reviewItem.id && publish.status !== "published",
+    );
+    for (const publish of queuedJobs) {
+      const removed = await callAction(
+        "review_skip_job",
+        `/api/admin/content/schedule?id=${encodeURIComponent(publish.id)}`,
+        { method: "DELETE" },
+      );
+      if (!removed) return;
+    }
+    const demoted = await callAction(
+      "review_skip_item",
+      "/api/admin/content/items",
+      { method: "PATCH", body: JSON.stringify({ id: reviewItem.id, status: "draft" }) },
+      "Item dilewati dan job non-published dikeluarkan dari antrean.",
+    );
+    if (demoted) {
+      setSkippedIds((current) => [...new Set([...current, reviewItem.id])]);
+    }
+  };
+
+  const handleLaunch = async () => {
+    if (activePlatformKeys.length === 0) {
+      notify("Hubungkan dan pilih minimal satu platform sebelum Launch.", "amber");
+      setActiveTab("akun");
+      return;
+    }
+    if (reviewQueue.length === 0) {
+      notify("Antrean review kosong. Jalankan setup atau siapkan konten terlebih dahulu.", "amber");
+      return;
+    }
+    if (!confirm(`Setujui batch ${reviewQueue.length} konten yang terlihat di antrean review untuk ${activePlatformKeys.map((platform) => PLATFORM_META[platform].name).join(", ")}? Konten yang sudah direview individual tetap memakai edit/skip.`)) return;
+    const scheduled = await callAction(
+      "launch_schedule",
+      "/api/admin/content/schedule",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          action: "auto_plan",
+          platforms: activePlatformKeys,
+        }),
+      },
+      "Batch antrean review disetujui dan jadwal direncanakan.",
+    );
+    if (!scheduled) return;
+    const launched = await callAction(
+      "launch_unpause",
+      "/api/admin/content/settings",
+      { method: "POST", body: JSON.stringify({ settings: { queue_paused: false } }) },
+      "Auto-Pilot aktif. Konten berjalan sesuai antrean WIB.",
+    );
+    if (launched) setActiveTab("jadwal");
+  };
+
   return (
     <div className="p-4 sm:p-6 space-y-5 pb-16 max-w-[1440px] mx-auto">
       {toast && (
@@ -147,7 +358,9 @@ export function ContentMcpHubClient() {
                   stats.workerOnline ? "bg-[#059669] animate-pulse" : "bg-slate-400"
                 }`}
               />
-              {stats.workerOnline ? "MCP Worker Online" : "Server API Mode"}
+              {stats.workerOnline
+                ? `MCP Worker Online · ${data.workers.find((worker) => Date.now() - new Date(worker.last_heartbeat_at).getTime() < 5 * 60_000)?.host_label || "host tidak diketahui"}`
+                : `Server API · ${Object.values(data.vaultHints).some((hint) => hint.source === "env") ? "env tersedia, worker offline" : "env belum terdeteksi"}`}
             </span>
 
             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${subCls}`}>
@@ -210,23 +423,151 @@ export function ContentMcpHubClient() {
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>KILL SWITCH AKTIF: Seluruh auto-upload terjadwal di server &amp; worker sedang dijeda.</span>
           </div>
-          <button
-            type="button"
-            disabled={busyKey !== null}
-            onClick={() =>
-              void callAction(
-                "toggle_pause",
-                "/api/admin/content/settings",
-                { method: "POST", body: JSON.stringify({ settings: { queue_paused: false } }) },
-                "Antrean auto-upload kembali aktif.",
-              )
-            }
-            className="px-3 py-1 rounded-lg bg-slate-950 text-white text-[11px] font-bold cursor-pointer"
-          >
-            Lanjutkan Antrean
-          </button>
         </div>
       )}
+
+      <div className={`rounded-2xl p-4 sm:p-5 shadow-xs space-y-4 ${cardCls}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className={`text-[11px] font-bold uppercase tracking-[0.12em] ${mutedCls}`}>Content cockpit</div>
+            <h2 className="text-base sm:text-lg font-bold mt-1">Setup 1 Menit <span className={mutedCls}>→</span> Review <span className={mutedCls}>→</span> Launch</h2>
+            <p className={`text-xs mt-1 max-w-2xl ${mutedCls}`}>Tempel satu link folder Drive. Server menyiapkan video, caption, dan jadwal, lalu menahan antrean sampai Anda menyetujui konten.</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-[#059669] border border-emerald-500/20 text-[10px] font-bold">
+            <ShieldCheck className="w-3.5 h-3.5" /> Server-prepared
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {[
+            { label: "Drive", ready: Boolean(data.settings.drive_root_folder_id), detail: data.settings.drive_root_folder_name || "Folder belum dipilih", icon: FolderOpen },
+            { label: "Platform", ready: activePlatformKeys.length > 0, detail: `${activePlatformKeys.length}/${connectedPlatforms.length || 4} platform dipilih`, icon: Link2 },
+            { label: "Engine", ready: !data.settings.queue_paused && stats.workerOnline, detail: data.settings.queue_paused ? "PAUSED (Mode Review Aman)" : "AKTIF OTONOM (5 Slot WIB/Hari)", icon: Cpu },
+          ].map((indicator) => {
+            const Icon = indicator.icon;
+            return (
+              <div key={indicator.label} className={`p-3 rounded-xl flex items-center gap-2.5 ${subCls}`}>
+                <Icon className={`w-4 h-4 ${indicator.ready ? "text-[#059669]" : "text-amber-500"}`} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-bold"><span>{indicator.label}</span><span className={`w-1.5 h-1.5 rounded-full ${indicator.ready ? "bg-[#059669]" : "bg-amber-500"}`} /></div>
+                  <div className={`text-[10.5px] truncate ${mutedCls}`}>{indicator.detail}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`text-[10px] font-bold uppercase tracking-[0.12em] ${mutedCls}`}>Platform Launch</span>
+          {(["youtube", "tiktok", "instagram", "facebook"] as const).map((platform) => {
+            const meta = PLATFORM_META[platform];
+            const connected = connectedPlatformKeys.includes(platform);
+            const selected = activePlatformKeys.includes(platform);
+            return (
+              <button
+                key={platform}
+                type="button"
+                disabled={busyKey !== null}
+                onClick={() => handlePlatformBadge(platform)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[10px] font-bold cursor-pointer disabled:opacity-50 ${
+                  connected && selected
+                    ? `${meta.badgeCls} border-transparent`
+                    : connected
+                    ? "bg-emerald-500/10 text-[#059669] border-emerald-500/40"
+                    : "bg-slate-500/10 text-slate-500 border-slate-400/40"
+                }`}
+                title={connected ? "Klik untuk memilih atau melepas platform" : `Hubungkan ${meta.name} via OAuth`}
+              >
+                <span>{meta.short}</span>
+                <span>{connected ? (selected ? "Connected" : "Connected · Pilih") : "Needs connect"}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            value={setupFolderLink}
+            onChange={(event) => setSetupFolderLink(event.target.value)}
+            placeholder="Tempel link folder Google Drive..."
+            aria-label="Link folder Google Drive untuk setup"
+            className={`flex-1 px-3.5 py-3 rounded-xl text-xs font-mono ${subCls}`}
+          />
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              type="button"
+              disabled={busyKey !== null}
+              onClick={() => void handleSetup()}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#059669] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {setupStep === "syncing" ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              {setupStep === "syncing" ? "Menyiapkan..." : "Sync + Siapkan Review"}
+            </button>
+            <button
+              type="button"
+              disabled={busyKey !== null}
+              aria-busy={busyKey === "drive_oauth_start"}
+              onClick={() => void handleDriveOAuth()}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#059669]/30 text-[#059669] dark:text-emerald-400 text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {busyKey === "drive_oauth_start" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+              {busyKey === "drive_oauth_start" ? "Menghubungkan..." : "Hubungkan Akun Google"}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          <div className={`xl:col-span-4 rounded-xl p-3 space-y-2 ${subCls}`}>
+            <div className="flex items-center justify-between"><h3 className="text-xs font-bold">Review Konten ({reviewItems.length})</h3><span className={`text-[10px] ${mutedCls}`}>{setupStep === "review" ? "Setup selesai" : "Antrean aman"}</span></div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400">{reviewQueue.length} item siap ditinjau dari {reviewItems.length} item terbuka</div>
+            <div className="space-y-1.5 max-h-80 overflow-y-auto">
+              {reviewItems.map((item) => (
+                <button key={item.id} type="button" onClick={() => handleReviewSelection(item.id)} className={`w-full text-left p-2 rounded-lg border cursor-pointer ${item.id === reviewItem?.id ? "border-[#059669] bg-emerald-500/10" : cardCls}`}>
+                  <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-mono text-[#059669]">{item.code_slug}</span><span className="text-[9px] font-bold uppercase">{item.status}</span></div>
+                  <div className="text-xs font-semibold truncate mt-0.5">{item.title || "Tanpa judul"}</div>
+                </button>
+              ))}
+              {reviewItems.length === 0 && <div className={`text-[11px] text-center py-5 ${mutedCls}`}>Belum ada konten untuk direview. Jalankan setup atau buka Studio &amp; Drive.</div>}
+            </div>
+          </div>
+
+          <div className={`xl:col-span-8 rounded-xl p-3 space-y-3 ${subCls}`}>
+            {reviewItem ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="text-sm font-bold">{reviewItem.title}</div><div className={`text-[10.5px] ${mutedCls}`}>{reviewItem.angle_label} · {reviewItem.duration_sec}s · {reviewItem.width}×{reviewItem.height}</div></div><button type="button" onClick={() => { setStudioFocusId(reviewItem.id); setActiveTab("studio"); }} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer bg-emerald-500/10 text-[#059669]"><Eye className="w-3.5 h-3.5" />Buka editor lengkap</button></div>
+                <div className="grid grid-cols-1 md:grid-cols-[150px_1fr] gap-3">
+                  <div className="relative aspect-[9/16] max-h-52 rounded-xl overflow-hidden bg-slate-950">
+                    {reviewItem.drive_file_id && data.streamToken ? <video src={`/api/admin/content/drive/stream/${encodeURIComponent(reviewItem.drive_file_id)}?token=${encodeURIComponent(data.streamToken)}`} controls playsInline preload="metadata" className="w-full h-full object-cover" /> : <div className="h-full flex items-center justify-center p-3 text-center text-[10px] text-emerald-300">Preview video muncul setelah Drive selesai sync.</div>}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1">{(["tiktok", "youtube", "instagram", "facebook"] as const).map((platform) => <button key={platform} type="button" onClick={() => handleReviewPlatform(platform)} className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${reviewPlatform === platform ? "bg-[#059669] text-white" : cardCls}`}>{platform.toUpperCase()}</button>)}</div>
+                    <textarea value={reviewCaption} onChange={(event) => setReviewCaptionDraft({ key: reviewCaptionKey, value: event.target.value })} rows={4} aria-label="Editor caption review" className={`w-full p-2.5 rounded-xl text-xs leading-relaxed ${cardCls}`} />
+                    <div className="flex flex-wrap gap-2">
+                       <button type="button" onClick={() => void handleApproveReview()} disabled={busyKey !== null || !reviewItem.audit_no_overclaim_ok} title={!reviewItem.audit_no_overclaim_ok ? "Perbaiki guardrail anti-overclaim di editor sebelum approve." : undefined} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#059669] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"><CheckCircle2 className="w-3.5 h-3.5" />Setujui item</button>
+                      <button type="button" disabled={busyKey !== null} onClick={() => void handleSkipReview()} className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold cursor-pointer disabled:opacity-50 ${cardCls}`}><SkipForward className="w-3.5 h-3.5" />Lewati</button>
+                      <button type="button" onClick={() => { if (confirm(`Hapus item ${reviewItem.code_slug}?`)) void callAction("review_delete", `/api/admin/content/items?id=${encodeURIComponent(reviewItem.id)}`, { method: "DELETE" }, "Item konten dihapus."); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[11px] font-semibold text-rose-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" />Hapus</button>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : <div className={`py-8 text-center text-xs ${mutedCls}`}>Review akan terisi setelah folder berhasil disinkronkan.</div>}
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-xl border-2 border-emerald-400 bg-slate-950 text-white shadow-lg shadow-emerald-950/20">
+          <div><div className="text-sm font-extrabold">Setujui antrean review sebagai satu batch</div><div className="text-[11px] text-slate-200 mt-1">{reviewQueue.length} item · Kanal: {activePlatformKeys.map((platform) => PLATFORM_META[platform].name).join(", ") || "belum dipilih"}. Persetujuan ini merencanakan seluruh batch yang tampil, lalu membuka antrean.</div></div>
+           <button type="button" disabled={busyKey !== null || reviewQueue.length === 0 || activePlatformKeys.length === 0} onClick={() => void handleLaunch()} className="inline-flex shrink-0 items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-400 text-slate-950 text-sm font-extrabold ring-2 ring-white/70 hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 cursor-pointer disabled:opacity-40"><Rocket className="w-4 h-4" />Setujui Batch &amp; Launch</button>
+        </div>
+
+        <details className={`rounded-xl p-3 ${subCls}`}>
+          <summary className="cursor-pointer text-xs font-bold flex items-center gap-2">Advanced JSON / Vault <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-[#059669] text-[9px]">server-prepared</span></summary>
+          <p className={`mt-2 text-[11px] ${mutedCls}`}>Impor metadata JSON dan konfigurasi folder tetap menggunakan Studio &amp; Drive. Kredensial hanya ditulis melalui Server Vault terenkripsi. Antrean yang dijeda hanya dapat dibuka melalui persetujuan batch di cockpit.</p>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button type="button" onClick={() => setActiveTab("studio")} className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${cardCls}`}>Advanced Studio / JSON</button>
+            <button type="button" onClick={() => setActiveTab("akun")} className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${cardCls}`}>Accounts / Vault</button>
+          </div>
+        </details>
+      </div>
 
       {/* TAB CONTENT (LAZY CONDITIONAL RENDER) */}
       {activeTab === "jadwal" && (

@@ -2,6 +2,11 @@
 
 All notable changes to Monefyi Planner will be documented in this file.
 
+## [Unreleased] - 2026-12-24 - Content Hub hardening
+
+- Added Drive folder sync, OAuth refresh handling, paused first-install queue defaults, and stale Studio job recovery for the admin content hub.
+- Moved Content Hub cron dispatch to Supabase `pg_cron` with a Vault-backed fixed URL and bearer secret prerequisite; production deployment and credentials remain unverified.
+
 ## [2.0.0] - 2026-01-15 - PREMIUM EDITION 🚀
 
 ### 🎨 Major Design Overhaul

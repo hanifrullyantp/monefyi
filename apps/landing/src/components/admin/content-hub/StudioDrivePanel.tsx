@@ -845,12 +845,16 @@ export function StudioDrivePanel({
                     />
                   </label>
                 </div>
-                <textarea
-                  rows={11}
-                  value={sidecarText}
-                  onChange={(e) => setSidecarText(e.target.value)}
-                  className={`w-full p-3 rounded-xl font-mono text-[11px] ${subCls}`}
-                />
+                <details className={`rounded-xl p-3 ${subCls}`}>
+                  <summary className="cursor-pointer text-xs font-semibold">Field JSON sidecar</summary>
+                  <textarea
+                    rows={11}
+                    value={sidecarText}
+                    onChange={(e) => setSidecarText(e.target.value)}
+                    aria-label="JSON sidecar konten"
+                    className={`w-full mt-2 p-3 rounded-xl font-mono text-[11px] ${cardCls}`}
+                  />
+                </details>
                 <div className="flex flex-wrap justify-between gap-2">
                   <button
                     type="button"
@@ -942,4 +946,3 @@ export function StudioDrivePanel({
     </div>
   );
 }
-

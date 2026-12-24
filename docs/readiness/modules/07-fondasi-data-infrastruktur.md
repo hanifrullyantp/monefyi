@@ -28,6 +28,7 @@
 - **`07-R2` [KRITIS] Nonaktifkan legacy JWT `anon` & `service_role` keys pasca audit log klien & rollout `21196f0a`:** Seluruh frontend produksi (`froyek.com`, `estimator.froyek.com`, `froyek.com/app`, `3d.froyek.com`) sudah live, namun legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi (`docs/migration/orch/FINAL.md`).
 
 ## Riwayat Update Agent
+- **2026-12-24 — Content Hub cron prerequisite ordering (`74/100` tetap, produksi belum diverifikasi):** `scripts/setup-content-autopilot-cron.sql` kini didokumentasikan untuk dijalankan setelah migrasi Vault/settings dan sebelum migrasi dispatcher `20261224100000_content_hub_drive_oauth_cron.sql`; dispatcher tetap fail-closed bila secret Vault tidak tersedia. `07-R2` tetap terbuka dan tidak ada perubahan skor atau status produksi.
 - **2026-12-01 — Security & Infra Auditor (`52/100`):** Key baru sudah sinkron; skor ditahan karena migrasi RLS hardening belum dideploy dan legacy keys masih aktif.
 - **2026-12-02 — UI/UX Design System Architect (`52/100`):** Unifikasi token desain RAB Architectural Studio pada `apps/web` & `apps/landing` di branch preview `feat/rab-design-system`.
 - **2026-12-02 — Orkestrator Stabilisasi Produksi (`74/100`):** Menuntaskan `supabase-planner-deploy` `#46871481535` (RLS `0 ERROR`, pencabutan RPC `anon`, Disk I/O, `rab_price_tables`, 73 Edge Functions `ACTIVE`), memasang `VITE_AI_PROXY_ENABLED=true`, dan meluluskan `823/823` tes `apps/web`. Skor naik menjadi `74/100` (raw `82`, ditahan `07-R2`).

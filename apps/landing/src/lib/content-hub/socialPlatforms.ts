@@ -17,10 +17,9 @@ import {
   writeAccountTokens,
 } from "./vaultCrypto";
 import {
-  fetchDriveAccessToken,
   fetchDriveMediaResponse,
   moveDriveFileBetweenFolders,
-  parseServiceAccountCredentials,
+  withDriveCredentialFallback,
 } from "./googleDriveClient";
 
 export interface OAuthStartResult {
@@ -46,7 +45,11 @@ export async function buildOAuthAuthorizeUrl(params: {
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+      scope: [
+        "https://www.googleapis.com/auth/youtube.upload",
+        "https://www.googleapis.com/auth/youtube.readonly",
+        "https://www.googleapis.com/auth/drive.readonly",
+      ].join(" "),
       access_type: "offline",
       prompt: "consent",
       include_granted_scopes: "true",
@@ -621,23 +624,16 @@ export async function refreshStoredAccountToken(params: {
   };
 }
 
-async function resolveDriveBinaryBuffer(params: {
+export async function resolveDriveBinaryBuffer(params: {
   supabase: SupabaseClient;
   driveFileId: string;
   fetchImpl?: typeof fetch;
 }): Promise<{ buffer: ArrayBuffer; contentType: string }> {
-  const saJson = await readVaultPlaintext(params.supabase, "gdrive_service_account_json");
-  if (!saJson) {
-    throw new Error("Service Account JSON Google Drive belum tersimpan di Vault.");
-  }
-  const creds = parseServiceAccountCredentials(saJson);
-  const driveToken = await fetchDriveAccessToken(creds, params.fetchImpl);
-  const mediaRes = await fetchDriveMediaResponse(
-    driveToken,
-    params.driveFileId,
-    null,
-    params.fetchImpl,
-  );
+  const mediaRes = await withDriveCredentialFallback({
+    supabase: params.supabase,
+    fetchImpl: params.fetchImpl,
+    run: (credential) => fetchDriveMediaResponse(credential, params.driveFileId, null, params.fetchImpl),
+  });
   if (!mediaRes.ok) {
     throw new Error(`Gagal mengunduh video dari Google Drive (HTTP ${mediaRes.status}).`);
   }
@@ -647,13 +643,39 @@ async function resolveDriveBinaryBuffer(params: {
   };
 }
 
-export async function executePublishJob(params: {
+interface PublishJobParams {
   supabase: SupabaseClient;
   publishId: string;
   origin: string;
   fetchImpl?: typeof fetch;
-}): Promise<{ ok: boolean; status: string; externalPostId?: string; externalPostUrl?: string; error?: string }> {
-  const { supabase, publishId, origin, fetchImpl = fetch } = params;
+}
+
+interface PublishJobCandidate {
+  id: string;
+  status: string;
+  publish_mode: string;
+  scheduled_date: string;
+  slot_wib: string;
+}
+
+async function claimPublishJob(supabase: SupabaseClient, job: PublishJobCandidate) {
+  // One conditional UPDATE ... RETURNING. Concurrent callers cannot both get the row.
+  const { data, error } = await supabase
+    .from("admin_content_publishes")
+    .update({ status: "uploading", last_error: null })
+    .eq("id", job.id)
+    .eq("status", job.status)
+    .eq("publish_mode", job.publish_mode)
+    .eq("scheduled_date", job.scheduled_date)
+    .eq("slot_wib", job.slot_wib)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function executePublishJob(params: PublishJobParams) {
+  const { supabase, publishId } = params;
 
   const { data: job, error: jobErr } = await supabase
     .from("admin_content_publishes")
@@ -669,88 +691,87 @@ export async function executePublishJob(params: {
       externalPostUrl: job.external_post_url || undefined,
     };
   }
+  if (job.status !== "queued" && job.status !== "failed") {
+    return { ok: false, status: job.status, error: "Status job tidak mengizinkan upload baru." };
+  }
+  const claimed = await claimPublishJob(supabase, job);
+  if (!claimed) return { ok: false, status: "skipped", error: "Job telah berubah atau diklaim proses lain." };
+  return executeClaimedPublishJob(params, claimed);
+}
 
-  const [{ data: item }, { data: account }, { data: settings }] = await Promise.all([
-    supabase.from("admin_content_items").select("*").eq("id", job.content_id).single(),
-    job.account_id
-      ? supabase.from("admin_content_accounts").select("*").eq("id", job.account_id).single()
-      : supabase
-          .from("admin_content_accounts")
-          .select("*")
-          .eq("platform", job.platform)
-          .eq("connection_status", "connected")
-          .limit(1)
-          .maybeSingle(),
-    supabase.from("admin_content_settings").select("*").eq("id", "default").maybeSingle(),
-  ]);
-
-  if (!item) throw new Error("Item konten video tidak ditemukan.");
-
-  const captions = (item.platform_variants_json?.captions || {}) as Partial<Record<PlatformKey, string>>;
-  const caption = captions[job.platform as PlatformKey] || item.title;
-  const overclaims = detectOverclaims(`${item.title} ${caption}`);
-  if (overclaims.length > 0) {
-    const errText = `Tertahan guardrail anti-overclaim: ${overclaims.map((o) => o.bad).join(", ")}`;
-    await supabase
+async function executeClaimedPublishJob(
+  { supabase, publishId, origin, fetchImpl = fetch }: PublishJobParams,
+  job: Record<string, any>,
+): Promise<{ ok: boolean; status: string; externalPostId?: string; externalPostUrl?: string; error?: string }> {
+  async function transition(patch: Record<string, unknown>) {
+    const { data, error } = await supabase
       .from("admin_content_publishes")
-      .update({ status: "failed", last_error: errText })
-      .eq("id", publishId);
-    return { ok: false, status: "failed", error: errText };
+      .update(patch)
+      .eq("id", publishId)
+      .eq("status", "uploading")
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error("Job tidak lagi berstatus uploading.");
   }
 
-  const effectiveMode =
-    job.publish_mode === "studio_session" || account?.auth_mode === "studio_session"
-      ? "studio_session"
-      : "official_api";
+  let item: any;
+  let account: any;
+  let settings: any;
+  let externalPostId = "";
+  let externalPostUrl = "";
+  try {
+    const [itemResult, accountResult, settingsResult] = await Promise.all([
+      supabase.from("admin_content_items").select("*").eq("id", job.content_id).single(),
+      job.account_id
+        ? supabase.from("admin_content_accounts").select("*").eq("id", job.account_id).single()
+        : supabase
+            .from("admin_content_accounts")
+            .select("*")
+            .eq("platform", job.platform)
+            .eq("connection_status", "connected")
+            .limit(1)
+            .maybeSingle(),
+      supabase
+        .from("admin_content_settings")
+        .select("drive_subfolders_json")
+        .eq("id", "default")
+        .maybeSingle(),
+    ]);
+    item = itemResult.data;
+    account = accountResult.data;
+    settings = settingsResult.error ? null : settingsResult.data;
 
-  if (effectiveMode === "studio_session") {
-    await supabase
-      .from("admin_content_publishes")
-      .update({
+    if (!item) throw new Error("Item konten video tidak ditemukan.");
+
+    const captions = (item.platform_variants_json?.captions || {}) as Partial<Record<PlatformKey, string>>;
+    const caption = captions[job.platform as PlatformKey] || item.title;
+    const overclaims = detectOverclaims(`${item.title} ${caption}`);
+    if (overclaims.length > 0) {
+      const errText = `Tertahan guardrail anti-overclaim: ${overclaims.map((o) => o.bad).join(", ")}`;
+      await transition({ status: "failed", last_error: errText });
+      return { ok: false, status: "failed", error: errText };
+    }
+
+    if (job.publish_mode === "studio_session" || account?.auth_mode === "studio_session") {
+      await transition({
         status: "queued",
         publish_mode: "studio_session",
         last_error: null,
-      })
-      .eq("id", publishId);
-    return {
-      ok: true,
-      status: "queued",
-      error: "Menunggu eksekusi Worker Playwright Studio (mode studio_session).",
-    };
-  }
+      });
+      return {
+        ok: true,
+        status: "queued",
+        error: "Menunggu eksekusi Worker Playwright Studio (mode studio_session).",
+      };
+    }
 
-  if (!account) {
-    const msg = `Akun ${job.platform} belum terhubung.`;
-    await supabase
-      .from("admin_content_publishes")
-      .update({
-        status: "failed",
-        retry_count: (job.retry_count || 0) + 1,
-        last_error: msg,
-      })
-      .eq("id", publishId);
-    return { ok: false, status: "failed", error: msg };
-  }
+    if (!account) throw new Error(`Akun ${job.platform} belum terhubung.`);
+    if (!item.drive_file_id) {
+      throw new Error("Video .mp4 belum tertaut ke Google Drive (drive_file_id kosong). Jalankan Sync Drive dahulu.");
+    }
+    await transition({ account_id: account.id });
 
-  if (!item.drive_file_id) {
-    const msg = "Video .mp4 belum tertaut ke Google Drive (drive_file_id kosong). Jalankan Sync Drive dahulu.";
-    await supabase
-      .from("admin_content_publishes")
-      .update({
-        status: "failed",
-        retry_count: (job.retry_count || 0) + 1,
-        last_error: msg,
-      })
-      .eq("id", publishId);
-    return { ok: false, status: "failed", error: msg };
-  }
-
-  await supabase
-    .from("admin_content_publishes")
-    .update({ status: "uploading", account_id: account.id, last_error: null })
-    .eq("id", publishId);
-
-  try {
     let secrets = await readAccountTokens(supabase, account.id);
     if (!secrets.accessToken) {
       throw new Error(`Token akses ${job.platform} kosong. Hubungkan ulang akun.`);
@@ -767,8 +788,6 @@ export async function executePublishJob(params: {
     }
 
     const accessToken = secrets.accessToken!;
-    let externalPostId = "";
-    let externalPostUrl = "";
 
     if (job.platform === "youtube") {
       const { buffer, contentType } = await resolveDriveBinaryBuffer({
@@ -1030,16 +1049,13 @@ export async function executePublishJob(params: {
     }
 
     const publishedAt = new Date().toISOString();
-    await supabase
-      .from("admin_content_publishes")
-      .update({
+    await transition({
         status: "published",
         published_at: publishedAt,
         external_post_id: externalPostId,
         external_post_url: externalPostUrl,
         last_error: null,
-      })
-      .eq("id", publishId);
+      });
 
     // Perbarui status item konten menjadi published apabila seluruh job item sudah tayang
     const { data: siblingJobs } = await supabase
@@ -1063,25 +1079,23 @@ export async function executePublishJob(params: {
       // Pindahkan master .mp4 ke /04_PUBLISHED_ARCHIVE jika folder Drive tersedia
       const sub = (settings?.drive_subfolders_json || {}) as Partial<DriveSubfolderIds>;
       if (sub.archiveId && item.drive_file_id) {
-        const saJson = await readVaultPlaintext(supabase, "gdrive_service_account_json").catch(
-          () => null,
-        );
-        if (saJson) {
-          try {
-            const driveToken = await fetchDriveAccessToken(
-              parseServiceAccountCredentials(saJson),
-              fetchImpl,
-            );
-            await moveDriveFileBetweenFolders(
-              driveToken,
-              item.drive_file_id,
-              sub.archiveId,
-              sub.scheduledId || sub.readyId,
-              fetchImpl,
-            );
-          } catch {
-            // Non-blocking archival move
-          }
+        try {
+          await withDriveCredentialFallback({
+            supabase,
+            fetchImpl,
+            run: async (credential) => {
+              await moveDriveFileBetweenFolders(
+                credential,
+                item.drive_file_id,
+                sub.archiveId!,
+                sub.scheduledId || sub.readyId,
+                fetchImpl,
+              );
+              return true;
+            },
+          });
+        } catch {
+          // Non-blocking archival move
         }
       }
     }
@@ -1089,14 +1103,11 @@ export async function executePublishJob(params: {
     return { ok: true, status: "published", externalPostId, externalPostUrl };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Upload gagal.";
-    await supabase
-      .from("admin_content_publishes")
-      .update({
+    await transition({
         status: "failed",
         retry_count: (job.retry_count || 0) + 1,
         last_error: msg,
-      })
-      .eq("id", publishId);
+      });
     return { ok: false, status: "failed", error: msg };
   }
 }
@@ -1210,6 +1221,132 @@ export async function autoFillWibSchedule(params: {
   return { inserted: insertedRows?.length || 0, skippedConflicts };
 }
 
+export async function autoPlanWibSchedule(params: {
+  supabase: SupabaseClient;
+  platforms?: PlatformKey[];
+  slots?: readonly string[];
+  now?: Date;
+  horizonDays?: number;
+}): Promise<{ inserted: number; plannedItems: number; skippedExisting: number; platforms: PlatformKey[] }> {
+  const {
+    supabase,
+    platforms: requestedPlatforms,
+    slots = DAILY_WIB_SLOTS,
+    now = new Date(),
+    horizonDays = 90,
+  } = params;
+  const { dateStr: today, timeStr: currentTime } = getJakartaNowParts(now);
+  const cleanSlots = slots.map((slot) => String(slot).trim()).filter(Boolean).sort();
+  const horizon = Math.max(1, Math.min(365, Math.trunc(horizonDays)));
+
+  const [{ data: readyItems }, { data: accounts }, { data: existingJobs }] = await Promise.all([
+    supabase
+      .from("admin_content_items")
+      .select("*")
+      .in("status", ["ready", "scheduled"])
+      .eq("audit_no_overclaim_ok", true)
+      .order("wave_number", { ascending: true })
+      .order("sequence_number", { ascending: true }),
+    supabase
+      .from("admin_content_accounts")
+      .select("id, platform, auth_mode, connection_status")
+      .eq("connection_status", "connected")
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("admin_content_publishes")
+      .select("content_id, platform, status")
+      .in("status", ["queued", "uploading", "published"]),
+  ]);
+
+  const accountByPlatform = new Map<PlatformKey, any>();
+  for (const account of accounts || []) {
+    const platform = account.platform as PlatformKey;
+    if (!accountByPlatform.has(platform)) accountByPlatform.set(platform, account);
+  }
+  const platforms = (requestedPlatforms?.length ? requestedPlatforms : [...accountByPlatform.keys()]).filter(
+    (platform): platform is PlatformKey => accountByPlatform.has(platform),
+  );
+  if (platforms.length === 0 || !readyItems?.length || cleanSlots.length === 0) {
+    return { inserted: 0, plannedItems: 0, skippedExisting: 0, platforms };
+  }
+
+  const existingPairs = new Set(
+    (existingJobs || []).map((job) => `${job.content_id}|${job.platform}`),
+  );
+  const availableItems = (readyItems || []).filter((item) =>
+    platforms.some((platform) => !existingPairs.has(`${item.id}|${platform}`)),
+  );
+  const skippedExisting = (readyItems || []).reduce(
+    (count, item) => count + (platforms.every((platform) => existingPairs.has(`${item.id}|${platform}`)) ? 1 : 0),
+    0,
+  );
+  if (availableItems.length === 0) {
+    return { inserted: 0, plannedItems: 0, skippedExisting, platforms };
+  }
+
+  const slotsToPlan: Array<{ date: string; slot: string }> = [];
+  const cursor = new Date(`${today}T00:00:00Z`);
+  for (let day = 0; day < horizon && slotsToPlan.length < availableItems.length; day += 1) {
+    const date = cursor.toISOString().slice(0, 10);
+    for (const slot of cleanSlots) {
+      if (date === today && slot <= currentTime) continue;
+      slotsToPlan.push({ date, slot });
+      if (slotsToPlan.length >= availableItems.length) break;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  const plannedItems: any[] = [];
+  const remaining = [...availableItems];
+  for (const slot of slotsToPlan) {
+    const preferredIndex = remaining.findIndex((item) => item.preferred_slot_wib === slot.slot);
+    const item = remaining.splice(preferredIndex >= 0 ? preferredIndex : 0, 1)[0];
+    if (item) plannedItems.push({ item, slot });
+  }
+
+  const rowsToInsert: Array<Record<string, unknown>> = [];
+  for (const { item, slot } of plannedItems) {
+    for (const platform of platforms) {
+      if (existingPairs.has(`${item.id}|${platform}`)) continue;
+      rowsToInsert.push({
+        content_id: item.id,
+        account_id: accountByPlatform.get(platform)?.id || null,
+        platform,
+        publish_mode: accountByPlatform.get(platform)?.auth_mode === "studio_session" ? "studio_session" : "official_api",
+        scheduled_date: slot.date,
+        slot_wib: slot.slot,
+        status: "queued",
+        idempotency_key: computePublishIdempotencyKey(slot.date, slot.slot, item.code_slug, platform),
+      });
+      existingPairs.add(`${item.id}|${platform}`);
+    }
+  }
+
+  if (rowsToInsert.length === 0) {
+    return { inserted: 0, plannedItems: 0, skippedExisting, platforms };
+  }
+  const { data: insertedRows, error } = await supabase
+    .from("admin_content_publishes")
+    .upsert(rowsToInsert, { onConflict: "idempotency_key", ignoreDuplicates: true })
+    .select("id, content_id");
+  if (error) throw new Error(error.message);
+
+  const scheduledItemIds = Array.from(new Set((insertedRows || []).map((row) => row.content_id)));
+  if (scheduledItemIds.length > 0) {
+    await supabase
+      .from("admin_content_items")
+      .update({ status: "scheduled", updated_at: new Date().toISOString() })
+      .in("id", scheduledItemIds)
+      .eq("status", "ready");
+  }
+  return {
+    inserted: insertedRows?.length || 0,
+    plannedItems: scheduledItemIds.length,
+    skippedExisting,
+    platforms,
+  };
+}
+
 export async function runDueQueueTick(params: {
   supabase: SupabaseClient;
   origin: string;
@@ -1225,28 +1362,49 @@ export async function runDueQueueTick(params: {
 }> {
   const { supabase, origin, now = new Date(), fetchImpl = fetch } = params;
 
-  const { data: settings } = await supabase
-    .from("admin_content_settings")
-    .select("*")
-    .eq("id", "default")
-    .maybeSingle();
+  let settingsResult;
+  try {
+    settingsResult = await supabase
+      .from("admin_content_settings")
+      .select("*")
+      .eq("id", "default")
+      .maybeSingle();
+  } catch {
+    return { ok: false, paused: true, processed: 0, succeeded: 0, failed: 0, results: [] };
+  }
+  const { data: settings, error: settingsError } = settingsResult;
 
-  if (settings?.queue_paused) {
-    return { ok: true, paused: true, processed: 0, succeeded: 0, failed: 0, results: [] };
+  if (settingsError || !settings || settings.queue_paused !== false) {
+    return {
+      ok: !settingsError && Boolean(settings),
+      paused: true,
+      processed: 0,
+      succeeded: 0,
+      failed: 0,
+      results: [],
+    };
   }
 
   const { dateStr, timeStr } = getJakartaNowParts(now);
-  const { data: candidateJobs } = await supabase
-    .from("admin_content_publishes")
-    .select("id, scheduled_date, slot_wib, publish_mode, status")
-    .eq("status", "queued")
-    .eq("publish_mode", "official_api")
-    .lte("scheduled_date", dateStr)
-    .order("scheduled_date", { ascending: true })
-    .order("slot_wib", { ascending: true })
-    .limit(10);
+  let candidateResult;
+  try {
+    candidateResult = await supabase
+      .from("admin_content_publishes")
+      .select("id, scheduled_date, slot_wib, publish_mode, status")
+      .eq("status", "queued")
+      .eq("publish_mode", "official_api")
+      .lte("scheduled_date", dateStr)
+      .order("scheduled_date", { ascending: true })
+      .order("slot_wib", { ascending: true })
+      .limit(10);
+  } catch {
+    return { ok: false, paused: false, processed: 0, succeeded: 0, failed: 0, results: [] };
+  }
+  if (candidateResult.error || !Array.isArray(candidateResult.data)) {
+    return { ok: false, paused: false, processed: 0, succeeded: 0, failed: 0, results: [] };
+  }
 
-  const dueJobs = (candidateJobs || []).filter(
+  const dueJobs = candidateResult.data.filter(
     (j) => j.scheduled_date < dateStr || j.slot_wib <= timeStr,
   );
 
@@ -1255,12 +1413,9 @@ export async function runDueQueueTick(params: {
   const results: Array<{ publishId: string; status: string; error?: string }> = [];
 
   for (const j of dueJobs) {
-    const res = await executePublishJob({
-      supabase,
-      publishId: j.id,
-      origin,
-      fetchImpl,
-    });
+    const claimed = await claimPublishJob(supabase, j);
+    if (!claimed) continue;
+    const res = await executeClaimedPublishJob({ supabase, publishId: j.id, origin, fetchImpl }, claimed);
     if (res.ok) succeeded += 1;
     else failed += 1;
     results.push({ publishId: j.id, status: res.status, error: res.error });
@@ -1269,7 +1424,7 @@ export async function runDueQueueTick(params: {
   return {
     ok: true,
     paused: false,
-    processed: dueJobs.length,
+    processed: results.length,
     succeeded,
     failed,
     results,
@@ -1414,4 +1569,3 @@ export async function fetchApifyTrends(params: {
   if (error) throw new Error(error.message);
   return { inserted: data?.length || 0, items: data || [] };
 }
-

@@ -239,15 +239,6 @@ export const OVERCLAIM_CLIENT_RULES = [
   },
 ] as const;
 
-export function getJakartaTodayStr(): string {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
 export function buildAiSidecarPrompt(params: {
   topicSlug: string;
   seqNum: number;
@@ -281,4 +272,3 @@ ATURAN BAKU WAJIB:
 4. "captions.youtube" WAJIB <= 100 karakter dan diakhiri "#Shorts".
 5. "preferred_slot_wib" pilih satu dari: "07:30", "11:30", "15:30", "18:30", "20:30".`;
 }
-
