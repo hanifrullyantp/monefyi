@@ -86,7 +86,7 @@ export function buildIndex(root = ROOT) {
     const routeEntries = routes.map((file) => ({ path: routePath(file), file })).filter((x) => x.path).sort((a, b) => cmp(`${a.path}:${a.file}`, `${b.path}:${b.file}`));
     const declaredDocs = unique([module.docPath, ...(module.relatedDocs || []), ...(module.contextualDocs || []).map((d) => d.path)]);
     const atoms = [...nodeMap.values()].filter((n) => n.moduleCode === module.code && n.level === 'L4');
-    for (const atom of atoms) for (const evidence of atom.evidence || []) evidenceMappings.push({ moduleId: module.id, nodeId: atom.id, kind: evidence.kind, path: evidence.path, declaredStatus: evidence.status, present: exists(root, evidence.path), matchedFiles: exists(root, evidence.path) ? filesFor(root, [evidence.path]) : [] });
+    for (const atom of atoms) for (const evidence of atom.evidence || []) if (evidence.path) evidenceMappings.push({ moduleId: module.id, nodeId: atom.id, kind: evidence.kind, path: evidence.path, declaredStatus: evidence.status, present: exists(root, evidence.path), matchedFiles: exists(root, evidence.path) ? filesFor(root, [evidence.path]) : [] });
     const moduleEvidence = evidenceMappings.filter((x) => x.moduleId === module.id);
     for (const doc of declaredDocs) documentMappings.push({ path: doc, moduleId: module.id, featureNodeIds: unique([...atoms.filter((n) => (n.docPaths || []).includes(doc)).map((n) => n.id), ...moduleEvidence.filter((x) => x.kind === 'doc' && x.path === doc).map((x) => x.nodeId)]), present: exists(root, doc), includedInIndex: exists(root, doc) });
     const domain = tree.domains?.find((x) => (x.moduleCode || x.id.slice(0, 2)) === module.code);
