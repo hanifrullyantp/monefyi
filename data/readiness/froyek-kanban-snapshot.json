@@ -1,13 +1,18 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-24T13:50:13.971Z",
+  "updatedAt": "2026-12-25T00:19:20.407Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "title": "Track E · Developer Admin Evidence",
       "status": "in_progress",
-      "updatedAt": "2026-12-24T13:50:13.971Z",
-      "reportPath": "data/readiness/dev-admin-report.json"
+      "updatedAt": "2026-12-25T00:19:20.407Z",
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "cardCode": "track-e-dev-admin-governance",
+      "columnStatus": "in_progress",
+      "assignedTeam": "owner",
+      "assigneeName": "Track E Developer Admin",
+      "lastAgentSummary": "Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi."
     }
   ]
 }

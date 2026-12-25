@@ -156,11 +156,6 @@ export function ContentMcpHubClient() {
   };
 
   const handleSetup = async () => {
-    if (activePlatformKeys.length === 0) {
-      notify("Hubungkan dan pilih minimal satu platform sebelum menyiapkan jadwal.", "amber");
-      setActiveTab("akun");
-      return;
-    }
     if (!setupFolderLink.trim()) {
       notify("Tempel link folder Google Drive terlebih dahulu.", "amber");
       return;
@@ -195,6 +190,16 @@ export function ContentMcpHubClient() {
       setSetupStep("idle");
       return;
     }
+
+    // Drive sync and content review are useful before any social account is connected.
+    if (activePlatformKeys.length === 0) {
+      setSetupStep("review");
+      setActiveTab("studio");
+      notify("Drive selesai dipindai. Konten siap direview; hubungkan platform nanti untuk menjadwalkan.", "emerald");
+      setReviewId(null);
+      return;
+    }
+
     const scheduled = await callAction(
       "setup_schedule",
       "/api/admin/content/schedule",
@@ -441,7 +446,7 @@ export function ContentMcpHubClient() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           {[
             { label: "Drive", ready: Boolean(data.settings.drive_root_folder_id), detail: data.settings.drive_root_folder_name || "Folder belum dipilih", icon: FolderOpen },
-            { label: "Platform", ready: activePlatformKeys.length > 0, detail: `${activePlatformKeys.length}/${connectedPlatforms.length || 4} platform dipilih`, icon: Link2 },
+            { label: "Platform", ready: activePlatformKeys.length > 0, detail: activePlatformKeys.length > 0 ? `${activePlatformKeys.length}/${connectedPlatforms.length || 4} platform dipilih` : "Opsional untuk sync & review Drive", icon: Link2 },
             { label: "Engine", ready: !data.settings.queue_paused && stats.workerOnline, detail: data.settings.queue_paused ? "PAUSED (Mode Review Aman)" : "AKTIF OTONOM (5 Slot WIB/Hari)", icon: Cpu },
           ].map((indicator) => {
             const Icon = indicator.icon;

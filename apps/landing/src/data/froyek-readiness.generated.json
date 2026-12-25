@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-24T23:38:50.395Z",
+  "updatedAt": "2026-12-25T00:19:20.407Z",
   "updatedBy": "Kilo — Track E Developer Admin Governance",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -2656,6 +2656,13 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi.",
+          "scoreAfter": null,
+          "reportId": "track-e-006e7f1227725000"
+        },
+        {
           "date": "2026-12-24",
           "agent": "Kilo — Track E Developer Admin Governance",
           "summary": "Menyelamatkan perubahan Content Hub Drive OAuth, folder sync, queue, platform OAuth, cron, dan UI admin sebagai source lokal; belum mengklaim deploy produksi atau kredensial Vault.",
@@ -2680,6 +2687,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-25",
+      "moduleCode": "09",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-006e7f1227725000"
+    },
     {
       "date": "2026-12-24",
       "moduleCode": "01",
