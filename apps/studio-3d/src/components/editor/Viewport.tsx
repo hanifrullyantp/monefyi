@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 import { Compass, Copy, DoorOpen, Focus, Settings2, Trash2, X } from 'lucide-react';
 import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/session';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
@@ -55,6 +56,8 @@ interface StructuralLayersE2EHook {
   cameraPhotoProbe(): unknown;
   explodeDiagnostics(): unknown;
   engineeringDiagnostics(): unknown;
+  setEngineeringLayer(layer: 'rebar' | 'trusses' | 'mep', enabled: boolean): unknown;
+  engineeringLayerProbe(layer: 'rebar' | 'trusses' | 'mep'): unknown;
   capturePresentation(): unknown;
   realEngineeringProbe(): unknown;
   missingStructuralProbe(): unknown;
@@ -378,6 +381,7 @@ export function Viewport() {
       ensureMepFixture: () => {
         const scene = useStore.getState().houseScene;
         if (!scene) return false;
+        if (scene.mep) return true;
         const next = { ...scene, sourceGeometryHash: scene.meta.geometryHash, mep: {
           version: 'MepSystemGraphV1' as const, seed: 22,
           electrical: {
@@ -410,7 +414,31 @@ export function Viewport() {
       explodeProbe: () => ({ mode: st().appMode, amount: st().explodeAmount, houseAmount: st().explodeHouseAmount, positions: st().items.map((item) => ({ id: item.id, position: item.position })) }),
       cameraPhotoProbe: () => ({ cameraPresetRequest: st().cameraPresetRequest, photoRequest: st().presentationPhotoRequest }),
       explodeDiagnostics: () => ({ state: { cabinet: st().explodeAmount, house: st().explodeHouseAmount, appMode: st().appMode }, groups: ctl.getExplodeDiagnostics() }),
-  engineeringDiagnostics: () => ctl.getEngineeringDiagnostics(),
+      engineeringDiagnostics: () => ctl.getEngineeringDiagnostics(),
+      setEngineeringLayer: (layer, enabled) => {
+        const scene = useStore.getState().houseScene;
+        if (!scene) return null;
+        return ctl.setEngineeringLayers({ [layer]: enabled }, scene);
+      },
+      engineeringLayerProbe: (layer) => {
+        const group = layer === 'mep' ? ctl.getMepBuild()?.group : ctl.getStructuralGroup();
+        if (!group) return { layer, meshCount: 0, visibleMeshCount: 0 };
+        let visibleMeshCount = 0;
+        group.traverse((object) => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          for (let parent: THREE.Object3D | null = object; parent; parent = parent.parent) {
+            if (!parent.visible) return;
+          }
+          if (layer === 'mep') visibleMeshCount += 1;
+          else {
+            let tagged: THREE.Object3D | null = object;
+            while (tagged && tagged !== group && tagged.userData.engineeringLayer !== layer) tagged = tagged.parent;
+            if (tagged?.userData.engineeringLayer === layer) visibleMeshCount += 1;
+          }
+        });
+        return { layer, meshCount: group.children.length, visibleMeshCount };
+      },
       capturePresentation: () => ctl.capturePresentation(),
       realEngineeringProbe: () => {
         const scene = st().houseScene;

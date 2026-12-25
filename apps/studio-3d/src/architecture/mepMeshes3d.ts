@@ -39,8 +39,49 @@ function levelElevation(scene: HouseSceneV1, level: number): number {
 function pipe(group: THREE.Group, id: string, network: string, points: Array<{ x?: number; z?: number; y?: number }>, radius: number, worldY: number): boolean {
   if (points.length < 2 || points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.z))) return false;
   const vectors = points.map((point) => new THREE.Vector3(point.x! * MM, worldY * MM, point.z! * MM));
-  const curve = new THREE.CatmullRomCurve3(vectors, false, 'centripetal');
-  const geometry = new THREE.TubeGeometry(curve, Math.max(2, points.length * 8), Math.max(8, radius), 6, false);
+  const unique: THREE.Vector3[] = [];
+  for (const point of vectors) if (!unique.some((candidate) => candidate.distanceToSquared(point) <= 1e-12)) unique.push(point);
+  if (unique.length < 2) return false;
+  const segmentGeometries: THREE.BufferGeometry[] = [];
+  const pipeRadius = Math.max(8, radius);
+  for (let index = 1; index < unique.length; index += 1) {
+    const start = unique[index - 1];
+    const end = unique[index];
+    const direction = end.clone().sub(start);
+    const length = direction.length();
+    if (!Number.isFinite(length) || length <= 1e-8) continue;
+    const segment = new THREE.CylinderGeometry(pipeRadius, pipeRadius, length, 6, 1, false);
+    segment.translate(0, length / 2, 0);
+    segment.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()));
+    segment.translate(start.x, start.y, start.z);
+    segmentGeometries.push(segment);
+  }
+  if (!segmentGeometries.length) return false;
+  const geometry = new THREE.BufferGeometry();
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  let vertexOffset = 0;
+  for (const segment of segmentGeometries) {
+    const position = segment.getAttribute('position');
+    const normal = segment.getAttribute('normal');
+    const uv = segment.getAttribute('uv');
+    for (let index = 0; index < position.count; index += 1) {
+      positions.push(position.getX(index), position.getY(index), position.getZ(index));
+      normals.push(normal.getX(index), normal.getY(index), normal.getZ(index));
+      uvs.push(uv.getX(index), uv.getY(index));
+    }
+    const segmentIndex = segment.getIndex();
+    if (segmentIndex) for (let index = 0; index < segmentIndex.count; index += 1) indices.push(segmentIndex.getX(index) + vertexOffset);
+    vertexOffset += position.count;
+    segment.dispose();
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
   const color = PIPE_COLORS[network] ?? 0x718096;
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.16 }));
   mesh.userData.mepNetwork = network;
@@ -94,8 +135,8 @@ export function buildMepGroup(scene: HouseSceneV1): MepBuild {
     const fixtures = Array.isArray(plumbing?.fixtures) ? plumbing.fixtures : [];
     let fixtureDrawn = 0; let fixtureSkipped = 0;
     for (const raw of fixtures) {
-      const fixture = record(raw); const x = numberField(fixture?.x); const y = numberField(fixture?.y); const z = numberField(fixture?.z);
-      if (!fixture || x === null || y === null || z === null) { fixtureSkipped += 1; continue; }
+      const fixture = record(raw); const x = numberField(fixture?.x); const z = numberField(fixture?.z);
+      if (!fixture || x === null || z === null) { fixtureSkipped += 1; continue; }
       const spec = fixtureKind(stringField(fixture.kind, 'fixture'));
        marker(group, stringField(fixture.id, 'mep-fixture'), spec.meshKind, stringField(fixture.label, spec.label), x, levelElevation(scene, numberField(fixture.level) ?? 0), z, spec.color, spec.size);
       fixtureDrawn += 1;
@@ -104,8 +145,8 @@ export function buildMepGroup(scene: HouseSceneV1): MepBuild {
     const lighting = Array.isArray(electrical?.lighting) ? electrical.lighting : [];
     let lightingDrawn = 0; let lightingSkipped = 0;
     for (const raw of lighting) {
-      const light = record(raw); const x = numberField(light?.x); const y = numberField(light?.y); const z = numberField(light?.z);
-      if (!light || x === null || y === null || z === null) { lightingSkipped += 1; continue; }
+      const light = record(raw); const x = numberField(light?.x); const z = numberField(light?.z);
+      if (!light || x === null || z === null) { lightingSkipped += 1; continue; }
        const level = numberField(light.level) ?? 0;
        const levelData = scene.levels.find((candidate) => candidate.index === level);
        marker(group, stringField(light.id, 'mep-light'), 'light', `Lampu ${stringField(light.type, 'LED')}`, x, levelElevation(scene, level) + (levelData?.heightM ?? 3.2) - (levelData?.slabThicknessM ?? 0.14) - 0.12, z, 0xf4c542, 85);
@@ -114,24 +155,24 @@ export function buildMepGroup(scene: HouseSceneV1): MepBuild {
     account('lighting', lighting.length, lightingDrawn, lightingSkipped);
     let switchDrawn = 0; let switchSkipped = 0;
     for (const raw of Array.isArray(electrical?.switches) ? electrical.switches : []) {
-      const point = record(raw); const x = numberField(point?.x); const y = numberField(point?.y); const z = numberField(point?.z);
-      if (!point || x === null || y === null || z === null) { switchSkipped += 1; continue; }
+      const point = record(raw); const x = numberField(point?.x); const z = numberField(point?.z);
+      if (!point || x === null || z === null) { switchSkipped += 1; continue; }
        marker(group, stringField(point.id, 'mep-switch'), 'switch', 'Saklar', x, levelElevation(scene, numberField(point.level) ?? 0) + 1.2, z, 0x35a76f, 52);
       switchDrawn += 1;
     }
     account('switches', Array.isArray(electrical?.switches) ? electrical.switches.length : 0, switchDrawn, switchSkipped);
     let outletDrawn = 0; let outletSkipped = 0;
     for (const raw of Array.isArray(electrical?.outlets) ? electrical.outlets : []) {
-      const point = record(raw); const x = numberField(point?.x); const y = numberField(point?.y); const z = numberField(point?.z);
-      if (!point || x === null || y === null || z === null) { outletSkipped += 1; continue; }
+      const point = record(raw); const x = numberField(point?.x); const z = numberField(point?.z);
+      if (!point || x === null || z === null) { outletSkipped += 1; continue; }
        marker(group, stringField(point.id, 'mep-outlet'), 'outlet', 'Stopkontak', x, levelElevation(scene, numberField(point.level) ?? 0) + 0.3, z, 0x9c55bf, 55);
       outletDrawn += 1;
     }
     account('outlets', Array.isArray(electrical?.outlets) ? electrical.outlets.length : 0, outletDrawn, outletSkipped);
     let panelDrawn = 0; let panelSkipped = 0;
     for (const raw of Array.isArray(electrical?.panels) ? electrical.panels : []) {
-      const panel = record(raw); const x = numberField(panel?.x); const y = numberField(panel?.y); const z = numberField(panel?.z);
-      if (!panel || x === null || y === null || z === null) { panelSkipped += 1; continue; }
+      const panel = record(raw); const x = numberField(panel?.x); const z = numberField(panel?.z);
+      if (!panel || x === null || z === null) { panelSkipped += 1; continue; }
       const box = new THREE.Mesh(new THREE.BoxGeometry(180, 260, 80), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.35, roughness: 0.45 }));
        box.position.set(x * MM, (levelElevation(scene, numberField(panel.level) ?? 0) + 1.4) * MM, z * MM);
       group.add(tagged(box, stringField(panel.id, 'mep-panel'), 'mcb', stringField(panel.label, 'Panel MCB')));

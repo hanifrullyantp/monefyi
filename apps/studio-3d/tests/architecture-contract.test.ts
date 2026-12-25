@@ -118,6 +118,14 @@ describe('HouseSceneV1 contract (3d-intero-app)', () => {
     expect(changedColor.meta.geometryHash).toBe(withColor.meta.geometryHash);
   });
 
+  it('menerima inti scene oversized dan menandai engineering graph yang dipangkas', () => {
+    const oversized = { ...sampleScene, structural: { items: 'x'.repeat(300_000) } };
+    const parsed = parseHouseSceneV1(oversized);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.rooms).toHaveLength(1);
+    expect(parsed?.engineeringOmitted?.structural).toBe(true);
+  });
+
   it('menerima graph engineering bounded dengan field tambahan dan mempertahankan hash lama', () => {
     const scene = {
       ...sampleScene,

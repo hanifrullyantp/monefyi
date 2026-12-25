@@ -9,6 +9,7 @@ import { generateLayouts } from '@rab-module/geometry/solver';
 import { computeGeometryHash, projectToHouseScene, type HouseSceneV1 } from '@rab-module/integration/houseSceneContract';
 import {
   MAX_ARCH_HASH_CHARS,
+  MAX_BRIDGE_PAYLOAD_BYTES,
   buildFroyek3dStudioUrl,
   buildFroyekStudioLaunchPlan,
   computeProjectAndRabFromScene,
@@ -22,6 +23,7 @@ import {
   openFroyekStudioTab,
   openInteroOneWayTab,
   resolveFroyek3dBaseUrl,
+  prepareHouseSceneForTransport,
 } from './froyek3dBridge';
 import type { EstimationFormDraft, EstimationItemDraft } from '../types/estimator';
 import type { DealMemoryEnvelope } from './manager/managerContract';
@@ -201,6 +203,16 @@ describe('services/froyek3dBridge', () => {
     expect(largePlan.transportMode).toBe('postmessage_init');
     expect(largePlan.url).toBe('https://3d.froyek.com/?bridge=1&nonce=nonce-large-1&hostOrigin=https%3A%2F%2Fapp.froyek.com');
     expect(largePlan.url).not.toContain('#arch=');
+  });
+
+  it('memangkas graph engineering bertahap tanpa menghilangkan inti scene', () => {
+    const scene = projectToHouseScene(makeLargeProject());
+    const bounded = prepareHouseSceneForTransport(scene, 32 * 1024);
+    expect(new TextEncoder().encode(JSON.stringify(bounded)).byteLength).toBeLessThanOrEqual(32 * 1024);
+    expect(bounded.rooms.length).toBe(scene.rooms.length);
+    expect(bounded.engineeringOmitted).toBeDefined();
+    expect(bounded.structural || bounded.mep || (bounded.engineeringOmitted?.structural && bounded.engineeringOmitted?.mep)).toBeTruthy();
+    expect(MAX_BRIDGE_PAYLOAD_BYTES).toBe(256 * 1024);
   });
 
   it('openFroyekStudioTab membuka tab tanpa noopener, sedangkan openInteroOneWayTab memakai noopener,noreferrer', () => {

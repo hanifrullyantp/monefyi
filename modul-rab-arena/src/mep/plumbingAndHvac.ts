@@ -36,6 +36,68 @@ export interface PlumbingHvacPlan {
 }
 
 const LARGE_BATHROOM_AREA_M2 = 5;
+const OUTDOOR_POINT_CLEARANCE_M = 0.35;
+
+function pointOnPolygonBoundary(pt: Pt, polygon: readonly Pt[], tolerance = 0.01): boolean {
+  return polygon.some((a, index) => {
+    const b = polygon[(index + 1) % polygon.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length2 = dx * dx + dy * dy;
+    if (length2 < 1e-9) return Math.hypot(pt.x - a.x, pt.y - a.y) <= tolerance;
+    const t = Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / length2));
+    return Math.hypot(pt.x - (a.x + t * dx), pt.y - (a.y + t * dy)) <= tolerance;
+  });
+}
+
+function pointInOrOnPolygon(pt: Pt, polygon: readonly Pt[]): boolean {
+  return pointOnPolygonBoundary(pt, polygon) || pointInPolygon(pt, [...polygon]);
+}
+
+function siteCandidates(siteW: number, siteD: number): Pt[] {
+  const inset = Math.min(OUTDOOR_POINT_CLEARANCE_M, siteW / 2, siteD / 2);
+  const points: Pt[] = [];
+  const addEdge = (length: number, makePoint: (offset: number) => Pt) => {
+    const divisions = Math.max(1, Math.ceil(length));
+    for (let i = 0; i <= divisions; i++) points.push(makePoint((length * i) / divisions));
+  };
+  addEdge(siteW - inset * 2, (offset) => ({ x: round2(inset + offset), y: round2(inset) }));
+  addEdge(siteD - inset * 2, (offset) => ({ x: round2(siteW - inset), y: round2(inset + offset) }));
+  addEdge(siteW - inset * 2, (offset) => ({ x: round2(siteW - inset - offset), y: round2(siteD - inset) }));
+  addEdge(siteD - inset * 2, (offset) => ({ x: round2(inset), y: round2(siteD - inset - offset) }));
+  return points.filter((point, index) => points.findIndex((other) => other.x === point.x && other.y === point.y) === index);
+}
+
+function resolveOutdoorPoint(
+  preferred: Pt,
+  footprint: readonly Pt[],
+  siteW: number,
+  siteD: number,
+  knownSite: boolean,
+  used: readonly Pt[] = [],
+  minimumDistanceM = 0.5,
+): { point: Pt; constrained: boolean } {
+  if (!knownSite) return { point: preferred, constrained: false };
+  const candidates = siteCandidates(siteW, siteD)
+    .filter((candidate) => !pointInOrOnPolygon(candidate, footprint))
+    .filter((candidate) => used.every((other) => distanceM(candidate, other) >= minimumDistanceM))
+    .sort((a, b) => distanceM(a, preferred) - distanceM(b, preferred) || a.x - b.x || a.y - b.y);
+  if (candidates.length) return { point: candidates[0], constrained: true };
+  const distinctSiteCandidate = siteCandidates(siteW, siteD)
+    .filter((candidate) => used.every((other) => distanceM(candidate, other) >= minimumDistanceM))
+    .sort((a, b) => distanceM(a, preferred) - distanceM(b, preferred) || a.x - b.x || a.y - b.y)[0];
+  return distinctSiteCandidate ? { point: distinctSiteCandidate, constrained: false } : { point: preferred, constrained: false };
+}
+
+function outdoorNote(constrained: boolean): string | undefined {
+  return constrained
+    ? undefined
+    : "Posisi luar tidak dapat dipastikan: lahan tidak diketahui atau ruang di luar footprint tidak cukup; posisi dipertahankan.";
+}
+
+function outdoorLabel(constrained: boolean): string {
+  return constrained ? "" : " [PERLU VERIFIKASI LAHAN]";
+}
 
 function wetRoomOverlap(a: Room, b: Room): number {
   const ba = boundingBox(a.polygon);
@@ -70,6 +132,16 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   const roomBox = roomPoints.length ? boundingBox(roomPoints) : { x: 0, y: 0, w: 10, h: 10 };
   const siteW = input.landWidthM ?? Math.max(roomBox.x + roomBox.w + 1.5, 8);
   const siteD = input.landDepthM ?? Math.max(roomBox.y + roomBox.h + 1.5, 8);
+  const knownSite = Number.isFinite(input.landWidthM) && Number.isFinite(input.landDepthM);
+  const footprint =
+    input.footprint && input.footprint.length >= 3
+      ? [...input.footprint]
+      : [
+          { x: roomBox.x, y: roomBox.y },
+          { x: roomBox.x + roomBox.w, y: roomBox.y },
+          { x: roomBox.x + roomBox.w, y: roomBox.y + roomBox.h },
+          { x: roomBox.x, y: roomBox.y + roomBox.h },
+        ];
 
   const fixtures: PlumbingFixture[] = [];
   const pipes: PipeSegment[] = [];
@@ -247,15 +319,29 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     if (host) cleanFixtures.push({ fixture: tap, room: host });
   }
 
+  const waterMeterResolved = resolveOutdoorPoint(
+    { x: round2(Math.min(1.0, siteW * 0.12)), y: round2(Math.min(0.8, siteD * 0.08)) },
+    footprint,
+    siteW,
+    siteD,
+    knownSite,
+  );
+  const outdoorPoints: Pt[] = [];
+  const rememberOutdoorPoint = (point: Pt) => {
+    outdoorPoints.push(point);
+    return point;
+  };
   const waterMeter = addFixture({
     kind: "water_meter",
-    label: "Meter PDAM / sumber air bersih",
+    label: `Meter PDAM / sumber air bersih${outdoorLabel(waterMeterResolved.constrained)}`,
     level: baseLevel,
-    x: round2(Math.min(1.0, siteW * 0.12)),
-    y: round2(Math.min(0.8, siteD * 0.08)),
+    x: waterMeterResolved.point.x,
+    y: waterMeterResolved.point.y,
+    ...(outdoorNote(waterMeterResolved.constrained) ? { note: outdoorNote(waterMeterResolved.constrained) } : {}),
     network: "clean_water",
     diameterInch: 0.75,
   });
+  rememberOutdoorPoint(waterMeterResolved.point);
 
   /* -------------------- 2. Toren, pompa & wet-stack ----------------------- */
   const groundWet = wetRooms.filter((r) => r.level === baseLevel);
@@ -301,16 +387,26 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   }
   const bedroomCount = rooms.filter((r) => r.fungsi === "kamar_tidur" || r.fungsi === "kamar_utama").length;
   const septicVolumeM3 = Math.max(2.4, Math.ceil((bedroomCount + 2) * 0.6 * 2) / 2);
+  let septicResolved = resolveOutdoorPoint(septicPos, footprint, siteW, siteD, knownSite, outdoorPoints, 3);
+  const septicDistanceNote = distanceM(septicResolved.point, { x: waterMeter.x, y: waterMeter.y }) < 3
+    ? "; Jarak minimum 3 m dari meter air tidak tercapai karena lahan/titik luar terbatas"
+    : "";
+  if (septicDistanceNote) {
+    septicResolved = resolveOutdoorPoint(septicPos, footprint, siteW, siteD, knownSite, outdoorPoints);
+  }
+  septicPos = septicResolved.point;
   const bioSeptic = addFixture({
     kind: "bio_septic_tank",
-    label: `Bio-Septic Tank ${septicVolumeM3} m³`,
+    label: `Bio-Septic Tank ${septicVolumeM3} m³${outdoorLabel(septicResolved.constrained)}`,
     level: baseLevel,
     x: septicPos.x,
     y: septicPos.y,
     network: "blackwater",
     diameterInch: 4,
-    note: `Jarak dari meter air ${distanceM(septicPos, { x: waterMeter.x, y: waterMeter.y }).toFixed(1)} m`,
+    note: `Jarak dari meter air ${distanceM(septicPos, { x: waterMeter.x, y: waterMeter.y }).toFixed(1)} m${septicDistanceNote}`,
   });
+  if (!septicResolved.constrained) bioSeptic.note = `${bioSeptic.note}; ${outdoorNote(false)}`;
+  rememberOutdoorPoint(septicPos);
 
   let greaseTrap: PlumbingFixture | undefined;
   if (mainKitchenSink && mainKitchenRoom) {
@@ -327,29 +423,24 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       diameterInch: 3,
     });
   }
-  const controlPos = {
+  const controlPreferred = {
     x: round2(Math.min(siteW - 0.5, Math.max(0.5, bioSeptic.x + (bioSeptic.x < siteW / 2 ? 1.6 : -1.6)))),
     y: round2(Math.min(siteD - 0.5, Math.max(0.5, bioSeptic.y + 0.8))),
   };
+  const controlResolved = resolveOutdoorPoint(controlPreferred, footprint, siteW, siteD, knownSite, outdoorPoints);
+  const controlPos = controlResolved.point;
   const controlTank = addFixture({
     kind: "control_tank",
-    label: "Bak kontrol greywater",
+    label: `Bak kontrol greywater${outdoorLabel(controlResolved.constrained)}`,
     level: baseLevel,
     x: controlPos.x,
     y: controlPos.y,
     network: "greywater",
     diameterInch: 3,
+    ...(outdoorNote(controlResolved.constrained) ? { note: outdoorNote(controlResolved.constrained) } : {}),
   });
+  rememberOutdoorPoint(controlPos);
 
-  const footprint =
-    input.footprint && input.footprint.length >= 3
-      ? [...input.footprint]
-      : [
-          { x: roomBox.x, y: roomBox.y },
-          { x: roomBox.x + roomBox.w, y: roomBox.y },
-          { x: roomBox.x + roomBox.w, y: roomBox.y + roomBox.h },
-          { x: roomBox.x, y: roomBox.y + roomBox.h },
-        ];
   const footprintAreaM2 = polygonArea(footprint);
   const roofAreaForDrain = input.roofAreaM2 ?? footprintAreaM2 * 1.35;
   const soakawayCount = Math.max(1, Math.ceil(roofAreaForDrain / 40));
@@ -361,19 +452,25 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
   for (let i = 0; i < soakawayCount; i++) {
     const offset = i * 0.8;
     const candidate = { x: round2(soakBase.x + offset), y: soakBase.y };
-    const inside = soakGarden ? pointInPolygon(candidate, soakGarden.polygon) : candidate.x < siteW - 0.3;
-    const pos = inside ? candidate : soakBase;
+    const gardenCandidate = soakGarden && pointInOrOnPolygon(candidate, soakGarden.polygon) ? candidate : soakBase;
+    const resolved = resolveOutdoorPoint(gardenCandidate, footprint, siteW, siteD, knownSite, [
+      ...outdoorPoints,
+      ...soakaways.map((soakaway) => ({ x: soakaway.x, y: soakaway.y })),
+    ]);
+    const pos = resolved.point;
     soakaways.push(
       addFixture({
         kind: "soakaway",
-        label: `Sumur resapan #${i + 1}`,
+        label: `Sumur resapan #${i + 1}${outdoorLabel(resolved.constrained)}`,
         level: baseLevel,
         x: pos.x,
         y: pos.y,
         network: "rainwater",
         diameterInch: 3,
+        ...(outdoorNote(resolved.constrained) ? { note: outdoorNote(resolved.constrained) } : {}),
       }),
     );
+    rememberOutdoorPoint(pos);
   }
 
   /* ---------------- 4. Talang tegak / downpipe air hujan ------------------ */
@@ -424,10 +521,24 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     const area = polygonArea(room.polygon);
     const btuPerM2 = room.fungsi === "ruang_keluarga" ? 550 : 500;
     const btu = Math.max(5000, Math.ceil((area * btuPerM2) / 500) * 500);
-    const outdoorPos = {
-      x: round2(outdoorBase.x + (i % 3) * 0.7),
-      y: round2(outdoorBase.y + Math.floor(i / 3) * 0.5),
-    };
+    const upperFloorWallPoint = room.level > baseLevel
+      ? room.polygon
+          .map((_, edgeIndex) => pointOnRoomWall(room, edgeIndex, 0.5, 0.25))
+          .find((point) => outdoorPoints.every((other) => distanceM(point, other) >= 0.5)) ?? pointOnRoomWall(room, i % room.polygon.length, 0.5, 0.25)
+      : undefined;
+    const outdoorResolved = upperFloorWallPoint
+      ? { point: upperFloorWallPoint, constrained: false }
+      : resolveOutdoorPoint(
+          { x: round2(outdoorBase.x + (i % 3) * 0.7), y: round2(outdoorBase.y + Math.floor(i / 3) * 0.5) },
+          footprint,
+          siteW,
+          siteD,
+          knownSite,
+          outdoorPoints,
+        );
+    const outdoorPos = outdoorResolved.point;
+    const outdoorNoteText = outdoorNote(outdoorResolved.constrained);
+    const outdoorFixtureNote = outdoorNoteText ? { note: outdoorNoteText } : {};
     const acIn = addFixture({
       kind: "ac_indoor",
       label: `AC indoor ${btu} BTU — ${room.name}`,
@@ -440,12 +551,13 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     });
     const acOut = addFixture({
       kind: "ac_outdoor",
-      label: `AC outdoor ${btu} BTU — ${room.name}`,
+      label: `AC outdoor ${btu} BTU — ${room.name}${outdoorLabel(outdoorResolved.constrained)}`,
       level: baseLevel,
       x: outdoorPos.x,
       y: outdoorPos.y,
       network: "hvac_condensate",
       diameterInch: 0.75,
+      ...outdoorFixtureNote,
     });
     acFixturesOutdoor.push({ roomId: room.id, fixture: acOut, indoor });
     acUnits.push({
@@ -459,6 +571,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       condensatePipeM: round2(orthoRoute(indoor, outdoorPos, room.level).lengthM),
       condenserToGardenM: 0,
     });
+    rememberOutdoorPoint(outdoorPos);
     void acIn;
   });
 
@@ -513,7 +626,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     roofTank.id,
     tankPt,
     0.75,
-    1,
+      baseLevel,
     'PVC AW 3/4"',
     true,
     undefined,
@@ -526,7 +639,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     "header-basah",
     stackCentroid,
     0.75,
-    1,
+      baseLevel,
     'PVC AW 3/4"',
     true,
     undefined,
@@ -579,7 +692,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       bioSeptic.id,
       { x: bioSeptic.x, y: bioSeptic.y },
       4,
-      1,
+      baseLevel,
       'PVC D 4"',
       true,
       2,
@@ -665,7 +778,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
     dischargeTarget.id,
     { x: dischargeTarget.x, y: dischargeTarget.y },
     3,
-    1,
+      baseLevel,
     'PVC D 3"',
     true,
     2,
@@ -683,7 +796,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       target.id,
       { x: target.x, y: target.y },
       3,
-      1,
+    baseLevel,
       'PVC D 3"',
       true,
       undefined,
@@ -719,7 +832,7 @@ export function planPlumbingAndHvac(input: MepPlanInput): PlumbingHvacPlan {
       gardenTarget.id,
       { x: gardenTarget.x, y: gardenTarget.y },
       0.75,
-      1,
+      baseLevel,
       'PVC D 3/4"',
       false,
     );

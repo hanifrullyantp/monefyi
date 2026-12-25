@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { generateArchitecturalHouse } from '../src/architecture/geometry';
 import { buildMepGroup } from '../src/architecture/mepMeshes3d';
 
@@ -36,6 +37,35 @@ describe('3D MEP meshes', () => {
     expect(built.buildMs).toBeGreaterThanOrEqual(0);
     built.dispose();
     expect(built.group.children).toHaveLength(0);
+  });
+
+  it('keeps elbow pipe vertices on the straight segment corridor and ignores coincident points', () => {
+    const source = generateArchitecturalHouse({ areaM2: 70, floors: 2, bedrooms: 2, bathrooms: 1, roofType: 'limasan' });
+    const scene = {
+      ...source,
+      sourceGeometryHash: source.meta.geometryHash,
+      mep: {
+        version: 'MepSystemGraphV1', seed: 1,
+        electrical: { lighting: [], switches: [], outlets: [], panels: [], circuits: [], luxSummary: [], totalVa: 0, recommendedVa: 0, cableBranchM: 0, feederM: 0, conduitM: 0, pointCount: 0 },
+        plumbing: { fixtures: [], pipes: [{ id: 'elbow', network: 'clean_water', from: 'a', to: 'b', diameterInch: 1, lengthM: 4, level: 0, material: 'PPR', points: [{ x: 0, z: 0 }, { x: 2, z: 0 }, { x: 2, z: 2 }, { x: 2, z: 2 }], trunk: true }] },
+        hvac: { acUnits: [], exhaustFans: [] }, lighting: [], switches: [], outlets: [], panels: [], circuits: [], takeoff: { lines: [], electricalPointCount: 0, waterPointCount: 0, totalNewItems: 0, variables: {} },
+      },
+    } as unknown as typeof source;
+    const built = buildMepGroup(scene);
+    const mesh = built.group.children.find((child) => child.userData.archKind === 'pipe') as THREE.Mesh;
+    expect(mesh).toBeDefined();
+    const position = mesh.geometry.getAttribute('position');
+    for (let index = 0; index < position.count; index += 1) {
+      const x = position.getX(index) / 1000;
+      const z = position.getZ(index) / 1000;
+      const distanceToCorridor = Math.min(Math.abs(z), Math.abs(x - 2));
+      expect(distanceToCorridor).toBeLessThanOrEqual(0.0128);
+    }
+    mesh.geometry.computeBoundingBox();
+    expect(mesh.geometry.boundingBox).toBeTruthy();
+    expect(mesh.geometry.boundingBox!.min.y).toBeGreaterThan(0.38 * 1000);
+    expect(mesh.geometry.boundingBox!.max.y).toBeLessThan(0.42 * 1000);
+    built.dispose();
   });
 
   it('reports missing and stale graph states without inventing meshes', () => {

@@ -18,6 +18,7 @@ import type {
   SpecState,
 } from "../data/types";
 import { generateFurnitureForLayout } from "../architecture/furniture";
+import { extractWallSegments } from "../architecture/wallsAndOpenings";
 import { generateLayout } from "../geometry/layout";
 import { boundingBox, polygonArea, polygonEdges, round2, sharedEdgeLength, type Polygon } from "../geometry/polygon";
 import { buildStructuralGraph } from "../structural";
@@ -427,6 +428,18 @@ export const houseSceneV1Schema = z.object({
 });
 export type HouseSceneV1 = z.infer<typeof houseSceneV1Schema>;
 
+/** Graph internal uses x/y for plan coordinates; the wire contract uses x/z. */
+function toCanonicalEngineeringCoordinates<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(toCanonicalEngineeringCoordinates) as T;
+  if (!value || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  if (typeof record.x === "number" && typeof record.y === "number" && record.z === undefined) {
+    const { y, ...rest } = record;
+    return { ...rest, z: y } as T;
+  }
+  return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, toCanonicalEngineeringCoordinates(child)])) as T;
+}
+
 export const froyek3dReadyMessageSchema = z.object({
   type: z.literal("FROYEK_3D_READY"),
   nonce: z.string().min(1).optional(),
@@ -517,33 +530,26 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 const round4 = (value: number) => Math.round(value * 10000) / 10000;
 
 /** Payload kanonik memakai x/z; graph RAB internal memakai x/y denah. */
-function toCanonicalEngineeringCoordinates<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(toCanonicalEngineeringCoordinates) as T;
-  if (!value || typeof value !== "object") return value;
-  const record = value as Record<string, unknown>;
-  if (typeof record.x === "number" && typeof record.y === "number" && record.z === undefined) {
-    return { ...record, z: record.y } as T;
-  }
-  return Object.fromEntries(Object.entries(record).map(([key, child]) => [key, toCanonicalEngineeringCoordinates(child)])) as T;
-}
-
 function buildEngineeringGraphs(
   model: BuildingModel,
   geometryHash: string,
   resolvedRooms: readonly Room[],
+  site: Pick<HouseSceneV1["site"], "landWidthM" | "landDepthM">,
 ): Pick<HouseSceneV1, "sourceGeometryHash" | "structural" | "mep"> {
   const structural = toCanonicalEngineeringCoordinates(buildStructuralGraph(model)) as unknown as StructuralGraphPayloadV1;
+  const technicalWalls = model.walls?.length ? model.walls : extractWallSegments(resolvedRooms, model.levels);
   const mep = toCanonicalEngineeringCoordinates(synthesizeMep({
     // Legacy projects can persist an empty rooms array while the canonical scene
     // already derives the same layout through generateLayout(model).
     rooms: resolvedRooms,
     levels: model.levels,
-    walls: model.walls,
+    // Seed/legacy projects may omit walls; technical graph placement still needs them.
+    walls: technicalWalls,
     openings: model.openings,
     furniture: model.furniture,
     gardens: model.gardens,
-    landWidthM: model.levels[0]?.footprint.width,
-    landDepthM: model.levels[0]?.footprint.depth,
+    landWidthM: site.landWidthM,
+    landDepthM: site.landDepthM,
     footprint: model.levels[0]?.footprint.points,
     seed: 1,
   }));
@@ -1308,7 +1314,7 @@ export function exportHouseScene(project: Project, rab?: RabResult): HouseSceneV
       accentColor: palette.accent,
     },
     furniture,
-    ...buildEngineeringGraphs(model, geometryHash, resolvedRooms),
+    ...buildEngineeringGraphs(model, geometryHash, resolvedRooms, { landWidthM, landDepthM }),
     spec: {
       finishing: model.finishing,
       foundation: model.foundation,

@@ -12,6 +12,7 @@ import { createManagerBridge, getActiveHandoffSession, isStrictManagerOrigin, pa
 import { dealMemoryEnvelopeSchema, mergeDecisions, type DealDecision, type DealMemoryEnvelope, type ManagerEvent } from './managerContract';
 
 const SYNC_CHANNEL = 'froyek-3d-sync';
+const MAX_BRIDGE_PAYLOAD_BYTES = 256 * 1024;
 
 let lastTrustedOrigin: string | null = null;
 let activeExpectedNonce: string | null = null;
@@ -249,7 +250,24 @@ export function parseArchFromHash(hash: string): HouseSceneV1 | null {
 }
 
 export function encodeHouseSceneToHash(scene: HouseSceneV1): string {
-  return compressToEncodedURIComponent(JSON.stringify(ensureHouseSceneV1(scene)));
+  return compressToEncodedURIComponent(JSON.stringify(prepareHouseSceneForTransport(ensureHouseSceneV1(scene))));
+}
+
+export function prepareHouseSceneForTransport(scene: HouseSceneV1, maxBytes = MAX_BRIDGE_PAYLOAD_BYTES): HouseSceneV1 {
+  const compact = <T>(value: T): T => {
+    if (typeof value === 'number' && Number.isFinite(value)) return (Math.round(value * 10000) / 10000) as T;
+    if (Array.isArray(value)) return value.map(compact) as T;
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, compact(child)])) as T;
+  };
+  scene = compact(scene);
+  const byteLength = (value: HouseSceneV1) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  if (byteLength(scene) <= maxBytes) return scene;
+  const structuralOnly = { ...scene, mep: undefined, engineeringOmitted: { ...scene.engineeringOmitted, mep: true } };
+  if (byteLength(structuralOnly) <= maxBytes) return structuralOnly;
+  const mepOnly = { ...scene, structural: undefined, engineeringOmitted: { ...scene.engineeringOmitted, structural: true } };
+  if (byteLength(mepOnly) <= maxBytes) return mepOnly;
+  return { ...scene, structural: undefined, mep: undefined, engineeringOmitted: { ...scene.engineeringOmitted, structural: true, mep: true } };
 }
 
 export function parseFroyekLaunchParams(
@@ -526,9 +544,9 @@ export function handleFroyekMessageEvent(
     const effectiveNonce = rawNonce;
     activeExpectedNonce = effectiveNonce;
 
-    st.loadHouseScene(ensured, { pushHistory: false, resetCamera: true });
-    st.ui({
-      froyekSession: {
+      st.loadHouseScene(ensured, { pushHistory: false, resetCamera: true });
+      st.ui({
+        froyekSession: {
         connected: true,
         sessionNonce: effectiveNonce,
         readOnly: msg.readOnly,
@@ -536,7 +554,13 @@ export function handleFroyekMessageEvent(
         lastSyncedAt: Date.now(),
       },
       ...(msg.readOnly ? { shareMode: 'view' } : {}),
-    });
+      });
+      if (ensured.engineeringOmitted?.structural || ensured.engineeringOmitted?.mep) {
+        useStore.getState().setFroyekNotices([
+          ...useStore.getState().froyekNotices.filter((notice) => notice.userMessage !== 'Data teknis tidak dikirim karena ukuran payload.'),
+          { severity: 'warning', userMessage: 'Data teknis tidak dikirim karena ukuran payload.' },
+        ]);
+      }
 
     opts?.onSceneLoaded?.(ensured);
     opts?.onEnterEditor?.();
@@ -615,7 +639,7 @@ export function triggerFroyekSave(
   if (!replyOrigin || !isTrustedFroyekOrigin(replyOrigin)) {
     return false;
   }
-  const ensured = toRabBridgeCompatibleScene(s.houseScene);
+  const ensured = prepareHouseSceneForTransport(toRabBridgeCompatibleScene(s.houseScene));
   const nonce = activeExpectedNonce ?? s.froyekSession.sessionNonce ?? null;
   postBridgeToHost(
     {
@@ -623,7 +647,6 @@ export function triggerFroyekSave(
       ...withNonceFields(nonce),
       target,
       scene: ensured,
-      payload: ensured,
     },
     { targetOrigin: replyOrigin, postTarget },
   );
@@ -632,7 +655,7 @@ export function triggerFroyekSave(
 
 export function downloadFroyek3dFile(scene: HouseSceneV1) {
   const ensured = ensureHouseSceneV1(scene);
-  const blob = new Blob([JSON.stringify(ensured, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(prepareHouseSceneForTransport(ensured), null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -757,7 +780,7 @@ export function useFroyekBridgeRuntime(opts?: {
         timer = setTimeout(() => {
           const cur = useStore.getState();
           if (!cur.houseScene || !lastTrustedOrigin) return;
-          const ensured = toRabBridgeCompatibleScene(cur.houseScene);
+          const ensured = prepareHouseSceneForTransport(toRabBridgeCompatibleScene(cur.houseScene));
           lastRevSent.current = ensured.meta.revision;
           const nonce = activeExpectedNonce ?? cur.froyekSession.sessionNonce ?? null;
           cur.ui({ froyekSession: { ...cur.froyekSession, rabLoading: true } });
@@ -767,7 +790,6 @@ export function useFroyekBridgeRuntime(opts?: {
               ...withNonceFields(nonce),
               revision: nextRev,
               scene: ensured,
-              payload: ensured,
             },
             { targetOrigin: lastTrustedOrigin },
           );

@@ -6,6 +6,9 @@ import { defaultFacade, defaultSpec } from "../data/spec";
 import type { Project } from "../data/types";
 import { computeRab } from "../engine/rab";
 import { generateLayouts } from "../geometry/solver";
+import { searchArchitecturalLayouts } from "../architecture/search";
+import { synthesizeMep } from "../mep";
+import { extractWallSegments } from "../architecture/wallsAndOpenings";
 import { buildStructuralGraph } from "../structural";
 import { footprintFromPoints } from "../data/config";
 import type { StructuralGraphV1 } from "../structural/types";
@@ -67,6 +70,63 @@ function makeDemo120Project(): Project {
     spec: defaultSpec({ floors: 2, soil: baseModel.soil }),
     facade: defaultFacade("minimalis", 2),
     lastSavedAt: "2026-12-01T10:00:00.000Z",
+    stage: 2,
+    answers: [],
+  };
+}
+
+function pointInPolygonWithTolerance(x: number, z: number, polygon: { x: number; z: number }[], tolerance = 0.01): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i];
+    const b = polygon[j];
+    const dx = b.x - a.x;
+    const dy = b.z - a.z;
+    const length2 = dx * dx + dy * dy;
+    const t = length2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dy) / length2)) : 0;
+    if (Math.hypot(x - (a.x + t * dx), z - (a.z + t * dy)) <= tolerance) return true;
+    if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+function makeSearchAuditProject(): Project {
+  const base = createBuildingModel({
+    id: "proj-search-audit-2lt",
+    name: "Rumah Kandidat Search 2 Lantai",
+    area: 120,
+    floors: 2,
+    bedrooms: 4,
+    bathrooms: 3,
+    location: "Yogyakarta",
+    landArea: 100,
+  });
+  const candidate = searchArchitecturalLayouts(
+    { area: 120, floors: 2, bedrooms: 4, bathrooms: 3, roadDirection: 0, seed: 45 },
+    1,
+    undefined,
+    { includeFurniture: true },
+  )[0]!;
+  return {
+    id: "proj-search-audit-2lt",
+    name: "Rumah Kandidat Search 2 Lantai",
+    createdAt: base.created,
+    updatedAt: base.updated,
+    status: "indikatif",
+    archived: false,
+    location: "Yogyakarta",
+    model: {
+      ...base,
+      levels: candidate.levels,
+      rooms: candidate.rooms,
+      walls: [],
+      openings: candidate.openings ?? [],
+      furniture: candidate.furniture ?? [],
+      gardens: candidate.gardens ?? [],
+    },
+    spec: defaultSpec({ floors: 2, soil: base.soil }),
+    facade: defaultFacade("minimalis", 2),
+    lastSavedAt: base.updated,
     stage: 2,
     answers: [],
   };
@@ -244,6 +304,128 @@ describe("houseScene — Ekspor & Kontrak HouseSceneV1", () => {
       return inside;
     };
     expect(scene.structural?.columns.filter((c) => c.level === 0).every((c) => pointInPolygon(c.position.x, c.position.z))).toBe(true);
+  });
+
+  it("mempertahankan konversi untuk lahan sempit 5 x 20 m tanpa menghilangkan graph teknis", () => {
+    const base = createBuildingModel({ id: "narrow-lot", name: "Rumah Lahan Sempit", area: 60, floors: 1, bedrooms: 2, bathrooms: 1, landArea: 100 });
+    const model = {
+      ...base,
+      levels: base.levels.map((level) => ({
+        ...level,
+        footprint: footprintFromPoints([{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 20 }, { x: 0, y: 20 }]),
+      })),
+    };
+    const project: Project = {
+      id: model.id, name: model.name, createdAt: base.created, updatedAt: base.updated, status: "indikatif", archived: false,
+      location: model.location, model, spec: defaultSpec({ floors: 1, soil: model.soil }), facade: defaultFacade("minimalis", 1),
+      lastSavedAt: base.updated, stage: 2, answers: [],
+    };
+    const scene = projectToHouseScene(project);
+    expect(scene.levels[0].footprint).toHaveLength(4);
+    expect(scene.levels[0].footprint[2]).toEqual({ x: 5, z: 20 });
+    expect(scene.structural?.columns.length).toBeGreaterThan(0);
+    expect(scene.mep?.electrical.lighting.length).toBeGreaterThan(0);
+  });
+
+  it("menyamakan hitungan MEP direct dan scene untuk seed asli serta kandidat search 2 lantai", () => {
+    const projects = [SEED_PROJECTS[0], SEED_PROJECTS[1], makeSearchAuditProject()];
+    const rows: Array<Record<string, string | number>> = [];
+
+    for (const project of projects) {
+      const rooms = project.model.rooms.length ? project.model.rooms : generateLayouts({
+        area: project.model.area,
+        floors: project.model.floors,
+        bedrooms: project.model.bedrooms,
+        bathrooms: project.model.bathrooms,
+        roadDirection: project.model.roadDirection ?? 0,
+        seed: project.model.layoutSeed ?? 45,
+      }, 1, project.model.levels, { includeFurniture: true })[0]?.rooms ?? [];
+      const walls = project.model.walls?.length ? project.model.walls : extractWallSegments(rooms, project.model.levels);
+      const input = {
+        rooms,
+        levels: project.model.levels,
+        walls,
+        openings: project.model.openings ?? [],
+        furniture: project.model.furniture ?? [],
+        gardens: project.model.gardens ?? [],
+        landWidthM: project.model.levels[0]?.footprint.width,
+        landDepthM: project.model.levels[0]?.footprint.depth,
+        footprint: project.model.levels[0]?.footprint.points,
+        seed: 1,
+      };
+      const direct = synthesizeMep(input);
+      const scene = projectToHouseScene(project);
+      const sceneMep = scene.mep!;
+      const counts = {
+        floors: project.model.levels.length,
+        rooms: rooms.length,
+        walls: walls.length,
+        openings: input.openings.length,
+        pipes: direct.plumbing.pipes.length,
+        fixtures: direct.plumbing.fixtures.length,
+        lighting: direct.lighting.length,
+        switches: direct.switches.length,
+        outlets: direct.outlets.length,
+        panels: direct.panels.length,
+      };
+      rows.push({ project: project.name, ...counts });
+      expect(sceneMep.plumbing.pipes).toHaveLength(counts.pipes);
+      expect(sceneMep.plumbing.fixtures).toHaveLength(counts.fixtures);
+      expect(sceneMep.lighting).toHaveLength(counts.lighting);
+      expect(sceneMep.switches).toHaveLength(counts.switches);
+      expect(sceneMep.outlets).toHaveLength(counts.outlets);
+      expect(sceneMep.panels).toHaveLength(counts.panels);
+      if (rooms.length > 0) {
+        expect(direct.lighting.length).toBeGreaterThan(0);
+        expect(direct.switches.length).toBeGreaterThan(0);
+        expect(direct.outlets.length).toBeGreaterThan(0);
+      }
+    }
+
+    console.table(rows);
+  });
+
+  it("memastikan titik listrik di footprint, dan melaporkan lokasi meter, resapan, serta septic", () => {
+    const projects = [SEED_PROJECTS[0], SEED_PROJECTS[1], makeSearchAuditProject()];
+    for (const project of projects) {
+      const scene = projectToHouseScene(project);
+      const footprintByLevel = new Map(scene.levels.map((level) => [level.index, level.footprint]));
+      const mep = scene.mep!;
+      const electricalPoints = [...mep.lighting, ...mep.switches, ...mep.outlets, ...mep.panels] as unknown as Array<{
+        level: number;
+        x: number;
+        z: number;
+      }>;
+      for (const point of electricalPoints) {
+        const footprint = (footprintByLevel.get(point.level) ?? scene.levels[0].footprint) as { x: number; z: number }[];
+        expect(pointInPolygonWithTolerance(Number(point.x), Number(point.z), footprint)).toBe(true);
+      }
+
+      const groundFootprint = scene.levels[0].footprint;
+      const siteFixtures = mep.plumbing.fixtures.filter((fixture) =>
+        fixture.kind === "water_meter" || fixture.kind === "soakaway" || fixture.kind === "bio_septic_tank",
+      );
+      const locations = siteFixtures.map((fixture) => ({
+        project: project.name,
+        kind: fixture.kind,
+        location: pointInPolygonWithTolerance(fixture.x, fixture.z, groundFootprint) ? "dalam footprint" : "di luar footprint",
+      }));
+      console.table(locations);
+      expect(siteFixtures.some((fixture) => fixture.kind === "water_meter")).toBe(true);
+      expect(siteFixtures.some((fixture) => fixture.kind === "soakaway")).toBe(true);
+      expect(siteFixtures.some((fixture) => fixture.kind === "bio_septic_tank")).toBe(true);
+    }
+  });
+
+  it("tidak mengubah computeRab saat dinding teknis diturunkan untuk scene", () => {
+    for (const project of [SEED_PROJECTS[0], SEED_PROJECTS[1], makeSearchAuditProject()]) {
+      const before = computeRab({ model: project.model, settings: DEFAULT_SETTINGS, catalog: SEED_CATALOG, iterations: 10 });
+      const originalModel = structuredClone(project.model);
+      projectToHouseScene(project);
+      const after = computeRab({ model: project.model, settings: DEFAULT_SETTINGS, catalog: SEED_CATALOG, iterations: 10 });
+      expect(after.total).toBe(before.total);
+      expect(project.model).toEqual(originalModel);
+    }
   });
 
   it("memetakan openings & furniture dengan tepat termasuk konversi titik pusat (x + w/2, y + d/2)", () => {
@@ -457,5 +639,15 @@ describe("houseScene — Ekspor & Kontrak HouseSceneV1", () => {
 
     expect(froyekBridgeMessageSchema.safeParse({ type: "UNKNOWN_MSG" }).success).toBe(false);
     expect(froyekBridgeMessageSchema.safeParse({ type: "FROYEK_3D_ERROR", message: "" }).success).toBe(false);
+  });
+
+  it("menghasilkan graph kanonik x/z tanpa duplikasi alias y dan tetap valid untuk 1/2 lantai", () => {
+    for (const project of [SEED_PROJECTS[0], SEED_PROJECTS[1], makeDemo120Project()]) {
+      const scene = projectToHouseScene(project);
+      expect(houseSceneV1Schema.safeParse(scene).success).toBe(true);
+      const serialized = JSON.stringify(scene);
+      expect(serialized).not.toMatch(/"y":/);
+      expect(scene.rooms.length).toBeGreaterThan(0);
+    }
   });
 });

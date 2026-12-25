@@ -752,6 +752,23 @@ export function parseHouseSceneV1(input: unknown): HouseSceneV1 | null {
     target = parseJsonLoose(target);
   }
   if (!target || typeof target !== 'object') return null;
+  if (!Array.isArray((target as Record<string, unknown>).rooms) || !Array.isArray((target as Record<string, unknown>).levels)) return null;
+  const record = target as Record<string, unknown>;
+  const rawSize = new TextEncoder().encode(JSON.stringify(record)).byteLength;
+  if (rawSize > 256 * 1024) {
+    const graphSize = (value: unknown) => value === undefined ? 0 : new TextEncoder().encode(JSON.stringify(value)).byteLength;
+    const structuralBytes = graphSize(record.structural);
+    const mepBytes = graphSize(record.mep);
+    if (structuralBytes + mepBytes > 0) {
+      const withoutMep = { ...record, mep: undefined, engineeringOmitted: { ...(record.engineeringOmitted as object ?? {}), mep: true } };
+      if (new TextEncoder().encode(JSON.stringify(withoutMep)).byteLength <= 256 * 1024) target = withoutMep;
+      else {
+        const withoutStructural = { ...record, structural: undefined, engineeringOmitted: { ...(record.engineeringOmitted as object ?? {}), structural: true } };
+        if (new TextEncoder().encode(JSON.stringify(withoutStructural)).byteLength <= 256 * 1024) target = withoutStructural;
+        else target = { ...record, structural: undefined, mep: undefined, engineeringOmitted: { ...(record.engineeringOmitted as object ?? {}), structural: true, mep: true } };
+      }
+    }
+  }
   const parsed = houseSceneV1Schema.safeParse(target);
   return parsed.success ? parsed.data : null;
 }
