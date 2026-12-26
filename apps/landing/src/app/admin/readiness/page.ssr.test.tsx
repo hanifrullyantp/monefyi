@@ -20,5 +20,6 @@ test("SSR /admin/readiness menampilkan skor modul jujur berdampingan dengan kesi
   assert.ok(html.includes(`${summary.persentaseSiap}%`), "persentase SIAP tidak cocok dengan dataset kanonik");
   assert.ok(html.includes(`Alur terlemah ${summary.bottleneckFlow}`), "alur terlemah tidak cocok dengan dataset kanonik");
   assert.ok(html.includes("03-R4") && html.includes("07-R2"), "blocker KRITIS aktif tidak ditampilkan");
-  assert.ok(!html.includes("03-R1"), "salinan basi 03-R1 masih tampil di halaman");
+  assert.ok(!html.includes('data-card-code="03-R1"'), "kartu lama 03-R1 masih tampil di halaman");
+  assert.ok(html.includes('data-card-code="03-R1-DB"'), "kartu aktif 03-R1-DB hilang dari papan");
 });

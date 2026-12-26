@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T06:49:07.413Z",
+  "updatedAt": "2026-12-26T08:47:21.376Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "owner",
-      "assigneeName": "Kilo — Track E Developer Admin Governance",
+      "assigneeName": "Dev OS · Track E",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
-      "updatedAt": "2026-12-26T06:49:07.413Z",
+      "lastAgentSummary": "Dev OS Fase 1 menyambungkan ledger kanonik dan Kanban kedua portal ke endpoint khusus Super Admin, dengan patch bertimestamp, penyimpanan lokal terverifikasi, dan provenance laporan. Skor dan status kesiapan tetap. Akses produksi belum diverifikasi.",
+      "updatedAt": "2026-12-26T08:47:21.376Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]

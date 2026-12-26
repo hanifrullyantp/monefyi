@@ -6,12 +6,12 @@ import systemIndexRaw from "@/data/froyek-system-index.generated.json";
 import kanbanSnapshotRaw from "@/data/froyek-kanban-snapshot.generated.json";
 import type { BundledDocItem } from "@/components/admin/ReadinessDocViewerModal";
 import { computeWorkspaceIntegration, type FroyekWorkspace } from "@/lib/readiness/workspaceSummary";
+import type { mergeKanbanCards } from "../../../../../packages/dev-os/src/kanban";
 
 export type Severity = "KRITIS" | "TINGGI" | "SEDANG" | "RENDAH";
 export type ModuleStatus = "SIAP_PAKAI" | "SIAP_TERBATAS" | "INDIKATIF_BETA" | "BELUM_LAYAK";
 export type RelationKind = "flow" | "sync_2way" | "feedback" | "foundation";
 export type LayerId = "L0" | "L1" | "L2" | "L3" | "L4";
-export type KanbanStatus = "backlog" | "planned" | "in_progress" | "needs_audit" | "human_gate" | "done";
 
 export interface ReadinessModule {
   id: string; code: string; stageGroup: string; name: string; shortName: string; domainRoute: string;
@@ -34,7 +34,6 @@ export interface WorkspaceDataset { layers: Array<{ id: "L1" | "L2" | "L3" | "L4
 export interface FeatureNode { id: string; level: LayerId; name: string; moduleCode?: string; score?: number; rawScore?: number; capReason?: string | null; mvpTarget?: string; checks?: string[]; codePaths?: string[]; docPaths?: string[]; evidence?: Array<{ kind: string; path: string; status: string }>; children?: FeatureNode[]; layerScores?: Record<string, { score: number }> }
 export interface GraphRelation { id: string; from: string; to: string; kind: string; label: string; protocol?: string; description?: string; status?: string; missingEndpoints?: string[]; missingDeclaredPaths?: string[]; }
 export interface GraphModule { id: string; code: string; name: string; roots?: string[]; counts?: { files: number; routes: number; connections: number; documents: number; tests: number }; paths?: { routes?: string[]; routeEntries?: unknown[] }; }
-export interface KanbanCard { id: string; cardCode?: string; featureNodeId?: string; moduleCode: string; layer: string; title: string; description: string; acceptanceCriteria: string[]; targetPaths: string[]; docPaths: string[]; columnStatus: KanbanStatus; assignedTeam: string; assigneeName?: string; priority: string; agentExecutionPrompt: string; lastAgentSummary?: string; sortOrder?: number; }
 
 export const DATA = readinessRaw as ReadinessLedger;
 export const WORKSPACE = workspaceRaw as unknown as WorkspaceDataset;
@@ -45,7 +44,7 @@ export const DOCS_BUNDLE = docsBundleRaw as { docs: BundledDocItem[] };
 export const FEATURE_TREE = featureTreeRaw as { domains: FeatureNode[]; layerMatrix: Record<LayerId, string> };
 export const SYSTEM_INDEX = systemIndexRaw as unknown as { modules: GraphModule[]; relations: GraphRelation[]; brokenConnections?: GraphRelation[] };
 // The canonical snapshot is copied by readiness sync when available. The component falls back to remainingItems otherwise.
-export const KANBAN = kanbanSnapshotRaw as { cards: KanbanCard[] };
+export const KANBAN = kanbanSnapshotRaw as { cards: Parameters<typeof mergeKanbanCards>[1] };
 
 export function allFeatureNodes(nodes: FeatureNode[] = FEATURE_TREE.domains): FeatureNode[] {
   return nodes.flatMap((node) => [node, ...allFeatureNodes(node.children ?? [])]);

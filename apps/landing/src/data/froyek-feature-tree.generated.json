@@ -1,17 +1,6 @@
 {
   "schemaVersion": 1,
   "title": "Froyek Feature Tree Track A",
-  "lastLocalEvidence": {
-    "date": "2026-12-25",
-    "reportId": "track-e-20d05dc4136b68cf",
-    "modules": [
-      "02",
-      "03",
-      "04"
-    ],
-    "summary": "Paket lokal rumah, kitchen set, toolbar, engineering, AI, DED, DXF, MEP, dan titik luar dicatat sebagai bukti source lokal. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
-    "scoresUnchanged": true
-  },
   "scoring": {
     "method": "bottom-up arithmetic mean of L4 evidence, then blocker cap",
     "levels": [

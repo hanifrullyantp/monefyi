@@ -28,6 +28,7 @@
 - **`07-R2` [KRITIS] Nonaktifkan legacy JWT `anon` & `service_role` keys pasca audit log klien & rollout `21196f0a`:** Seluruh frontend produksi (`froyek.com`, `estimator.froyek.com`, `froyek.com/app`, `3d.froyek.com`) sudah live, namun legacy JWT keys masih aktif di Supabase Dashboard sebagai masa transisi (`docs/migration/orch/FINAL.md`).
 
 ## Riwayat Update Agent
+- **2026-12-26 — Dev OS Fase 1 (verifikasi lokal):** Endpoint Kanban dan telemetry mewajibkan Super Admin dan memakai sesi pengguna untuk query Supabase. PATCH memakai timestamp baris untuk mendeteksi konflik. Verifikasi migrasi dan akses produksi masih terbuka.
 - **2026-12-26 — Rekonsiliasi baseline lokal (`skor tetap`, belum deploy):** Perubahan helper dan Edge Function studio handoff yang sudah ada di checkout release dicatat sebagai source lokal yang belum diverifikasi migrasi/deploy produksi. Blocker fondasi tetap terbuka dan skor tidak dinaikkan.
 - **2026-12-24 — Content Hub cron prerequisite ordering (`74/100` tetap, produksi belum diverifikasi):** `scripts/setup-content-autopilot-cron.sql` kini didokumentasikan untuk dijalankan setelah migrasi Vault/settings dan sebelum migrasi dispatcher `20261224100000_content_hub_drive_oauth_cron.sql`; dispatcher tetap fail-closed bila secret Vault tidak tersedia. `07-R2` tetap terbuka dan tidak ada perubahan skor atau status produksi.
 - **2026-12-01 — Security & Infra Auditor (`52/100`):** Key baru sudah sinkron; skor ditahan karena migrasi RLS hardening belum dideploy dan legacy keys masih aktif.

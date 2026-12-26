@@ -1,0 +1,37 @@
+import { getSupabaseClient } from "@/lib/supabase/client";
+import ledger from "@/data/froyek-readiness.generated.json";
+import snapshot from "@/data/froyek-kanban-snapshot.generated.json";
+import report from "@/data/dev-admin-report.generated.json";
+import { createDevOsClient, type DeveloperAgentReport } from "../../../../../packages/dev-os/src/client";
+import type { KanbanStatus, AssignedTeam } from "../../../../../packages/dev-os/src/kanban";
+
+const getClient = getSupabaseClient;
+
+async function session() {
+  const client = getClient();
+  if (!client) return null;
+  const { data } = await client.auth.getSession();
+  return data.session ? { id: data.session.user.id, token: data.session.access_token } : null;
+}
+
+const devOs = createDevOsClient({
+  url: "",
+  session,
+  verify: async () => {
+    const current = await session();
+    const client = getClient();
+    if (!current || !client) return null;
+    const { data } = await client.rpc("is_super_admin");
+    return data === true ? current : null;
+  },
+  modules: ledger.modules,
+  snapshot: snapshot.cards.map(card => ({ ...card, columnStatus: card.columnStatus as KanbanStatus, assignedTeam: card.assignedTeam as AssignedTeam })),
+  reports: report,
+});
+
+export const { loadDeveloperActions, saveDeveloperAction } = devOs;
+export type { DeveloperAgentReport };
+
+export async function loadDeveloperAgentReports() {
+  return (await loadDeveloperActions()).reports;
+}

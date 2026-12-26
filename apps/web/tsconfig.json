@@ -54,6 +54,12 @@
       "@froyek-system-index": [
         "../../data/readiness/froyek-system-index.generated.json"
       ],
+      "@froyek-kanban-snapshot": [
+        "../../data/readiness/froyek-kanban-snapshot.json"
+      ],
+      "@froyek-dev-report": [
+        "../../data/readiness/dev-admin-report.json"
+      ],
       "react": [
         "./node_modules/@types/react"
       ],

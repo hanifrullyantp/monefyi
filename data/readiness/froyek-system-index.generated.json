@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4358,
-    "documents": 287,
-    "tests": 374,
+    "files": 4359,
+    "documents": 288,
+    "tests": 376,
     "migrations": 319,
     "edgeFunctions": 215
   },
@@ -276,6 +276,7 @@
       "docs/planner/PLANNER_LYNK_QA_CHECKLIST.md",
       "docs/planner/ZERO_TOUCH_ORDERS.md",
       "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+      "docs/plans/FROYEK-DEV-OS-4-FASE.md",
       "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
       "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
       "docs/plans/RAB-3D-INTERO-BRIDGE.md",
@@ -321,6 +322,7 @@
     ],
     "tests": [
       "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+      "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
       "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
       "apps/landing/src/lib/config/publicHosts.test.ts",
       "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
@@ -567,6 +569,7 @@
       "apps/web/src/services/customDomainService.test.ts",
       "apps/web/src/services/customerSupportService.test.ts",
       "apps/web/src/services/dashboardService.test.ts",
+      "apps/web/src/services/developerWorkspaceTrackBService.test.ts",
       "apps/web/src/services/entitlementService.test.ts",
       "apps/web/src/services/estimatorProjectSync.test.ts",
       "apps/web/src/services/financeV2/__tests__/f0AccountingCorrectness.test.ts",
@@ -1691,6 +1694,13 @@
       "status": "LOKAL_BELUM_DEPLOY"
     },
     {
+      "path": "/api/admin/dev-telemetry",
+      "file": "apps/landing/src/app/api/admin/dev-telemetry/route.ts",
+      "moduleId": "01-akuisisi-onboarding",
+      "guard": "none-detected",
+      "status": "LOKAL_BELUM_DEPLOY"
+    },
+    {
       "path": "/api/admin/meta-billing-alert",
       "file": "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
       "moduleId": "01-akuisisi-onboarding",
@@ -2526,6 +2536,7 @@
       "status": "PARSIAL",
       "evidencePaths": [
         "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts",
         "apps/studio-3d/src/ai/client.ts",
         "apps/studio-3d/src/architecture/bridgeRuntime.ts",
         "apps/studio-3d/src/architecture/contract.ts",
@@ -3130,7 +3141,8 @@
       "evidencePaths": [
         "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
         "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx",
-        "apps/landing/src/lib/content-hub/googleDriveClient.ts"
+        "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts"
       ],
       "runtimeClaim": false
     }
@@ -4771,6 +4783,12 @@
       "status": "MAPPED"
     },
     {
+      "path": "docs/plans/FROYEK-DEV-OS-4-FASE.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
       "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
       "moduleIds": [
         "02-studio-3d-ai",
@@ -5143,6 +5161,10 @@
     "tests": [
       {
         "path": "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
         "kind": "test"
       },
       {
@@ -6127,6 +6149,10 @@
       },
       {
         "path": "apps/web/src/services/dashboardService.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/services/developerWorkspaceTrackBService.test.ts",
         "kind": "test"
       },
       {
@@ -8792,6 +8818,7 @@
       "runtimeClaim": false,
       "codePaths": [
         "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts",
         "apps/studio-3d/src/ai/client.ts",
         "apps/studio-3d/src/architecture/bridgeRuntime.ts",
         "apps/studio-3d/src/architecture/contract.ts",
@@ -9488,7 +9515,8 @@
       "codePaths": [
         "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
         "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx",
-        "apps/landing/src/lib/content-hub/googleDriveClient.ts"
+        "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": []
@@ -9546,6 +9574,7 @@
       "runtimeClaim": false,
       "codePaths": [
         "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts",
         "apps/studio-3d/src/ai/client.ts",
         "apps/studio-3d/src/architecture/bridgeRuntime.ts",
         "apps/studio-3d/src/architecture/contract.ts",
@@ -10205,7 +10234,8 @@
       "codePaths": [
         "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
         "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx",
-        "apps/landing/src/lib/content-hub/googleDriveClient.ts"
+        "apps/landing/src/lib/content-hub/googleDriveClient.ts",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": []
@@ -13058,12 +13088,12 @@
         "apps/web/src/pages/onboarding/"
       ],
       "counts": {
-        "files": 118,
-        "source": 115,
-        "routes": 103,
-        "connections": 1,
+        "files": 122,
+        "source": 119,
+        "routes": 104,
+        "connections": 2,
         "documents": 5,
-        "tests": 4,
+        "tests": 5,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -13118,7 +13148,9 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
           "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+          "apps/landing/src/app/api/admin/dev-telemetry/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13179,7 +13211,9 @@
           "apps/landing/src/app/robots.ts",
           "apps/landing/src/app/sitemap.ts",
           "apps/landing/src/lib/readiness/commandCenter.ts",
-          "apps/landing/src/lib/readiness/liveKanban.ts",
+          "apps/landing/src/lib/readiness/devKanbanClient.ts",
+          "apps/landing/src/lib/readiness/devKanbanSchema.ts",
+          "apps/landing/src/lib/readiness/devOsAuth.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -13238,7 +13272,9 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
           "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+          "apps/landing/src/app/api/admin/dev-telemetry/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13296,7 +13332,9 @@
           "apps/landing/src/app/robots.ts",
           "apps/landing/src/app/sitemap.ts",
           "apps/landing/src/lib/readiness/commandCenter.ts",
-          "apps/landing/src/lib/readiness/liveKanban.ts",
+          "apps/landing/src/lib/readiness/devKanbanClient.ts",
+          "apps/landing/src/lib/readiness/devKanbanSchema.ts",
+          "apps/landing/src/lib/readiness/devOsAuth.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -13355,6 +13393,7 @@
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
           "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+          "apps/landing/src/app/api/admin/dev-telemetry/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13601,6 +13640,10 @@
             "file": "apps/landing/src/app/api/admin/dev-kanban/route.ts"
           },
           {
+            "path": "/api/admin/dev-telemetry",
+            "file": "apps/landing/src/app/api/admin/dev-telemetry/route.ts"
+          },
+          {
             "path": "/api/admin/meta-billing-alert",
             "file": "apps/landing/src/app/api/admin/meta-billing-alert/route.ts"
           },
@@ -13830,7 +13873,8 @@
           }
         ],
         "connections": [
-          "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx"
+          "apps/landing/src/app/checkout/ConversationalCheckoutClient.tsx",
+          "apps/landing/src/lib/readiness/devKanbanClient.ts"
         ],
         "documents": [
           "FIX_FINAL_REPORT.md",
@@ -13842,6 +13886,7 @@
         "edgeFunctions": [],
         "tests": [
           "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+          "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
           "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts"
@@ -13864,8 +13909,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 212,
-        "source": 211,
+        "files": 211,
+        "source": 210,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -13883,7 +13928,6 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
-          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
@@ -14097,7 +14141,6 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
-          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
@@ -15749,7 +15792,7 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 501,
+        "files": 500,
         "source": 446,
         "routes": 2,
         "connections": 20,
@@ -15788,7 +15831,6 @@
           "apps/web/src/pages/rab/AhspImport.tsx",
           "my-supabase-project/supabase/.temp/cli-latest",
           "my-supabase-project/supabase/.temp/gotrue-version",
-          "my-supabase-project/supabase/.temp/linked-project.json",
           "my-supabase-project/supabase/.temp/pooler-url",
           "my-supabase-project/supabase/.temp/postgres-version",
           "my-supabase-project/supabase/.temp/project-ref",
