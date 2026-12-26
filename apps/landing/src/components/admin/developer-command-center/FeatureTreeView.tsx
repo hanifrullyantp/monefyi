@@ -1,0 +1,73 @@
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { evidenceLayers, getVisibleFeatureRows, type FeatureNode, type Selection } from "../../../../../../packages/dev-os/src/views";
+
+export default function FeatureTreeView({ roots, query, selection, onSelect, onFix, revealId }: {
+  roots: readonly FeatureNode[];
+  query: string;
+  selection: Selection | null;
+  onSelect: (selection: Selection & { kind: "feature" }) => void;
+  onFix?: (target: FixTarget) => void;
+  revealId?: string;
+}) {
+  const allIds = useMemo(() => getVisibleFeatureRows(roots, { queries: [], status: undefined },
+    new Set(roots.map(node => node.id))).map(row => row.node.id), [roots]);
+  const [expanded, setExpanded] = useState(() => new Set(revealId
+    ? getVisibleFeatureRows(roots, { queries: [revealId] }, new Set()).map(row => row.node.id) : allIds));
+  const revealed = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (revealId) revealed.current?.focus(); }, [revealId]);
+  const [local, setLocal] = useState("");
+  const [status, setStatus] = useState<"" | "capped" | "ready">("");
+  const filtering = Boolean(query.trim() || local.trim() || status);
+  const rows = getVisibleFeatureRows(roots, { queries: [query, local], status: status || undefined }, expanded);
+  const toggle = (id: string) => setExpanded(previous => {
+    const next = new Set(previous);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  return <section className="dev-os-view" aria-label="Pohon Fitur & Matriks">
+    <div className="dev-os-toolbar dev-os-viewbar">
+      <label className="dev-os-search"><Search size={15} />
+        <input aria-label="Cari pohon fitur" placeholder="Cari fitur atau file…" value={local} onChange={event => setLocal(event.target.value)} />
+      </label>
+      <select aria-label="Filter bukti fitur" value={status} onChange={event => setStatus(event.target.value as typeof status)}>
+        <option value="">Semua status</option><option value="capped">Cap aktif</option><option value="ready">MVP siap</option>
+      </select>
+      <button type="button" disabled={filtering} onClick={() => setExpanded(new Set(allIds))}>Buka cabang utama</button>
+      <button type="button" disabled={filtering} onClick={() => setExpanded(new Set())}>Lipat semua</button>
+    </div>
+    <div className="dev-os-scroll">
+      <table className="dev-os-matrix">
+        <thead><tr><th>Struktur fitur / modul</th>{evidenceLayers.map(([, label]) => <th key={label}>{label}</th>)}<th>Status</th><th>Skor Jujur</th></tr></thead>
+        <tbody>{rows.map(({ node, depth, moduleCode, expanded: open }) => {
+          const selected = selection?.kind === "feature" && selection.item.id === node.id;
+          return <tr key={node.id} data-selected={selected} data-feature-level={node.level}>
+            <td><div className="dev-os-tree-label" style={{ paddingInlineStart: depth * 14 }}>
+              {node.children?.length ? <button type="button" aria-label={(open ? "Lipat " : "Buka ") + node.name}
+                aria-expanded={open} onClick={() => toggle(node.id)} disabled={filtering}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span className="dev-os-tree-spacer" />}
+              <button type="button" ref={node.id === revealId ? revealed : undefined} aria-pressed={selected} onClick={() => onSelect({ kind: "feature", item: node, moduleCode })}>
+                <span className="dev-os-pill dev-os-mono">{node.level}</span> {node.name}
+              </button>
+            </div></td>
+            {evidenceLayers.map(([key, label]) => {
+              const evidence = node.layerScores?.[key];
+              const tone = !evidence ? "muted" : evidence.capReason ? "amber" : evidence.score >= 85 ? "emerald" : evidence.score >= 60 ? "amber" : "rose";
+              const detail = label + " · " + (evidence ? evidence.score + "/100" : "Belum ada bukti") + (evidence?.capReason ? " · " + evidence.capReason : "");
+              return <td key={key}><span className="dev-os-dot" data-tone={tone} role="img" aria-label={detail} title={detail} /></td>;
+            })}
+            <td><span className="dev-os-pill" data-tone={node.capReason ? "amber" : node.mvpReady ? "emerald" : undefined} title={node.capReason ?? undefined}>
+              {node.capReason ? "CAP AKTIF" : node.mvpStatus ?? node.stage ?? (node.mvpReady ? "MVP siap" : "—")}
+            </span></td>
+            <td className="dev-os-mono">{node.score == null ? "—" : node.score + "/100"}
+              {onFix && node.score != null && node.score < 85 && <button className="dev-os-fix-trigger" type="button"
+                onClick={() => onFix({ selection: { kind: "feature", item: node, moduleCode } })}>{fixLabel}</button>}
+            </td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!rows.length && <p className="dev-os-empty">Tidak ada fitur yang cocok.</p>}
+    </div>
+  </section>;
+}

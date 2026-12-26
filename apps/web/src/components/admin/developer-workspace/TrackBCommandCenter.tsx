@@ -1,41 +1,278 @@
-import { useMemo, useState } from 'react';
-import { Bot, GitBranch, KanbanSquare, Network, Search, ShieldCheck, TreePine } from 'lucide-react';
-import type { BundledDocItem } from '../ReadinessDocViewerModal';
-import type { ReadinessLedger } from '../AdminHelicopterReadinessTab';
-import type { FeatureNode } from '../../../data/developerWorkspaceTrackB';
-import TrackBAgents from './TrackBAgents';
-import TrackBConnectionGraph from './TrackBConnectionGraph';
-import TrackBCockpit from './TrackBCockpit';
-import TrackBDocs from './TrackBDocs';
-import TrackBFeatureTree from './TrackBFeatureTree';
-import TrackBKanban from './TrackBKanban';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Lightbulb } from "lucide-react";
+import { isWritablePath, mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
+import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
+import { cardUpdate, describeSelection, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
+import { getCanonicalReports } from "../../../../../../packages/dev-os/src/client";
+import TopTelemetryBar, { guides, type ViewId } from "./TopTelemetryBar";
+import AutoReportStream from "./AutoReportStream";
+import FeatureTreeView from "./FeatureTreeView";
+import PipeGraphView from "./PipeGraphView";
+import KanbanBoardView from "./KanbanBoardView";
+import DocsLibraryView from "./DocsLibraryView";
+import InspectorDrawer from "./InspectorDrawer";
+import FixPromptModal from "./FixPromptModal";
+import PriorityAlerts from "./PriorityAlerts";
+import { draftForTarget, promptCard, promptCardCode, type FixPromptDraft, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { buildPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
 
-type Zone = 'cockpit' | 'tree' | 'graph' | 'kanban' | 'docs' | 'agents';
-const ZONES: Array<{ id: Zone; label: string; icon: typeof ShieldCheck }> = [
-  { id: 'cockpit', label: 'Cockpit', icon: ShieldCheck },
-  { id: 'tree', label: 'Feature Tree', icon: TreePine },
-  { id: 'graph', label: 'Connection Graph', icon: Network },
-  { id: 'kanban', label: 'Kanban Actions', icon: KanbanSquare },
-  { id: 'docs', label: 'Docs', icon: Search },
-  { id: 'agents', label: 'Agent Reports', icon: Bot },
-];
+import type { BundledDocItem } from "../ReadinessDocViewerModal";
+import type { ReadinessLedger } from "../AdminHelicopterReadinessTab";
+import { FEATURE_TREE as tree } from "../../../data/developerWorkspaceTrackB";
+import workspace from "@froyek-workspace";
+import rawIndex from "@froyek-system-index";
+import snapshotRaw from "@froyek-kanban-snapshot";
+import report from "@froyek-dev-report";
+import { loadDeveloperActions, loadDeveloperTelemetry, saveDeveloperAction } from "../../../services/developerWorkspaceTrackBService";
 
-export default function TrackBCommandCenter({ ledger, docs, onOpenDoc }: { ledger: ReadinessLedger; docs: BundledDocItem[]; onOpenDoc: (path: string, title?: string, category?: string) => void }) {
-  const [zone, setZone] = useState<Zone>('cockpit');
-  const [target, setTarget] = useState<{ id: string; title: string; moduleCode: string } | null>(null);
-  const openDoc = (doc: BundledDocItem | string) => typeof doc === 'string' ? onOpenDoc(doc) : onOpenDoc(doc.path, doc.title, doc.category);
-  const title = useMemo(() => ZONES.find((item) => item.id === zone)?.label ?? 'Cockpit', [zone]);
-  const navigate = (next: string) => { if (ZONES.some((item) => item.id === next)) setZone(next as Zone); };
-  return (
-    <section className="space-y-4 rounded-2xl border border-slate-300 bg-[#F8FAF9] p-3 shadow-sm sm:p-4">
-      <header className="rounded-2xl border border-slate-800 bg-slate-900 p-4 text-white"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2 text-emerald-300"><GitBranch className="h-4 w-4" /><span className="text-[11px] font-black uppercase tracking-[0.18em]">Track B</span></div><h2 className="mt-1 text-xl font-black">Developer Command Center</h2><p className="mt-1 max-w-3xl text-sm text-slate-300">Six zona terhubung untuk menjalankan pekerjaan developer dari sumber readiness kanonik.</p></div><span className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-xs font-bold text-emerald-200">{title}</span></div></header>
-      <nav aria-label="Track B zones" className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2">{ZONES.map((item) => { const Icon = item.icon; const active = item.id === zone; return <button key={item.id} type="button" onClick={() => setZone(item.id)} aria-current={active ? 'page' : undefined} className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold ${active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}><Icon className="h-3.5 w-3.5" />{item.label}</button>; })}</nav>
-      {zone === 'cockpit' ? <TrackBCockpit ledger={ledger} onNavigate={navigate} /> : null}
-      {zone === 'tree' ? <TrackBFeatureTree ledger={ledger} onOpenDoc={(path) => openDoc(path)} onOpenKanban={(node: FeatureNode) => { setTarget({ id: node.id, title: node.name, moduleCode: node.id.slice(0, 2) }); setZone('kanban'); }} /> : null}
-      {zone === 'graph' ? <TrackBConnectionGraph ledger={ledger} /> : null}
-      {zone === 'kanban' ? <TrackBKanban ledger={ledger} initialItem={target} /> : null}
-      {zone === 'docs' ? <TrackBDocs docs={docs} onOpenDoc={openDoc} /> : null}
-      {zone === 'agents' ? <TrackBAgents ledger={ledger} onOpenDoc={(path) => openDoc(path)} /> : null}
-    </section>
-  );
+const snapshot = snapshotRaw.cards;
+const index = rawIndex;
+const repoPaths = indexedPaths(index);
+const viewBySelection = { feature: "tree", pipe: "graph", card: "kanban", doc: "docs" } as const;
+
+export default function TrackBCommandCenter({ ledger, docs }: {
+  ledger: ReadinessLedger;
+  docs: BundledDocItem[];
+  onOpenDoc: (path: string, title?: string, category?: string) => void;
+}) {
+  const [view, setView] = useState<ViewId>("tree");
+  const [query, setQuery] = useState("");
+  const [selections, setSelections] = useState<Partial<Record<ViewId, Selection>>>({});
+  const [collapsed, setCollapsed] = useState(false);
+  const [draftTeam, setDraftTeam] = useState<AssignedTeam>("unassigned");
+  const [cards, setCards] = useState(() => mergeKanbanCards(ledger.modules, snapshot as Parameters<typeof mergeKanbanCards>[1], []));
+  const [reports, setReports] = useState(() => getCanonicalReports(report));
+  const [connection, setConnection] = useState("Ledger + snapshot");
+  const [telemetry, setTelemetry] = useState<Awaited<ReturnType<typeof loadDeveloperTelemetry>>>(null);
+  const [toast, setToast] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [location, setLocation] = useState<{ revision: number; selection: Selection }>();
+  const locationRevision = useRef(0);
+  const [fix, setFix] = useState<{ initial: FixPromptDraft; code: string; card?: KanbanCard }>();
+  const pendingRef = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const graphs = useMemo(() => buildPipeGraphs({
+    arrows: workspace.integrationArrows, workflow: workspace.workflowEdges, workflowNodes: workspace.workflowNodes,
+    relations: ledger.relations ?? [], modules: ledger.modules, index,
+  }), [ledger]);
+  const rawSelection = selections[view];
+  const selection = rawSelection?.kind === "card" ?
+    { kind: "card" as const, item: cards.find(card => card.cardCode === rawSelection.item.cardCode) ?? rawSelection.item } :
+    rawSelection ?? null;
+  const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
+  const alerts = useMemo(() => buildPriorityAlerts({ modules: ledger.modules, roots: tree.domains }, graphs, workspace.driftItems), [ledger, graphs]);
+
+  useEffect(() => {
+    let active = true;
+    loadDeveloperActions().then(result => {
+      if (!active) return;
+      setCards(result.cards);
+      setReports(result.reports);
+      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
+    }).catch(error => { if (active) setLoadError(error instanceof Error ? error.message : "Gagal memuat Kanban."); });
+    loadDeveloperTelemetry().then(result => { if (active && result) setTelemetry(result); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    function keyboard(event: KeyboardEvent) {
+      const dialog = document.querySelector("dialog[open], [role='dialog'][aria-modal='true']");
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !dialog) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (event.key === "Escape" && !dialog && query) {
+        event.preventDefault();
+        setQuery("");
+      }
+    }
+    document.addEventListener("keydown", keyboard);
+    return () => document.removeEventListener("keydown", keyboard);
+  }, [query]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(""), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
+
+  function select(next: Selection) {
+    const nextView = viewBySelection[next.kind];
+    setSelections(previous => ({ ...previous, [nextView]: next }));
+    setView(nextView);
+    setCollapsed(false);
+    setDraftTeam("unassigned");
+  }
+
+  function openDoc(doc: DocumentItem) {
+    setQuery("");
+    select({ kind: "doc", item: doc });
+  }
+
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setToast(label + " disalin.");
+    } catch {
+      setToast(label + " gagal disalin.");
+    }
+  }
+
+  async function persist(input: KanbanCreate | KanbanPatch, action: string) {
+    if (pendingRef.current) return null;
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      const result = await saveDeveloperAction(input);
+      setCards(previous => [...previous.filter(card => card.cardCode !== result.card.cardCode), result.card]);
+      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
+      setToast((result.created === false ? "Tiket yang sudah ada dibuka" : action) +
+        (result.connection === "local" ? " · lokal." : " · Supabase."));
+      return result.card;
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Kartu gagal disimpan.");
+      return null;
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  async function create(title: string, acceptanceCriteria: string[], context?: KanbanCreate) {
+    if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
+      setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
+      return false;
+    }
+    const id = context?.cardCode ?? "manual-" + crypto.randomUUID();
+    const existing = cards.find(card => card.cardCode === id);
+    if (existing) {
+      setQuery("");
+      select({ kind: "card", item: existing });
+      setToast("Tiket yang sudah ada dibuka.");
+      return true;
+    }
+    const result = await persist(context ?? {
+      cardCode: id, featureNodeId: id, moduleCode: "custom", layer: "product", title,
+      description: "", acceptanceCriteria, targetPaths: [], docPaths: [],
+      columnStatus: "mvp_target", assignedTeam: "unassigned", priority: "P2_POLISH", agentExecutionPrompt: "",
+    }, "Tiket dibuat");
+    if (result) {
+      setQuery("");
+      select({ kind: "card", item: result });
+    }
+    return Boolean(result);
+  }
+
+  function sendToKanban() {
+    if (!selection || selection.kind === "card" || selection.kind === "doc") return;
+    const details = describeSelection(selection, ledger.modules);
+    const title = details.title.slice(0, 300);
+    const id = selection.kind + "-" + details.id;
+    void create(title, [], {
+      cardCode: id, featureNodeId: id, moduleCode: details.moduleCode || "custom", layer: "product", title,
+      description: (details.description ?? "").slice(0, 6000), acceptanceCriteria: [],
+      targetPaths: [...new Set(details.codePaths.filter(path => repoPaths.has(path) && isWritablePath(path)))].slice(0, 48),
+      docPaths: details.docPaths.filter(path => docsPaths.has(path) && isWritablePath(path)).slice(0, 48),
+      columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "",
+    });
+  }
+
+  const docsPaths = useMemo(() => new Set(docs.map(doc => doc.path)), [docs]);
+  function originalCard(item: KanbanCard) {
+    return cards.find(card => card.cardCode === item.cardCode) ??
+      cards.find(card => card.featureNodeId === item.featureNodeId) ?? item;
+  }
+  function openFix(target: FixTarget) {
+    const resolved: FixTarget = target.selection.kind === "card"
+      ? { ...target, selection: { kind: "card", item: originalCard(target.selection.item) } }
+      : target;
+    const code = promptCardCode(resolved);
+    const card = cards.find(item => item.cardCode === code);
+    setFix({ code, card, initial: {
+      ...draftForTarget(resolved, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains),
+      branch: telemetry?.git.branch ?? undefined, sha: telemetry?.git.sha ?? undefined,
+    } });
+  }
+  async function saveFix(draft: FixPromptDraft) {
+    if (!fix || pendingRef.current) throw new Error("Penyimpanan Kanban sedang berlangsung.");
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      const { cardCode, featureNodeId, moduleCode, ...changes } = promptCard(draft, fix.code, fix.card);
+      const input = fix.card?.updatedAt && (fix.card.source === "supabase" || fix.card.source === "local")
+        ? { cardCode, expectedUpdatedAt: fix.card.updatedAt, ...changes }
+        : { cardCode, featureNodeId, moduleCode, ...changes };
+      const result = await saveDeveloperAction(input, { base: fix.card });
+      setCards(previous => [...previous.filter(card => card.cardCode !== result.card.cardCode), result.card]);
+      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
+      setFix(current => current ? { ...current, card: result.card } : current);
+      return result.connection === "local" ? "Prompt tersimpan lokal." : "Prompt tersimpan di Kanban Supabase.";
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+  function locate(alert: PriorityAlert) {
+    const item = alert.target.selection;
+    const target = item.kind === "card" ? { kind: "card" as const, item: originalCard(item.item) } : item;
+    setQuery("");
+    setLocation({ revision: ++locationRevision.current, selection: target });
+    select(target);
+  }
+  const reveal = location?.selection;
+  function changeView(next: ViewId) {
+    setLocation(undefined);
+    setDraftTeam("unassigned");
+    setView(next);
+  }
+  function assign(team: AssignedTeam) {
+    if (selection?.kind === "card") void persist(cardUpdate(selection.item, { assignedTeam: team }), "Penanggung jawab disimpan");
+    else setDraftTeam(team);
+  }
+
+  return <section className="dev-os" aria-label="Developer Command Center">
+    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha}
+      environment={telemetry?.deployment?.environment}
+      view={view} onView={changeView} query={query} onQuery={setQuery} searchRef={searchRef}
+      docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
+      onBlockers={() => setAlertsOpen(true)} />
+    <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} onToggle={() => setAlertsOpen(value => !value)} />
+    <div className="dev-os-frame" data-collapsed={collapsed}>
+      <main className="dev-os-main">
+        <section className="dev-os-guide"><Lightbulb size={17} />
+          <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><small>{workspace.integrationArrows.length} koneksi workspace · Blocker {blockerIds.join(" · ")}</small></div>
+        </section>
+        {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}
+          revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}
+        {view === "graph" && <PipeGraphView key={location?.revision} graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
+          reveal={reveal?.kind === "pipe"} initialMode={reveal?.kind === "pipe" && !graphs.business.includes(reveal.item) ? "technical" : "business"}
+          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} />}
+        {view === "kanban" && <KanbanBoardView key={location?.revision} cards={cards} query={query} pending={pending} onCreate={create}
+          reveal={reveal?.kind === "card"} onFix={openFix}
+          selectedCode={selection?.kind === "card" ? selection.item.cardCode : undefined}
+          onSelect={item => select({ kind: "card", item })}
+          onMove={(card, columnStatus) => { void persist(cardUpdate(card, { columnStatus }), "Status kartu diperbarui"); }}
+          notice={toast} />}
+        {view === "docs" && <DocsLibraryView docs={docs} query={query}
+          selectedPath={selection?.kind === "doc" ? selection.item.path : undefined}
+          onSelect={item => select({ kind: "doc", item })} onCopy={copy} />}
+        {loadError && view === "kanban" && <p className="dev-os-load-error" role="status">{loadError}</p>}
+        <AutoReportStream reports={reports} onCopy={copy} />
+      </main>
+      <InspectorDrawer selection={selection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} modules={ledger.modules}
+        documents={docs} paths={repoPaths} team={selection?.kind === "card" ? selection.item.assignedTeam : draftTeam} pending={pending}
+        onDoc={openDoc} onCopy={copy} onAssign={assign} onSendToKanban={sendToKanban} onFix={openFix}
+        onCriteria={(card: KanbanCard, acceptanceCriteria) => {
+          if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
+            setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
+            return;
+          }
+          void persist(cardUpdate(card, { acceptanceCriteria }), "Kriteria kartu disimpan");
+        }} />
+    </div>
+    <div className="dev-os-toast" role="status" hidden={!toast}>{toast}</div>
+    {fix && <FixPromptModal initial={fix.initial} repoPaths={repoPaths} docsPaths={docsPaths} onClose={() => setFix(undefined)} onSave={saveFix} />}
+  </section>;
 }

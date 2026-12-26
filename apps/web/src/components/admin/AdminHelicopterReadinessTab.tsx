@@ -129,7 +129,7 @@ const TAB_COUNTS: Record<WorkspaceTab, string | null> = {
   gaps: `${GAP_ITEMS.length} gap`,
   agent_ops: 'Live',
   modules: `${DATA.modules.length} modul`,
-  track_b: '6 zona',
+  track_b: '4 tampilan',
 };
 
 export default function AdminHelicopterReadinessTab({

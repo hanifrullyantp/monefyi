@@ -18,6 +18,12 @@ const WEB_DIAGRAM_TS_PATH = path.join(ROOT, 'apps/web/src/components/admin/workf
 const SUMMARY_MD_PATH = path.join(ROOT, 'docs/readiness/READINESS-SUMMARY.md');
 const WORKSPACE_PATH = path.join(ROOT, 'data/readiness/froyek-workspace.json');
 const LANDING_WORKSPACE_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-workspace.generated.json');
+const LANDING_MIRRORS = [
+  { source: 'froyek-feature-tree.json', destination: 'froyek-feature-tree.generated.json' },
+  { source: 'froyek-system-index.generated.json', destination: 'froyek-system-index.generated.json' },
+  { source: 'froyek-kanban-snapshot.json', destination: 'froyek-kanban-snapshot.generated.json' },
+  { source: 'dev-admin-report.json', destination: 'dev-admin-report.generated.json', empty: { schemaVersion: 1, reports: [] } },
+];
 
 const RUBRIC_KEYS = [
   'stabilitas',
@@ -505,6 +511,14 @@ function main() {
   const formattedJson = `${JSON.stringify(computed, null, 2)}\n`;
   const workspaceJson = fs.readFileSync(WORKSPACE_PATH, 'utf8');
   JSON.parse(workspaceJson);
+  const mirrors = LANDING_MIRRORS.map(({ source, destination, empty }) => {
+    const sourcePath = path.join(ROOT, 'data/readiness', source);
+    const content = empty && !fs.existsSync(sourcePath)
+      ? JSON.stringify(empty, null, 2) + '\n'
+      : fs.readFileSync(sourcePath, 'utf8');
+    JSON.parse(content);
+    return [path.join('apps/landing/src/data', destination), content];
+  });
 
   const svgContent = generateDynamicSvg(computed);
   const summaryMd = buildSummaryMarkdown(computed);
@@ -527,6 +541,10 @@ function main() {
 
   if (isCheck) {
     const mismatches = [];
+    for (const [relative, content] of mirrors) {
+      const destination = path.join(ROOT, relative);
+      if (!fs.existsSync(destination) || fs.readFileSync(destination, 'utf8') !== content) mismatches.push(relative);
+    }
     if (rawJson !== formattedJson) mismatches.push('data/readiness/froyek-readiness.json');
     if (!fs.existsSync(DOCS_BUNDLE_PATH) || fs.readFileSync(DOCS_BUNDLE_PATH, 'utf8') !== formattedBundle) {
       mismatches.push('data/readiness/froyek-docs-bundle.generated.json');
@@ -570,6 +588,7 @@ function main() {
   fs.writeFileSync(LANDING_JSON_PATH, formattedJson, 'utf8');
   fs.writeFileSync(LANDING_DOCS_BUNDLE_PATH, formattedBundle, 'utf8');
   fs.writeFileSync(LANDING_WORKSPACE_PATH, workspaceJson, 'utf8');
+  for (const [relative, content] of mirrors) fs.writeFileSync(path.join(ROOT, relative), content, 'utf8');
   fs.writeFileSync(SVG_SOURCE_PATH, svgContent, 'utf8');
   fs.writeFileSync(LANDING_SVG_PATH, svgContent, 'utf8');
   fs.writeFileSync(WEB_DIAGRAM_TS_PATH, webTsContent, 'utf8');

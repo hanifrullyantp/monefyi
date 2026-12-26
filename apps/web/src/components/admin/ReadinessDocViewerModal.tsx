@@ -52,7 +52,7 @@ function renderInline(text: string): ReactNode[] {
   return parts;
 }
 
-function MarkdownBlocks({ content, query }: { content: string; query: string }) {
+export function MarkdownBlocks({ content, query }: { content: string; query: string }) {
   const blocks = useMemo(() => {
     const lines = content.split(/\r?\n/);
     const out: ReactNode[] = [];
@@ -322,4 +322,3 @@ export default function ReadinessDocViewerModal({
     </div>
   );
 }
-

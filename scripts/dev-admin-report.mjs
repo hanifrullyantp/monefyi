@@ -218,17 +218,45 @@ function updateKanban(input, report) {
   return card;
 }
 
-function runGenerators(verifyAuto) {
-  const results = [];
+function runGenerators(verifyAuto, results) {
   for (const relative of GENERATORS) {
     const command = `${process.execPath} ${relative}`;
     const result = spawnSync(process.execPath, [path.join(ROOT, relative)], { cwd: ROOT, stdio: 'inherit' });
     const record = { command, status: result.status === 0 ? 'passed' : 'failed', exitCode: result.status ?? 1 };
-    results.push(verifyAuto ? record : { command, status: 'unverified', exitCode: null, reason: '--verify-auto tidak diberikan' });
+    results.push(verifyAuto ? record : { ...record, status: 'unverified', reason: '--verify-auto tidak diberikan' });
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`Perintah gagal: ${relative} (exit ${result.status ?? 1})`);
   }
-  return results;
+}
+
+function runReadinessSync() {
+  const result = spawnSync(process.execPath, [path.join(ROOT, GENERATORS.at(-1))], { cwd: ROOT, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Sinkronisasi report gagal (exit ${result.status ?? 1})`);
+}
+
+async function appendVerifiedReport(report) {
+  const url = process.env.SUPABASE_URL?.trim();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return { attempted: false, reason: 'complete service/admin credentials unavailable' };
+  const table = 'admin_dev_agent_reports';
+  const digest = crypto.createHash('sha256').update(report.id).digest('hex');
+  const id = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
+  const teams = ['team_1', 'team_2', 'ai_agent', 'owner', 'unassigned'];
+  const response = await fetch(`${url.replace(/\/+$/, '')}/rest/v1/${table}?on_conflict=id`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify({
+      id,
+      actor_team: teams.includes(report.team) ? report.team : 'unassigned',
+      agent_name: report.actor,
+      touched_nodes: report.featureIds,
+      gate_results: { generators: report.generatorCommands },
+      honest_findings: `Verifikasi lokal: ${report.generatorCommands.length} generator exit 0.`,
+    }),
+  });
+  if (!response.ok) throw new Error(`Supabase append gagal dengan HTTP ${response.status}`);
+  return { attempted: true, table, status: response.status };
 }
 
 async function upsertSupabase(input, report) {
@@ -271,17 +299,26 @@ async function main() {
     tests: verifyTests(input.tests || []),
     reportPath: REPORT_REL,
     requiredDriftCommand: REPORT_COMMAND,
-    verification: { mode: input.verifyAuto ? 'verify-auto' : 'record-only', gates: input.verifyAuto ? 'verified_by_command_results' : 'unverified' },
+    verification: { mode: input.verifyAuto ? 'verify-auto' : 'record-only', gates: 'unverified' },
   };
   report.featureIds = validateFeatureIds(input.featureIds || []);
   updateLedger(input, report);
   report.kanban = updateKanban(input, report);
   report.generatorCommands = [];
   persistReport(report);
-  report.generatorCommands = runGenerators(input.verifyAuto === true);
-  report.supabase = await upsertSupabase(input, report);
-  persistReport(report);
-  console.log(`DEV_ADMIN_REPORT_OK id=${report.id} modules=${report.moduleCodes.join(',') || 'none'} features=${report.featureIds.length} supabase=${report.supabase.attempted ? 'upserted' : 'skipped'}`);
+  try {
+    runGenerators(input.verifyAuto === true, report.generatorCommands);
+    if (input.verifyAuto) {
+      report.verification.gates = 'verified_by_command_results';
+      report.appendOnlySupabase = await appendVerifiedReport(report);
+    }
+    report.supabase = await upsertSupabase(input, report);
+  } finally {
+    persistReport(report);
+    runReadinessSync();
+  }
+  const uploaded = report.supabase.attempted || report.appendOnlySupabase?.attempted;
+  console.log(`DEV_ADMIN_REPORT_OK id=${report.id} modules=${report.moduleCodes.join(',') || 'none'} features=${report.featureIds.length} supabase=${uploaded ? 'uploaded' : 'skipped'}`);
 }
 
 main().catch((error) => {
