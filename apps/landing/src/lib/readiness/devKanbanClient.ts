@@ -29,7 +29,7 @@ const devOs = createDevOsClient({
   reports: report,
 });
 
-export const { loadDeveloperActions, saveDeveloperAction } = devOs;
+export const { loadDeveloperActions, loadDeveloperTelemetry, saveDeveloperAction } = devOs;
 export type { DeveloperAgentReport };
 
 export async function loadDeveloperAgentReports() {

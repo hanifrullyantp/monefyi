@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { resolve } from "node:path";
 import { ESTIMATOR_ORIGIN, PLANNER_ORIGIN, legacyHostRedirects } from "./src/lib/config/publicHosts";
 
 function resolveOrigin(
@@ -44,7 +45,7 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
   turbopack: {
-    root: __dirname,
+    root: resolve(__dirname, "../.."),
   },
   env: {
     NEXT_PUBLIC_PLANNER_APP_URL: publicPlannerUrl,

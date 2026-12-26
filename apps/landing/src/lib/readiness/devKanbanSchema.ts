@@ -1,10 +1,8 @@
 import { z } from "zod";
-import { assignedTeams, kanbanLayers, kanbanPriorities, kanbanStatuses } from "../../../../../packages/dev-os/src/kanban";
+import { assignedTeams, isWritablePath, kanbanLayers, kanbanPriorities, kanbanStatuses } from "../../../../../packages/dev-os/src/kanban";
 
 const identifier = z.string().trim().min(1).max(160).regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/);
-const repoPath = z.string().trim().min(1).max(500).regex(/^[\w.@-][\w.@/ -]*$/).refine(
-  (path) => path.split("/").every((segment) => segment && segment !== "." && segment !== ".."),
-);
+const repoPath = z.string().refine(isWritablePath);
 const fields = {
   layer: z.enum(kanbanLayers),
   title: z.string().trim().min(1).max(300),

@@ -1,5 +1,7 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 @import "./styles/agentic-hq.css";
+@import "../../../packages/dev-os/src/devOs.css";
 @custom-variant dark (&:is(.dark, .dark *));
 @source "../../../modul-rab-arena/src";
 

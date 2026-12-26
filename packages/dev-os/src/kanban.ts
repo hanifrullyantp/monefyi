@@ -110,3 +110,7 @@ export const kanbanColumns: Array<{ label: string; statuses: KanbanStatus[] }> =
   { label: 'HUMAN GATE', statuses: ['human_gate'] },
   { label: 'DONE LIVE', statuses: ['done_live'] },
 ];
+export function isWritablePath(path: string): boolean {
+  return path.length <= 500 && /^[\w.@()[\] /-]+$/.test(path) &&
+    path.split("/").every(segment => segment && segment === segment.trim() && segment !== "." && segment !== "..");
+}

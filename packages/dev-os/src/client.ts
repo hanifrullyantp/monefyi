@@ -18,6 +18,18 @@ export interface CanonicalReports {
   reports: Array<{ id: string; actor: string; team?: string | null; summary: string; generatedAt: string }>;
 }
 
+export function getCanonicalReports(report: CanonicalReports): DeveloperAgentReport[] {
+  return report.reports.map(item => ({
+    id: item.id, actorTeam: item.team ?? "unassigned", agentName: item.actor,
+    honestFindings: item.summary, createdAt: item.generatedAt, source: "canonical",
+  }));
+}
+
+interface DevOsTelemetry {
+  git: { branch: string | null; sha: string | null };
+  deployment: { environment: string } | null;
+}
+
 interface DevOsSession { id: string; token: string }
 interface ClientOptions {
   url: string;
@@ -61,14 +73,7 @@ function fromRow(row: Record<string, unknown>): KanbanCard {
 
 export function createDevOsClient(options: ClientOptions) {
   let verified: DevOsSession | null = null;
-  const canonicalReports: DeveloperAgentReport[] = options.reports.reports.map(report => ({
-    id: report.id,
-    actorTeam: report.team ?? "unassigned",
-    agentName: report.actor,
-    honestFindings: report.summary,
-    createdAt: report.generatedAt,
-    source: "canonical",
-  }));
+  const canonicalReports = getCanonicalReports(options.reports);
   const key = (session: DevOsSession) => `froyek.dev-os.kanban.v3.${session.id}`;
 
   function readLocal(session: DevOsSession): KanbanCard[] {
@@ -95,7 +100,7 @@ export function createDevOsClient(options: ClientOptions) {
       throw new Error(body?.error ?? `Kanban HTTP ${response.status}`);
     }
     verified = session;
-    return body;
+    return { body, created: response.status === 201 };
   }
 
   async function localSession(session: DevOsSession) {
@@ -111,14 +116,15 @@ export function createDevOsClient(options: ClientOptions) {
   async function loadDeveloperActions(): Promise<{ cards: KanbanCard[]; reports: DeveloperAgentReport[]; connection: "supabase" | "local" }> {
     const session = await options.session();
     if (!session) throw new Error("Login Super Admin diperlukan.");
-    const body = await request(session, "GET");
-    if (!body) {
+    const result = await request(session, "GET");
+    if (!result) {
       return {
         cards: mergeKanbanCards(options.modules, options.snapshot, readLocal(await localSession(session))),
         reports: canonicalReports,
         connection: "local",
       };
     }
+    const { body } = result;
     const local = readLocal(session);
     const cards: KanbanCard[] = body.cards.map(fromRow);
     const reports: DeveloperAgentReport[] = (body.reports ?? []).map((row: Record<string, unknown>) => ({
@@ -138,22 +144,33 @@ export function createDevOsClient(options: ClientOptions) {
     };
   }
 
-  async function saveDeveloperAction(input: KanbanCreate | KanbanPatch): Promise<{ card: KanbanCard; connection: "supabase" | "local" }> {
+  async function saveDeveloperAction(input: KanbanCreate | KanbanPatch): Promise<{ card: KanbanCard; connection: "supabase" | "local"; created?: boolean }> {
     const session = await options.session();
     if (!session) throw new Error("Login Super Admin diperlukan.");
     const isPatch = "expectedUpdatedAt" in input;
-    const body = await request(session, isPatch ? "PATCH" : "POST", input);
-    if (body) return { card: fromRow(body.item), connection: "supabase" };
+    const result = await request(session, isPatch ? "PATCH" : "POST", input);
+    if (result) return { card: fromRow(result.body.item), connection: "supabase", ...(!isPatch && { created: result.created }) };
     const owner = await localSession(session);
     const cards = readLocal(owner);
     const current = cards.find(card => card.cardCode === input.cardCode);
     if (isPatch && current?.updatedAt !== input.expectedUpdatedAt) throw new Error("Kartu lokal berubah atau belum tersedia.");
-    if (!isPatch && current) return { card: current, connection: "local" };
+    if (!isPatch && current) return { card: current, connection: "local", created: false };
     const { expectedUpdatedAt: _expectedUpdatedAt, ...fields } = input as KanbanCreate & { expectedUpdatedAt?: string };
     const card = { ...current, ...fields, source: "local", updatedAt: new Date().toISOString() } as const;
     localStorage.setItem(key(owner), JSON.stringify([...cards.filter(item => item.cardCode !== card.cardCode), card]));
-    return { card, connection: "local" };
+    return { card, connection: "local", ...(!isPatch && { created: true }) };
   }
 
-  return { loadDeveloperActions, saveDeveloperAction };
+  async function loadDeveloperTelemetry(): Promise<DevOsTelemetry | null> {
+    const session = await options.session();
+    if (!session) return null;
+    const response = await fetch(`${options.url}/api/admin/dev-telemetry`, {
+      cache: "no-store", headers: { Authorization: `Bearer ${session.token}` },
+    });
+    if (!response.ok) return null;
+    const body = await response.json();
+    return body?.ok && body.git ? { git: body.git, deployment: body.deployment ?? null } : null;
+  }
+
+  return { loadDeveloperActions, loadDeveloperTelemetry, saveDeveloperAction };
 }

@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
     ok: true,
     readiness: { score, rawWeightedScore, capReason, criticalBlockers, updatedAt: ledger.updatedAt },
     git: { branch: process.env.VERCEL_GIT_COMMIT_REF ?? null, sha: process.env.VERCEL_GIT_COMMIT_SHA ?? null },
+    deployment: process.env.VERCEL_ENV ? { environment: process.env.VERCEL_ENV } : null,
     report: report.reports.length ? { count: report.reports.length, source: "canonical" } : null,
   });
 }

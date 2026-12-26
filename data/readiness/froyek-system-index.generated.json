@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4359,
+    "files": 4377,
     "documents": 288,
-    "tests": 376,
+    "tests": 377,
     "migrations": 319,
     "edgeFunctions": 215
   },
@@ -403,6 +403,7 @@
       "apps/web/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
       "apps/web/src/components/NotificationPanel.test.ts",
       "apps/web/src/components/admin/AdminAgentAiPanel.test.ts",
+      "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
       "apps/web/src/components/admin/readinessHistory.test.ts",
       "apps/web/src/components/admin/readinessLedger.test.ts",
       "apps/web/src/components/agent/KantorAiChatPanel.test.ts",
@@ -2845,7 +2846,7 @@
       "from": "07-fondasi-data-infrastruktur",
       "to": "03-engine-rab-ahsp",
       "kind": "foundation",
-      "status": "BROKEN_MAPPING",
+      "status": "PARSIAL",
       "evidencePaths": [
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
         "my-supabase-project/supabase/functions/_shared/stayPushEvents.ts",
@@ -5485,6 +5486,10 @@
       },
       {
         "path": "apps/web/src/components/admin/AdminAgentAiPanel.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
         "kind": "test"
       },
       {
@@ -8829,7 +8834,8 @@
         "apps/web/src/services/froyek3dBridge.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-02-03",
@@ -8852,7 +8858,8 @@
         "apps/web/src/services/froyek3dBridge.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-02-04",
@@ -8887,7 +8894,8 @@
         "apps/web/src/services/rabService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-03-04",
@@ -8915,7 +8923,8 @@
         "apps/web/src/services/rabService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-04-05",
@@ -8943,7 +8952,8 @@
         "apps/web/src/services/rabService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-05-06",
@@ -8994,7 +9004,8 @@
         "apps/web/src/services/financeV2/revenueRecognitionService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-05-08",
@@ -9011,7 +9022,13 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": [
+        {
+          "table": "planner_agent_events",
+          "path": "my-supabase-project/supabase/migrations/20261206180000_a2_agent_blackboard_and_triggers.sql"
+        }
+      ]
     },
     {
       "id": "rel-06-03",
@@ -9062,7 +9079,8 @@
         "apps/web/src/services/financeV2/revenueRecognitionService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-06-05",
@@ -9113,7 +9131,8 @@
         "apps/web/src/services/financeV2/revenueRecognitionService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-06-08",
@@ -9166,7 +9185,13 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": [
+        {
+          "table": "planner_agent_events",
+          "path": "my-supabase-project/supabase/migrations/20261206180000_a2_agent_blackboard_and_triggers.sql"
+        }
+      ]
     },
     {
       "id": "rel-07-03",
@@ -9175,7 +9200,7 @@
       "kind": "foundation",
       "label": "Katalog AHSP & Harga",
       "protocol": "katalog.json (SE 47/2026) + /app/rab/ahsp-import",
-      "status": "BROKEN_MAPPING",
+      "status": "PARSIAL",
       "verification": "UNVERIFIED_DECLARED_RELATION",
       "runtimeClaim": false,
       "codePaths": [
@@ -9201,9 +9226,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": [
-        "katalog.js"
-      ]
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-04",
@@ -9251,7 +9275,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-05",
@@ -9286,7 +9311,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-06",
@@ -9357,7 +9383,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-08",
@@ -9393,7 +9420,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-09",
@@ -9430,7 +9458,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-08-05",
@@ -9447,7 +9476,8 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-08-06",
@@ -9500,7 +9530,8 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-09-01",
@@ -9519,48 +9550,11 @@
         "apps/landing/src/lib/readiness/devKanbanClient.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     }
   ],
-  "brokenConnections": [
-    {
-      "id": "rel-07-03",
-      "from": "07-fondasi-data-infrastruktur",
-      "to": "03-engine-rab-ahsp",
-      "kind": "foundation",
-      "label": "Katalog AHSP & Harga",
-      "protocol": "katalog.json (SE 47/2026) + /app/rab/ahsp-import",
-      "status": "BROKEN_MAPPING",
-      "verification": "UNVERIFIED_DECLARED_RELATION",
-      "runtimeClaim": false,
-      "codePaths": [
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/stayPushEvents.ts",
-        "my-supabase-project/supabase/migrations/20250115_parse_events.sql",
-        "my-supabase-project/supabase/migrations/20260714120000_finance_integration.sql",
-        "my-supabase-project/supabase/migrations/20260809140000_product_marketing_sync.sql",
-        "my-supabase-project/supabase/migrations/20260819010000_estimation_project_bridge.sql",
-        "my-supabase-project/supabase/migrations/20260820120000_planner_lynk_integration.sql",
-        "my-supabase-project/supabase/migrations/20261124143000_g0_2_rpc_f1_accounts.sql",
-        "my-supabase-project/supabase/migrations/20261124193000_g7_unified_feedback_events.sql",
-        "my-supabase-project/supabase/migrations/20261202153000_lockdown_public_rls_and_rpc_grants.sql",
-        "my-supabase-project/supabase/migrations/20261206183000_a3_company_profile_rpc.sql",
-        "my-supabase-project/supabase/migrations/20261206210000_a8_cs_client_portal_and_tickets.sql",
-        "my-supabase-project/supabase/migrations/20261206220500_a11_autonomy_promotion_audit_and_rpc.sql",
-        "my-supabase-project/supabase/migrations/20261209121000_admin_integration_health_check_rpc.sql",
-        "my-supabase-project/supabase/migrations/20261209130500_i5_audit_events_and_redaction.sql",
-        "my-supabase-project/supabase/migrations/20261214070000_k2_admin_content_vault_settings_and_rpcs.sql",
-        "my-supabase-project/supabase/rollbacks/20261206183000_a3_company_profile_rpc.rollback.sql",
-        "my-supabase-project/supabase/rollbacks/20261206210000_a8_cs_client_portal_and_tickets.rollback.sql",
-        "my-supabase-project/supabase/rollbacks/20261206220500_a11_autonomy_promotion_audit_and_rpc.rollback.sql",
-        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
-      ],
-      "missingEndpoints": [],
-      "missingDeclaredPaths": [
-        "katalog.js"
-      ]
-    }
-  ],
+  "brokenConnections": [],
   "trackedRecommendations": [
     {
       "id": "rel-01-02",
@@ -9585,7 +9579,8 @@
         "apps/web/src/services/froyek3dBridge.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-02-03",
@@ -9608,7 +9603,8 @@
         "apps/web/src/services/froyek3dBridge.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-02-04",
@@ -9643,7 +9639,8 @@
         "apps/web/src/services/rabService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-03-04",
@@ -9671,7 +9668,8 @@
         "apps/web/src/services/rabService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-04-05",
@@ -9699,7 +9697,8 @@
         "apps/web/src/services/rabService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-05-06",
@@ -9750,7 +9749,8 @@
         "apps/web/src/services/financeV2/revenueRecognitionService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-05-08",
@@ -9767,7 +9767,13 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": [
+        {
+          "table": "planner_agent_events",
+          "path": "my-supabase-project/supabase/migrations/20261206180000_a2_agent_blackboard_and_triggers.sql"
+        }
+      ]
     },
     {
       "id": "rel-06-03",
@@ -9818,7 +9824,8 @@
         "apps/web/src/services/financeV2/revenueRecognitionService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-06-05",
@@ -9869,7 +9876,8 @@
         "apps/web/src/services/financeV2/revenueRecognitionService.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-06-08",
@@ -9922,7 +9930,49 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": [
+        {
+          "table": "planner_agent_events",
+          "path": "my-supabase-project/supabase/migrations/20261206180000_a2_agent_blackboard_and_triggers.sql"
+        }
+      ]
+    },
+    {
+      "id": "rel-07-03",
+      "from": "07-fondasi-data-infrastruktur",
+      "to": "03-engine-rab-ahsp",
+      "kind": "foundation",
+      "label": "Katalog AHSP & Harga",
+      "protocol": "katalog.json (SE 47/2026) + /app/rab/ahsp-import",
+      "status": "PARSIAL",
+      "verification": "UNVERIFIED_DECLARED_RELATION",
+      "runtimeClaim": false,
+      "codePaths": [
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "my-supabase-project/supabase/functions/_shared/stayPushEvents.ts",
+        "my-supabase-project/supabase/migrations/20250115_parse_events.sql",
+        "my-supabase-project/supabase/migrations/20260714120000_finance_integration.sql",
+        "my-supabase-project/supabase/migrations/20260809140000_product_marketing_sync.sql",
+        "my-supabase-project/supabase/migrations/20260819010000_estimation_project_bridge.sql",
+        "my-supabase-project/supabase/migrations/20260820120000_planner_lynk_integration.sql",
+        "my-supabase-project/supabase/migrations/20261124143000_g0_2_rpc_f1_accounts.sql",
+        "my-supabase-project/supabase/migrations/20261124193000_g7_unified_feedback_events.sql",
+        "my-supabase-project/supabase/migrations/20261202153000_lockdown_public_rls_and_rpc_grants.sql",
+        "my-supabase-project/supabase/migrations/20261206183000_a3_company_profile_rpc.sql",
+        "my-supabase-project/supabase/migrations/20261206210000_a8_cs_client_portal_and_tickets.sql",
+        "my-supabase-project/supabase/migrations/20261206220500_a11_autonomy_promotion_audit_and_rpc.sql",
+        "my-supabase-project/supabase/migrations/20261209121000_admin_integration_health_check_rpc.sql",
+        "my-supabase-project/supabase/migrations/20261209130500_i5_audit_events_and_redaction.sql",
+        "my-supabase-project/supabase/migrations/20261214070000_k2_admin_content_vault_settings_and_rpcs.sql",
+        "my-supabase-project/supabase/rollbacks/20261206183000_a3_company_profile_rpc.rollback.sql",
+        "my-supabase-project/supabase/rollbacks/20261206210000_a8_cs_client_portal_and_tickets.rollback.sql",
+        "my-supabase-project/supabase/rollbacks/20261206220500_a11_autonomy_promotion_audit_and_rpc.rollback.sql",
+        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
+      ],
+      "missingEndpoints": [],
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-04",
@@ -9970,7 +10020,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-05",
@@ -10005,7 +10056,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-06",
@@ -10076,7 +10128,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-08",
@@ -10112,7 +10165,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-07-09",
@@ -10149,7 +10203,8 @@
         "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-08-05",
@@ -10166,7 +10221,8 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-08-06",
@@ -10219,7 +10275,8 @@
         "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     },
     {
       "id": "rel-09-01",
@@ -10238,7 +10295,8 @@
         "apps/landing/src/lib/readiness/devKanbanClient.ts"
       ],
       "missingEndpoints": [],
-      "missingDeclaredPaths": []
+      "missingDeclaredPaths": [],
+      "tableDefinitions": []
     }
   ],
   "evidenceMappings": [

@@ -94,7 +94,28 @@ export function buildIndex(root = ROOT) {
   });
   const byId = new Map(modules.map((x) => [x.id, x]));
   const routes = modules.flatMap((m) => m.paths.routeEntries.map((r) => ({ ...r, moduleId: m.id, guard: /(?:ProtectedRoute|AuthOnlyRoute|AdminRoute|RabGuard|PlannerModuleGuard)/i.test(fs.readFileSync(path.join(root, r.file), 'utf8')) ? 'source-visible' : 'none-detected', status: m.paths.tests.length ? 'LOKAL_BELUM_DEPLOY' : 'PARSIAL' }))).sort((a, b) => cmp(`${a.path}:${a.file}`, `${b.path}:${b.file}`));
-  const relations = (ledger.relations || []).map((r) => { const from = byId.get(r.from); const to = byId.get(r.to); const paths = unique([...(from?.paths.connections || []), ...(to?.paths.connections || [])]); const missing = [!from && r.from, !to && r.to].filter(Boolean); const tokens = [...new Set(`${r.protocol || ''} ${r.label || ''}`.match(/[A-Za-z][A-Za-z0-9_./-]*\.(?:tsx?|jsx?|mjs|sql|json)/g) || [])]; const missingPaths = tokens.filter((x) => !exists(root, x) && !all.some((f) => path.basename(f) === path.basename(x))); const status = missing.length || missingPaths.length || !paths.length ? 'BROKEN_MAPPING' : 'PARSIAL'; return { id: r.id, from: r.from, to: r.to, kind: r.kind, label: r.label, protocol: r.protocol, status, verification: 'UNVERIFIED_DECLARED_RELATION', runtimeClaim: false, codePaths: paths, missingEndpoints: missing, missingDeclaredPaths: missingPaths }; }).sort((a, b) => cmp(a.id, b.id));
+  const tableDefinitions = new Map();
+  for (const file of all.filter(f => /\/migrations\/[^/]+\.sql$/i.test(f))) {
+    const sql = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const [, name] of sql.matchAll(/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?public"?\s*\.\s*)?"?((?:planner|admin)_[a-z0-9_]+)"?(?=\s|\()/gim)) {
+      const table = name.toLowerCase();
+      if (!tableDefinitions.has(table)) tableDefinitions.set(table, new Set());
+      tableDefinitions.get(table).add(file);
+    }
+  }
+  const relations = (ledger.relations || []).map((r) => {
+    const from = byId.get(r.from); const to = byId.get(r.to);
+    const paths = unique([...(from?.paths.connections || []), ...(to?.paths.connections || [])]);
+    const missing = [!from && r.from, !to && r.to].filter(Boolean);
+    const tokens = unique(`${r.protocol || ''} ${r.label || ''}`.match(/[A-Za-z][A-Za-z0-9_./-]*\.(?:tsx?|jsx?|mjs|sql|json)\b/g) || []);
+    const missingPaths = tokens.filter(x => !exists(root, x) && (x.includes('/') || !all.some(f => path.basename(f) === x)));
+    const tables = unique(r.protocol?.match(/\b(?:planner|admin)_[a-z0-9_]+\b/g) || []);
+    const definitions = tables.flatMap(table => [...(tableDefinitions.get(table) || [])].map(path => ({ table, path })));
+    const status = missing.length || missingPaths.length || !paths.length ? 'BROKEN_MAPPING' : 'PARSIAL';
+    return { id: r.id, from: r.from, to: r.to, kind: r.kind, label: r.label, protocol: r.protocol, status,
+      verification: 'UNVERIFIED_DECLARED_RELATION', runtimeClaim: false, codePaths: paths,
+      missingEndpoints: missing, missingDeclaredPaths: missingPaths, tableDefinitions: definitions };
+  }).sort((a, b) => cmp(a.id, b.id));
   const docs = all.filter((x) => DOCS.has(path.extname(x).toLowerCase())); const tests = all.filter((x) => TEST.test(x)); const migrations = all.filter((x) => /(?:migrations?|\.sql$)/i.test(x)); const functions = all.filter((x) => /supabase\/functions\//.test(x));
   return { schemaVersion: 1, generatedBy: 'scripts/index-system-graph.mjs', evidencePolicy: { local: 'filesystem presence only', live: 'not re-probed', unverified: 'runtime/deploy not claimed' }, exclusions: ['**/*.generated.json', '**/workflowDiagramUri.ts'], roots: ROOTS, counts: { files: all.length, documents: docs.length, tests: tests.length, migrations: migrations.length, edgeFunctions: functions.length }, paths: { documents: docs, tests, migrations, edgeFunctions: functions }, routes, edges: relations.map((r) => ({ id: `declared:${r.id}`, from: r.from, to: r.to, kind: r.kind, status: r.status, evidencePaths: r.codePaths, runtimeClaim: false })), documents: docs.map((p) => ({ path: p, moduleIds: unique(documentMappings.filter((x) => x.path === p).map((x) => x.moduleId)), featureNodeIds: unique(documentMappings.filter((x) => x.path === p).flatMap((x) => x.featureNodeIds)), status: documentMappings.some((x) => x.path === p) ? 'MAPPED' : 'UNMAPPED' })), evidenceIndex: { tests: tests.map((path) => ({ path, kind: 'test' })), migrations: migrations.map((path) => ({ path, kind: 'migration' })), functions: functions.map((path) => ({ path, kind: 'edge-function' })) }, relations, brokenConnections: relations.filter((x) => x.status === 'BROKEN_MAPPING'), trackedRecommendations: relations.filter((x) => x.status === 'PARSIAL'), evidenceMappings, documentMappings, modules };
 }

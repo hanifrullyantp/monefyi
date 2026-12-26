@@ -5,6 +5,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import AdminHelicopterReadinessPage from "./page";
 import { computeWorkspaceIntegration, type FroyekWorkspace } from "@/lib/readiness/workspaceSummary";
+import KanbanBoardView from "@/components/admin/developer-command-center/KanbanBoardView";
+import { DATA, KANBAN } from "@/lib/readiness/commandCenter";
+import { mergeKanbanCards } from "../../../../../../packages/dev-os/src/kanban";
 
 const workspace = JSON.parse(
   readFileSync(new URL("../../../data/froyek-workspace.generated.json", import.meta.url), "utf8"),
@@ -20,6 +23,15 @@ test("SSR /admin/readiness menampilkan skor modul jujur berdampingan dengan kesi
   assert.ok(html.includes(`${summary.persentaseSiap}%`), "persentase SIAP tidak cocok dengan dataset kanonik");
   assert.ok(html.includes(`Alur terlemah ${summary.bottleneckFlow}`), "alur terlemah tidak cocok dengan dataset kanonik");
   assert.ok(html.includes("03-R4") && html.includes("07-R2"), "blocker KRITIS aktif tidak ditampilkan");
-  assert.ok(!html.includes('data-card-code="03-R1"'), "kartu lama 03-R1 masih tampil di halaman");
+  assert.ok(html.includes("Pohon Fitur &amp; Matriks"), "view default pohon fitur hilang");
+  assert.ok(html.includes("Checklist Bukti Kesiapan"), "Inspector readiness hilang");
+});
+
+test("SSR Kanban menampilkan kartu terbuka dari ledger dan snapshot", () => {
+  const html = renderToStaticMarkup(createElement(KanbanBoardView, {
+    cards: mergeKanbanCards(DATA.modules, KANBAN.cards, []),
+    query: "", pending: false, notice: "", onSelect: () => {}, onMove: () => {}, onCreate: async () => false,
+  }));
+  assert.ok(!html.includes('data-card-code="03-R1"'), "kartu lama 03-R1 masih tampil di papan");
   assert.ok(html.includes('data-card-code="03-R1-DB"'), "kartu aktif 03-R1-DB hilang dari papan");
 });

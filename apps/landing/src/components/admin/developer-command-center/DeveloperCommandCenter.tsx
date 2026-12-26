@@ -1,32 +1,222 @@
-"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Lightbulb } from "lucide-react";
+import { isWritablePath, mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
+import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
+import { cardUpdate, describeSelection, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
+import { getCanonicalReports } from "../../../../../../packages/dev-os/src/client";
+import TopTelemetryBar, { guides, type ViewId } from "./TopTelemetryBar";
+import AutoReportStream from "./AutoReportStream";
+import FeatureTreeView from "./FeatureTreeView";
+import PipeGraphView from "./PipeGraphView";
+import KanbanBoardView from "./KanbanBoardView";
+import DocsLibraryView from "./DocsLibraryView";
+import InspectorDrawer from "./InspectorDrawer";
 
-import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, ArrowRight, BookOpen, Check, ChevronDown, ClipboardCopy, FileText, GitBranch, Layers3, Plus, Search, ShieldCheck, Sparkles, Target, X } from "lucide-react";
-import { ReadinessDocViewerModal, type BundledDocItem } from "@/components/admin/ReadinessDocViewerModal";
-import { AGENT_BOOTSTRAP_PROMPT, DATA, DOCS_BUNDLE, FEATURE_TREE, INTEGRATION, SYSTEM_INDEX, collectDocs, docFallback, layerForModule, type FeatureNode, type LayerId, type Severity } from "@/lib/readiness/commandCenter";
-import { cn } from "@/lib/utils/cn";
-import Section3LivePanels from "@/components/admin/developer-command-center/Section3LivePanels";
+import { DATA, DOCS_BUNDLE, FEATURE_TREE, INTEGRATION, KANBAN } from "@/lib/readiness/commandCenter";
+import workspace from "@/data/froyek-workspace.generated.json";
+import rawIndex from "@/data/froyek-system-index.generated.json";
+import report from "@/data/dev-admin-report.generated.json";
+import { loadDeveloperActions, loadDeveloperTelemetry, saveDeveloperAction } from "@/lib/readiness/devKanbanClient";
 
-const layers: LayerId[] = ["L0", "L1", "L2", "L3", "L4"];
-const layerNames: Record<LayerId, string> = { L0: "Domain", L1: "Capability", L2: "Workflow", L3: "Surface", L4: "Verifiable atom" };
-const severityTone: Record<string, string> = { KRITIS: "bg-rose-600 text-white", P0_BLOCKER: "bg-rose-600 text-white", TINGGI: "bg-amber-500 text-white", P1_MVP: "bg-amber-500 text-white", SEDANG: "bg-slate-200 text-slate-800", RENDAH: "bg-slate-100 text-slate-600" };
+const ledger = DATA;
+const docs = DOCS_BUNDLE.docs;
+const tree = FEATURE_TREE;
+const snapshot = KANBAN.cards;
+const index = rawIndex;
+const repoPaths = indexedPaths(index);
+const viewBySelection = { feature: "tree", pipe: "graph", card: "kanban", doc: "docs" } as const;
 
-function Panel({ children, className }: { children: React.ReactNode; className?: string }) { return <section className={cn("rounded-2xl border border-slate-200 bg-white shadow-sm", className)}>{children}</section>; }
-function Heading({ eyebrow, title, detail, icon: Icon }: { eyebrow: string; title: string; detail: string; icon: typeof Activity }) { return <div className="flex items-start gap-3"><div className="rounded-xl bg-slate-900 p-2 text-emerald-300"><Icon className="h-4 w-4" /></div><div><p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">{eyebrow}</p><h2 className="mt-1 text-lg font-black text-slate-950">{title}</h2><p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">{detail}</p></div></div>; }
-function Metric({ label, value, note, tone }: { label: string; value: string | number; note: string; tone: string }) { return <div className="rounded-xl border border-white/10 bg-white/5 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p><p className={cn("mt-1 text-3xl font-black tabular-nums", tone)}>{value}</p><p className="mt-1 text-[11px] text-slate-300">{note}</p></div>; }
+export default function DeveloperCommandCenter() {
+  const [view, setView] = useState<ViewId>("tree");
+  const [query, setQuery] = useState("");
+  const [selections, setSelections] = useState<Partial<Record<ViewId, Selection>>>({});
+  const [collapsed, setCollapsed] = useState(false);
+  const [draftTeam, setDraftTeam] = useState<AssignedTeam>("unassigned");
+  const [cards, setCards] = useState(() => mergeKanbanCards(ledger.modules, snapshot as Parameters<typeof mergeKanbanCards>[1], []));
+  const [reports, setReports] = useState(() => getCanonicalReports(report));
+  const [connection, setConnection] = useState("Ledger + snapshot");
+  const [telemetry, setTelemetry] = useState<Awaited<ReturnType<typeof loadDeveloperTelemetry>>>(null);
+  const [toast, setToast] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const graphs = useMemo(() => buildPipeGraphs({
+    arrows: workspace.integrationArrows, workflow: workspace.workflowEdges,
+    relations: ledger.relations ?? [], modules: ledger.modules, index,
+  }), [ledger]);
+  const rawSelection = selections[view];
+  const selection = rawSelection?.kind === "card" ?
+    { kind: "card" as const, item: cards.find(card => card.cardCode === rawSelection.item.cardCode) ?? rawSelection.item } :
+    rawSelection ?? null;
+  const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
 
-function Cockpit({ onFocus }: { onFocus: (code: string) => void }) { const total = DATA.overall.totalDone + DATA.overall.totalRemaining; const completion = total ? Math.round(DATA.overall.totalDone / total * 100) : 0; return <Panel className="overflow-hidden border-slate-800 bg-slate-950 text-white"><div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 sm:p-6"><div className="flex flex-wrap justify-between gap-4"><div><div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300"><Sparkles className="h-3 w-3" /> Developer Command Center</div><h1 className="mt-3 text-2xl font-black sm:text-3xl">{DATA.overall.verdictLabel}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">{DATA.overall.honestSummary}</p></div><div className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-right text-[11px] text-emerald-100"><p className="font-black">SOURCE OF TRUTH</p><p className="mt-1 text-emerald-200/70">Readiness ledger + generated graph + Kanban</p></div></div><div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4"><Metric label="Skor jujur" value={`${DATA.overall.score}/100`} note={`Raw ${DATA.overall.rawWeightedScore} · target ${DATA.overall.targetScore}`} tone="text-amber-300" /><Metric label="Blocker kritis" value={DATA.overall.criticalBlockers} note="item terbuka yang menjaga cap" tone="text-rose-300" /><Metric label="Modul siap" value={`${DATA.modules.filter((m) => m.score >= 80).length}/${DATA.modules.length}`} note="skor minimal 80" tone="text-emerald-300" /><Metric label="Progress bukti" value={`${completion}%`} note={`${DATA.overall.totalDone} selesai · ${DATA.overall.totalRemaining} tersisa`} tone="text-sky-300" /></div><div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3"><div className="flex justify-between text-[11px] font-bold text-slate-300"><span>Kesehatan integrasi</span><span>{INTEGRATION.siap}/{INTEGRATION.total} SIAP · {INTEGRATION.persentaseSiap}%</span></div><div className="mt-2 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-fuchsia-400" style={{ width: `${INTEGRATION.persentaseSiap}%` }} /></div></div></div><div className="grid gap-2 border-t border-slate-800 bg-slate-900 p-4 sm:grid-cols-3">{DATA.modules.slice(0, 3).map((m) => <button key={m.id} type="button" onClick={() => onFocus(m.code)} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10"><div className="flex justify-between"><span className="text-[10px] font-black text-slate-400">Modul {m.code}</span><span className="text-xl font-black">{m.score}</span></div><p className="mt-1 text-xs font-bold">{m.shortName}</p></button>)}</div></Panel>; }
+  useEffect(() => {
+    let active = true;
+    loadDeveloperActions().then(result => {
+      if (!active) return;
+      setCards(result.cards);
+      setReports(result.reports);
+      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
+    }).catch(error => { if (active) setLoadError(error instanceof Error ? error.message : "Gagal memuat Kanban."); });
+    loadDeveloperTelemetry().then(result => { if (active && result) setTelemetry(result); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
-function Heatmap() { const values = useMemo(() => new Map(DATA.modules.map((m) => [m.code, (FEATURE_TREE.domains.find((d) => d.moduleCode === m.code)?.children?.[0]?.children?.[0]?.children?.[0]?.children?.[0] as FeatureNode | undefined)?.layerScores ?? {}])), []); return <Panel className="p-4 sm:p-5"><Heading eyebrow="01 · Evidence Heatmap" title="5-layer heatmap × modules" detail="Skor tiap L4 atom dibaca dari feature tree generated. Warna membantu menemukan lapisan terlemah tanpa menaikkan status kesiapan." icon={Layers3} /><div className="mt-4 overflow-x-auto"><div className="min-w-[700px]"><div className="grid grid-cols-[minmax(190px,1.4fr)_repeat(5,minmax(80px,1fr))] gap-1 text-[10px] font-black uppercase tracking-wide text-slate-500"><div className="p-2">Module</div>{layers.map((l) => <div key={l} className="p-2 text-center">{l}<span className="block font-normal normal-case">{layerNames[l]}</span></div>)}</div>{DATA.modules.map((m) => <div key={m.id} className="mt-1 grid grid-cols-[minmax(190px,1.4fr)_repeat(5,minmax(80px,1fr))] gap-1"><div className="rounded-lg bg-slate-50 p-2"><span className="text-[10px] font-black text-emerald-700">{m.code}</span><p className="text-xs font-bold text-slate-900">{m.shortName}</p></div>{layers.map((l) => { const score = l === "L0" ? m.score : Number(values.get(m.code)?.[l]?.score ?? m.score); return <div key={l} className={cn("rounded-lg p-2 text-center text-sm font-black", score >= 90 ? "bg-emerald-100 text-emerald-800" : score >= 75 ? "bg-sky-100 text-sky-800" : score >= 60 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800")} title={`${m.name} · ${l}: ${score}`} >{score}</div>; })}</div>)}</div></div></Panel>; }
+  useEffect(() => {
+    function keyboard(event: KeyboardEvent) {
+      const dialog = document.querySelector("dialog[open], [role='dialog'][aria-modal='true']");
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !dialog) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (event.key === "Escape" && !dialog && query) {
+        event.preventDefault();
+        setQuery("");
+      }
+    }
+    document.addEventListener("keydown", keyboard);
+    return () => document.removeEventListener("keydown", keyboard);
+  }, [query]);
 
-function TreeNode({ node, depth = 0 }: { node: FeatureNode; depth?: number }) { const [open, setOpen] = useState(depth < 2); const children = node.children ?? []; return <div className={cn("border-l border-slate-200", depth ? "ml-3 pl-3" : "")}>{<button type="button" onClick={() => children.length && setOpen(!open)} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50"><span className="w-5 text-[9px] font-black text-emerald-700">{node.level}</span><span className="min-w-0 flex-1 text-xs font-bold text-slate-800">{node.name}</span>{node.score !== undefined && <span className="text-[10px] font-black text-slate-500">{node.score}</span>}{children.length > 0 && <ChevronDown className={cn("h-3.5 w-3.5 text-slate-400", open && "rotate-180")} />}</button>}{open && children.map((child) => <TreeNode key={child.id} node={child} depth={depth + 1} />)}</div>; }
-function FeatureTree() { return <Panel className="p-4 sm:p-5"><Heading eyebrow="02 · Feature Tree" title="True recursive L0–L4 tree" detail="Struktur dirender langsung dari froyek-feature-tree.generated.json dan dapat dibuka sampai verifiable atom." icon={Layers3} /><div className="mt-4 grid gap-2 lg:grid-cols-2">{FEATURE_TREE.domains.map((node) => <div key={node.id} className="rounded-xl border border-slate-200 p-2"><TreeNode node={node} /></div>)}</div></Panel>; }
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(""), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
 
-function SystemGraph() { const [query, setQuery] = useState(""); const [onlyGaps, setOnlyGaps] = useState(false); const [selected, setSelected] = useState<string | null>(null); const modules = SYSTEM_INDEX.modules; const edges = SYSTEM_INDEX.relations ?? []; const match = (value: unknown) => String(value ?? "").toLowerCase().includes(query.toLowerCase()); const filtered = edges.filter((e) => (!onlyGaps || e.status?.includes("UNVERIFIED") || (e.missingEndpoints?.length ?? 0) > 0 || (e.missingDeclaredPaths?.length ?? 0) > 0) && (!query || [e.id, e.label, e.from, e.to, e.protocol, e.status].some(match))); return <Panel className="p-4 sm:p-5"><div className="flex flex-wrap justify-between gap-3"><Heading eyebrow="03 · System Graph" title="Routes, edges, and deployment gaps" detail={`${modules.length} module nodes · ${edges.length} generated edges · ${SYSTEM_INDEX.brokenConnections?.length ?? 0} broken connections`} icon={GitBranch} /><div className="flex items-center gap-2"><label className="relative"><Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search graph" className="w-44 rounded-lg border border-slate-300 py-2 pl-8 pr-2 text-xs" /></label><label className="flex items-center gap-1 text-[11px] font-bold"><input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> gaps</label></div></div><div className="mt-4 grid gap-3 xl:grid-cols-[.8fr_1.2fr]"><div className="grid gap-2 sm:grid-cols-2">{modules.map((m) => <div key={m.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="flex justify-between"><span className="text-[10px] font-black text-slate-500">{m.code}</span><span className="text-[10px] text-slate-500">{m.counts?.routes ?? 0} routes</span></div><p className="mt-1 text-xs font-black text-slate-900">{m.name}</p><p className="mt-1 line-clamp-2 text-[10px] text-slate-500">{(m.roots ?? []).join(" · ")}</p></div>)}</div><div className="max-h-96 space-y-2 overflow-auto rounded-xl bg-slate-950 p-3">{filtered.map((edge) => { const active = selected === edge.id; const from = modules.find((m) => m.id === edge.from)?.name ?? edge.from; const to = modules.find((m) => m.id === edge.to)?.name ?? edge.to; const gap = edge.status?.includes("UNVERIFIED") || (edge.missingEndpoints?.length ?? 0) > 0; return <button key={edge.id} type="button" onClick={() => setSelected(active ? null : edge.id)} className={cn("w-full rounded-lg border p-2.5 text-left", active ? "border-emerald-400 bg-emerald-400/10" : gap ? "border-rose-400/40 bg-rose-400/10" : "border-white/10 bg-white/5")}><div className="flex items-center gap-2 text-[10px] font-black text-emerald-300"><span>{edge.id}</span><span className="rounded bg-white/10 px-1.5 py-0.5 text-slate-300">{edge.kind}</span>{gap && <AlertTriangle className="h-3 w-3 text-rose-300" />}<ArrowRight className="h-3 w-3" /></div><p className="mt-1 text-[11px] font-bold text-white">{from} → {to}</p><p className="mt-1 text-[10px] text-slate-400">{edge.label} · {edge.status ?? "declared"}</p>{active && <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-relaxed text-slate-300">{edge.protocol || edge.description || "No protocol detail"}</p>}</button>; })}</div></div></Panel>; }
+  function select(next: Selection) {
+    const nextView = viewBySelection[next.kind];
+    setSelections(previous => ({ ...previous, [nextView]: next }));
+    setView(nextView);
+    setCollapsed(false);
+    setDraftTeam("unassigned");
+  }
 
+  function openDoc(doc: DocumentItem) {
+    setQuery("");
+    select({ kind: "doc", item: doc });
+  }
 
-function Documents({ onOpen }: { onOpen: (doc: BundledDocItem) => void }) { const [query, setQuery] = useState(""); const [module, setModule] = useState("all"); const docs = collectDocs().filter((d) => (module === "all" || d.moduleCodes.includes(module)) && `${d.title} ${d.path} ${d.category}`.toLowerCase().includes(query.toLowerCase())); const bundle = new Map((DOCS_BUNDLE.docs ?? []).map((doc) => [doc.path, doc])); return <Panel className="p-4 sm:p-5"><Heading eyebrow="05 · Document Library" title="Contextual docs reader" detail="Filter dokumen dari globalDocs dan contextualDocs, lalu buka isi bundel di modal reader." icon={BookOpen} /><div className="mt-4 flex flex-wrap gap-2"><div className="relative flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, path, category" className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-xs" /></div><select value={module} onChange={(e) => setModule(e.target.value)} className="rounded-lg border border-slate-300 px-2 text-xs"><option value="all">All modules</option>{DATA.modules.map((m) => <option key={m.code} value={m.code}>Module {m.code}</option>)}</select></div><div className="mt-3 grid gap-2 sm:grid-cols-2">{docs.slice(0, 16).map((doc) => <button key={doc.path} type="button" onClick={() => onOpen(bundle.get(doc.path) ?? docFallback(doc.path, doc.title, doc.category))} className="rounded-xl border border-slate-200 p-3 text-left hover:border-emerald-500"><div className="flex gap-2"><FileText className="h-4 w-4 shrink-0 text-emerald-600" /><span><span className="block text-xs font-black text-slate-900">{doc.title}</span><span className="mt-1 block break-all text-[10px] text-slate-500">{doc.path}</span><span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-black text-slate-600">{doc.category} · {doc.moduleCodes.join(", ") || "global"}</span></span></div></button>)}</div></Panel>; }
+  async function copy(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setToast(label + " disalin.");
+    } catch {
+      setToast(label + " gagal disalin.");
+    }
+  }
 
-function AgentLog() { const [copied, setCopied] = useState(false); const entries = [...(DATA.changelog ?? []), ...DATA.modules.flatMap((m) => m.agentHistory?.map((e) => ({ ...e, moduleCode: m.code })) ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10); const copy = async () => { try { await navigator.clipboard.writeText(AGENT_BOOTSTRAP_PROMPT); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* clipboard can be unavailable */ } }; return <Panel className="p-4 sm:p-5"><div className="flex flex-wrap justify-between gap-3"><Heading eyebrow="06 · Agent Ops" title="Report timeline & bootstrap" detail="Gabungan changelog dan agentHistory terbaru, dengan prompt bootstrap yang dapat disalin untuk sesi agen berikutnya." icon={Activity} /><button type="button" onClick={copy} className="inline-flex h-fit items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white"><ClipboardCopy className="h-3.5 w-3.5" />{copied ? "Copied" : "Copy bootstrap"}</button></div><div className="mt-4 grid gap-3 lg:grid-cols-[1fr_.9fr]"><div className="space-y-2">{entries.map((entry) => <article key={`${entry.date}-${entry.moduleCode}-${entry.summary}`} className="rounded-xl border border-slate-200 p-3"><div className="flex gap-2 text-[10px] font-black text-slate-500"><span>{entry.date}</span><span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800">Module {entry.moduleCode}</span><span className="ml-auto">{entry.scoreAfter}/100</span></div><p className="mt-1 text-xs font-bold text-slate-900">{entry.agent}</p><p className="mt-1 text-[11px] leading-relaxed text-slate-600">{entry.summary}</p></article>)}</div><pre className="max-h-80 overflow-auto rounded-xl bg-slate-950 p-3 text-[10px] leading-relaxed text-emerald-200">{AGENT_BOOTSTRAP_PROMPT}</pre></div></Panel>; }
+  async function persist(input: KanbanCreate | KanbanPatch, action: string) {
+    if (pendingRef.current) return null;
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      const result = await saveDeveloperAction(input);
+      setCards(previous => [...previous.filter(card => card.cardCode !== result.card.cardCode), result.card]);
+      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
+      setToast((result.created === false ? "Tiket yang sudah ada dibuka" : action) +
+        (result.connection === "local" ? " · lokal." : " · Supabase."));
+      return result.card;
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : "Kartu gagal disimpan.");
+      return null;
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
 
-export default function DeveloperCommandCenter() { const [activeDoc, setActiveDoc] = useState<BundledDocItem | null>(null); const focus = (code: string) => document.getElementById(`landing-command-module-${code}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); return <div className="mx-auto max-w-[1440px] space-y-4 px-3 pb-16 sm:px-5 lg:px-7"><Cockpit onFocus={focus} /><Section3LivePanels onOpenDoc={setActiveDoc} /><SystemGraph /><Documents onOpen={setActiveDoc} /><AgentLog /><Panel className="p-4"><div className="flex items-start gap-3"><ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" /><div><p className="text-xs font-black text-slate-900">Operational note</p><p className="mt-1 text-[11px] leading-relaxed text-slate-600">Command center membaca generated readiness data. Deployment, migrasi, dan perubahan status tetap memerlukan bukti serta sinkronisasi sesuai AGENTS.md.</p></div></div></Panel><ReadinessDocViewerModal doc={activeDoc} moduleNameLookup={Object.fromEntries(DATA.modules.map((m) => [m.id, `${m.code} · ${m.shortName}`]))} onClose={() => setActiveDoc(null)} /></div>; }
+  async function create(title: string, acceptanceCriteria: string[], context?: KanbanCreate) {
+    if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
+      setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
+      return false;
+    }
+    const id = context?.cardCode ?? "manual-" + crypto.randomUUID();
+    const existing = cards.find(card => card.cardCode === id);
+    if (existing) {
+      setQuery("");
+      select({ kind: "card", item: existing });
+      setToast("Tiket yang sudah ada dibuka.");
+      return true;
+    }
+    const result = await persist(context ?? {
+      cardCode: id, featureNodeId: id, moduleCode: "custom", layer: "product", title,
+      description: "", acceptanceCriteria, targetPaths: [], docPaths: [],
+      columnStatus: "mvp_target", assignedTeam: "unassigned", priority: "P2_POLISH", agentExecutionPrompt: "",
+    }, "Tiket dibuat");
+    if (result) {
+      setQuery("");
+      select({ kind: "card", item: result });
+    }
+    return Boolean(result);
+  }
+
+  function sendToKanban() {
+    if (!selection || selection.kind === "card" || selection.kind === "doc") return;
+    const details = describeSelection(selection, ledger.modules);
+    const title = details.title.slice(0, 300);
+    const id = selection.kind + "-" + details.id;
+    void create(title, [], {
+      cardCode: id, featureNodeId: id, moduleCode: details.moduleCode || "custom", layer: "product", title,
+      description: (details.description ?? "").slice(0, 6000), acceptanceCriteria: [],
+      targetPaths: [...new Set(details.codePaths.filter(path => repoPaths.has(path) && isWritablePath(path)))].slice(0, 48),
+      docPaths: details.docPaths.filter(path => docsPaths.has(path) && isWritablePath(path)).slice(0, 48),
+      columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "",
+    });
+  }
+
+  const docsPaths = useMemo(() => new Set(docs.map(doc => doc.path)), [docs]);
+  function changeView(next: ViewId) {
+    setDraftTeam("unassigned");
+    setView(next);
+  }
+  function assign(team: AssignedTeam) {
+    if (selection?.kind === "card") void persist(cardUpdate(selection.item, { assignedTeam: team }), "Penanggung jawab disimpan");
+    else setDraftTeam(team);
+  }
+
+  return <section className="dev-os" aria-label="Developer Command Center">
+    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha}
+      environment={telemetry?.deployment?.environment}
+      view={view} onView={changeView} query={query} onQuery={setQuery} searchRef={searchRef}
+      docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
+      onBlockers={() => {
+        const first = cards.find(card => blockerIds.includes(card.featureNodeId));
+        setQuery("");
+        if (first) select({ kind: "card", item: first });
+        else changeView("kanban");
+      }} />
+    <div className="dev-os-frame" data-collapsed={collapsed}>
+      <main className="dev-os-main">
+        <section className="dev-os-guide"><Lightbulb size={17} />
+          <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><small>Kesiapan Sambungan End-to-End {INTEGRATION.siap}/{INTEGRATION.total} ({INTEGRATION.persentaseSiap}%) · Alur terlemah {INTEGRATION.bottleneckFlow} · Blocker {blockerIds.join(" · ")}</small></div>
+        </section>
+        {view === "tree" && <FeatureTreeView roots={tree.domains} query={query} selection={selection} onSelect={select} />}
+        {view === "graph" && <PipeGraphView graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
+          onSelect={item => select({ kind: "pipe", item })} />}
+        {view === "kanban" && <KanbanBoardView cards={cards} query={query} pending={pending} onCreate={create}
+          selectedCode={selection?.kind === "card" ? selection.item.cardCode : undefined}
+          onSelect={item => select({ kind: "card", item })}
+          onMove={(card, columnStatus) => { void persist(cardUpdate(card, { columnStatus }), "Status kartu diperbarui"); }}
+          notice={toast} />}
+        {view === "docs" && <DocsLibraryView docs={docs} query={query}
+          selectedPath={selection?.kind === "doc" ? selection.item.path : undefined}
+          onSelect={item => select({ kind: "doc", item })} onCopy={copy} />}
+        {loadError && view === "kanban" && <p className="dev-os-load-error" role="status">{loadError}</p>}
+        <AutoReportStream reports={reports} onCopy={copy} />
+      </main>
+      <InspectorDrawer selection={selection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} modules={ledger.modules}
+        documents={docs} paths={repoPaths} team={selection?.kind === "card" ? selection.item.assignedTeam : draftTeam} pending={pending}
+        onDoc={openDoc} onCopy={copy} onAssign={assign} onSendToKanban={sendToKanban}
+        onCriteria={(card: KanbanCard, acceptanceCriteria) => {
+          if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
+            setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
+            return;
+          }
+          void persist(cardUpdate(card, { acceptanceCriteria }), "Kriteria kartu disimpan");
+        }} />
+    </div>
+    <div className="dev-os-toast" role="status" hidden={!toast}>{toast}</div>
+  </section>;
+}
