@@ -25,6 +25,13 @@ test("SSR /admin/readiness menampilkan skor modul jujur berdampingan dengan kesi
   assert.ok(html.includes("03-R4") && html.includes("07-R2"), "blocker KRITIS aktif tidak ditampilkan");
   assert.ok(html.includes("Pohon Fitur &amp; Matriks"), "view default pohon fitur hilang");
   assert.ok(html.includes("Checklist Bukti Kesiapan"), "Inspector readiness hilang");
+  for (const label of ["Peta Koneksi Pipa", "Kanban 2 Tim &amp; AI", "Pustaka Dokumen"]) {
+    assert.ok(html.includes(label), `Navigasi ${label} hilang`);
+  }
+  const checklist = html.indexOf("Checklist Bukti Kesiapan");
+  const attachments = html.indexOf("Dokumen &amp; Kode Terkait");
+  const assignment = html.indexOf("Penanggung jawab", attachments);
+  assert.ok(checklist < attachments && attachments < assignment, "Urutan bagian Inspector berubah");
 });
 
 test("SSR Kanban menampilkan kartu terbuka dari ledger dan snapshot", () => {

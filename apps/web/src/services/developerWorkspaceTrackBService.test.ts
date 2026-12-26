@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ledger from "@froyek-readiness";
 import snapshot from "@froyek-kanban-snapshot";
 import { kanbanColumns, kanbanStatuses, mergeKanbanCards, type KanbanCard } from "../../../../packages/dev-os/src/kanban";
-import { createDevOsClient } from "../../../../packages/dev-os/src/client";
+import { createDevOsClient, KanbanConflictError } from "../../../../packages/dev-os/src/client";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,7 +72,7 @@ describe("Dev OS Kanban", () => {
       cardCode: "07-R2",
       expectedUpdatedAt: "2026-12-26T00:00:00Z",
       columnStatus: "planned",
-    })).rejects.toThrow("Kartu telah berubah.");
+    })).rejects.toThrow(KanbanConflictError);
     expect(fetch).toHaveBeenCalledWith("/api/admin/dev-kanban", expect.objectContaining({ method: "PATCH" }));
     expect(storage.setItem).not.toHaveBeenCalled();
     expect(verify).not.toHaveBeenCalled();
