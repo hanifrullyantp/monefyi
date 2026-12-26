@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Lightbulb } from "lucide-react";
-import { isWritablePath, mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
+import { mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
 import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
-import { cardUpdate, describeSelection, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
+import { cardUpdate, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
 import { getCanonicalReports } from "../../../../../../packages/dev-os/src/client";
 import TopTelemetryBar, { guides, type ViewId } from "./TopTelemetryBar";
 import AutoReportStream from "./AutoReportStream";
@@ -14,7 +14,7 @@ import InspectorDrawer from "./InspectorDrawer";
 import FixPromptModal from "./FixPromptModal";
 import PriorityAlerts from "./PriorityAlerts";
 import { draftForTarget, promptCard, promptCardCode, type FixPromptDraft, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
-import { buildPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
+import { buildPriorityAlerts, shouldAutoOpenPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
 
 import type { BundledDocItem } from "../ReadinessDocViewerModal";
 import type { ReadinessLedger } from "../AdminHelicopterReadinessTab";
@@ -48,6 +48,7 @@ export default function TrackBCommandCenter({ ledger, docs }: {
   const [loadError, setLoadError] = useState("");
   const [pending, setPending] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertsInteracted, setAlertsInteracted] = useState(false);
   const [location, setLocation] = useState<{ revision: number; selection: Selection }>();
   const locationRevision = useRef(0);
   const [fix, setFix] = useState<{ initial: FixPromptDraft; code: string; card?: KanbanCard }>();
@@ -63,6 +64,10 @@ export default function TrackBCommandCenter({ ledger, docs }: {
     rawSelection ?? null;
   const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
   const alerts = useMemo(() => buildPriorityAlerts({ modules: ledger.modules, roots: tree.domains }, graphs, workspace.driftItems), [ledger, graphs]);
+
+  useEffect(() => {
+    if (shouldAutoOpenPriorityAlerts(alerts, alertsInteracted)) setAlertsOpen(true);
+  }, [alerts, alertsInteracted]);
 
   useEffect(() => {
     let active = true;
@@ -167,16 +172,10 @@ export default function TrackBCommandCenter({ ledger, docs }: {
 
   function sendToKanban() {
     if (!selection || selection.kind === "card" || selection.kind === "doc") return;
-    const details = describeSelection(selection, ledger.modules);
-    const title = details.title.slice(0, 300);
-    const id = selection.kind + "-" + details.id;
-    void create(title, [], {
-      cardCode: id, featureNodeId: id, moduleCode: details.moduleCode || "custom", layer: "product", title,
-      description: (details.description ?? "").slice(0, 6000), acceptanceCriteria: [],
-      targetPaths: [...new Set(details.codePaths.filter(path => repoPaths.has(path) && isWritablePath(path)))].slice(0, 48),
-      docPaths: details.docPaths.filter(path => docsPaths.has(path) && isWritablePath(path)).slice(0, 48),
-      columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "",
-    });
+    const target: FixTarget = { selection };
+    const draft = draftForTarget(target, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains);
+    const ticket = promptCard(draft, selection.kind + "-" + draft.id);
+    void create(ticket.title, ticket.acceptanceCriteria, ticket);
   }
 
   const docsPaths = useMemo(() => new Set(docs.map(doc => doc.path)), [docs]);
@@ -233,12 +232,12 @@ export default function TrackBCommandCenter({ ledger, docs }: {
   }
 
   return <section className="dev-os" aria-label="Developer Command Center">
-    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha}
+    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha} report={telemetry?.report}
       environment={telemetry?.deployment?.environment}
       view={view} onView={changeView} query={query} onQuery={setQuery} searchRef={searchRef}
       docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
-      onBlockers={() => setAlertsOpen(true)} />
-    <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} onToggle={() => setAlertsOpen(value => !value)} />
+       onBlockers={() => { setAlertsInteracted(true); setAlertsOpen(true); }} />
+     <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} onToggle={() => { setAlertsInteracted(true); setAlertsOpen(value => !value); }} />
     <div className="dev-os-frame" data-collapsed={collapsed}>
       <main className="dev-os-main">
         <section className="dev-os-guide"><Lightbulb size={17} />

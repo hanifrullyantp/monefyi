@@ -84,7 +84,7 @@ export function draftForTarget(target: FixTarget, modules: readonly LedgerModule
   const pipe = selection.kind === "pipe" ? selection.item : undefined;
   const module = modules.find(item => item.code === details.moduleCode);
   const root = roots.find(item => item.moduleCode === details.moduleCode);
-  const failed = check ? [check] : details.checks.filter(item => !item.pass);
+  const failed = check ? (check.pass ? [] : [check]) : details.checks.filter(item => !item.pass);
   const remaining = module?.remainingItems.find(item => item.id === (issue?.id ?? check?.id ?? card?.featureNodeId));
   const criteria = remaining?.acceptanceCriteria ?? remaining?.nextAction;
   const cited = [issue?.evidence, remaining?.evidence, check?.detail].filter(Boolean).join(" ");
@@ -92,16 +92,23 @@ export function draftForTarget(target: FixTarget, modules: readonly LedgerModule
   const layer = issue?.layer ?? card?.layer ?? (selection.kind === "pipe" ? "system" : "product");
   const action = issue?.action ?? pipe?.nextAction;
   const directCriteria = [...(card?.acceptanceCriteria ?? []), ...(typeof criteria === "string" ? [criteria] : criteria ?? []), ...(action ? [action] : [])];
+  const failedCriteria = failed.map(item => `Tutup Fail ${item.id}: ${item.title}; lampirkan bukti verifikasi${item.detail ? ` (${item.detail})` : ""}.`);
+  const acceptanceCriteria = [...new Set([...directCriteria, ...failedCriteria])];
+  const context = issue?.context ?? remaining?.impact ?? check?.detail ?? pipe?.impact ?? details.description ??
+    `Verifikasi dan selesaikan target ${details.title} berdasarkan bukti yang tersedia.`;
+  const evidence = [issue?.evidence, remaining?.evidence, node?.capReason, node?.score == null ? undefined : `Skor jujur ${node.score}/100`,
+    ...failed.map(item => `${item.id}: ${item.detail ?? item.title}`)].filter(Boolean).join("\n") ||
+    `Target ${details.id} belum memiliki bukti tambahan; kumpulkan bukti verifikasi sebelum menyimpulkan hasil.`;
   return {
     id: issue?.id ?? check?.id ?? details.id,
     title: (issue?.title ?? check?.title ?? details.title).slice(0, 300),
     moduleCode: details.moduleCode || "custom", layer,
-    context: issue?.context ?? remaining?.impact ?? check?.detail ?? pipe?.impact ?? details.description ?? "",
-    evidence: [issue?.evidence, remaining?.evidence, node?.capReason, node?.score == null ? undefined : `Skor jujur ${node.score}/100`,
-      ...failed.map(item => `${item.id}: ${item.detail ?? item.title}`)].filter(Boolean).join("\n").slice(0, 6000),
+    context: context.slice(0, 6000),
+    evidence: evidence.slice(0, 6000),
     targetPaths: paths([...named.filter(path => !docs.has(path)), ...details.codePaths, ...(root?.codePaths ?? [])], repo).slice(0, 48),
     docPaths: paths([...details.docPaths, ...(module ? [module.docPath] : []), ...named, ...(root?.docPaths ?? []), ...(module?.contextualDocs ?? []).map(item => item.path)], docs).slice(0, 48),
-    acceptanceCriteria: [...new Set([...directCriteria, ...failed.map(item => `Tutup Fail ${item.id}: ${item.title}; lampirkan bukti verifikasi.`)])].slice(0, 48),
+    acceptanceCriteria: (acceptanceCriteria.length ? acceptanceCriteria :
+      [`Verifikasi target ${details.title} melalui entry point normal dan lampirkan bukti hasilnya.`]).slice(0, 48),
     mode: "Code", team: card?.assignedTeam ?? team, notes: "",
     priority: issue?.critical || remaining?.severity === "KRITIS" || pipe?.status === "BELUM NYAMBUNG" ? "P0_BLOCKER" : card?.priority ?? "P1_MVP",
   };

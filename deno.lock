@@ -70,7 +70,9 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
+        "npm:@supabase/supabase-js@^2.119.2",
         "npm:dexie@^4.0.7",
+        "npm:sharp@~0.35.3",
         "npm:tesseract.js@^5.0.4",
         "npm:vite@^7.1.0"
       ]

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { needsPipeRepair } from "../../../../../../packages/dev-os/src/priorityAlerts";
-import { getActivePipeNodes, matchesText, type PipeChain, type PipeEdge } from "../../../../../../packages/dev-os/src/views";
+import { getActivePipeNodes, getIsolatedPipeNodes, getQuickPipeChains, matchesText, type PipeChain, type PipeEdge } from "../../../../../../packages/dev-os/src/views";
 
 type Mode = "business" | "technical";
 const labels = {
@@ -22,15 +22,19 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
   useEffect(() => { if (reveal) picker.current?.focus(); }, [reveal]);
   const [group, setGroup] = useState("");
   const [gaps, setGaps] = useState(false);
+  const [brokenOnly, setBrokenOnly] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const markers = useId();
   const chains = graphs[mode];
   const visible = useMemo(() => chains.filter(chain => (!group || chain.group === group) && (!gaps || chain.status !== "SIAP") &&
-    matchesText([query], [chain.id, chain.title, chain.description, chain.status, ...chain.nodes.map(node => node.label)])), [chains, group, gaps, query]);
+    (!brokenOnly || (chain.status === "BELUM NYAMBUNG" || chain.status === "SEBAGIAN" || chain.sourceStatus === "PUTUS")) &&
+    matchesText([query], [chain.id, chain.title, chain.description, chain.status, chain.sourceStatus, ...chain.nodes.map(node => node.label)])), [chains, group, gaps, brokenOnly, query]);
   const selected = chains.find(chain => chain.id === selectedId);
   const shown = useMemo(() => visible.length ? (selected ? [selected] : visible.slice(0, 1)) : [], [visible, selected]);
   const activeNodes = useMemo(() => getActivePipeNodes(selected), [selected]);
+  const quickChains = useMemo(() => getQuickPipeChains(mode, chains), [mode, chains]);
+  const isolatedNodes = useMemo(() => getIsolatedPipeNodes(selected), [selected]);
   const [wires, setWires] = useState<Array<{ chain: string; edge: PipeEdge; path: string }>>([]);
 
   useEffect(() => {
@@ -84,6 +88,11 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
       <select aria-label="Kelompok pipa" value={group} onChange={event => setGroup(event.target.value)}>
         <option value="">Semua kelompok</option>{groups.map(item => <option key={item}>{item}</option>)}
       </select>
+      <div className="dev-os-toolbar" aria-label="Rantai utama">
+        {quickChains.map(chain => <button key={chain.id} type="button" aria-pressed={selected?.id === chain.id}
+          onClick={() => onSelect(chain)}>{chain.title}</button>)}
+        <button type="button" aria-pressed={brokenOnly} onClick={() => { setBrokenOnly(value => !value); setGroup(""); }}>BELUM NYAMBUNG / PUTUS</button>
+      </div>
       <label className="dev-os-toolbar"><input type="checkbox" checked={gaps} onChange={event => setGaps(event.target.checked)} /> Perlu diperiksa</label>
       <div className="dev-os-toolbar dev-os-legend">{Object.entries(color).map(([label, shade]) => <span key={label}><i style={{ backgroundColor: shade }} />{label}</span>)}</div>
     </div>
@@ -131,6 +140,7 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
         </div>
       </div>
       {(selected ?? visible[0])?.description && <p className="dev-os-graph-note">{(selected ?? visible[0]).description}</p>}
+      {selected && isolatedNodes.length > 0 && <p className="dev-os-graph-note">Node terisolasi: {isolatedNodes.map(node => node.label).join(", ")}. Node ini tersedia di indeks, tetapi belum memiliki edge pada rantai yang dipilih.</p>}
     </> : <p className="dev-os-empty">Tidak ada koneksi yang cocok dengan filter.</p>}
   </section>;
 }

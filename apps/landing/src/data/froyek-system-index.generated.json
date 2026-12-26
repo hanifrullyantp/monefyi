@@ -23,11 +23,11 @@
     ".github"
   ],
   "counts": {
-    "files": 4387,
+    "files": 4392,
     "documents": 288,
-    "tests": 379,
+    "tests": 385,
     "migrations": 319,
-    "edgeFunctions": 215
+    "edgeFunctions": 216
   },
   "paths": {
     "documents": [
@@ -324,6 +324,7 @@
       "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
       "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
       "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
+      "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
       "apps/landing/src/lib/config/publicHosts.test.ts",
       "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
       "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
@@ -405,7 +406,10 @@
       "apps/web/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
       "apps/web/src/components/NotificationPanel.test.ts",
       "apps/web/src/components/admin/AdminAgentAiPanel.test.ts",
+      "apps/web/src/components/admin/AdminHelicopterReadinessTab.test.tsx",
+      "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
       "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+      "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
       "apps/web/src/components/admin/readinessHistory.test.ts",
       "apps/web/src/components/admin/readinessLedger.test.ts",
       "apps/web/src/components/agent/KantorAiChatPanel.test.ts",
@@ -556,6 +560,7 @@
       "apps/web/src/lib/useAgentOffice.test.ts",
       "apps/web/src/lib/whatsappEstimationPresets.test.ts",
       "apps/web/src/lib/workItems.test.ts",
+      "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
       "apps/web/src/pages/keuangan-bisnis/data/__tests__/bizFinanceAiAndNotif.test.ts",
       "apps/web/src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
       "apps/web/src/pages/keuangan-bisnis/data/__tests__/financeDataLayer.test.ts",
@@ -662,6 +667,7 @@
       "modul-rab-arena/src/upload/validator.test.ts",
       "modul-rab-arena/src/viz3d/FloorPlanView.mep.test.tsx",
       "modul-rab-arena/src/viz3d/scene/createHouseScene.test.ts",
+      "my-supabase-project/supabase/functions/_shared/cors.test.ts",
       "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-05.json",
       "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-06.json",
       "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-07.json",
@@ -1082,6 +1088,7 @@
       "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
       "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
       "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+      "my-supabase-project/supabase/functions/_shared/cors.test.ts",
       "my-supabase-project/supabase/functions/_shared/cors.ts",
       "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
       "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -2063,6 +2070,13 @@
     {
       "path": "/estimator/EstimatorGuidePage",
       "file": "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+      "moduleId": "04-estimator-penawaran",
+      "guard": "none-detected",
+      "status": "LOKAL_BELUM_DEPLOY"
+    },
+    {
+      "path": "/estimator/EstimatorListPage.test",
+      "file": "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
       "moduleId": "04-estimator-penawaran",
       "guard": "none-detected",
       "status": "LOKAL_BELUM_DEPLOY"
@@ -5175,6 +5189,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
+        "kind": "test"
+      },
+      {
         "path": "apps/landing/src/lib/config/publicHosts.test.ts",
         "kind": "test"
       },
@@ -5499,7 +5517,19 @@
         "kind": "test"
       },
       {
+        "path": "apps/web/src/components/admin/AdminHelicopterReadinessTab.test.tsx",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
+        "kind": "test"
+      },
+      {
         "path": "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
         "kind": "test"
       },
       {
@@ -6103,6 +6133,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
+        "kind": "test"
+      },
+      {
         "path": "apps/web/src/pages/keuangan-bisnis/data/__tests__/bizFinanceAiAndNotif.test.ts",
         "kind": "test"
       },
@@ -6524,6 +6558,10 @@
       },
       {
         "path": "modul-rab-arena/src/viz3d/scene/createHouseScene.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "my-supabase-project/supabase/functions/_shared/cors.test.ts",
         "kind": "test"
       },
       {
@@ -8192,6 +8230,10 @@
       },
       {
         "path": "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+        "kind": "edge-function"
+      },
+      {
+        "path": "my-supabase-project/supabase/functions/_shared/cors.test.ts",
         "kind": "edge-function"
       },
       {
@@ -11767,6 +11809,7 @@
         "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
         "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
         "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+        "my-supabase-project/supabase/functions/_shared/cors.test.ts",
         "my-supabase-project/supabase/functions/_shared/cors.ts",
         "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
         "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -14744,12 +14787,12 @@
         "apps/web/src/services/rabService.ts"
       ],
       "counts": {
-        "files": 106,
-        "source": 106,
-        "routes": 6,
+        "files": 107,
+        "source": 107,
+        "routes": 7,
         "connections": 13,
         "documents": 11,
-        "tests": 8,
+        "tests": 9,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -14845,6 +14888,7 @@
           "apps/web/src/components/estimator/signature/SignaturePadCanvas.tsx",
           "apps/web/src/pages/estimator/EstimatorForm.tsx",
           "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/pages/estimator/EstimatorListPage.tsx",
           "apps/web/src/pages/estimator/EstimatorRoutes.tsx",
           "apps/web/src/pages/estimator/EstimatorSettings.tsx",
@@ -14953,6 +14997,7 @@
           "apps/web/src/components/estimator/signature/SignaturePadCanvas.tsx",
           "apps/web/src/pages/estimator/EstimatorForm.tsx",
           "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/pages/estimator/EstimatorListPage.tsx",
           "apps/web/src/pages/estimator/EstimatorRoutes.tsx",
           "apps/web/src/pages/estimator/EstimatorSettings.tsx",
@@ -14978,6 +15023,7 @@
         "routes": [
           "apps/web/src/pages/estimator/EstimatorForm.tsx",
           "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/pages/estimator/EstimatorListPage.tsx",
           "apps/web/src/pages/estimator/EstimatorRoutes.tsx",
           "apps/web/src/pages/estimator/EstimatorSettings.tsx",
@@ -14991,6 +15037,10 @@
           {
             "path": "/estimator/EstimatorGuidePage",
             "file": "apps/web/src/pages/estimator/EstimatorGuidePage.tsx"
+          },
+          {
+            "path": "/estimator/EstimatorListPage.test",
+            "file": "apps/web/src/pages/estimator/EstimatorListPage.test.tsx"
           },
           {
             "path": "/estimator/EstimatorListPage",
@@ -15040,6 +15090,7 @@
         "edgeFunctions": [],
         "tests": [
           "apps/web/src/components/estimator/manager/__tests__/ManagerWorkspace.test.ts",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/services/manager/__tests__/dealMemoryService.test.ts",
           "apps/web/src/services/manager/__tests__/estimatorIntentRouter.test.ts",
           "apps/web/src/services/manager/__tests__/managerContract.test.ts",
@@ -15863,14 +15914,14 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 500,
-        "source": 446,
+        "files": 502,
+        "source": 447,
         "routes": 2,
         "connections": 20,
         "documents": 9,
-        "tests": 13,
+        "tests": 14,
         "migrations": 256,
-        "edgeFunctions": 215
+        "edgeFunctions": 216
       },
       "mappings": {
         "evidenceCount": 10,
@@ -15902,6 +15953,7 @@
           "apps/web/src/pages/rab/AhspImport.tsx",
           "my-supabase-project/supabase/.temp/cli-latest",
           "my-supabase-project/supabase/.temp/gotrue-version",
+          "my-supabase-project/supabase/.temp/linked-project.json",
           "my-supabase-project/supabase/.temp/pooler-url",
           "my-supabase-project/supabase/.temp/postgres-version",
           "my-supabase-project/supabase/.temp/project-ref",
@@ -15968,6 +16020,7 @@
           "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
           "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
           "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/cors.ts",
           "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
           "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -16461,6 +16514,7 @@
           "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
           "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
           "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/cors.ts",
           "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
           "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -16935,6 +16989,7 @@
           "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
           "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
           "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/cors.ts",
           "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
           "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -17093,6 +17148,7 @@
           "my-supabase-project/supabase/functions/tg-webhook/index.ts"
         ],
         "tests": [
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-05.json",
           "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-06.json",
           "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-07.json",

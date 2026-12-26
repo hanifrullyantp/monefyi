@@ -23,6 +23,10 @@ export interface PriorityAlert {
 
 export const needsPipeRepair = (chain: PipeChain) => chain.status === "BELUM NYAMBUNG" || chain.status === "SEBAGIAN";
 
+export function shouldAutoOpenPriorityAlerts(alerts: readonly PriorityAlert[], hasInteracted: boolean): boolean {
+  return !hasInteracted && alerts.some(alert => alert.critical);
+}
+
 export function buildPriorityAlerts(
   ledger: { modules: readonly LedgerModule[]; roots: readonly FeatureNode[] },
   graph: { business: readonly PipeChain[]; technical: readonly PipeChain[] },

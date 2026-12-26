@@ -20,6 +20,7 @@ interface Props {
   updatedAt: string;
   branch?: string | null;
   sha?: string | null;
+  report?: { generatedAt: string; summary: string } | null;
   environment?: string;
   view: ViewId;
   onView: (view: ViewId) => void;
@@ -35,11 +36,21 @@ interface Props {
 
 export default function TopTelemetryBar(props: Props) {
   const { overall, branch, sha, updatedAt } = props;
+  const gitLabel = branch || sha
+    ? `${branch ?? "Branch belum tersedia"} ${sha?.slice(0, 7) ?? ""}`.trim()
+    : props.report
+      ? `snapshot · ${props.report.generatedAt}`
+      : "Git deploy belum tersedia";
+  const provenanceTitle = branch || sha
+    ? "Provenance deployment tersedia"
+    : props.report
+      ? `Snapshot laporan ${props.report.generatedAt.slice(0, 10)}: ${props.report.summary}`
+      : "Branch dan SHA deployment belum tersedia";
   return <>
     <header className="dev-os-top">
       <div className="dev-os-brand"><Terminal size={19} /><h1>froyek <span>// dev-os</span></h1></div>
-      <span className="dev-os-pill dev-os-mono" title={sha ?? undefined}><GitBranch size={13} />
-        {branch ?? "Branch belum tersedia"} {sha?.slice(0, 7)}
+      <span className="dev-os-pill dev-os-mono" title={provenanceTitle}><GitBranch size={13} />
+        {gitLabel}
       </span>
       <div className="dev-os-toolbar dev-os-telemetry">
         <span className="dev-os-pill" data-tone={overall.capReason ? "amber" : undefined} title={overall.capReason ?? undefined}>
