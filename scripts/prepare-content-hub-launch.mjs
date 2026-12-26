@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 
 const root = path.resolve(import.meta.dirname, '..');
 const required = [
@@ -13,19 +12,10 @@ const required = [
 
 const missing = required.filter((file) => !fs.existsSync(path.join(root, file)));
 const requiredSecretNames = ['CONTENT_VAULT_SECRET', 'CRON_SECRET'];
-const generated = {};
-
-for (const name of requiredSecretNames) {
-  if (!process.env[name]?.trim()) generated[name] = crypto.randomBytes(32).toString('hex');
-}
-
-const values = {
-  CONTENT_VAULT_SECRET: process.env.CONTENT_VAULT_SECRET?.trim() || generated.CONTENT_VAULT_SECRET,
-  CRON_SECRET: process.env.CRON_SECRET?.trim() || generated.CRON_SECRET,
-};
 const apiKey = process.env.GOOGLE_DRIVE_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim() || '';
 const oauthClientId = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim() || '';
 const oauthClientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() || '';
+const configuredSecretNames = requiredSecretNames.filter((name) => Boolean(process.env[name]?.trim()));
 
 if (missing.length) {
   console.error(`Content Hub launch preflight gagal. File hilang: ${missing.join(', ')}`);
@@ -36,8 +26,7 @@ if (missing.length) {
   console.log(`GOOGLE_OAUTH_CLIENT_ID (optional): ${oauthClientId ? 'configured' : 'missing'}`);
   console.log(`GOOGLE_OAUTH_CLIENT_SECRET (optional): ${oauthClientSecret ? 'configured' : 'missing'}`);
   for (const name of requiredSecretNames) {
-    if (generated[name]) console.log(`${name} (generated locally): ${generated[name]}`);
-    else console.log(`${name}: already configured (value hidden)`);
+    console.log(`${name}: ${configuredSecretNames.includes(name) ? 'configured (value hidden)' : 'MISSING'}`);
   }
   console.log('\nInteractive Vercel commands (enter the value when prompted; no value is included):');
   for (const name of requiredSecretNames) {

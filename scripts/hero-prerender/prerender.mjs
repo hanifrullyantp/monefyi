@@ -17,9 +17,10 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const SRC_HTML = path.join(ROOT, 'Landing page Froyek.com/froyek_3d_scrollytelling_hero (1).html');
-const OUT_HTML = path.join(ROOT, 'Landing page Froyek.com/froyek_3d_scrollytelling_hero-prerender.html');
-const FRAMES_DIR = path.join(ROOT, 'Landing page Froyek.com/hero-frames');
+const TOOLING_DIR = path.join(ROOT, 'scripts/hero-prerender');
+const SRC_HTML = path.join(TOOLING_DIR, 'source/hero-source.html');
+const OUT_HTML = path.join(TOOLING_DIR, 'hero-prerender.html');
+const FRAMES_DIR = path.join(TOOLING_DIR, 'hero-frames');
 const THREE_MIN = path.join(ROOT, 'apps/studio-3d/node_modules/three/build/three.min.js');
 const SCRUB_JS = path.join(ROOT, 'scripts/hero-prerender/hero-scrub.js');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -277,6 +278,10 @@ function buildFinalPage(source) {
   return html;
 }
 
+if (!fs.existsSync(SRC_HTML)) {
+  throw new Error(`Offline prerender input tidak ditemukan: ${path.relative(ROOT, SRC_HTML)}`);
+}
+
 const source = fs.readFileSync(SRC_HTML, 'utf8');
 fs.mkdirSync(FRAMES_DIR, { recursive: true });
 
@@ -290,6 +295,7 @@ if (doFrames) {
 }
 
 if (doPage) {
+  fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
   fs.writeFileSync(OUT_HTML, buildFinalPage(source));
   console.log('Halaman ditulis:', path.relative(ROOT, OUT_HTML));
 }

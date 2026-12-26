@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T06:34:38.623Z",
+  "updatedAt": "2026-12-26T06:49:07.413Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
-      "cardCode": "track-e-dev-admin-governance",
+      "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "owner",
       "assigneeName": "Kilo — Track E Developer Admin Governance",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
-      "updatedAt": "2026-12-26T06:34:38.623Z",
+      "lastAgentSummary": "Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
+      "updatedAt": "2026-12-26T06:49:07.413Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]

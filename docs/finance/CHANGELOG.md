@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [KNOWLEDGE-CI-LANDING-2026-12-26] 2026-12-26 — Perbaikan cakupan CI artefak knowledge dan pembersihan sumber offline Landing
+- **Branch:** release/baseline-landing-safeguard-20261226
+- **Perubahan & Alasan:** Mempertahankan empat artefak resmi hasil `build-ai-knowledge.mjs`, menambahkan `knowledge/**` dan skrip generator ke path trigger `agent-eval`, serta menghapus sumber HTML/frame offline dari `Landing page Froyek.com` setelah sumber dipindahkan ke `scripts/hero-prerender/source/`. Tidak ada perubahan pada logika Finance atau data transaksi.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** Tidak ada.
+- **Tes Ditambah:** Tidak ada.
+- **Dampak ke Tool Agent:** Evaluasi CI berjalan saat sumber/generator knowledge berubah; indeks knowledge tetap deterministik dan terverifikasi `--check`.
+- **Cara Rollback:** `git revert` commit ini; artefak knowledge dapat diregenerasi dari sumber kanonik.
+
 ## [KNOWLEDGE-SYNC-2026-12-26] 2026-12-26 — Sinkronisasi basis pengetahuan agent
 - **Branch:** lokal (belum di-commit/push)
 - **Perubahan & Alasan:** Memperbarui artefak resmi hasil generator `agent-core/src/answer/knowledgeIndex.generated.ts` dan `agent-core/src/appKnowledgeBase.generated.ts` agar indeks serta metadata pengetahuan agent mengikuti sumber dokumentasi terbaru. Diff aktual hanya mengubah hash indeks dan tanggal freshness; tidak ada perubahan pada kode perhitungan keuangan, aturan jurnal, akun, migrasi, atau jalur tulis Finance.

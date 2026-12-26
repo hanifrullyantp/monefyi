@@ -33,3 +33,7 @@ monefyi-autonomous-ads*
 **/google-services.json
 docs/audit/layout-after-phase1/svg/
 apps/studio-3d/public/downloads/
+# Offline hero prerender output; the source HTML remains reviewable, generated
+# frames and the derived page are reproducible and must not enter the release.
+scripts/hero-prerender/hero-frames/
+scripts/hero-prerender/hero-prerender.html
