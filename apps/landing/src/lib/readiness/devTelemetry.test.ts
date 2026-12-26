@@ -52,6 +52,6 @@ test("only valid canonical snapshot entries count; newest date wins regardless o
   assert.equal(getTelemetryReport({ reports: [entry] }), null);
   assert.equal(getTelemetryReport({ schemaVersion: 1, reports: [{ ...entry, track: "C" }] }), null);
   assert.deepEqual(getTelemetryReport({
-    schemaVersion: 1, reports: [entry, { ...entry, generatedAt: "2026-99-99", summary: "bad" }, newest],
+    schemaVersion: 1, reports: [{ ...entry, generatedAt: "2026-12-26T04:30:00+99:99" }, entry, newest],
   }), { count: 2, source: "canonical", generatedAt: newest.generatedAt, summary: newest.summary });
 });

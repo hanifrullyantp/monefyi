@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-26T23:46:40.462Z",
-  "updatedBy": "OpenCode — Penyelesaian audit Track E",
+  "updatedAt": "2026-12-26T23:52:34.810Z",
+  "updatedBy": "OpenCode — Koreksi alur Vercel Estimator",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -409,6 +409,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — Koreksi alur Vercel Estimator",
+          "summary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-5f599272751e537e"
+        },
         {
           "date": "2026-12-26",
           "agent": "OpenCode — Penyelesaian audit Track E",
@@ -1704,6 +1711,13 @@
       "agentHistory": [
         {
           "date": "2026-12-26",
+          "agent": "OpenCode — Koreksi alur Vercel Estimator",
+          "summary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-5f599272751e537e"
+        },
+        {
+          "date": "2026-12-26",
           "agent": "OpenCode — Penyelesaian audit Track E",
           "summary": "Read-First Terdelegasi, checklist node L1–L4, pemilih rantai cepat di kedua portal, validasi fallback Git dan laporan snapshot, serta perbaikan build Estimator. Bukti local_presence_only: tes dan build lokal lulus; CI, deployment, dan sesi Super Admin produksi belum terverifikasi. Skor 52/100 tetap karena blocker 03-R4 dan 07-R2 masih terbuka.",
           "scoreAfter": null,
@@ -2944,6 +2958,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-26",
+      "moduleCode": "ALL",
+      "agent": "OpenCode — Koreksi alur Vercel Estimator",
+      "summary": "[Track E] Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-5f599272751e537e"
+    },
     {
       "date": "2026-12-26",
       "moduleCode": "ALL",

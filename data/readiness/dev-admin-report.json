@@ -1,94 +1,60 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-ae9399d5b790c799",
+  "id": "track-e-5f599272751e537e",
   "track": "E",
-  "generatedAt": "2026-12-26T23:46:40.462Z",
-  "actor": "OpenCode — Penyelesaian audit Track E",
-  "summary": "Read-First Terdelegasi, checklist node L1–L4, pemilih rantai cepat di kedua portal, validasi fallback Git dan laporan snapshot, serta perbaikan build Estimator. Bukti local_presence_only: tes dan build lokal lulus; CI, deployment, dan sesi Super Admin produksi belum terverifikasi. Skor 52/100 tetap karena blocker 03-R4 dan 07-R2 masih terbuka.",
+  "generatedAt": "2026-12-26T23:52:34.810Z",
+  "actor": "OpenCode — Koreksi alur Vercel Estimator",
+  "summary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
   "moduleCodes": [
     "01",
     "07"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "AGENTS.md",
     ".github/workflows/estimator-lp-deploy.yml",
-    ".github/workflows/planner-lp2-deploy.yml",
-    "apps/landing/next.config.ts",
-    "apps/landing/src/app/api/admin/dev-telemetry/route.ts",
     "apps/landing/src/lib/readiness/devTelemetry.ts",
-    "apps/landing/src/components/admin/developer-command-center",
-    "apps/web/src/components/admin/developer-workspace",
-    "packages/dev-os/src/views.ts",
-    "docs/readiness/modules/01-akuisisi-onboarding.md",
-    "docs/readiness/modules/07-fondasi-data-infrastruktur.md"
+    "apps/landing/src/lib/readiness/devTelemetry.test.ts"
   ],
   "evidence": [
     {
-      "path": "packages/dev-os/src/views.ts",
-      "claim": "Checklist node diverifikasi lokal; capReason: sesi Super Admin produksi belum diuji.",
+      "path": ".github/workflows/estimator-lp-deploy.yml",
+      "claim": "Akar kerja deploy disejajarkan ke apps/landing; hasil deploy belum terverifikasi.",
       "status": "local_presence_only"
     },
     {
       "path": "apps/landing/src/lib/readiness/devTelemetry.ts",
-      "claim": "Fallback Git dan snapshot tervalidasi lokal; capReason: hasil deployment belum dikonfirmasi.",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "apps/landing/next.config.ts",
-      "claim": "Build Estimator lokal dengan simulasi root tracing Vercel lulus; capReason: workflow deployment belum selesai.",
+      "claim": "Validasi timestamp snapshot dan fallback metadata diuji lokal; capReason: workflow deployment Estimator perlu lulus.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Suite web",
-      "command": "VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_ANON_KEY=froyek-local-test-only npm --prefix apps/web run test",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "199 file, 1338 tes lulus."
-    },
-    {
-      "name": "Dev OS web terfokus",
-      "command": "cd apps/web && ./node_modules/.bin/vitest run src/components/admin/developer-workspace/TopTelemetryBar.test.tsx src/components/admin/developer-workspace/devOsViews.test.tsx",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "2 file, 17 tes lulus."
-    },
-    {
-      "name": "Typecheck web",
-      "command": "npm --prefix apps/web run typecheck",
+      "name": "Typecheck landing",
+      "command": "npm --prefix apps/landing run typecheck",
       "status": "passed",
       "exitCode": 0,
       "output": "tsc --noEmit lulus."
     },
     {
-      "name": "Build web",
-      "command": "npm --prefix apps/web run build",
+      "name": "Tes telemetri dan route admin",
+      "command": "cd apps/landing && ./node_modules/.bin/tsx --test src/lib/readiness/devTelemetry.test.ts src/app/api/admin/dev-kanban/route.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "output": "Vite built in 3m."
+      "output": "6 tes lulus; termasuk timestamp ber-offset yang invalid."
     },
     {
-      "name": "Suite Froyek landing",
-      "command": "npm --prefix apps/landing run test:froyek",
+      "name": "Suite web lengkap",
+      "command": "npm --prefix apps/web run test",
       "status": "passed",
       "exitCode": 0,
-      "output": "37 tes lulus."
-    },
-    {
-      "name": "Tes Estimator dan telemetri",
-      "command": "cd apps/landing && ./node_modules/.bin/tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/devTelemetry.test.ts src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "29 tes lulus."
+      "output": "199 file, 1338 tes lulus."
     },
     {
       "name": "Build Estimator lokal",
       "command": "cd apps/landing && ADMIN_PASSWORD=ci-build-only ESTIMATOR_STANDALONE=true NEXT_PRIVATE_OUTPUT_TRACE_ROOT=$PWD NEXT_TELEMETRY_DISABLED=1 npm run build",
       "status": "passed",
       "exitCode": 0,
-      "output": "Next.js selesai compile, typecheck, dan menghasilkan rute produksi."
+      "output": "Build Next.js lulus; compile, typecheck, dan route production berhasil."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -105,10 +71,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — Penyelesaian audit Track E",
+    "assigneeName": "OpenCode — Koreksi alur Vercel Estimator",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Read-First Terdelegasi, checklist node L1–L4, pemilih rantai cepat di kedua portal, validasi fallback Git dan laporan snapshot, serta perbaikan build Estimator. Bukti local_presence_only: tes dan build lokal lulus; CI, deployment, dan sesi Super Admin produksi belum terverifikasi. Skor 52/100 tetap karena blocker 03-R4 dan 07-R2 masih terbuka.",
-    "updatedAt": "2026-12-26T23:46:40.462Z",
+    "lastAgentSummary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+    "updatedAt": "2026-12-26T23:52:34.810Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -2128,6 +2094,121 @@
           "reason": "--verify-auto tidak diberikan"
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-5f599272751e537e",
+      "track": "E",
+      "generatedAt": "2026-12-26T23:52:34.810Z",
+      "actor": "OpenCode — Koreksi alur Vercel Estimator",
+      "summary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+      "moduleCodes": [
+        "01",
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".github/workflows/estimator-lp-deploy.yml",
+        "apps/landing/src/lib/readiness/devTelemetry.ts",
+        "apps/landing/src/lib/readiness/devTelemetry.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/estimator-lp-deploy.yml",
+          "claim": "Akar kerja deploy disejajarkan ke apps/landing; hasil deploy belum terverifikasi.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/lib/readiness/devTelemetry.ts",
+          "claim": "Validasi timestamp snapshot dan fallback metadata diuji lokal; capReason: workflow deployment Estimator perlu lulus.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Typecheck landing",
+          "command": "npm --prefix apps/landing run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit lulus."
+        },
+        {
+          "name": "Tes telemetri dan route admin",
+          "command": "cd apps/landing && ./node_modules/.bin/tsx --test src/lib/readiness/devTelemetry.test.ts src/app/api/admin/dev-kanban/route.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "6 tes lulus; termasuk timestamp ber-offset yang invalid."
+        },
+        {
+          "name": "Suite web lengkap",
+          "command": "npm --prefix apps/web run test",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "199 file, 1338 tes lulus."
+        },
+        {
+          "name": "Build Estimator lokal",
+          "command": "cd apps/landing && ADMIN_PASSWORD=ci-build-only ESTIMATOR_STANDALONE=true NEXT_PRIVATE_OUTPUT_TRACE_ROOT=$PWD NEXT_TELEMETRY_DISABLED=1 npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Build Next.js lulus; compile, typecheck, dan route production berhasil."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "07.mvp.04"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — Koreksi alur Vercel Estimator",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+        "updatedAt": "2026-12-26T23:52:34.810Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

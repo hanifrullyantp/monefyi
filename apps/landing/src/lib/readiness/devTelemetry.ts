@@ -58,7 +58,7 @@ const reportEntrySchema = z.object({
   id: z.string().trim().min(1),
   track: z.literal("E"),
   actor: z.string().trim().min(1),
-  generatedAt: z.string().datetime({ offset: true }),
+  generatedAt: z.string().datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value))),
   summary: z.string().trim().min(1),
 });
 
