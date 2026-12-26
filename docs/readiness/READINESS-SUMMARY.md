@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-26T23:52:34.810Z (OpenCode — Koreksi alur Vercel Estimator)
+- **Pembaruan Terakhir:** 2026-12-26T23:56:43.069Z (OpenCode — Koreksi direktori keluaran Estimator)
 - **Skor Keseluruhan Jujur:** **52 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 78 selesai · 26 belum selesai (**2 blocker KRITIS**)

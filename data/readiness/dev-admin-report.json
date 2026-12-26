@@ -1,60 +1,31 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-5f599272751e537e",
+  "id": "track-e-d8a0394f7a281aea",
   "track": "E",
-  "generatedAt": "2026-12-26T23:52:34.810Z",
-  "actor": "OpenCode — Koreksi alur Vercel Estimator",
-  "summary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
+  "generatedAt": "2026-12-26T23:56:43.069Z",
+  "actor": "OpenCode — Koreksi direktori keluaran Estimator",
+  "summary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
   "moduleCodes": [
-    "01",
     "07"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    ".github/workflows/estimator-lp-deploy.yml",
-    "apps/landing/src/lib/readiness/devTelemetry.ts",
-    "apps/landing/src/lib/readiness/devTelemetry.test.ts"
+    ".github/workflows/estimator-lp-deploy.yml"
   ],
   "evidence": [
     {
       "path": ".github/workflows/estimator-lp-deploy.yml",
-      "claim": "Akar kerja deploy disejajarkan ke apps/landing; hasil deploy belum terverifikasi.",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "apps/landing/src/lib/readiness/devTelemetry.ts",
-      "claim": "Validasi timestamp snapshot dan fallback metadata diuji lokal; capReason: workflow deployment Estimator perlu lulus.",
+      "claim": "local_presence_only; capReason: CI masih perlu membuktikan pengemasan output dan deploy produksi.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Typecheck landing",
-      "command": "npm --prefix apps/landing run typecheck",
+      "name": "Validasi YAML Estimator",
+      "command": "ruby -ryaml -e 'YAML.parse_file(ARGV[0])' .github/workflows/estimator-lp-deploy.yml",
       "status": "passed",
       "exitCode": 0,
-      "output": "tsc --noEmit lulus."
-    },
-    {
-      "name": "Tes telemetri dan route admin",
-      "command": "cd apps/landing && ./node_modules/.bin/tsx --test src/lib/readiness/devTelemetry.test.ts src/app/api/admin/dev-kanban/route.test.ts",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "6 tes lulus; termasuk timestamp ber-offset yang invalid."
-    },
-    {
-      "name": "Suite web lengkap",
-      "command": "npm --prefix apps/web run test",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "199 file, 1338 tes lulus."
-    },
-    {
-      "name": "Build Estimator lokal",
-      "command": "cd apps/landing && ADMIN_PASSWORD=ci-build-only ESTIMATOR_STANDALONE=true NEXT_PRIVATE_OUTPUT_TRACE_ROOT=$PWD NEXT_TELEMETRY_DISABLED=1 npm run build",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Build Next.js lulus; compile, typecheck, dan route production berhasil."
+      "output": "YAML valid."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -71,10 +42,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — Koreksi alur Vercel Estimator",
+    "assigneeName": "OpenCode — Koreksi direktori keluaran Estimator",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
-    "updatedAt": "2026-12-26T23:52:34.810Z",
+    "lastAgentSummary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
+    "updatedAt": "2026-12-26T23:56:43.069Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -3369,6 +3340,92 @@
           "reason": "--verify-auto tidak diberikan"
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-d8a0394f7a281aea",
+      "track": "E",
+      "generatedAt": "2026-12-26T23:56:43.069Z",
+      "actor": "OpenCode — Koreksi direktori keluaran Estimator",
+      "summary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
+      "moduleCodes": [
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".github/workflows/estimator-lp-deploy.yml"
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/estimator-lp-deploy.yml",
+          "claim": "local_presence_only; capReason: CI masih perlu membuktikan pengemasan output dan deploy produksi.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Validasi YAML Estimator",
+          "command": "ruby -ryaml -e 'YAML.parse_file(ARGV[0])' .github/workflows/estimator-lp-deploy.yml",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "YAML valid."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "07.mvp.04"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — Koreksi direktori keluaran Estimator",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
+        "updatedAt": "2026-12-26T23:56:43.069Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

@@ -42,9 +42,8 @@ jobs:
         working-directory: apps/landing
         run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/devTelemetry.test.ts
 
-      # Keep the Vercel project root aligned with apps/landing while tracing monorepo packages.
+      # Run from the checkout root so Vercel resolves the Next.js output path only once.
       - name: Vercel production build (includes bonus mini → public/bonus/mini)
-        working-directory: apps/landing
         run: |
           npx vercel pull --environment=production --yes --token "$VERCEL_TOKEN"
           npx vercel build --prod --yes --token "$VERCEL_TOKEN"
@@ -64,7 +63,6 @@ jobs:
 
       - name: Sync Vercel env (Supabase + Estimator)
         if: github.ref == 'refs/heads/main'
-        working-directory: apps/landing
         run: |
           set -e
           sync_env() {
@@ -100,7 +98,6 @@ jobs:
 
       - name: Deploy to Vercel (estimator.froyek.com)
         if: github.ref == 'refs/heads/main'
-        working-directory: apps/landing
         run: npx vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

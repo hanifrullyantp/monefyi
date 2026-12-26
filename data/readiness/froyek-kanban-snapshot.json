@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T23:52:34.810Z",
+  "updatedAt": "2026-12-26T23:56:43.069Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "ai_agent",
-      "assigneeName": "OpenCode — Koreksi alur Vercel Estimator",
+      "assigneeName": "OpenCode — Koreksi direktori keluaran Estimator",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Memulihkan direktori kerja CLI Vercel agar selaras dengan root proyek apps/landing yang terhubung di Vercel; validasi konfigurasi pull berbasis field yang tidak tersedia telah dihapus. Build lokal tetap lulus, namun CI memerlukan run ulang untuk bukti produksi.",
-      "updatedAt": "2026-12-26T23:52:34.810Z",
+      "lastAgentSummary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
+      "updatedAt": "2026-12-26T23:56:43.069Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]
