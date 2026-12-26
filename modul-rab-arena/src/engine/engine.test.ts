@@ -267,8 +267,9 @@ describe("Kinerja", () => {
     const base = cat.workItems;
     while (cat.workItems.length < 300) cat.workItems.push(...base.map((w) => ({ ...w, id: `${w.id}.${cat.workItems.length}` })));
     cat.workItems = cat.workItems.slice(0, 300);
+    const benchmarkModel = model(150, 2);
     const t0 = performance.now();
-    const r = computeRab({ model: model(150, 2), settings, catalog: cat, iterations: 10 });
+    const r = computeRab({ model: benchmarkModel, settings, catalog: cat, iterations: 10 });
     expect(r.items.length).toBeGreaterThan(250);
     expect(performance.now() - t0).toBeLessThan(200);
     const snap = { id: "v", projectId: "p", label: "a", createdAt: "", total: 1, p10: 1, p90: 1, completeness: 0, pricesLocked: false, modelSnapshot: model(45) };

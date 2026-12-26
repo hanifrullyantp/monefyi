@@ -4,7 +4,7 @@ import { createElement, type ComponentType } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 const Workspace = ManagerWorkspace as ComponentType<ManagerWorkspaceProps>;
-import { ManagerWorkspace, buildConceptSvg, buildStudioHandoffLaunchUrl, canGenerate3D, isReadOnlyEstimationStatus, type ManagerWorkspaceProps, validateManagerEstimationInput } from '../ManagerWorkspace';
+import { ManagerWorkspace, buildConceptSvg, buildStudioHandoffLaunchUrl, canGenerate3D, createStudioRenderNonce, isReadOnlyEstimationStatus, type ManagerWorkspaceProps, validateManagerEstimationInput } from '../ManagerWorkspace';
 
 const estimation = {
   id: 'est-1', org_id: 'org-1', code: 'EST-1', title: 'Kitchen', customer_name: 'Klien', customer_phone: null, customer_address: null,
@@ -51,6 +51,11 @@ describe('ManagerWorkspace concepts', () => {
     expect(() => buildStudioHandoffLaunchUrl(null, 'opaque-code')).toThrow(/handoff tidak valid/i);
     expect(() => buildStudioHandoffLaunchUrl('https://3d.froyek.com', null)).toThrow(/handoff tidak valid/i);
     expect(buildStudioHandoffLaunchUrl('https://3d.froyek.com', 'opaque-code')).toContain('handoff=opaque-code');
+    expect(buildStudioHandoffLaunchUrl('https://3d.froyek.com', 'opaque-code', 'render-nonce')).toContain('nonce=render-nonce');
+  });
+
+  it('creates a non-empty in-memory render correlation nonce', () => {
+    expect(createStudioRenderNonce()).toMatch(/^[a-z0-9-]+$/i);
   });
 
   it('validates full RAB after applying wizard values', () => {

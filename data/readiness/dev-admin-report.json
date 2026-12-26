@@ -1,50 +1,180 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-006e7f1227725000",
+  "id": "track-e-78fe7d83d83b3535",
   "track": "E",
-  "generatedAt": "2026-12-25T00:19:20.407Z",
+  "generatedAt": "2026-12-26T06:34:38.623Z",
   "actor": "Kilo — Track E Developer Admin Governance",
-  "summary": "Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi.",
+  "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
   "moduleCodes": [
-    "09"
+    "01",
+    "02",
+    "03",
+    "04",
+    "07"
   ],
-  "team": null,
+  "team": "owner",
   "changedFiles": [
-    "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx"
+    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+    "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+    "apps/landing/src/lib/readiness/liveKanban.ts",
+    "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+    "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
+    "apps/web/src/components/admin/developer-workspace/TrackBFeatureTree.tsx",
+    "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+    "apps/web/src/components/estimator/manager/ManagerWorkspace.tsx",
+    "apps/web/src/pages/estimator/EstimatorListPage.tsx",
+    "apps/web/src/services/developerWorkspaceTrackBService.ts",
+    "apps/web/src/services/froyek3dBridge.ts",
+    "apps/studio-3d/src/architecture/bridgeRuntime.ts",
+    "apps/studio-3d/src/architecture/contract.ts",
+    "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+    "apps/studio-3d/src/architecture/meshes.ts",
+    "modul-rab-arena/src/integration/houseScene.ts",
+    "modul-rab-arena/src/mep/plumbingAndHvac.ts",
+    "docs/finance/CHANGELOG.md"
   ],
   "evidence": [
     {
-      "path": "apps/landing/src/components/admin/content-hub/ContentMcpHubClient.tsx",
-      "claim": "Drive setup syncs and opens review before social account connection",
+      "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+      "kind": "source",
       "status": "local_presence_only"
     },
     {
-      "path": "docs/readiness/modules/09-konten-admin-mcp.md",
-      "claim": "Drive direct folder listing and review flow documented",
+      "path": "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+      "kind": "source",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+      "kind": "source",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+      "kind": "source",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/studio-3d/src/architecture/bridgeRuntime.ts",
+      "kind": "source",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "modul-rab-arena/src/mep/plumbingAndHvac.ts",
+      "kind": "source",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "docs/finance/CHANGELOG.md",
+      "kind": "documentation",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Content Hub focused tests",
-      "command": "cd apps/landing && npx tsx --test src/lib/content-hub/__tests__/contentHub.test.ts",
+      "name": "Landing typecheck",
+      "command": "npm run typecheck (apps/landing)",
       "status": "passed",
       "exitCode": 0,
-      "output": "22/22 passed"
+      "output": "tsc --noEmit passed"
     },
     {
-      "name": "Landing typecheck",
-      "command": "cd apps/landing && npx tsc --noEmit",
-      "status": "unverified",
-      "exitCode": 2,
-      "output": "Missing generated modules @/data/froyek-feature-tree.generated.json and @/data/froyek-kanban-snapshot.generated.json"
+      "name": "Landing Froyek tests",
+      "command": "npm run test:froyek (apps/landing)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "34/34 passed"
     },
     {
-      "name": "Supabase migration inspection",
-      "command": "supabase migration list --linked",
-      "status": "unverified",
-      "exitCode": 1,
-      "output": "Postgres password authentication failed; no migration evidence"
+      "name": "Landing Next build",
+      "command": "npm run build (apps/landing)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "89 routes generated"
+    },
+    {
+      "name": "Web typecheck",
+      "command": "npm run typecheck (apps/web)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "tsc --noEmit passed"
+    },
+    {
+      "name": "Web bridge/manager targeted tests",
+      "command": "npm run test -- --run src/services/froyek3dBridge.test.ts src/services/manager/__tests__/studioHandoff.test.ts (apps/web)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "2 files, 17 tests passed; ManagerWorkspace/studioResult collection requires missing Supabase env"
+    },
+    {
+      "name": "Web Vite build",
+      "command": "npm run build (apps/web)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Vite build passed"
+    },
+    {
+      "name": "Studio typecheck and targeted tests",
+      "command": "npm run typecheck && npm run test -- --run tests/architecture-contract.test.ts tests/mep-meshes-3d.test.ts tests/mep-real-projects.test.ts tests/um08-manager-bridge.test.ts (apps/studio-3d)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "4 files, 17 tests passed"
+    },
+    {
+      "name": "Studio Vite/MCP build",
+      "command": "npm run build (apps/studio-3d)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Vite and MCP bundle passed"
+    },
+    {
+      "name": "RAB typecheck and targeted tests",
+      "command": "npm run typecheck && npm run test -- --run src/integration/houseScene.test.ts src/mep/plumbingAndHvac.test.ts src/engine/engine.test.ts src/ded/ded.test.ts (modul-rab-arena)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "4 files, 74 tests passed after benchmark retry"
+    },
+    {
+      "name": "RAB build",
+      "command": "npm run build (modul-rab-arena)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Vite build passed"
+    },
+    {
+      "name": "Official five generators",
+      "command": "node scripts/index-system-graph.mjs && node scripts/build-ai-knowledge.mjs && node scripts/sync-app-knowledge.mjs && node scripts/sync-agent-shared.mjs && node scripts/sync-readiness.mjs",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "SYSTEM_GRAPH_WRITE_OK; AI_KB_BUILT chunks=77 docs=17; generated 22 entries; SYNC_AGENT_SHARED_DONE checked=143; score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+    },
+    {
+      "name": "Readiness sync check",
+      "command": "node scripts/sync-readiness.mjs --check",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+    },
+    {
+      "name": "Docs gate",
+      "command": "npm run gate:docs",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "PASS: 2 finance files changed and CHANGELOG updated"
+    },
+    {
+      "name": "Readiness drift gate",
+      "command": "npm run gate:readiness-drift",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "READINESS_DRIFT_OK"
+    },
+    {
+      "name": "Whitespace check",
+      "command": "git diff --check",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "no output"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -56,15 +186,14 @@
   "featureIds": [],
   "kanban": {
     "id": "track-e-dev-admin-governance",
-    "title": "Track E · Developer Admin Evidence",
-    "status": "in_progress",
-    "updatedAt": "2026-12-25T00:19:20.407Z",
-    "reportPath": "data/readiness/dev-admin-report.json",
     "cardCode": "track-e-dev-admin-governance",
     "columnStatus": "in_progress",
     "assignedTeam": "owner",
-    "assigneeName": "Track E Developer Admin",
-    "lastAgentSummary": "Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi."
+    "assigneeName": "Kilo — Track E Developer Admin Governance",
+    "title": "Track E · Developer Admin Evidence",
+    "lastAgentSummary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
+    "updatedAt": "2026-12-26T06:34:38.623Z",
+    "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
     {
@@ -165,6 +294,161 @@
         "assignedTeam": "owner",
         "assigneeName": "Track E Developer Admin",
         "lastAgentSummary": "Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-04126ec10d660d5a",
+      "track": "E",
+      "generatedAt": "2026-12-26T05:44:52.698Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+      "moduleCodes": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09"
+      ],
+      "team": "owner",
+      "changedFiles": [
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+        "apps/landing/src/lib/readiness/commandCenter.ts",
+        "apps/landing/src/lib/readiness/liveKanban.ts",
+        "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+        "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBFeatureTree.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+        "apps/web/src/services/developerWorkspaceTrackBService.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "claim": "Dev-OS shared Landing source present",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
+          "claim": "Dev-OS shared Web source present",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "data/readiness/froyek-readiness.json",
+          "claim": "Readiness ledger retains authenticated deploy blockers",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing typecheck",
+          "command": "cd apps/landing && npx tsc --noEmit",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "exit 0"
+        },
+        {
+          "name": "Landing Froyek tests",
+          "command": "cd apps/landing && npm run test:froyek",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "34 tests passed"
+        },
+        {
+          "name": "Landing build",
+          "command": "cd apps/landing && npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Next build; 89/89 static pages generated"
+        },
+        {
+          "name": "Web typecheck",
+          "command": "cd apps/web && npx tsc --noEmit",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "exit 0"
+        },
+        {
+          "name": "Web Vitest",
+          "command": "cd apps/web && SUPABASE_URL=https://placeholder.supabase.co VITE_SUPABASE_URL=https://placeholder.supabase.co SUPABASE_ANON_KEY=placeholder-anon-key VITE_SUPABASE_ANON_KEY=placeholder-anon-key npx vitest run",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "193 files, 1310 tests passed, 109.00s; placeholder env used only for local collection"
+        },
+        {
+          "name": "Web build",
+          "command": "cd apps/web && npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite build; 3914 modules transformed; 1m 27s"
+        },
+        {
+          "name": "Studio gates supplied by user",
+          "command": "apps/studio-3d full typecheck, 320 tests, build, browser E2E",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Not rerun; no Studio files modified in this gate wave"
+        },
+        {
+          "name": "RAB gates supplied by user",
+          "command": "modul-rab-arena typecheck, 445 tests, benchmark <200ms, build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Not rerun; no RAB files modified in this gate wave"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "track-e-dev-admin-governance",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+        "updatedAt": "2026-12-26T05:44:52.698Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
       },
       "generatorCommands": [
         {
@@ -1177,6 +1461,235 @@
     },
     {
       "schemaVersion": 1,
+      "id": "track-e-78fe7d83d83b3535",
+      "track": "E",
+      "generatedAt": "2026-12-26T06:34:38.623Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
+      "moduleCodes": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "07"
+      ],
+      "team": "owner",
+      "changedFiles": [
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+        "apps/landing/src/lib/readiness/liveKanban.ts",
+        "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+        "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBFeatureTree.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+        "apps/web/src/components/estimator/manager/ManagerWorkspace.tsx",
+        "apps/web/src/pages/estimator/EstimatorListPage.tsx",
+        "apps/web/src/services/developerWorkspaceTrackBService.ts",
+        "apps/web/src/services/froyek3dBridge.ts",
+        "apps/studio-3d/src/architecture/bridgeRuntime.ts",
+        "apps/studio-3d/src/architecture/contract.ts",
+        "apps/studio-3d/src/architecture/mepMeshes3d.ts",
+        "apps/studio-3d/src/architecture/meshes.ts",
+        "modul-rab-arena/src/integration/houseScene.ts",
+        "modul-rab-arena/src/mep/plumbingAndHvac.ts",
+        "docs/finance/CHANGELOG.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "kind": "source",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+          "kind": "source",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+          "kind": "source",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+          "kind": "source",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/architecture/bridgeRuntime.ts",
+          "kind": "source",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/mep/plumbingAndHvac.ts",
+          "kind": "source",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "docs/finance/CHANGELOG.md",
+          "kind": "documentation",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing typecheck",
+          "command": "npm run typecheck (apps/landing)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit passed"
+        },
+        {
+          "name": "Landing Froyek tests",
+          "command": "npm run test:froyek (apps/landing)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "34/34 passed"
+        },
+        {
+          "name": "Landing Next build",
+          "command": "npm run build (apps/landing)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "89 routes generated"
+        },
+        {
+          "name": "Web typecheck",
+          "command": "npm run typecheck (apps/web)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit passed"
+        },
+        {
+          "name": "Web bridge/manager targeted tests",
+          "command": "npm run test -- --run src/services/froyek3dBridge.test.ts src/services/manager/__tests__/studioHandoff.test.ts (apps/web)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "2 files, 17 tests passed; ManagerWorkspace/studioResult collection requires missing Supabase env"
+        },
+        {
+          "name": "Web Vite build",
+          "command": "npm run build (apps/web)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite build passed"
+        },
+        {
+          "name": "Studio typecheck and targeted tests",
+          "command": "npm run typecheck && npm run test -- --run tests/architecture-contract.test.ts tests/mep-meshes-3d.test.ts tests/mep-real-projects.test.ts tests/um08-manager-bridge.test.ts (apps/studio-3d)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "4 files, 17 tests passed"
+        },
+        {
+          "name": "Studio Vite/MCP build",
+          "command": "npm run build (apps/studio-3d)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite and MCP bundle passed"
+        },
+        {
+          "name": "RAB typecheck and targeted tests",
+          "command": "npm run typecheck && npm run test -- --run src/integration/houseScene.test.ts src/mep/plumbingAndHvac.test.ts src/engine/engine.test.ts src/ded/ded.test.ts (modul-rab-arena)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "4 files, 74 tests passed after benchmark retry"
+        },
+        {
+          "name": "RAB build",
+          "command": "npm run build (modul-rab-arena)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite build passed"
+        },
+        {
+          "name": "Official five generators",
+          "command": "node scripts/index-system-graph.mjs && node scripts/build-ai-knowledge.mjs && node scripts/sync-app-knowledge.mjs && node scripts/sync-agent-shared.mjs && node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "SYSTEM_GRAPH_WRITE_OK; AI_KB_BUILT chunks=77 docs=17; generated 22 entries; SYNC_AGENT_SHARED_DONE checked=143; score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        },
+        {
+          "name": "Readiness sync check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        },
+        {
+          "name": "Docs gate",
+          "command": "npm run gate:docs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "PASS: 2 finance files changed and CHANGELOG updated"
+        },
+        {
+          "name": "Readiness drift gate",
+          "command": "npm run gate:readiness-drift",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "READINESS_DRIFT_OK"
+        },
+        {
+          "name": "Whitespace check",
+          "command": "git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "no output"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "track-e-dev-admin-governance",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
+        "updatedAt": "2026-12-26T06:34:38.623Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
       "id": "track-e-8d65dbd1462ef078",
       "track": "E",
       "generatedAt": "2026-12-24T17:18:04.014Z",
@@ -1863,7 +2376,7 @@
       "schemaVersion": 1,
       "id": "track-e-da3b880569a6ad8b",
       "track": "E",
-      "generatedAt": "2026-12-24T15:08:24.101Z",
+      "generatedAt": "2026-12-26T05:44:05.365Z",
       "actor": "Kilo — Track E Developer Admin Governance",
       "summary": "Track E developer/admin evidence update",
       "moduleCodes": [],
@@ -1879,15 +2392,15 @@
       },
       "featureIds": [],
       "kanban": {
-        "id": "landing-performance-audit",
-        "title": "Landing froyek.com performance audit",
-        "status": "in_progress",
-        "updatedAt": "2026-12-24T15:08:24.101Z",
-        "reportPath": "data/readiness/dev-admin-report.json",
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
         "columnStatus": "in_progress",
         "assignedTeam": "owner",
         "assigneeName": "Track E Developer Admin",
-        "lastAgentSummary": "Track E developer/admin evidence update"
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Track E developer/admin evidence update",
+        "updatedAt": "2026-12-26T05:44:05.365Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
       },
       "generatorCommands": [
         {

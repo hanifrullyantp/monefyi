@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [KNOWLEDGE-SYNC-2026-12-26] 2026-12-26 — Sinkronisasi basis pengetahuan agent
+- **Branch:** lokal (belum di-commit/push)
+- **Perubahan & Alasan:** Memperbarui artefak resmi hasil generator `agent-core/src/answer/knowledgeIndex.generated.ts` dan `agent-core/src/appKnowledgeBase.generated.ts` agar indeks serta metadata pengetahuan agent mengikuti sumber dokumentasi terbaru. Diff aktual hanya mengubah hash indeks dan tanggal freshness; tidak ada perubahan pada kode perhitungan keuangan, aturan jurnal, akun, migrasi, atau jalur tulis Finance.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** Tidak ada.
+- **Tes Ditambah:** Tidak ada.
+- **Dampak ke Tool Agent:** Indeks pengetahuan dan metadata basis pengetahuan agent tersinkron; dampak Finance hanya pada dokumentasi/pengetahuan, tanpa perubahan perhitungan atau perilaku transaksi.
+- **Cara Rollback:** `git revert` perubahan artefak generated lalu jalankan ulang generator dari sumber dokumentasi yang sama.
+
 ## [AUD-7D-04A-04B-05-2026-12-22] 2026-12-22 — Dependency orgId, klasifikasi skema opsional, as-of neraca, & pengerasan RLS keuangan
 - **Branch:** lokal (`apps/web/src/pages/keuangan-bisnis`)
 - **Perubahan & Alasan:**
@@ -1281,4 +1290,3 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 - **Tes Ditambah:** `apps/web/src/lib/docsGateCheck.test.ts`.
 - **Dampak ke Tool Agent:** Tidak ada perubahan runtime tool; mendefinisikan kontrak di `docs/finance/AGENT-GUIDE.md`.
 - **Cara Rollback:** `git revert` commit merge PR ini.
-

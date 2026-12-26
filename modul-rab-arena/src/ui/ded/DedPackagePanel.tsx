@@ -3,7 +3,7 @@ import type { BuildingModel } from "../../data/types";
 import { buildDedSheets, exportAllDxf, exportSheetDxf, renderSheetSvg } from "../../ded";
 import type { StructuralGraphV1 } from "../../structural/types";
 import type { MepSynthesisResult } from "../../mep/types";
-import type { EngineeringAnalysis } from "../../mep/engineeringAnalysis";
+import { buildEngineeringAnalysis, type EngineeringAnalysis } from "../../mep/engineeringAnalysis";
 
 export interface DedPackagePanelProps {
   model: BuildingModel;
@@ -24,7 +24,21 @@ function download(name: string, value: string, type: string) {
 }
 
 export function DedPackagePanel({ model, structural, mep, analysis }: DedPackagePanelProps) {
-  const sheets = useMemo(() => buildDedSheets({ model, structural, mep, analysis }), [model, structural, mep, analysis]);
+  const resolvedAnalysis = useMemo(() => analysis ?? buildEngineeringAnalysis({
+    rooms: model.rooms,
+    levels: model.levels,
+    walls: model.walls,
+    openings: model.openings,
+    furniture: model.furniture,
+    gardens: model.gardens,
+    landWidthM: model.levels[0]?.footprint.width,
+    landDepthM: model.levels[0]?.footprint.depth,
+    footprint: model.levels[0]?.footprint.points,
+    bioclimatic: model.bioclimatic,
+    roadBearingDeg: model.roadDirection,
+    plumbingResult: mep?.plumbing,
+  }), [analysis, model, mep]);
+  const sheets = useMemo(() => buildDedSheets({ model, structural, mep, analysis: resolvedAnalysis }), [model, structural, mep, resolvedAnalysis]);
   const [active, setActive] = useState(0);
   const [theme, setTheme] = useState<"dark" | "mono">("mono");
   const [paper, setPaper] = useState<"A3" | "A4">("A3");

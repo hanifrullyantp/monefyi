@@ -23,7 +23,7 @@
     ".github"
   ],
   "counts": {
-    "files": 4495,
+    "files": 4358,
     "documents": 287,
     "tests": 374,
     "migrations": 319,
@@ -1680,6 +1680,13 @@
       "path": "/api/admin/content/worker",
       "file": "apps/landing/src/app/api/admin/content/worker/route.ts",
       "moduleId": "09-konten-admin-mcp",
+      "guard": "none-detected",
+      "status": "LOKAL_BELUM_DEPLOY"
+    },
+    {
+      "path": "/api/admin/dev-kanban",
+      "file": "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+      "moduleId": "01-akuisisi-onboarding",
       "guard": "none-detected",
       "status": "LOKAL_BELUM_DEPLOY"
     },
@@ -13051,9 +13058,9 @@
         "apps/web/src/pages/onboarding/"
       ],
       "counts": {
-        "files": 116,
-        "source": 113,
-        "routes": 102,
+        "files": 118,
+        "source": 115,
+        "routes": 103,
         "connections": 1,
         "documents": 5,
         "tests": 4,
@@ -13111,6 +13118,7 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13171,6 +13179,7 @@
           "apps/landing/src/app/robots.ts",
           "apps/landing/src/app/sitemap.ts",
           "apps/landing/src/lib/readiness/commandCenter.ts",
+          "apps/landing/src/lib/readiness/liveKanban.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -13229,6 +13238,7 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13286,6 +13296,7 @@
           "apps/landing/src/app/robots.ts",
           "apps/landing/src/app/sitemap.ts",
           "apps/landing/src/lib/readiness/commandCenter.ts",
+          "apps/landing/src/lib/readiness/liveKanban.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -13343,6 +13354,7 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13583,6 +13595,10 @@
           {
             "path": "/api/admin/content/worker",
             "file": "apps/landing/src/app/api/admin/content/worker/route.ts"
+          },
+          {
+            "path": "/api/admin/dev-kanban",
+            "file": "apps/landing/src/app/api/admin/dev-kanban/route.ts"
           },
           {
             "path": "/api/admin/meta-billing-alert",
@@ -13848,8 +13864,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 211,
-        "source": 210,
+        "files": 212,
+        "source": 211,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -13867,6 +13883,7 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
+          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
@@ -14080,6 +14097,7 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
+          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",

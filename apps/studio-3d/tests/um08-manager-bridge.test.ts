@@ -44,13 +44,14 @@ describe('UM-08 manager bridge', () => {
   it('exchanges handoff against the configured endpoint and removes the fragment first', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
     const replaceState = vi.fn();
-    vi.stubGlobal('window', { location: { hash: '#handoff=opaque%20code', pathname: '/studio', search: '?bridge=1', origin: 'https://3d.froyek.com' }, history: { replaceState } });
+    vi.stubGlobal('window', { location: { href: 'https://3d.froyek.com/studio?bridge=1&nonce=render-nonce#handoff=opaque%20code', hash: '#handoff=opaque%20code', pathname: '/studio', search: '?bridge=1&nonce=render-nonce', origin: 'https://3d.froyek.com' }, history: { replaceState } });
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ session: 'opaque-session', orgId: '00000000-0000-4000-8000-000000000010', dealId, revision: 1, envelope: { schemaVersion: 'DealMemoryEnvelopeV1', orgId: '00000000-0000-4000-8000-000000000010', dealId, sessionId: null, estimationId: null, projectId: null, revision: 1, customer: { displayName: 'Bu Rina' }, brief: { roomKind: 'kitchen' }, decisions: [], lessons: [], rollingSummary: 'ringkas' }, design: { schemaVersion: 'FroyekDesignV3', projectName: 'Dapur', units: [], customAssemblies: [] } }), { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     const session = await consumeHandoffFromHash();
     expect(replaceState).toHaveBeenCalledWith(null, '', '/studio?bridge=1');
     expect(fetchMock).toHaveBeenCalledWith('https://example.supabase.co/functions/v1/studio-handoff', expect.objectContaining({ body: JSON.stringify({ action: 'exchange', code: 'opaque code', targetOrigin: 'https://3d.froyek.com' }) }));
     expect(session?.session).toBe('opaque-session');
+    expect(session?.renderNonce).toBe('render-nonce');
     expect(session?.design?.kind).toBe('froyek_design_v3');
     vi.unstubAllGlobals();
   });

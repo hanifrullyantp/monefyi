@@ -60,6 +60,7 @@ export type HandoffStore = {
   saveContext(input: {
     dealId: string;
     orgId: string;
+    targetOrigin: string;
     envelope: unknown;
     design?: unknown;
     expectedRevision: number;
@@ -115,6 +116,18 @@ function onlyKeys(value: Record<string, unknown>, keys: readonly string[]): bool
 
 export function assertWebCallerOrigin(origin: string, allowedOrigins: ReadonlySet<string>): void {
   assertOrigin(origin, allowedOrigins);
+}
+
+/** Allow the web host or the exact Studio origin bound to this session. */
+export function isAllowedSaveCallerOrigin(
+  callerOrigin: string | null,
+  targetOrigin: string,
+  allowedStudioOrigins: ReadonlySet<string>,
+  allowedWebOrigins: ReadonlySet<string>,
+): boolean {
+  if (!callerOrigin) return false;
+  if (allowedWebOrigins.has(callerOrigin)) return true;
+  return allowedStudioOrigins.has(targetOrigin) && callerOrigin === targetOrigin;
 }
 
 function validateDealContext(context: DealContext, row: HandoffRow): DealContext {
@@ -243,7 +256,14 @@ export async function saveContext(input: {
   const sessionRow = await loadSession(input);
   if (!Number.isInteger(input.expectedRevision) || input.expectedRevision < 1) throw new Error(HANDOFF_INVALID);
   validateEnvelope(input.envelope, sessionRow.orgId, sessionRow.dealId, input.expectedRevision + 1);
-  const result = await input.store.saveContext({ dealId: sessionRow.dealId, orgId: sessionRow.orgId, envelope: input.envelope, design: input.design, expectedRevision: input.expectedRevision });
+  const result = await input.store.saveContext({
+    dealId: sessionRow.dealId,
+    orgId: sessionRow.orgId,
+    targetOrigin: sessionRow.targetOrigin,
+    envelope: input.envelope,
+    design: input.design,
+    expectedRevision: input.expectedRevision,
+  });
   if (!result.row) throw new HandoffRevisionConflict(result.currentRevision);
   return result.row;
 }

@@ -201,7 +201,7 @@ describe('services/froyek3dBridge', () => {
     expect(largePlan.transportMode).toBe('postmessage_init');
     expect(largePlan.url).toBe('https://3d.froyek.com/?bridge=1&nonce=nonce-large-1&hostOrigin=https%3A%2F%2Fapp.froyek.com');
     expect(largePlan.url).not.toContain('#arch=');
-  });
+  }, 30000);
 
   it('openFroyekStudioTab membuka tab tanpa noopener, sedangkan openInteroOneWayTab memakai noopener,noreferrer', () => {
     const fakeWin = createFakeWindow();

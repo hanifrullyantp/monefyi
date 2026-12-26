@@ -8,6 +8,7 @@ import { parseJsonLoose, stripJsonText, type HouseSceneV1 } from '../architectur
 import {
   aiDesignInputSchema,
   compileDesignJsonToHouseScene,
+  prepareHouseSceneForDesignPayload,
   DEFAULT_SITE_KDB_LIMIT,
   DEFAULT_SITE_SETBACK_FRONT_M,
   MAX_DESIGN_PAYLOAD_BYTES,
@@ -120,7 +121,22 @@ export function validateDesignPayload(
   if (typeof rawInput === 'string') {
     rawStr = stripJsonText(rawInput);
     if (new TextEncoder().encode(rawStr).byteLength > MAX_DESIGN_PAYLOAD_BYTES) {
-      return {
+      const originalRaw = rawStr;
+      try {
+        const oversized = JSON.parse(rawStr) as Record<string, unknown>;
+        if (oversized && typeof oversized === 'object' && !Array.isArray(oversized)) {
+          const withoutMep = { ...oversized, mep: undefined, engineeringOmitted: { ...(oversized.engineeringOmitted as object ?? {}), mep: true } };
+          if (new TextEncoder().encode(JSON.stringify(withoutMep)).byteLength <= MAX_DESIGN_PAYLOAD_BYTES) {
+            rawStr = JSON.stringify(withoutMep);
+          } else {
+            const withoutStructural = { ...withoutMep, structural: undefined, engineeringOmitted: { ...(withoutMep.engineeringOmitted as object), structural: true } };
+            if (new TextEncoder().encode(JSON.stringify(withoutStructural)).byteLength <= MAX_DESIGN_PAYLOAD_BYTES) rawStr = JSON.stringify(withoutStructural);
+          }
+        }
+      } catch { rawStr = originalRaw; }
+      if (new TextEncoder().encode(rawStr).byteLength <= MAX_DESIGN_PAYLOAD_BYTES) {
+        parsedObj = JSON.parse(rawStr);
+      } else return {
         valid: false,
         errors: [
           {
@@ -154,6 +170,16 @@ export function validateDesignPayload(
       rawStr = JSON.stringify(rawInput ?? '');
     } catch {
       rawStr = '';
+    }
+    if (new TextEncoder().encode(rawStr).byteLength > MAX_DESIGN_PAYLOAD_BYTES) {
+      const object = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput as Record<string, unknown> : null;
+      if (object) {
+        const withoutMep = { ...object, mep: undefined, engineeringOmitted: { ...(object.engineeringOmitted as object ?? {}), mep: true } };
+        const withoutStructural = { ...withoutMep, structural: undefined, engineeringOmitted: { ...(withoutMep.engineeringOmitted as object), structural: true } };
+        const candidate = new TextEncoder().encode(JSON.stringify(withoutMep)).byteLength <= MAX_DESIGN_PAYLOAD_BYTES ? withoutMep : withoutStructural;
+        rawStr = JSON.stringify(candidate);
+        parsedObj = candidate;
+      }
     }
     if (new TextEncoder().encode(rawStr).byteLength > MAX_DESIGN_PAYLOAD_BYTES) {
       return {
@@ -210,7 +236,7 @@ export function validateDesignPayload(
     };
   }
 
-  const compiledScene = compileDesignJsonToHouseScene(zodRes.data);
+  const compiledScene = prepareHouseSceneForDesignPayload(compileDesignJsonToHouseScene(zodRes.data));
   const archCheck = validateArchitecturalDesign(compiledScene, ruleOverrides);
   const siteWarnings = collectSiteRegulationWarnings(compiledScene.site, ruleOverrides);
 

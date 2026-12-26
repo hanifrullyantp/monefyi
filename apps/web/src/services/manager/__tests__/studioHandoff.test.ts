@@ -7,6 +7,7 @@ import {
   saveContext,
   mapCreateOwnerOrgError,
   assertWebCallerOrigin,
+  isAllowedSaveCallerOrigin,
   sha256Hex,
   type HandoffRow,
   type HandoffStore,
@@ -22,7 +23,7 @@ const origin = 'https://3d.froyek.com';
 const origins = new Set([origin, 'https://3d.intero.id']);
 const webOrigins = new Set(['https://froyek.com', 'https://app.froyek.com']);
 
-function makeStore(): HandoffStore & { rows: Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>; active: boolean; dealOrg: string } {
+function makeStore(): HandoffStore & { rows: Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>; active: boolean; dealOrg: string; savedTargetOrigin?: string } {
   const rows = new Map<string, HandoffRow & { codeHash: string; sessionHash?: string }>();
   const context: { envelope: unknown; design: { schemaVersion: string }; revision: number } = {
     envelope: {
@@ -51,6 +52,7 @@ function makeStore(): HandoffStore & { rows: Map<string, HandoffRow & { codeHash
     async getSession(sessionHash) { return [...this.rows.values()].find((row) => row.sessionHash === sessionHash) ?? null; },
     async getDealContext() { return context; },
     async saveContext(input) {
+      this.savedTargetOrigin = input.targetOrigin;
       if (input.expectedRevision !== context.revision) return { row: null, currentRevision: context.revision };
       context.envelope = input.envelope;
       if (input.design !== undefined) context.design = input.design as { schemaVersion: string };
@@ -122,10 +124,36 @@ describe('UM-06 studio handoff defensive behavior', () => {
     assertWebCallerOrigin('https://froyek.com', webOrigins);
     const saved = await saveContext({ session: exchanged.session, targetOrigin: origin, allowedOrigins: origins, callerOrigin: 'https://froyek.com', allowedWebOrigins: webOrigins, envelope, expectedRevision: 1, store, clock: time.clock });
     expect(saved.revision).toBe(2);
+    expect(store.savedTargetOrigin).toBe(origin);
     expect((saved.envelope as { orgId: string; dealId: string; revision: number }).orgId).toBe(ids.org);
     expect((saved.envelope as { orgId: string; dealId: string; revision: number }).dealId).toBe(ids.deal);
     expect((saved.envelope as { orgId: string; dealId: string; revision: number }).revision).toBe(2);
     expect(() => assertWebCallerOrigin('https://evil.example', webOrigins)).toThrow(HANDOFF_INVALID);
     await expect(saveContext({ session: exchanged.session, targetOrigin: origin, allowedOrigins: origins, envelope: { ...envelope, revision: 2 }, expectedRevision: 1, store, clock: time.clock })).rejects.toMatchObject({ message: 'REVISION_CONFLICT', currentRevision: 2 });
+  });
+
+  it('accepts each allowlisted Studio origin and rejects a session origin mismatch on save', async () => {
+    for (const studioOrigin of origins) {
+      const store = makeStore();
+      const time = clock();
+      const created = await createHandoff({ actorUserId: ids.user, orgId: ids.org, dealId: ids.deal, targetOrigin: studioOrigin, allowedOrigins: origins, store, clock: time.clock });
+      const exchanged = await exchangeHandoff({ code: created.code, targetOrigin: studioOrigin, allowedOrigins: origins, store, clock: time.clock });
+      const envelope = {
+        schemaVersion: 'DealMemoryEnvelopeV1', orgId: ids.org, dealId: ids.deal, sessionId: null, estimationId: null, projectId: null,
+        revision: 2, customer: { displayName: '' }, brief: { roomKind: 'other' }, decisions: [], lessons: [], rollingSummary: '',
+      };
+      await expect(saveContext({ session: exchanged.session, targetOrigin: studioOrigin, allowedOrigins: origins, envelope, expectedRevision: 1, store, clock: time.clock })).resolves.toMatchObject({ revision: 2 });
+      expect(store.savedTargetOrigin).toBe(studioOrigin);
+      const mismatchedOrigin = studioOrigin === origin ? 'https://3d.intero.id' : origin;
+      await expect(saveContext({ session: exchanged.session, targetOrigin: mismatchedOrigin, allowedOrigins: origins, envelope: { ...envelope, revision: 2 }, expectedRevision: 2, store, clock: time.clock })).rejects.toThrow(HANDOFF_INVALID);
+    }
+  });
+
+  it('allows web callers or the exact allowlisted Studio caller only', () => {
+    expect(isAllowedSaveCallerOrigin('https://froyek.com', origin, origins, webOrigins)).toBe(true);
+    expect(isAllowedSaveCallerOrigin(origin, origin, origins, webOrigins)).toBe(true);
+    expect(isAllowedSaveCallerOrigin('https://3d.intero.id', origin, origins, webOrigins)).toBe(false);
+    expect(isAllowedSaveCallerOrigin('https://evil.example', origin, origins, webOrigins)).toBe(false);
+    expect(isAllowedSaveCallerOrigin(null, origin, origins, webOrigins)).toBe(false);
   });
 });

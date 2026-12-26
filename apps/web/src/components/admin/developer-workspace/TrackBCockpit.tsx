@@ -1,6 +1,6 @@
 import { Activity, GitBranch, ListChecks, ShieldCheck } from 'lucide-react';
 import type { ReadinessLedger } from '../AdminHelicopterReadinessTab';
-import { FEATURE_NODES, FEATURE_TREE, READINESS_LAYERS, READINESS_LAYER_LABELS, SYSTEM_INDEX, featureCounts } from '../../../data/developerWorkspaceTrackB';
+import { FEATURE_NODES, FEATURE_TREE, READINESS_LAYERS, SYSTEM_INDEX, featureCounts } from '../../../data/developerWorkspaceTrackB';
 import { Card, ProgressBar, SectionTitle } from './workspaceUi';
 
 const SCORE_KEY_BY_LAYER: Record<(typeof READINESS_LAYERS)[number], keyof ReadinessLedger['modules'][number]['subScores']> = {
@@ -16,7 +16,6 @@ export default function TrackBCockpit({ ledger, onNavigate }: { ledger: Readines
   const critical = ledger.modules.flatMap((module) => module.remainingItems.filter((item) => item.severity === 'KRITIS'));
   const liveEvidence = FEATURE_NODES.filter((node) => node.evidence?.some((item) => item.status === 'live')).length;
   const modulesWithConnections = SYSTEM_INDEX.modules.filter((module) => (module.counts?.connections ?? 0) > 0).length;
-  const layerScores = READINESS_LAYERS.map((layer) => ({ layer, score: Math.round(ledger.modules.reduce((sum, module) => sum + (module.subScores[SCORE_KEY_BY_LAYER[layer]] ?? 0) * module.weight, 0)) }));
   return (
     <div className="space-y-5">
       <SectionTitle title="Track B · Developer Command Center" subtitle="Satu cockpit untuk bukti fitur, hubungan sistem, aksi target, dokumen, dan bootstrap agen. Sumber tetap statis dan dapat diaudit." />
@@ -49,10 +48,11 @@ export default function TrackBCockpit({ ledger, onNavigate }: { ledger: Readines
         </div>
       </Card>
       <Card>
-        <SectionTitle title="5-layer readiness heatmap" subtitle="Rata-rata berbobot dari ledger readiness. Nilai ini tidak mengubah skor jujur atau blocker cap." />
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {layerScores.map(({ layer, score }) => <div key={layer} className="rounded-xl border border-slate-200 p-3" style={{ backgroundColor: `hsl(${Math.max(0, score) * 1.2}, 70%, 94%)` }}><p className="text-[11px] font-bold text-slate-600">{READINESS_LAYER_LABELS[layer]}</p><p className="mt-1 text-2xl font-black text-slate-950">{score}</p><ProgressBar value={score} tone={score < 60 ? 'bg-rose-500' : score < 80 ? 'bg-amber-500' : 'bg-emerald-500'} /></div>)}
-        </div>
+        <SectionTitle title="5 × 9 readiness heatmap" subtitle="Lima nama layer dibaca untuk setiap modul aktif. Rata-rata hanya observasi dan tidak mengubah skor jujur atau blocker cap." />
+        <div className="mt-4 overflow-x-auto"><div className="min-w-[760px]">
+           <div className="grid grid-cols-[minmax(180px,1.4fr)_repeat(5,minmax(90px,1fr))] gap-1 text-[10px] font-black uppercase tracking-wide text-slate-500"><div className="p-2">Modul</div>{(['Frontend', 'Backend', 'Database & RLS', 'System / Deploy', 'Testing'] as const).map((label) => <div key={label} className="p-2 text-center">{label}</div>)}</div>
+          {ledger.modules.map((module) => <div key={module.code} className="mt-1 grid grid-cols-[minmax(180px,1.4fr)_repeat(5,minmax(90px,1fr))] gap-1"><div className="rounded-lg bg-slate-50 p-2"><span className="text-[10px] font-black text-emerald-700">{module.code}</span><p className="text-xs font-bold text-slate-900">{module.shortName}</p></div>{READINESS_LAYERS.map((layer) => { const score = module.subScores[SCORE_KEY_BY_LAYER[layer]]; return <div key={layer} className={`rounded-lg p-2 text-center text-sm font-black ${score >= 90 ? 'bg-emerald-100 text-emerald-800' : score >= 75 ? 'bg-sky-100 text-sky-800' : score >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`} title={`${module.name} · ${layer}: ${score}`}>{score}</div>; })}</div>)}
+        </div></div>
       </Card>
     </div>
   );

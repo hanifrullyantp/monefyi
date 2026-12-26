@@ -13,6 +13,7 @@ import {
   saveContext,
   mapCreateOwnerOrgError,
   assertWebCallerOrigin,
+  isAllowedSaveCallerOrigin,
   type HandoffRow,
   type HandoffStore,
 } from "../_shared/studioHandoff.ts";
@@ -186,8 +187,10 @@ serve(async (req) => {
 
     if (action === "save_context") {
       const requestOrigin = req.headers.get("Origin");
-      if (!hasOnlyKeys(body, ["action", "session", "targetOrigin", "envelope", "design", "expectedRevision"]) || typeof body.session !== "string" || !isOrigin(body.targetOrigin, origins) || !requestOrigin || !webOrigins.has(requestOrigin) || !Number.isInteger(body.expectedRevision)) return invalid(req);
-      const context = await saveContext({ session: body.session, targetOrigin: body.targetOrigin, allowedOrigins: origins, callerOrigin: requestOrigin, allowedWebOrigins: webOrigins, envelope: body.envelope, design: body.design, expectedRevision: body.expectedRevision, store, clock });
+      if (!hasOnlyKeys(body, ["action", "session", "targetOrigin", "envelope", "design", "expectedRevision"]) || typeof body.session !== "string" || !isOrigin(body.targetOrigin, origins) || !Number.isInteger(body.expectedRevision)) return invalid(req);
+      const webCaller = isAllowedSaveCallerOrigin(requestOrigin, body.targetOrigin, origins, webOrigins);
+      if (!webCaller && requestOrigin !== body.targetOrigin) return invalid(req);
+      const context = await saveContext({ session: body.session, targetOrigin: body.targetOrigin, allowedOrigins: origins, callerOrigin: webCaller ? requestOrigin! : undefined, allowedWebOrigins: webOrigins, envelope: body.envelope, design: body.design, expectedRevision: body.expectedRevision, store, clock });
       return json(req, { envelope: context.envelope, design: context.design, revision: context.revision });
     }
 

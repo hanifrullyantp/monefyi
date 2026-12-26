@@ -43,6 +43,21 @@ describe('UM-12 Studio result and offer poster', () => {
     expect(isBoundStudioRenderMessage(message(), undefined)).toBe(false);
   });
 
+  it('accepts standalone render correlation without accepting an embedded-session nonce', () => {
+    const source = {} as Window;
+    const binding: StudioRenderBinding = {
+      session: { nonce: 'standalone-render-nonce', getState: () => ({ status: 'connected', connectedOrigin: 'https://3d.froyek.com' }) },
+      dealId: '00000000-0000-4000-8000-000000000002',
+      getSource: () => source,
+    };
+    const event = (nonce: string) => ({
+      origin: 'https://3d.froyek.com', source,
+      data: { type: 'FROYEK_3D_MANAGER_EVENT', nonce, requestId: '00000000-0000-4000-8000-000000000001', dealId: binding.dealId, event: { kind: 'render_ready', imageDataUrl: 'data:image/png;base64,AA==', driftScore: 0.1 } },
+    } as MessageEvent);
+    expect(isBoundStudioRenderMessage(event('standalone-render-nonce'), binding)).toBe(true);
+    expect(isBoundStudioRenderMessage(event('opaque-handoff-session'), binding)).toBe(false);
+  });
+
   it('escapes poster text and keeps a deterministic 4:5 viewBox', () => {
     const svg = buildOfferPosterSvg({ customerName: '<Ana & Budi>', projectName: 'Kitchen', materialSummary: 'HPL "sage"', priceRp: 2_500_000, validityDays: 14 });
     expect(svg).toContain('width="800" height="1000"');

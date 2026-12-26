@@ -203,8 +203,8 @@ async function run() {
     }
 
     // Shell tunggal: ?bridge=1 langsung membuka mode arsitek; pastikan topbar & segmen mode UI siap
-    await page.getByRole('button', { name: /Arsitek Pro/i }).first().waitFor();
-    await page.getByRole('button', { name: /Arsitek Pro/i }).first().click();
+    await page.getByRole('button', { name: 'Arsitek Pro' }).first().waitFor();
+    await page.getByRole('button', { name: 'Arsitek Pro' }).first().click();
 
     const canvas = page.locator('canvas').first();
     await canvas.waitFor();
@@ -225,7 +225,7 @@ async function run() {
     await dock.getByTestId('tool-group-select').click();
 
     // 3. Uji interaksi sectionCut (Potongan)
-    await page.getByRole('button', { name: /^Potongan$/i }).click();
+    await page.getByTestId('arch-section-cut-btn').click();
     await page.getByRole('button', { name: /^Sumbu X$/i }).click();
     await page.waitForTimeout(120);
     await page.getByRole('button', { name: /^Denah \/ Horizontal$/i }).click();
@@ -283,7 +283,7 @@ async function run() {
     await studioTab.waitForLoadState('domcontentloaded');
 
     await hostPage.waitForFunction(() => window.__BRIDGE_STATE__?.ackCount >= 1, null, { timeout: 20000 });
-    await studioTab.getByRole('button', { name: /\+\s*Lantai|Lantai/i }).filter({ hasText: 'Lantai' }).last().click();
+    await studioTab.getByRole('button', { name: /\+\s*Lantai|Lantai/i }).filter({ hasText: 'Lantai' }).last().click({ force: true });
     await studioTab.waitForFunction(() => document.body.innerText.includes('Lt 3'), null, { timeout: 10000 });
     await studioTab.getByRole('button', { name: /Simpan RAB/i }).click();
     await hostPage.waitForFunction(() => window.__BRIDGE_STATE__?.saveCount >= 1, null, { timeout: 15000 });

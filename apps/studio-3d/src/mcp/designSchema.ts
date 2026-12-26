@@ -47,6 +47,28 @@ export const MAX_POLYGON_VERTICES = 32;
 
 export const DEFAULT_SITE_SETBACK_FRONT_M = 3;
 export const DEFAULT_SITE_KDB_LIMIT = 0.6;
+export const MAX_DESIGN_FILE_BYTES = MAX_DESIGN_PAYLOAD_BYTES;
+
+export function prepareHouseSceneForDesignPayload(scene: HouseSceneV1, maxBytes = MAX_DESIGN_PAYLOAD_BYTES): HouseSceneV1 {
+  scene = compactHouseSceneForDesignPayload(scene);
+  const byteLength = (value: HouseSceneV1) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  if (byteLength(scene) <= maxBytes) return scene;
+  const structuralOnly = { ...scene, mep: undefined, engineeringOmitted: { ...scene.engineeringOmitted, mep: true } };
+  if (byteLength(structuralOnly) <= maxBytes) return structuralOnly;
+  const mepOnly = { ...scene, structural: undefined, engineeringOmitted: { ...scene.engineeringOmitted, structural: true } };
+  if (byteLength(mepOnly) <= maxBytes) return mepOnly;
+  return { ...scene, structural: undefined, mep: undefined, engineeringOmitted: { ...scene.engineeringOmitted, structural: true, mep: true } };
+}
+
+export function compactHouseSceneForDesignPayload(scene: HouseSceneV1): HouseSceneV1 {
+  const compact = <T>(value: T): T => {
+    if (typeof value === 'number' && Number.isFinite(value)) return (Math.round(value * 10000) / 10000) as T;
+    if (Array.isArray(value)) return value.map(compact) as T;
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, compact(child)])) as T;
+  };
+  return compact(scene);
+}
 
 const pt2dAiSchema = z
   .object({
@@ -803,14 +825,15 @@ export function compileDesignJsonToHouseScene(parsed: AiDesignInput): HouseScene
   });
 
   const withDoors = ensureBalconyAccessDoor(scene);
+  const boundedScene = prepareHouseSceneForDesignPayload(withDoors);
   // furniture.partial-override: furnitur eksplisit hanya menggantikan auto-furnish di ruang yang disebut;
   // ruang lain tetap mendapat furnitur otomatis (kecuali autoFurnish: false).
-  if (parsed.autoFurnish === false) return withDoors;
-  if (furniture.length === 0) return autoFurnishScene(withDoors);
+  if (parsed.autoFurnish === false) return boundedScene;
+  if (furniture.length === 0) return prepareHouseSceneForDesignPayload(autoFurnishScene(boundedScene));
   const explicitRoomIds = new Set(furniture.map((f) => f.roomId).filter((id): id is string => Boolean(id)));
-  const autoScene = autoFurnishScene(withDoors);
+  const autoScene = autoFurnishScene(boundedScene);
   const extraAuto = (autoScene.furniture ?? []).filter((a) => Boolean(a.roomId) && !explicitRoomIds.has(a.roomId as string));
-  return extraAuto.length > 0 ? { ...withDoors, furniture: [...furniture, ...extraAuto] } : withDoors;
+  return prepareHouseSceneForDesignPayload(extraAuto.length > 0 ? { ...boundedScene, furniture: [...furniture, ...extraAuto] } : boundedScene);
 }
 
 /** 3 Contoh JSON Valid untuk Dokumentasi MCP & Prompt AI */

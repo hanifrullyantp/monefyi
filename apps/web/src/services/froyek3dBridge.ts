@@ -120,9 +120,30 @@ export function encodeHouseSceneToArchParam(scene: HouseSceneV1): string {
   return compressToEncodedURIComponent(JSON.stringify(scene));
 }
 
+function prepareHouseSceneForHash(scene: HouseSceneV1, maxChars: number): HouseSceneV1 {
+  const fits = (value: HouseSceneV1) => `#arch=${encodeHouseSceneToArchParam(value)}`.length <= maxChars;
+  if (fits(scene)) return scene;
+  const structuralOnly = omitEngineeringGraphs(scene, { mep: true });
+  if (fits(structuralOnly)) return structuralOnly;
+  const mepOnly = omitEngineeringGraphs(scene, { structural: true });
+  if (fits(mepOnly)) return mepOnly;
+  return omitEngineeringGraphs(scene, { structural: true, mep: true });
+}
+
 export function prepareHouseSceneForTransport(scene: HouseSceneV1, maxBytes = MAX_BRIDGE_PAYLOAD_BYTES): HouseSceneV1 {
-  const json = JSON.stringify(scene);
-  if (new TextEncoder().encode(json).byteLength <= maxBytes) return scene;
+  const compact = <T>(value: T): T => {
+    if (typeof value === 'number' && Number.isFinite(value)) return (Math.round(value * 10000) / 10000) as T;
+    if (Array.isArray(value)) return value.map(compact) as T;
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, compact(child)])) as T;
+  };
+  scene = compact(scene);
+  const byteLength = (value: HouseSceneV1) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  if (byteLength(scene) <= maxBytes) return scene;
+  const structuralOnly = omitEngineeringGraphs(scene, { mep: true });
+  if (byteLength(structuralOnly) <= maxBytes) return structuralOnly;
+  const mepOnly = omitEngineeringGraphs(scene, { structural: true });
+  if (byteLength(mepOnly) <= maxBytes) return mepOnly;
   return omitEngineeringGraphs(scene, { structural: true, mep: true });
 }
 
@@ -201,7 +222,7 @@ export function buildFroyekStudioLaunchPlan(
         ? window.location.origin
         : '';
 
-  const encoded = encodeHouseSceneToArchParam(omitEngineeringGraphs(validScene, { structural: true, mep: true }));
+  const encoded = encodeHouseSceneToArchParam(prepareHouseSceneForHash(validScene, limit));
   const archFragment = `#arch=${encoded}`;
   const archHashLength = archFragment.length;
   const inlineHashIncluded = archFragmentFits(encoded, limit);
@@ -516,14 +537,14 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
     origin: string,
     sourceWin?: { postMessage: (msg: unknown, targetOrigin: string) => void } | null,
   ): boolean => {
+    const transportScene = prepareHouseSceneForTransport(currentScene);
     const ok = postToStudio(
       {
         type: 'FROYEK_3D_INIT',
         nonce: opts.nonce,
         sessionNonce: opts.nonce,
         readOnly: Boolean(opts.readOnly),
-        scene: currentScene,
-        payload: currentScene,
+        scene: transportScene,
         rabSnapshot: currentSnapshot,
         ...(opts.dealMemory ? { dealMemory: opts.dealMemory } : {}),
       },
@@ -619,7 +640,7 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
       return;
     }
 
-    if (msg.type === 'FROYEK_3D_SCENE_PATCH') {
+      if (msg.type === 'FROYEK_3D_SCENE_PATCH') {
       const incomingScene = msg.scene ?? msg.payload;
       if (!incomingScene) return;
       const next = computeProjectAndRabFromScene(currentProject, incomingScene, baselineTotalRp);
@@ -689,17 +710,6 @@ export function createFroyek3dHostSession(opts: Froyek3dHostSessionOptions): Fro
           revision: currentScene.meta.revision,
           geometryHash: currentScene.meta.geometryHash,
           receivedType: 'FROYEK_3D_SAVE',
-        },
-        event.origin,
-        sourceWin,
-      );
-      postToStudio(
-        {
-          type: 'FROYEK_3D_RAB_SNAPSHOT',
-          nonce: opts.nonce,
-          sessionNonce: opts.nonce,
-          revision: currentScene.meta.revision,
-          rabSnapshot: currentSnapshot,
         },
         event.origin,
         sourceWin,

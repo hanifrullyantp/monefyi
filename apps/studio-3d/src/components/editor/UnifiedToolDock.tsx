@@ -19,9 +19,12 @@ import {
 } from 'lucide-react';
 import { useStore, type ArchToolId } from '../../store';
 import type { ToolId } from '../../types';
-import { autoFurnishScene } from '../../architecture/geometry';
+import { autoFurnishScene, detectFurnitureCollisions, polygonBBox2D } from '../../architecture/geometry';
+import type { ArchFurnitureKind } from '../../architecture/contract';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { toast, useIsMobile } from '../ui';
+import { ARCH_FURNITURE_OPTIONS, ARCH_TOOL_CATALOG, EASY_PRESET_TOOLS, TOOL_GROUPS, type ToolPreset } from '../../lib/toolCatalog';
+import { fileActions } from './file-actions';
 
 interface DockAction {
   icon: React.ReactNode;
@@ -40,12 +43,14 @@ interface DockSlot {
   hint: string;
   active?: boolean;
   actions: DockAction[];
+  ariaLabel?: string;
 }
 
 export function UnifiedToolDock() {
   const s = useStore();
   const isMobile = useIsMobile();
   const [flyout, setFlyout] = useState<string | null>(null);
+  const [toolPreset, setToolPreset] = useState<ToolPreset>(() => localStorage.getItem('froyek_tool_preset') === 'architect' ? 'architect' : 'easy');
   if (isMobile || s.appMode === 'production' || isSimpleShellActive(s.uiMode)) return null;
   const readOnly = s.froyekSession.readOnly || s.shareMode === 'view';
   const isArch = s.designDomain === 'architecture';
@@ -55,24 +60,76 @@ export function UnifiedToolDock() {
   const setArch = (t: ArchToolId) => useStore.getState().ui({ archTool: t });
   const setTool = (t: ToolId) => useStore.getState().setTool(t);
   const startNewKitchen = () => {
-    const st = useStore.getState();
-    st.setDesignDomain('interior');
-    st.newProject('Kitchen Set Baru');
-    st.ui({ showWizard: true, showHouseWizard: false, resetViewRequest: st.resetViewRequest + 1 });
+    fileActions.newProject('Kitchen Set Baru');
   };
-  const addFurniture = () => {
+  const addFurniture = (kind: ArchFurnitureKind | 'auto') => {
     const st = useStore.getState();
     if (!st.houseScene) return;
     const selectedRoomId = st.selectedArchIds.find((id) => st.houseScene?.rooms.some((r) => r.id === id));
-    const targetRoomId = selectedRoomId && !st.houseScene.furniture.some((f) => f.roomId === selectedRoomId)
-      ? selectedRoomId
-      : st.houseScene.rooms.find((room) => !st.houseScene?.furniture.some((f) => f.roomId === room.id))?.id;
+    const suitableFunctions: Record<ArchFurnitureKind, string[]> = {
+      sofa_3: ['ruang_keluarga', 'ruang_tamu'], meja_tamu: ['ruang_keluarga', 'ruang_tamu'],
+      meja_makan_4: ['ruang_makan'], meja_makan_6: ['ruang_makan'],
+      kasur_queen: ['kamar_utama'], kasur_single: ['kamar_tidur'], lemari_pakaian: ['kamar_utama', 'kamar_tidur'],
+      meja_kerja: ['kerja'], kloset: ['kamar_mandi'], wastafel_km: ['kamar_mandi'], shower_screen: ['kamar_mandi'],
+      kitchen_set_i: ['dapur'], kitchen_set_l: ['dapur'], kulkas_2p: ['dapur'], mobil_mpv: ['carport'],
+      pohon_tropis: ['teras', 'carport'], tanaman_pot: ['teras', 'carport', 'ruang_keluarga'],
+    };
+    const targetRoom = selectedRoomId
+      ? st.houseScene.rooms.find((room) => room.id === selectedRoomId)
+      : kind === 'auto'
+        ? st.houseScene.rooms.find((room) => !st.houseScene?.furniture.some((f) => f.roomId === room.id))
+        : st.houseScene.rooms.find((room) => suitableFunctions[kind].includes(room.fungsi));
+    const targetRoomId = targetRoom?.id;
     if (!targetRoomId) {
-      toast('Semua ruang sudah memiliki furnitur', 'info');
+      toast(kind === 'auto' ? 'Tidak ada ruang kosong untuk furnitur otomatis.' : 'Tidak ditemukan ruang dengan fungsi yang cocok untuk furnitur ini.', 'info');
       return;
     }
-    st.updateHouseScene((scene) => autoFurnishScene(scene, targetRoomId));
-    toast('Furnitur ditambahkan ke ruang kosong', 'success');
+    if (kind === 'auto') {
+      st.updateHouseScene((scene) => autoFurnishScene(scene, targetRoomId));
+      const placed = useStore.getState().houseScene?.furniture.some((f) => f.roomId === targetRoomId);
+      toast(placed ? `Furnitur otomatis ditambahkan ke ${targetRoom.name}` : `Tidak ada furnitur yang muat di ${targetRoom.name}`, placed ? 'success' : 'warning');
+      return;
+    }
+    const result = st.applyArchCommandsToStore([{ type: 'add_furniture', roomId: targetRoomId, level: targetRoom.level, kind }]);
+    const afterAdd = useStore.getState().houseScene;
+    const added = afterAdd?.furniture.at(-1);
+    if (!afterAdd || !added) return;
+
+    if (added.roomId) {
+      const bounds = polygonBBox2D(targetRoom.polygon);
+      const rotations = [0, 90];
+      let freePosition: { xM: number; zM: number; rotationDeg: number } | null = null;
+      for (const rotationDeg of rotations) {
+        const rad = rotationDeg * Math.PI / 180;
+        const halfX = (added.wM * Math.abs(Math.cos(rad)) + added.dM * Math.abs(Math.sin(rad))) / 2;
+        const halfZ = (added.wM * Math.abs(Math.sin(rad)) + added.dM * Math.abs(Math.cos(rad))) / 2;
+        for (let zM = bounds.minZ + halfZ + 0.12; zM <= bounds.maxZ - halfZ - 0.12 && !freePosition; zM += 0.3) {
+          for (let xM = bounds.minX + halfX + 0.12; xM <= bounds.maxX - halfX - 0.12; xM += 0.3) {
+            const candidateScene = { ...afterAdd, furniture: afterAdd.furniture.map((f) => f.id === added.id ? { ...f, xM, zM, rotationDeg } : f) };
+            const collisions = detectFurnitureCollisions(candidateScene);
+            if (!collisions.wallCollisions.includes(added.id) && !collisions.doorCollisions.includes(added.id) && !collisions.itemOverlaps.some((pair) => pair.includes(added.id))) {
+              freePosition = { xM, zM, rotationDeg };
+              break;
+            }
+          }
+        }
+        if (freePosition) break;
+      }
+      if (freePosition) {
+        st.updateHouseScene((scene) => ({ ...scene, furniture: scene.furniture.map((f) => f.id === added.id ? { ...f, ...freePosition } : f) }), false);
+      }
+    }
+    st.setArchSelection([added.id]);
+    const violations = [...result.violations];
+    const placedScene = useStore.getState().houseScene;
+    if (placedScene) {
+      const collisions = detectFurnitureCollisions(placedScene);
+      if (collisions.wallCollisions.includes(added.id)) violations.push(`${added.label} tidak sepenuhnya berada di dalam ${targetRoom.name}.`);
+      if (collisions.doorCollisions.includes(added.id)) violations.push(`${added.label} menghalangi area ayun pintu di ${targetRoom.name}.`);
+      if (collisions.itemOverlaps.some((pair) => pair.includes(added.id))) violations.push(`${added.label} bertabrakan dengan furnitur lain di ${targetRoom.name}.`);
+    }
+    if (violations.length) toast(`Ditambahkan ke ${targetRoom.name} dengan catatan: ${violations.join(' ')}`, 'warning');
+    else toast(`${added.label} ditambahkan ke ${targetRoom.name}`, 'success');
   };
 
   const slots: DockSlot[] = isArch
@@ -100,10 +157,11 @@ export function UnifiedToolDock() {
           ],
         },
         {
-          id: 'cabinet', icon: <Sofa size={17} />, label: 'Kabinet & Perabot', shortcut: 'C', hint: 'Buat kitchen set baru, tambah furnitur, impor JSON AI',
+          id: 'cabinet', icon: <Sofa size={17} />, label: 'Kabinet & Perabot', shortcut: 'C', hint: 'Tambah furnitur sesuai fungsi ruang, Magic Kitchen, Impor JSON AI',
           actions: [
             { icon: <Wand2 size={15} />, label: 'Buat Kitchen Set Baru', shortcut: '', onClick: startNewKitchen },
-            { icon: <Sofa size={15} />, label: 'Tambah Furnitur', shortcut: '', onClick: addFurniture },
+            ...ARCH_FURNITURE_OPTIONS.map((option) => ({ icon: <Sofa size={15} />, label: option.label, shortcut: '', onClick: () => addFurniture(option.kind) })),
+            { icon: <Wand2 size={15} />, label: 'Isi Otomatis Ruang Kosong', shortcut: '', onClick: () => addFurniture('auto') },
             { icon: <FileCode2 size={15} />, label: 'Impor JSON (AI)', shortcut: '', onClick: () => useStore.getState().ui({ showImportJson: true }) },
           ],
         },
@@ -175,12 +233,34 @@ export function UnifiedToolDock() {
           ],
         },
       ];
+  const catalogLabels = new Map(ARCH_TOOL_CATALOG.map((entry) => [entry.id, entry]));
+  const groupMeta = new Map(TOOL_GROUPS.map((group) => [group.id, group]));
+  const withCatalog = (slot: DockSlot, entryId: string): DockSlot => {
+    const entry = catalogLabels.get(entryId);
+    const group = groupMeta.get(slot.id === 'room' || slot.id === 'opening' || slot.id === 'cabinet' ? 'build' : slot.id === 'transform' ? 'edit' : slot.id === 'camera' ? 'view' : slot.id as 'select' | 'build' | 'edit' | 'material' | 'measure' | 'view');
+    return entry || !group ? slot : { ...slot, label: group.label, shortcut: group.shortcut, hint: group.hint };
+  };
+  const catalogSlots = slots.map((slot) => withCatalog(slot, slot.id === 'room' ? 'build-room' : slot.id === 'transform' ? 'move' : slot.id === 'material' ? 'paint' : slot.id === 'measure' ? 'measure' : slot.id === 'select' ? 'select' : slot.id));
+  const slot = (id: string): DockSlot => catalogSlots.find((candidate) => candidate.id === id) ?? catalogSlots[0];
+  const groupedSlots: DockSlot[] = [
+    slot('select'),
+    { ...slot('room'), id: 'build', label: groupMeta.get('build')!.label, ariaLabel: isArch ? 'Kabinet & Perabot' : groupMeta.get('build')!.label, shortcut: 'R', hint: groupMeta.get('build')!.hint, actions: [...slot('room').actions, ...slot('opening').actions, ...(isArch ? slot('cabinet').actions : [])] },
+    { ...slot('transform'), id: 'edit', label: groupMeta.get('edit')!.label, shortcut: 'M', hint: groupMeta.get('edit')!.hint },
+    { ...slot('material'), id: 'material', label: groupMeta.get('material')!.label },
+    { ...slot('measure'), id: 'measure', label: groupMeta.get('measure')!.label },
+    { ...slot('camera'), id: 'view', label: groupMeta.get('view')!.label, shortcut: groupMeta.get('view')!.shortcut, hint: groupMeta.get('view')!.hint },
+  ];
 
   const activeSlot = slots.find((sl) => flyout === sl.id) ?? null;
 
   return (
-    <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-0.5 p-1 rounded-2xl shadow-xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }} data-testid="unified-tool-dock">
-      {slots.map((slot, i) => (
+    <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex w-12 flex-col items-center gap-0.5 p-1 rounded-2xl shadow-xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }} data-testid="unified-tool-dock" data-active-tool={isArch ? archTool : interiorTool}>
+      <div className="flex w-full flex-col gap-0.5 p-0.5">
+        {(['easy', 'architect'] as const).map((preset) => <button key={preset} type="button" className={`btn btn-sm w-full px-0 ${toolPreset === preset ? 'btn-primary' : 'btn-ghost'}`} aria-label={preset === 'easy' ? 'Preset Mudah' : 'Arsitek Pro'} title={preset === 'easy' ? 'Preset Mudah: 5 tool inti' : 'Arsitek Pro: semua tool'} onClick={() => { localStorage.setItem('froyek_tool_preset', preset); setToolPreset(preset); }}>{preset === 'easy' ? 'M' : 'P'}</button>)}
+      </div>
+      <div className="w-10 truncate text-[8px] px-0.5 py-1 text-center" data-testid="active-tool-hint" title={groupedSlots.find((slot) => slot.active)?.hint ?? 'Pilih alat untuk mulai bekerja'}>{groupedSlots.find((slot) => slot.active)?.hint ?? 'Pilih alat untuk mulai bekerja'}</div>
+      {toolPreset === 'easy' && <div className="flex w-full flex-col gap-0.5" data-testid="easy-preset-tools">{EASY_PRESET_TOOLS.map((entry) => <button key={entry.id} type="button" className="btn btn-sm btn-ghost w-full px-0 text-[8px]" title={entry.hint} aria-label={entry.label} onClick={() => { if (isArch && 'archTool' in entry && entry.archTool) setArch(entry.archTool); else if (entry.id === 'select') setTool('select'); else if (entry.id === 'move') setTool('move'); else if (entry.id === 'paint') setTool('paint'); }}>{entry.label}</button>)}</div>}
+      {groupedSlots.map((slot, i) => (
         <div key={slot.id} className="flex flex-col items-center">
           {i > 0 && <div className="w-6 h-px my-0.5" style={{ background: 'var(--border)' }} />}
           <div className="relative">
@@ -193,7 +273,8 @@ export function UnifiedToolDock() {
               }}
               className={`dock-tool flex items-center justify-center w-10 h-10 rounded-xl transition-all ${slot.active ? 'dock-tool-active' : ''}`}
               data-tip={`${slot.label} · [${slot.shortcut}]${slot.hint ? ` — ${slot.hint}` : ''}`}
-              aria-label={slot.label}
+              aria-label={slot.ariaLabel ?? slot.label}
+              data-testid={`tool-group-${slot.id}`}
               style={slot.active ? { background: 'rgba(16,185,129,0.14)', color: 'var(--brand-primary)', border: '1px solid rgba(16,185,129,0.35)' } : { color: 'var(--text-secondary)' }}
             >
               {slot.icon}
@@ -202,7 +283,7 @@ export function UnifiedToolDock() {
               )}
             </button>
             {flyout === slot.id && slot.actions.length > 1 && (
-              <div className="absolute left-12 top-0 z-40 min-w-[190px] p-1 rounded-xl shadow-2xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>
+              <div className="absolute left-12 top-0 z-40 min-w-[190px] max-h-[70vh] overflow-y-auto p-1 rounded-xl shadow-2xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>
                 {slot.actions.map((a, ai) => (
                   <div key={`${slot.id}-act-${ai}`}>
                     {ai > 0 && <div className="h-px my-0.5" style={{ background: 'var(--border)' }} />}

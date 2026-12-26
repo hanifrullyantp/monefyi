@@ -195,6 +195,15 @@ function prepare(input: EngineInput) {
     komponen.set(resolved.kode, resolved);
   }
   const analisis = new Map(catalog.analisis.map((a) => [a.id, a]));
+  const unitPriceCache = new Map<string, ReturnType<typeof unitPriceFromAnalysis>>();
+  const formulaCache = new Map<string, number>();
+  const evaluateCached = (formula: string): number => {
+    const cached = formulaCache.get(formula);
+    if (cached !== undefined) return cached;
+    const value = evaluateFormula(formula, vars);
+    formulaCache.set(formula, value);
+    return value;
+  };
   const sourcedByRowCache = new WeakMap<AuditKomponen, boolean>();
   const isSourcedCached = (row: AuditKomponen): boolean => {
     if (row.sumberJenis === "input_pengguna" || row.sumberJenis === "kalibrasi") {
@@ -285,7 +294,7 @@ function prepare(input: EngineInput) {
     }
     if (override?.volume === undefined && override?.formula === undefined) {
       try {
-        if (item.syaratAktif && evaluateFormula(item.syaratAktif, vars) <= 0) continue;
+        if (item.syaratAktif && evaluateCached(item.syaratAktif) <= 0) continue;
       } catch (error) {
         warnings.push(`Syarat aktif ${item.id} tidak valid: ${(error as Error).message}`);
         continue;
@@ -296,9 +305,9 @@ function prepare(input: EngineInput) {
     try {
       if (override?.formula && override.formula !== item.rumus) {
         rumus = override.formula;
-        volume = roundVolume(evaluateFormula(override.formula, vars));
+        volume = roundVolume(evaluateCached(override.formula));
       } else {
-        volume = roundVolume(evaluateFormula(item.rumus, vars));
+        volume = roundVolume(evaluateCached(item.rumus));
       }
       if (override?.volume !== undefined) volume = roundVolume(override.volume);
     } catch (error) {
@@ -335,14 +344,25 @@ function prepare(input: EngineInput) {
     const factorRow = group ? materialFactorsFor(settings, group) : null;
     const materialFactor = input.spec && group && factorRow ? factorRow.factors[input.spec[group]] : 1;
     if (materialFactor !== 1) faktor.push({ nama: `Faktor bahan: ${item.paket}`, nilai: materialFactor, sumber: factorRow!.source });
+    const priceCacheKey = analysis
+      ? [analysisId, model.location, factorTotal, tenagaFactor, materialFactor].join('|')
+      : '';
+    const cachedPrice = priceCacheKey ? unitPriceCache.get(priceCacheKey) : undefined;
     const priced = isSmkkItem
       ? null
       : analysis
-        ? unitPriceFromAnalysis(analysis, komponen, { location: model.location, factor: factorTotal, tenagaFactor, materialFactor })
+        ? (cachedPrice ?? (() => {
+          const result = unitPriceFromAnalysis(analysis, komponen, { location: model.location, factor: factorTotal, tenagaFactor, materialFactor });
+          unitPriceCache.set(priceCacheKey, result);
+          return result;
+        })())
         : null;
     if (!isSmkkItem && !priced) warnings.push(`Tanpa AHSP: ${item.uraian} (${analysisId}).`);
     if (priced?.missing.length) warnings.push(`Komponen ${priced.missing.join(', ')} tidak tersedia untuk ${analysisId}.`);
-    const audit = isSmkkItem ? smkkToAuditRows(smkk, model.location) : (priced?.audit ?? []);
+    // Each BOQ row owns its audit rows because directAmount/subtotal are mutated below.
+    const audit = isSmkkItem
+      ? smkkToAuditRows(smkk, model.location)
+      : (priced?.audit.map((row) => ({ ...row })) ?? []);
     const baseNetUnit = isSmkkItem ? smkk.total : (priced?.netUnitPrice ?? 0);
     const directUnitPrice = Math.round(override?.unitPrice ?? baseNetUnit);
     const directAmount = lineAmount(volume, directUnitPrice);

@@ -5,6 +5,7 @@ import { buildDedSheets, exportAllDxf, renderSheetSvg } from "./index";
 import { exportSheetDxf } from "./dxfExporter";
 import type { DedSheet } from "./primitives";
 import { synthesizeMep } from "../mep";
+import { buildEngineeringAnalysis } from "../mep/engineeringAnalysis";
 
 const parsePairs = (dxf: string) => { const lines = dxf.trim().split(/\r?\n/); expect(lines.length % 2).toBe(0); return Array.from({ length: lines.length / 2 }, (_, index) => [lines[index * 2], lines[index * 2 + 1]]); };
 const model = (shape: "kotak" | "L", floors = 1) => { const base = createBuildingModel({ id: `ded-${shape}-${floors}`, name: `DED ${shape}`, area: shape === "L" ? 70 : 64, floors }); const rooms = buildAutoRooms(base); return { ...base, rooms, walls: base.walls ?? [] }; };
@@ -55,5 +56,30 @@ describe("DED CAD sheets", () => {
     const labels = sheets.filter((sheet) => sheet.id.startsWith("MEP-02"));
     expect(sheets.some((sheet) => sheet.id === "MEP-02A")).toBe(plumbingCount > 10);
     expect(labels.reduce((sum, sheet) => sum + Number(sheet.metadata?.plumbingItemCount ?? 0), 0)).toBe(plumbingCount);
+  });
+  it("renders real room airflow in SVG and DXF from the engineering analysis", () => {
+    const input = model("kotak");
+    const mep = synthesizeMep({ rooms: input.rooms, levels: input.levels, walls: input.walls, openings: input.openings, footprint: input.levels[0]?.footprint.points });
+    const analysis = buildEngineeringAnalysis({
+      rooms: input.rooms,
+      levels: input.levels,
+      walls: input.walls,
+      openings: input.openings,
+      furniture: input.furniture,
+      gardens: input.gardens,
+      landWidthM: input.levels[0]?.footprint.width,
+      landDepthM: input.levels[0]?.footprint.depth,
+      footprint: input.levels[0]?.footprint.points,
+      plumbingResult: mep.plumbing,
+      roadBearingDeg: input.roadDirection,
+    });
+    const sheets = buildDedSheets({ model: { ...input, mep }, mep, analysis });
+    const airflow = sheets.find((sheet) => sheet.id === "MEP-02");
+    expect(airflow).toBeDefined();
+    expect(airflow?.primitives.some((item) => item.layer === "B-AIRFLOW")).toBe(true);
+    const svg = renderSheetSvg(airflow!, { paper: "A3", theme: "mono" });
+    const dxf = exportSheetDxf(airflow!);
+    expect(svg).toContain('data-layer="B-AIRFLOW"');
+    expect(dxf).toContain("8\nB-AIRFLOW\n");
   });
 });

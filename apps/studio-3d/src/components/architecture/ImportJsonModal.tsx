@@ -17,7 +17,7 @@ import {
 import { useStore } from '../../store';
 import { toast } from '../ui';
 import { fileActions } from '../editor/file-actions';
-import { buildAiPromptInstructionText, MCP_EXAMPLE_DESIGNS } from '../../mcp/designSchema';
+import { buildAiPromptInstructionText, MAX_DESIGN_FILE_BYTES, MCP_EXAMPLE_DESIGNS } from '../../mcp/designSchema';
 import { validateDesignPayload } from '../../mcp/designValidator';
 import { parseSceneV2 } from '../../kernel/scene';
 import { parseStudioDocument, type OpenedInteroDocument } from '../../lib/persistence';
@@ -95,11 +95,17 @@ export function inspectImportJson(text: string): ImportInspection | null {
   }
   if (kind === 'house_scene') {
     const res = validateDesignPayload(text);
+    const engineeringOmitted = res.compiledScene?.engineeringOmitted;
     return {
       kind,
       valid: res.valid && Boolean(res.compiledScene),
       errors: res.errors.map((e) => ({ path: e.path, message: e.message })),
-      warnings: res.warnings.map((w) => ({ path: w.path, message: w.message })),
+      warnings: [
+        ...res.warnings.map((w) => ({ path: w.path, message: w.message })),
+        ...(engineeringOmitted?.structural || engineeringOmitted?.mep
+          ? [{ path: 'engineeringOmitted', message: 'Data teknis tidak dikirim karena ukuran payload.' }]
+          : []),
+      ],
       score: res.scores?.total,
       summary: res.compiledScene ? `${res.compiledScene.rooms.length} ruang · ${res.compiledScene.levels.length} lantai` : undefined,
       opened: res.valid && res.compiledScene ? { kind: 'house_scene', scene: res.compiledScene } : undefined,
@@ -219,7 +225,7 @@ export function ImportJsonModal() {
     const file = ev.target.files?.[0];
     ev.target.value = '';
     if (!file) return;
-    if (file.size > 256 * 1024) {
+    if (file.size > MAX_DESIGN_FILE_BYTES) {
       toast('Ukuran file JSON melebihi batas 256 KB', 'error');
       return;
     }

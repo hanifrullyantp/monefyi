@@ -692,8 +692,11 @@ export function validateArchitecturalDesign(
       const lvH = scene.levels[lvIdx]?.heightM ?? 3.2;
       const stepCount = Math.max(10, Math.round((lvH * 1000) / 185));
       const riserM = lvH / stepCount;
-      const effectiveRunM = stair.shape === 'lurus' ? stair.lengthM : stair.lengthM * 1.35;
-      const treadM = effectiveRunM / stepCount;
+       const effectiveRunM = stair.shape === 'lurus' ? stair.lengthM : stair.lengthM * 1.35;
+       // Tangga L/U membagi anak tangga ke dua flight; panjang efektif juga dibagi
+       // ke flight agar pijakan tidak dinilai dua kali lebih pendek dari geometri.
+       const stepsPerFlight = stair.shape === 'lurus' ? stepCount : Math.ceil(stepCount / 2);
+       const treadM = effectiveRunM / stepsPerFlight;
       if (stair.widthM < 0.8 || stair.lengthM < 2.1 || riserM > 0.2 || riserM < 0.15 || treadM < 0.25) {
         hardViolations.push({
           code: 'INVALID_STAIR',

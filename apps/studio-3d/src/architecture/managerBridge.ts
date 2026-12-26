@@ -11,6 +11,7 @@ const MANAGER_ORIGIN_RE = /^(?:https:\/\/(?:froyek\.com|(?:app|estimator|3d)\.fr
 
 export type HandoffSession = {
   session: string;
+  renderNonce?: string;
   dealId: string;
   orgId: string;
   envelope: DealMemoryEnvelope;
@@ -192,7 +193,11 @@ async function consumeHandoffOnce(): Promise<HandoffSession | null> {
   const hash = window.location.hash.replace(/^#/, '');
   const match = /^(?:handoff|studio-handoff)=([^&]+)$/.exec(hash);
   if (!match) return null;
-  const cleanUrl = `${window.location.pathname}${window.location.search}`;
+  const renderNonce = new URLSearchParams(window.location.search).get('nonce')?.trim() || undefined;
+  const cleanLocation = new URL(window.location.href);
+  cleanLocation.searchParams.delete('nonce');
+  cleanLocation.hash = '';
+  const cleanUrl = `${cleanLocation.pathname}${cleanLocation.search}`;
   window.history.replaceState(null, '', cleanUrl);
   let code: string;
   try { code = decodeURIComponent(match[1]); } catch { return null; }
@@ -211,7 +216,7 @@ async function consumeHandoffOnce(): Promise<HandoffSession | null> {
     if (!envelope.success || envelope.data.dealId !== value.dealId || envelope.data.orgId !== value.orgId || envelope.data.revision !== value.revision) return null;
     const design = value.design === null || value.design === undefined ? undefined : parseHandoffDesign(value.design);
     if (value.design !== null && value.design !== undefined && !design) return null;
-    activeHandoffSession = { session: value.session, dealId: value.dealId, orgId: value.orgId, envelope: envelope.data, design };
+    activeHandoffSession = { session: value.session, renderNonce, dealId: value.dealId, orgId: value.orgId, envelope: envelope.data, design };
     return activeHandoffSession;
   } catch {
     return null;

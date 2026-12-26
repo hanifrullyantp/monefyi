@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Project } from '@rab-module/data/types';
 import { useAppStore } from '../../store/appStore';
 import { isRabEnabled, isRabSuperAdmin } from '../../lib/rab';
@@ -40,6 +40,7 @@ function readAhspBadgeSummary(): { total: number; perAnalisis: number; massal: n
 
 function RabWorkspace() {
   const { user, emailVerified } = useAppStore();
+  const location = useLocation();
   const navigate = useNavigate();
   const [lastQuotationCreated, setLastQuotationCreated] = useState<string | null>(null);
   const [studioRequest, setStudioRequest] = useState<{
@@ -54,6 +55,7 @@ function RabWorkspace() {
     revision: number;
   } | null>(null);
   const ahspSummary = readAhspBadgeSummary();
+  const managerBrief = new URLSearchParams(location.search).get('brief')?.trim() || '';
 
   return (
     <div className="min-h-full bg-[#F4F7F5]">
@@ -76,6 +78,11 @@ function RabWorkspace() {
             >
               3D Studio · {studioSyncSummary.projectName} (Rev #{studioSyncSummary.revision})
             </button>
+          )}
+          {managerBrief && (
+            <span className="inline-flex max-w-[min(100%,36rem)] items-center truncate rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900" title={managerBrief}>
+              Brief Manager: {managerBrief}
+            </span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">

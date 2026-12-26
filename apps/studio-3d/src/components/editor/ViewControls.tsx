@@ -72,7 +72,7 @@ export function ViewControls() {
   const anyDoorOpen = archDoorIds.some((id) => s.openArchIds.includes(id)) || cabinetDoorIds.some((id) => s.openCabinetIds.includes(id)) || (!isArch && s.openIds.length > 0);
   const doorTargetsEmpty = isArch ? archDoorIds.length === 0 && cabinetDoorIds.length === 0 : s.items.length === 0;
   return (
-    <div className="absolute right-4 flex items-center justify-end gap-2 z-20" style={{ bottom: 12, left: 320 }}>
+    <div className="absolute right-4 flex items-center justify-end gap-2 z-20" style={{ bottom: 12, left: 'clamp(76px, 22vw, 320px)' }}>
       {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
       <div className="panel rounded-xl flex items-center gap-1 p-1 relative z-20 min-w-0 max-w-full overflow-x-auto" data-testid="view-controls-capsule">
         {simple ? (

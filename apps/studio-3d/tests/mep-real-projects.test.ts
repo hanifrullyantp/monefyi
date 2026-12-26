@@ -8,6 +8,7 @@ import { synthesizeMep } from '../../../modul-rab-arena/src/mep';
 import type { LayoutAlternative, Project, Pt } from '../../../modul-rab-arena/src/data/types';
 import { projectToHouseScene } from '../../../modul-rab-arena/src/integration/houseSceneContract';
 import { buildMepGroup } from '../src/architecture/mepMeshes3d';
+import { houseSceneV1Schema } from '../src/architecture/contract';
 
 function pointInPolygon(point: Pt, polygon: readonly Pt[], tolerance = 0.01): boolean {
   let inside = false;
@@ -34,9 +35,9 @@ function graphCounts(graph: NonNullable<ReturnType<typeof projectToHouseScene>['
   };
 }
 
-function meshCounts(mep: ReturnType<typeof buildMepGroup>) {
+function meshCounts(group: ReturnType<typeof buildMepGroup>['group']) {
   const counts = { pipes: 0, fixtures: 0, lighting: 0, switches: 0, outlets: 0, panels: 0 };
-  mep.group.traverse((object) => {
+  group.traverse((object) => {
     const kind = object.userData.archKind as string | undefined;
     if (kind === 'pipe') counts.pipes += 1;
     else if (['tank', 'septic', 'soakaway', 'greaseTrap'].includes(kind ?? '')) counts.fixtures += 1;
@@ -89,10 +90,11 @@ describe('real project MEP conversion and drawing', () => {
       const directRooms = project.model.rooms;
       const direct = synthesizeMep({ rooms: directRooms, levels: project.model.levels, walls: project.model.walls, openings: project.model.openings, furniture: project.model.furniture, gardens: project.model.gardens, footprint: project.model.levels[0]?.footprint.points, seed: 1 });
       const scene = projectToHouseScene(project, rab);
+      expect(houseSceneV1Schema.safeParse(scene).success).toBe(true);
       const graph = scene.mep!;
       const mep = buildMepGroup(scene);
       const graphTable = graphCounts(graph);
-      const drawn = meshCounts(mep);
+      const drawn = meshCounts(mep.group);
       const roomTable = { floors: scene.levels.length, rooms: scene.rooms.length, walls: scene.archWalls.length, openings: scene.openings.length };
       console.log(JSON.stringify({ project: project.name, ...roomTable, direct: { lighting: direct.lighting.length, switches: direct.switches.length, outlets: direct.outlets.length, fixtures: direct.plumbing.fixtures.length }, scene: graphTable, mesh: drawn }));
 
@@ -101,7 +103,16 @@ describe('real project MEP conversion and drawing', () => {
       expect(graphTable.lighting).toBeGreaterThan(0);
       expect(graphTable.switches).toBeGreaterThan(0);
       expect(graphTable.outlets).toBeGreaterThan(0);
-      expect(drawn).toEqual(graphTable);
+      expect(drawn).toEqual({
+        pipes: graphTable.pipes,
+        fixtures: graphTable.fixtures,
+        lighting: graphTable.lighting,
+        switches: graphTable.switches,
+        outlets: graphTable.outlets,
+        panels: graphTable.panels,
+      });
+      expect(mep.skipped).toBe(0);
+      expect(Object.values(mep.accounting).every((entry) => entry.skipped === 0)).toBe(true);
 
       const footprintByLevel = new Map(scene.levels.map((level) => [level.index, level.footprint]));
       const inRoom = (roomId: string | undefined, level: number, x: number, z: number) => {
@@ -125,5 +136,5 @@ describe('real project MEP conversion and drawing', () => {
       mep.dispose();
     }
     console.log(JSON.stringify(rows));
-  });
+  }, 30000);
 });

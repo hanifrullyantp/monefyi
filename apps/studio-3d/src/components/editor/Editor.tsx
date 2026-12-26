@@ -430,7 +430,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   const sidebarWRef = useRef(sidebarW); sidebarWRef.current = sidebarW;
 
   return (
-    <div className={`flex flex-col h-full min-h-0 theme-transition${mobileV2 ? ' mv2' : ''}`} style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', paddingBottom: isMobile && !mobileV2 && s.appMode === 'design' ? 64 : 0, maxWidth: '100%', minHeight: isMobile ? '100dvh' : undefined, overflowX: 'hidden' }}>
+    <div className={`flex flex-col h-full min-h-0 theme-transition${mobileV2 ? ' mv2' : ''}`} style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', paddingBottom: isMobile && !mobileV2 && s.appMode === 'design' ? 64 : 0, maxWidth: '100%', minHeight: isMobile ? '100dvh' : undefined, overflowX: 'clip' }}>
       {mobileV2 ? <MobileV2TopBar /> : isMobile && <MobileTopbar />}
       <TopToolbar onBackToLanding={onBackToLanding} headless={isMobile} />
       {s.shareMode && <ShareBanner mode={s.shareMode} />}

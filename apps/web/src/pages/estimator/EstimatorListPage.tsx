@@ -935,7 +935,6 @@ export default function EstimatorListPage() {
               : () => setListSectionOpen(v => !v)
           }
         />
-        <ManagerCommandBar onOpen={(command) => navigate(`/app/estimator/manager?q=${encodeURIComponent(command)}`)} />
       </div>
 
       {/* ─── DESKTOP EDITORIAL HERO (/app/rab style) ─── */}
@@ -947,14 +946,17 @@ export default function EstimatorListPage() {
           title="Estimator Penawaran"
           statusLabel={`${dashboardStats.totalOpen} estimasi aktif`}
           rightActions={
-            <button
-              type="button"
-              onClick={() => navigate('/app/estimator/guide')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition-colors hover:bg-slate-50"
-            >
-              <BookOpen className="w-4 h-4 text-[#0A4D38]" />
-              <span>Buka Panduan</span>
-            </button>
+            <>
+              <ManagerCommandBar compact onOpen={(command) => navigate(`/app/estimator/manager?q=${encodeURIComponent(command)}`)} />
+              <button
+                type="button"
+                onClick={() => navigate('/app/estimator/guide')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5EAE8] bg-white px-3.5 py-2 text-xs font-bold text-[#0F172A] shadow-2xs transition-colors hover:bg-slate-50"
+              >
+                <BookOpen className="w-4 h-4 text-[#0A4D38]" />
+                <span>Buka Panduan</span>
+              </button>
+            </>
           }
           assistantOverline="ASISTEN PENAWARAN & RAB"
           headline="Susun penawaran & kontrol margin."
