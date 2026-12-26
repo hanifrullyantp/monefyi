@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "snapshotId": "froyek-kanban-2026-12-24-track-d",
+  "source": "audit-readiness-2026-12-23",
+  "updatedAt": "2026-12-25T04:46:47.045Z",
+  "cards": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "cardCode": "D-P0-LEGACY-JWT",
+      "featureNodeId": "07.security.legacy-jwt",
+      "moduleCode": "07",
+      "layer": "system",
+      "title": "Nonaktifkan legacy JWT anon dan service_role",
+      "description": "Legacy JWT Supabase masih aktif sebagai masa transisi setelah rollout 21196f0a; ini blocker KRITIS 07-R2.",
+      "acceptanceCriteria": [
+        "Audit log penggunaan seluruh klien pasca-rollout tersimpan dan ditinjau",
+        "Legacy anon dan service_role JWT dinonaktifkan di Supabase Dashboard atau Management API",
+        "froyek.com, estimator.froyek.com, froyek.com/app, dan 3d.froyek.com tetap HTTP 200 setelah cutover",
+        "Tidak ada secret atau token yang ditulis ke repository"
+      ],
+      "targetPaths": [
+        "docs/migration/orch/FINAL.md",
+        "docs/readiness/modules/07-fondasi-data-infrastruktur.md"
+      ],
+      "docPaths": [
+        "docs/migration/orch/FINAL.md",
+        "docs/readiness/modules/07-fondasi-data-infrastruktur.md"
+      ],
+      "columnStatus": "human_gate",
+      "assignedTeam": "owner",
+      "assigneeName": "Pemilik Supabase",
+      "priority": "P0_BLOCKER",
+      "honestScoreBefore": 74,
+      "targetScoreAfter": 92,
+      "agentExecutionPrompt": "Audit penggunaan legacy JWT tanpa mencetak nilai rahasia, siapkan checklist cutover, lalu minta pemilik menonaktifkan anon dan service_role di Supabase dan verifikasi empat domain.",
+      "lastAgentSummary": "07-R2 tetap KRITIS; belum ada bukti cutover produksi.",
+      "lastCommitSha": null,
+      "sortOrder": 10
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "cardCode": "D-P0-RAB-BACKTEST",
+      "featureNodeId": "03.accuracy.held-out-backtest",
+      "moduleCode": "03",
+      "layer": "backend",
+      "title": "Tutup gerbang backtest RAB dan realisasi lapangan",
+      "description": "03-R4 tetap KRITIS: median raw held-out 14,73%, takeoff struktur uji masih tinggi, satu outlier ekstrem, dan realisasi lapangan non-sintetik masih nol.",
+      "acceptanceCriteria": [
+        "Korpus held-out dan hash split tetap immutable",
+        "Kumpulkan minimal lima realisasi proyek non-sintetik di sedikitnya satu daerah",
+        "Tambahkan RAB rumah tinggal independen sesuai permintaan data user",
+        "Jalankan backtest final dan catat raw error, takeoff, outlier, serta tier secara jujur",
+        "isRabEnabled tetap false sampai seluruh gate lulus"
+      ],
+      "targetPaths": [
+        "modul-rab-arena/src/engine/",
+        "data/kalibrasi/realisasi-terverifikasi.json",
+        "docs/audit/rab-92/PERMINTAAN-DATA-USER.md",
+        "docs/audit/rab-92/f8-backtest/REPORT.md"
+      ],
+      "docPaths": [
+        "docs/readiness/modules/03-engine-rab-ahsp.md",
+        "docs/audit/rab-92/LAPORAN-AKHIR.md",
+        "docs/audit/rab-92/PERMINTAAN-DATA-USER.md"
+      ],
+      "columnStatus": "needs_audit",
+      "assignedTeam": "team_1",
+      "assigneeName": "Tim RAB",
+      "priority": "P0_BLOCKER",
+      "honestScoreBefore": 64,
+      "targetScoreAfter": 90,
+      "agentExecutionPrompt": "Audit ulang split held-out terkunci, kumpulkan bukti realisasi non-sintetik dari pemilik, jalankan backtest final, dan jangan mengubah status produksi tanpa gate manusia.",
+      "lastAgentSummary": "03-R4 wajib tetap KRITIS dan Modul 03 tetap SIAP_TERBATAS.",
+      "lastCommitSha": null,
+      "sortOrder": 20
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "cardCode": "D-P1-CONTENT-DEPLOY",
+      "featureNodeId": "09.content.production-deploy",
+      "moduleCode": "09",
+      "layer": "system",
+      "title": "Deploy Content Hub dan pasang Vault secret produksi",
+      "description": "Content Hub, Drive sync, OAuth, dan cron lokal sudah teruji; deploy froyek.com dan CONTENT_VAULT_SECRET masih terbuka.",
+      "acceptanceCriteria": [
+        "apps/landing terdeploy ke froyek.com dan HTTP 200",
+        "CONTENT_VAULT_SECRET tersimpan di Vercel tanpa dicetak",
+        "Drive folder search dan sync idempoten teruji pada akun admin",
+        "Cron content-tick menghormati queue_paused dan idempotency",
+        "Tidak ada data dummy pada UI produksi"
+      ],
+      "targetPaths": [
+        "apps/landing/src/app/admin/konten-sosmed/",
+        "apps/landing/src/lib/content-hub/",
+        "apps/landing/src/app/api/cron/content-tick/route.ts"
+      ],
+      "docPaths": [
+        "docs/readiness/modules/09-konten-admin-mcp.md",
+        "docs/audit/AUDIT-KONTEN-ADMIN-2026-12-14.md"
+      ],
+      "columnStatus": "planned",
+      "assignedTeam": "team_2",
+      "assigneeName": "Tim Content",
+      "priority": "P1_MVP",
+      "honestScoreBefore": 85,
+      "targetScoreAfter": 92,
+      "agentExecutionPrompt": "Jalankan release gate landing, pasang secret di Vercel melalui pemilik, lalu verifikasi Drive sync, OAuth, cron, dan no-dummy state pada produksi.",
+      "lastAgentSummary": "09-R1 tetap terbuka; kode dan migration belum menjadi deploy produksi penuh.",
+      "lastCommitSha": null,
+      "sortOrder": 70
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "cardCode": "D-P1-FCM-PUSH",
+      "featureNodeId": "05.notifications.fcm-native",
+      "moduleCode": "05",
+      "layer": "backend",
+      "title": "Deploy tabel token FCM dan planner-push-notify",
+      "description": "Klien Android dan pengirim FCM HTTP v1 sudah berupa draft lokal; tabel dan Edge Function belum diaktifkan di Supabase produksi.",
+      "acceptanceCriteria": [
+        "Migration froyek_fcm_tokens diterapkan dan RLS user/device terverifikasi",
+        "Edge Function planner-push-notify dideploy dengan verify_jwt yang sesuai",
+        "Secret Firebase diisi langsung oleh pemilik di secret store",
+        "Token UNREGISTERED atau NOT_FOUND dihapus oleh pengirim",
+        "Push diuji pada perangkat Android nyata"
+      ],
+      "targetPaths": [
+        "docs/migration/draft/20261125120000_froyek_fcm_tokens.sql",
+        "docs/migration/draft/planner-push-notify/index.ts",
+        "apps/web/src/lib/fcmNative.ts"
+      ],
+      "docPaths": [
+        "docs/migration/orch/T3.md",
+        "docs/migration/orch/T5.md",
+        "docs/readiness/modules/05-eksekusi-proyek-sdm.md"
+      ],
+      "columnStatus": "planned",
+      "assignedTeam": "team_1",
+      "assigneeName": "Tim Platform",
+      "priority": "P1_MVP",
+      "honestScoreBefore": 80,
+      "targetScoreAfter": 88,
+      "agentExecutionPrompt": "Pindahkan draft FCM melalui migration dan Edge Function release gate, verifikasi RLS serta secret names tanpa mencetak secret, lalu uji pada APK nyata.",
+      "lastAgentSummary": "05-R2 terbuka; kanal push native belum aktif.",
+      "lastCommitSha": null,
+      "sortOrder": 50
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "cardCode": "D-P1-FINANCE-CLOSE",
+      "featureNodeId": "06.finance.rls-and-period-close",
+      "moduleCode": "06",
+      "layer": "database",
+      "title": "Verifikasi Finance RLS v2 dan uji tulis tutup periode",
+      "description": "Hardening RLS v2 dan period close tersedia di migration/local code, tetapi verifikasi tenant pilot dan deploy lanjutan belum menjadi bukti produksi lengkap.",
+      "acceptanceCriteria": [
+        "Policy finance_* tidak membuka tabel ledger ke anon atau tenant lain",
+        "Migrasi RLS v2 diverifikasi pada tenant pilot",
+        "Tutup bulan atomik menolak periode tidak berurutan dan menjaga jurnal append-only",
+        "Rekonsiliasi CSV bank menghasilkan selisih Rp 0 pada uji tulis",
+        "Laporan final dan sementara konsisten dengan ledger"
+      ],
+      "targetPaths": [
+        "my-supabase-project/supabase/migrations/20261222110000_p_finance_rls_hardening_v2.sql",
+        "my-supabase-project/supabase/migrations/20261206110000_k2_atomic_period_close.sql",
+        "apps/web/src/services/financeV2/"
+      ],
+      "docPaths": [
+        "docs/readiness/modules/06-keuangan-cfo.md",
+        "docs/finance/PHASES/K3-report.md"
+      ],
+      "columnStatus": "needs_audit",
+      "assignedTeam": "team_1",
+      "assigneeName": "Tim Finance Platform",
+      "priority": "P1_MVP",
+      "honestScoreBefore": 93,
+      "targetScoreAfter": 95,
+      "agentExecutionPrompt": "Audit RLS dan period close dengan role matrix, lakukan uji tulis tenant pilot setelah release gate, dan catat kegagalan nyata tanpa fallback mock.",
+      "lastAgentSummary": "06-R3 dan 06-R4 tetap terbuka untuk verifikasi produksi/tenant pilot.",
+      "lastCommitSha": null,
+      "sortOrder": 60
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "cardCode": "D-P1-MIDTRANS",
+      "featureNodeId": "01.billing.midtrans-credentials",
+      "moduleCode": "01",
+      "layer": "product",
+      "title": "Isi kredensial Midtrans dan notification URL",
+      "description": "Kode checkout dan webhook sudah live, tetapi kredensial produksi masih belum diisi sehingga fallback pembayaran tetap aktif.",
+      "acceptanceCriteria": [
+        "Client Key dan Server Key diisi oleh pemilik di pengaturan produksi tanpa dicatat di repo",
+        "Payment Notification URL mengarah ke https://froyek.com/api/webhook/midtrans",
+        "Transaksi sandbox atau pilot menerima callback yang sah",
+        "Fallback Mayar atau Lynk.id tetap menjadi jalur darurat yang terdokumentasi"
+      ],
+      "targetPaths": [
+        "apps/web/src/pages/admin/",
+        "apps/web/src/app/api/checkout/",
+        "apps/web/src/app/api/webhook/"
+      ],
+      "docPaths": [
+        "docs/readiness/modules/01-akuisisi-onboarding.md",
+        "docs/planner/MIDTRANS_PAYMENT.md"
+      ],
+      "columnStatus": "human_gate",
+      "assignedTeam": "owner",
+      "assigneeName": "Pemilik Payment",
+      "priority": "P1_MVP",
+      "honestScoreBefore": 77,
+      "targetScoreAfter": 88,
+      "agentExecutionPrompt": "Jangan meminta atau menyimpan secret di chat. Verifikasi wiring endpoint, lalu minta pemilik mengisi kredensial dan URL di dashboard Midtrans serta lakukan transaksi uji.",
+      "lastAgentSummary": "01-R4 masih terbuka; produksi masih fallback.",
+      "lastCommitSha": null,
+      "sortOrder": 40
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "cardCode": "D-P1-OWNER-WIZARD",
+      "featureNodeId": "01.onboarding.owner-wizard",
+      "moduleCode": "01",
+      "layer": "frontend",
+      "title": "Deploy OwnerWizard proyek pertama dan undangan tim",
+      "description": "Form langkah 2 dan 3 sudah ada secara lokal, tetapi belum dideploy ke apps/web produksi.",
+      "acceptanceCriteria": [
+        "Owner dapat membuat proyek pertama dari langkah 2",
+        "Owner dapat mengundang anggota pertama dari langkah 3",
+        "Validasi tanggal, daftar email, dan error state terbukti",
+        "Typecheck, test terarah, dan deploy apps/web berhasil",
+        "Alur onboarding live diverifikasi tanpa placeholder"
+      ],
+      "targetPaths": [
+        "apps/web/src/pages/onboarding/OwnerWizard.tsx",
+        "apps/web/src/services/"
+      ],
+      "docPaths": [
+        "docs/readiness/modules/01-akuisisi-onboarding.md"
+      ],
+      "columnStatus": "planned",
+      "assignedTeam": "team_2",
+      "assigneeName": "Tim Product Web",
+      "priority": "P1_MVP",
+      "honestScoreBefore": 77,
+      "targetScoreAfter": 85,
+      "agentExecutionPrompt": "Verifikasi OwnerWizard lokal terhadap API nyata, jalankan gate apps/web, deploy sesuai prosedur, lalu lakukan smoke test onboarding produksi.",
+      "lastAgentSummary": "Implementasi lokal ada; bukti deploy belum ada.",
+      "lastCommitSha": null,
+      "sortOrder": 30
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "cardCode": "D-P1-STUDIO-HANDOFF",
+      "featureNodeId": "02.integration.studio-handoff",
+      "moduleCode": "02",
+      "layer": "backend",
+      "title": "Verifikasi deploy Studio handoff dan hash envelope",
+      "description": "Deal context dan one-time Studio handoff sudah ada sebagai migration lokal; bukti RLS dan deploy live untuk handoff masih perlu dikonfirmasi.",
+      "acceptanceCriteria": [
+        "Handoff hanya menerima target origin Studio yang diizinkan",
+        "Opaque code tidak disimpan, hanya hash yang persisten",
+        "Expiry dan single-use session guard terbukti pada test negatif",
+        "Edge Function dan migration yang terkait terdeploy serta diverifikasi live",
+        "Handoff Estimator ke Studio dan kembali ke RAB mempertahankan envelope yang sama"
+      ],
+      "targetPaths": [
+        "my-supabase-project/supabase/migrations/20261223100000_unified_manager_deals.sql",
+        "my-supabase-project/supabase/functions/studio-handoff/",
+        "apps/web/src/services/manager/studioHandoff.test.ts"
+      ],
+      "docPaths": [
+        "docs/readiness/modules/02-studio-3d-ai.md",
+        "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md"
+      ],
+      "columnStatus": "needs_audit",
+      "assignedTeam": "team_2",
+      "assigneeName": "Tim Studio Integration",
+      "priority": "P1_MVP",
+      "honestScoreBefore": 91,
+      "targetScoreAfter": 95,
+      "agentExecutionPrompt": "Audit Studio handoff end-to-end dengan payload non-secret, negative tests untuk expiry/replay/origin, lalu verifikasi migration dan Edge Function live sebelum menutup kartu.",
+      "lastAgentSummary": "Implementasi lokal terdeteksi; status deploy/RLS live belum dibuktikan.",
+      "lastCommitSha": null,
+      "sortOrder": 80
+    },
+    {
+      "id": "landing-performance-audit",
+      "title": "Landing froyek.com performance audit",
+      "status": "in_progress",
+      "updatedAt": "2026-12-25T03:23:29.391Z",
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "columnStatus": "in_progress",
+      "assignedTeam": "ai_agent",
+      "assigneeName": "Kilo — Track E Developer Admin Governance",
+      "lastAgentSummary": "Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan."
+    },
+    {
+      "id": "track-e-dev-admin-governance",
+      "title": "Track E · Developer Admin Evidence",
+      "status": "in_progress",
+      "updatedAt": "2026-12-25T04:46:47.045Z",
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "columnStatus": "in_progress",
+      "assignedTeam": "ai_agent",
+      "assigneeName": "Kilo — Track E Developer Admin Governance",
+      "lastAgentSummary": "Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan."
+    }
+  ]
+}

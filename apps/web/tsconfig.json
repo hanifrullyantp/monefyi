@@ -48,6 +48,12 @@
       "@froyek-workspace": [
         "../../data/readiness/froyek-workspace.json"
       ],
+      "@froyek-feature-tree": [
+        "../../data/readiness/froyek-feature-tree.json"
+      ],
+      "@froyek-system-index": [
+        "../../data/readiness/froyek-system-index.generated.json"
+      ],
       "react": [
         "./node_modules/@types/react"
       ],
