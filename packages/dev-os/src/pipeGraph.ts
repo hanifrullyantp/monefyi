@@ -2,7 +2,7 @@ import { moduleChecks, type LedgerModule, type PipeChain, type PipeEdge, type Pi
 
 interface Arrow {
   id: string; alur: string; dari: string; ke: string; status: string;
-  ringkas: string; kekurangan: string; bukti?: string; statusDeploy?: string;
+  ringkas: string; kekurangan: string; bukti?: string; statusDeploy?: string; langkahPerbaikan?: string;
 }
 interface Relation {
   id: string; from: string; to: string; kind: string; label: string; description?: string; protocol?: string;
@@ -20,6 +20,10 @@ export interface SystemIndex {
 interface GraphSources {
   arrows: readonly Arrow[];
   workflow: readonly { id: string; arrowId: string | null; label: string }[];
+  workflowNodes?: readonly {
+    id: string; title: string; moduleCode: string; status: string; human: string;
+    gap: string; fix: string; arrowIds: string[]; technical: { files: string[] };
+  }[];
   relations: readonly Relation[];
   modules: readonly LedgerModule[];
   index: SystemIndex;
@@ -27,7 +31,7 @@ interface GraphSources {
 const statusOf = (status?: string): PipeStatus => {
   if (status === "SIAP") return "SIAP";
   if (status === "SEBAGIAN" || status === "PARSIAL") return "SEBAGIAN";
-  if (status === "BELUM_RUSAK" || status === "BROKEN_MAPPING") return "BELUM NYAMBUNG";
+  if (status === "BELUM_RUSAK" || status === "BROKEN_MAPPING" || status === "PUTUS" || status === "CORS MISMATCH") return "BELUM NYAMBUNG";
   return "BELUM DICEK";
 };
 
@@ -38,7 +42,7 @@ export function indexedPaths(index: SystemIndex) {
   ]);
 }
 
-export function buildPipeGraphs({ arrows, workflow, relations, modules, index }: GraphSources) {
+export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relations, modules, index }: GraphSources) {
   const moduleById = new Map(modules.map(module => [module.id, module]));
   const indexed = new Map(index.relations.map(relation => [relation.id, relation]));
   const paths = indexedPaths(index);
@@ -71,7 +75,8 @@ export function buildPipeGraphs({ arrows, workflow, relations, modules, index }:
     const candidates = arrow.bukti?.match(/(?:apps|packages|modul-rab-arena|my-supabase-project|scripts)\/[\w./[\]-]+/g) ?? [];
     return {
       id: arrow.id, title: `${arrow.dari} → ${arrow.ke}`, group: `Workspace · ${arrow.alur}`, status,
-      description: arrow.ringkas, docPaths: [], codePaths: [...new Set(candidates.filter(path => paths.has(path)))],
+      description: arrow.ringkas, impact: arrow.kekurangan, sourceStatus: arrow.status, nextAction: arrow.langkahPerbaikan,
+      docPaths: [], codePaths: [...new Set(candidates.filter(path => paths.has(path)))],
       checks: [
         { id: arrow.id, title: status, detail: arrow.statusDeploy ?? arrow.bukti, pass: status === "SIAP" },
         ...(arrow.kekurangan && status !== "SIAP" ? [{ id: `${arrow.id}-gap`, title: arrow.kekurangan, pass: false }] : []),
@@ -81,6 +86,20 @@ export function buildPipeGraphs({ arrows, workflow, relations, modules, index }:
     };
   });
   const evidenceById = new Map([...fromLedger, ...fromWorkspace].map(chain => [chain.id, chain]));
+  const brokenWorkflow = workflowNodes.flatMap((item): PipeChain[] => {
+    const status = statusOf(item.status);
+    if (status !== "BELUM NYAMBUNG") return [];
+    const connected = item.arrowIds.flatMap(id => evidenceById.get(id) ?? []);
+    if (!connected.length) return [];
+    return [{
+      id: item.id, title: item.title, moduleCode: item.moduleCode, group: "Workflow",
+      description: item.human, sourceStatus: item.status, status, impact: item.gap, nextAction: item.fix,
+      codePaths: [...new Set([...item.technical.files.map(file => file.split(":")[0]), ...connected.flatMap(chain => chain.codePaths)])].filter(path => paths.has(path)),
+      docPaths: [], checks: [{ id: item.id, title: item.gap, pass: false }],
+      nodes: [...new Map(connected.flatMap(chain => chain.nodes).map(node => [node.id, node])).values()],
+      edges: connected.flatMap(chain => chain.edges),
+    }];
+  });
   for (const edge of workflow) {
     const evidence = edge.arrowId && evidenceById.get(edge.arrowId);
     if (evidence) evidenceById.set(edge.id, { ...evidence, id: edge.id, title: edge.label });
@@ -143,6 +162,7 @@ export function buildPipeGraphs({ arrows, workflow, relations, modules, index }:
     ], [["drive", "content", "09-D6"], ["content", "cron", "09-D3"]], "09",
     "Sinkronisasi Drive dan penjadwalan tercatat di ledger. Bukti rollout serta kredensial produksi mengikuti blocker modul 09."),
     ...fromWorkspace,
+    ...brokenWorkflow,
     ...fromLedger,
   ];
 

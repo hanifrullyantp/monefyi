@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, ClipboardCopy, FileText, PanelRight } from "lucide-react";
 import { useState } from "react";
+import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { assignedTeams, type AssignedTeam, type KanbanCard } from "../../../../../../packages/dev-os/src/kanban";
 import { describeSelection, type DocumentItem, type LedgerModule, type Selection } from "../../../../../../packages/dev-os/src/views";
 
@@ -17,6 +18,7 @@ interface Props {
   onDoc: (doc: DocumentItem) => void;
   onCopy: (value: string, label: string) => void;
   onCriteria: (card: KanbanCard, values: string[]) => void;
+  onFix?: (target: FixTarget) => void;
 }
 
 function CardDraft({ card, pending, onSave }: {
@@ -62,7 +64,10 @@ export default function InspectorDrawer(props: Props) {
         </p>}
         {details?.checks.length ? <ul className="dev-os-checks">{details.checks.map(check => <li key={check.id}>
           <span className="dev-os-pill" data-tone={check.pass ? "emerald" : "rose"}>{check.pass ? "Pass" : "Fail"}</span>
-          <span><strong>{check.id}</strong> · {check.title}{check.detail && <small>{check.detail}</small>}</span>
+          <span><strong>{check.id}</strong> · {check.title}{check.detail && <small>{check.detail}</small>}
+            {!check.pass && selection && props.onFix && <button className="dev-os-fix-trigger" type="button"
+              onClick={() => props.onFix?.({ selection, check })}>{fixLabel}</button>}
+          </span>
         </li>)}</ul> : <p>Belum ada bukti untuk pilihan ini.</p>}
       </section>
       <section className="dev-os-attachments">

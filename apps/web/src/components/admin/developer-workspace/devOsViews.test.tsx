@@ -6,7 +6,9 @@ import ledger from "@froyek-readiness";
 import workspace from "@froyek-workspace";
 import systemIndex from "@froyek-system-index";
 import docs from "@froyek-docs-bundle";
-import { buildPipeGraphs } from "../../../../../../packages/dev-os/src/pipeGraph";
+import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
+import { buildFixPrompt, commandsForDraft, draftForTarget, promptCardCode } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { buildPriorityAlerts } from "../../../../../../packages/dev-os/src/priorityAlerts";
 import { describeSelection, filterDocuments, getActivePipeNodes, getVisibleFeatureRows, type DocumentItem, type FeatureNode } from "../../../../../../packages/dev-os/src/views";
 import KanbanBoardView from "./KanbanBoardView";
 import { MarkdownBlocks } from "../ReadinessDocViewerModal";
@@ -94,5 +96,46 @@ describe("Dev OS phase 2 views", () => {
     expect(progress).toContain('data-card-code="TEST-WORK"');
     expect(progress).toContain(">planned</span>");
     expect(progress).toContain(">in_progress</span>");
+  });
+});
+
+describe("Dev OS phase 3 repair prompts and alerts", () => {
+  const roots = tree.domains as FeatureNode[];
+  const graphs = buildPipeGraphs({
+    arrows: workspace.integrationArrows, workflow: workspace.workflowEdges, workflowNodes: workspace.workflowNodes,
+    relations: ledger.relations, modules: ledger.modules, index: systemIndex,
+  });
+  const alerts = buildPriorityAlerts({ modules: ledger.modules, roots }, graphs, workspace.driftItems);
+
+  it("deduplicates by source and keeps explicit evidence and navigation targets", () => {
+    expect(new Set(alerts.map(alert => alert.id)).size).toBe(alerts.length);
+    expect(alerts.find(alert => alert.id === "03-R4")).toMatchObject({ critical: true, target: { selection: { kind: "card" } } });
+    expect(alerts.find(alert => alert.id === "n-payroll")).toMatchObject({ label: "PUTUS", target: { selection: { kind: "pipe" } } });
+    expect(alerts.find(alert => alert.id === "DRIFT-02")).toMatchObject({ label: "Belum deploy", target: { selection: { kind: "feature" } } });
+    expect(alerts.some(alert => alert.id === "DRIFT-06")).toBe(false);
+    expect(alerts.some(alert => alert.label === "Honest Cap" || alert.label === "Penahan Launch")).toBe(true);
+  });
+
+  it("builds a deterministic, scoped prompt from the selected evidence", () => {
+    const alert = alerts.find(alert => alert.id === "DRIFT-02")!;
+    const draft = draftForTarget(alert.target, ledger.modules, indexedPaths(systemIndex), new Set(docs.docs.map(doc => doc.path)), "team_2", roots);
+    const prompt = buildFixPrompt(draft);
+    expect(buildFixPrompt({ ...draft })).toBe(prompt);
+    expect(prompt).toContain("Penanggung jawab: Tim 2");
+    expect(prompt).toContain("20261209150000_keuangan_wiring_single_ledger.sql");
+    expect(prompt).toContain("Review lalu terapkan migrasi");
+    expect(prompt).toContain("AGENTS.md");
+    expect(prompt).toMatch(/node scripts\/dev-admin-report\.mjs --verify-auto$/);
+    expect(buildFixPrompt({ ...draft, mode: "Debug", notes: "Uji terbaru" })).toContain("Uji terbaru");
+    expect(promptCardCode(alert.target)).toBe("fix-DRIFT-02");
+  });
+
+  it("selects CLI commands from the registry and never inserts edited values", () => {
+    const target = alerts.find(alert => alert.id === "03-R4")!.target;
+    const draft = draftForTarget(target, ledger.modules, indexedPaths(systemIndex), new Set(docs.docs.map(doc => doc.path)), "unassigned", roots);
+    const commands = commandsForDraft({ ...draft, targetPaths: ["apps/web/edited-path"], notes: "owner note" });
+    expect(commands).toContain("npm --prefix apps/web run typecheck");
+    expect(commands).not.toContain("edited-path");
+    expect(commands).not.toContain("owner note");
   });
 });

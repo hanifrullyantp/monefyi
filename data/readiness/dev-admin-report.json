@@ -1,92 +1,63 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-dev-os-phase-2",
+  "id": "dev-os-fase-3-fix-prompt-alerts",
   "track": "E",
-  "generatedAt": "2026-12-26T11:03:52.010Z",
+  "generatedAt": "2026-12-26T11:21:18.437Z",
   "actor": "Dev OS · Track E",
-  "summary": "Dev OS Fase 2 memodularisasi empat view dan Inspector kedua portal, memisahkan checklist baca-saja, memvalidasi path Kanban, dan menampilkan konektor teknis bersumber indeks. Celah Dashboard tercatat. Akses produksi belum diverifikasi.",
+  "summary": "Dev OS Fase 3 memasang prompt perbaikan dan peringatan prioritas pada portal web dan landing. Verifikasi lokal mencakup transformasi bukti, SSR, validasi endpoint, draf offline dan konflik 409. Status produksi belum diverifikasi.",
   "moduleCodes": [
-    "01",
     "07"
   ],
   "team": null,
   "changedFiles": [
+    "packages/dev-os/src/fixPrompt.ts",
+    "packages/dev-os/src/priorityAlerts.ts",
+    "packages/dev-os/src/client.ts",
     "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
-    "packages/dev-os/src/views.ts",
-    "packages/dev-os/src/pipeGraph.ts",
-    "packages/dev-os/src/devOs.css"
+    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx"
   ],
   "evidence": [
     {
-      "path": "packages/dev-os/src/pipeGraph.ts",
+      "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
       "status": "local_presence_only"
     },
     {
-      "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+      "path": "apps/landing/src/lib/readiness/fixPrompt.test.ts",
       "status": "local_presence_only"
     },
     {
-      "path": "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+      "path": "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "npm --prefix apps/landing run typecheck",
+      "name": "Typecheck landing",
       "command": "npm --prefix apps/landing run typecheck",
       "status": "passed",
       "exitCode": 0,
       "output": "tsc --noEmit"
     },
     {
-      "name": "TypeScript Web scoped (Developer Workspace dan service)",
-      "command": null,
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Scoped TypeScript: 25 entry files, 0 diagnostics"
-    },
-    {
-      "name": "npm --prefix apps/web run typecheck",
+      "name": "Typecheck web",
       "command": "npm --prefix apps/web run typecheck",
-      "status": "unverified",
-      "exitCode": null,
-      "output": "tsc --noEmit; exit percobaan dengan pembungkus tidak tercatat; ulang langsung masih berjalan saat penutupan report"
-    },
-    {
-      "name": "npm --prefix apps/web test -- --run developerWorkspaceTrackBService.test.ts devOsViews.test.tsx",
-      "command": "npm --prefix apps/web test -- --run developerWorkspaceTrackBService.test.ts devOsViews.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "output": "Test Files  2 passed (2); Tests  10 passed (10)"
+      "output": "tsc --noEmit"
     },
     {
-      "name": "tsx --test src/app/admin/readiness/page.ssr.test.tsx",
-      "command": "tsx --test src/app/admin/readiness/page.ssr.test.tsx",
+      "name": "Vitest dev-os",
+      "command": "npm --prefix apps/web test -- --run src/components/admin/developer-workspace/devOsViews.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "output": "tests 2; pass 2; fail 0"
+      "output": "Test Files  1 passed (1)\nTests  9 passed (9)"
     },
     {
-      "name": "npm --prefix apps/web run build",
-      "command": "npm --prefix apps/web run build",
+      "name": "SSR, endpoint, dan persistensi landing",
+      "command": "./node_modules/.bin/tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/fixPrompt.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "output": "✓ 3921 modules transformed.\n✓ built in 3m 19s"
-    },
-    {
-      "name": "npm --prefix apps/landing run build",
-      "command": "npm --prefix apps/landing run build",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Generating static pages using 3 workers (90/90); ƒ /admin/readiness"
-    },
-    {
-      "name": "node scripts/index-system-graph.mjs --check",
-      "command": "node scripts/index-system-graph.mjs --check",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "SYSTEM_GRAPH_CHECK_OK"
+      "output": "ℹ tests 6\nℹ pass 6\nℹ fail 0"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -103,8 +74,8 @@
     "assignedTeam": "owner",
     "assigneeName": "Dev OS · Track E",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Dev OS Fase 2 memodularisasi empat view dan Inspector kedua portal, memisahkan checklist baca-saja, memvalidasi path Kanban, dan menampilkan konektor teknis bersumber indeks. Celah Dashboard tercatat. Akses produksi belum diverifikasi.",
-    "updatedAt": "2026-12-26T11:03:52.010Z",
+    "lastAgentSummary": "Dev OS Fase 3 memasang prompt perbaikan dan peringatan prioritas pada portal web dan landing. Verifikasi lokal mencakup transformasi bukti, SSR, validasi endpoint, draf offline dan konflik 409. Status produksi belum diverifikasi.",
+    "updatedAt": "2026-12-26T11:21:18.437Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -144,6 +115,123 @@
     "reason": "not_requested"
   },
   "reports": [
+    {
+      "schemaVersion": 1,
+      "id": "dev-os-fase-3-fix-prompt-alerts",
+      "track": "E",
+      "generatedAt": "2026-12-26T11:21:18.437Z",
+      "actor": "Dev OS · Track E",
+      "summary": "Dev OS Fase 3 memasang prompt perbaikan dan peringatan prioritas pada portal web dan landing. Verifikasi lokal mencakup transformasi bukti, SSR, validasi endpoint, draf offline dan konflik 409. Status produksi belum diverifikasi.",
+      "moduleCodes": [
+        "07"
+      ],
+      "team": null,
+      "changedFiles": [
+        "packages/dev-os/src/fixPrompt.ts",
+        "packages/dev-os/src/priorityAlerts.ts",
+        "packages/dev-os/src/client.ts",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx"
+      ],
+      "evidence": [
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/lib/readiness/fixPrompt.test.ts",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Typecheck landing",
+          "command": "npm --prefix apps/landing run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "Typecheck web",
+          "command": "npm --prefix apps/web run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "Vitest dev-os",
+          "command": "npm --prefix apps/web test -- --run src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Test Files  1 passed (1)\nTests  9 passed (9)"
+        },
+        {
+          "name": "SSR, endpoint, dan persistensi landing",
+          "command": "./node_modules/.bin/tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/fixPrompt.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "ℹ tests 6\nℹ pass 6\nℹ fail 0"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Dev OS · Track E",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Dev OS Fase 3 memasang prompt perbaikan dan peringatan prioritas pada portal web dan landing. Verifikasi lokal mencakup transformasi bukti, SSR, validasi endpoint, draf offline dan konflik 409. Status produksi belum diverifikasi.",
+        "updatedAt": "2026-12-26T11:21:18.437Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
     {
       "schemaVersion": 1,
       "id": "track-e-006e7f1227725000",

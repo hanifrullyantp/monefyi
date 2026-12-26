@@ -32,6 +32,7 @@ export type KanbanPatch = KanbanChanges & {
 export interface KanbanCard extends KanbanCreate {
   updatedAt: string | null;
   source: 'ledger' | 'snapshot' | 'supabase' | 'local';
+  remoteUpdatedAt?: string;
   lastAgentSummary?: string;
 }
 

@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4377,
+    "files": 4385,
     "documents": 288,
-    "tests": 377,
+    "tests": 378,
     "migrations": 319,
     "edgeFunctions": 215
   },
@@ -332,6 +332,7 @@
       "apps/landing/src/lib/froyek/landingPerformance.test.ts",
       "apps/landing/src/lib/froyek/pricing.test.ts",
       "apps/landing/src/lib/marketing/midnightOn.test.ts",
+      "apps/landing/src/lib/readiness/fixPrompt.test.ts",
       "apps/landing/src/lib/readiness/readinessHistory.test.ts",
       "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
       "apps/landing/src/lib/services/mayarHealthService.test.ts",
@@ -5202,6 +5203,10 @@
       },
       {
         "path": "apps/landing/src/lib/marketing/midnightOn.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/lib/readiness/fixPrompt.test.ts",
         "kind": "test"
       },
       {
@@ -13146,12 +13151,12 @@
         "apps/web/src/pages/onboarding/"
       ],
       "counts": {
-        "files": 122,
-        "source": 119,
+        "files": 123,
+        "source": 120,
         "routes": 104,
         "connections": 2,
         "documents": 5,
-        "tests": 5,
+        "tests": 6,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -13272,6 +13277,7 @@
           "apps/landing/src/lib/readiness/devKanbanClient.ts",
           "apps/landing/src/lib/readiness/devKanbanSchema.ts",
           "apps/landing/src/lib/readiness/devOsAuth.ts",
+          "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -13393,6 +13399,7 @@
           "apps/landing/src/lib/readiness/devKanbanClient.ts",
           "apps/landing/src/lib/readiness/devKanbanSchema.ts",
           "apps/landing/src/lib/readiness/devOsAuth.ts",
+          "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -13946,6 +13953,7 @@
           "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
           "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
           "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
+          "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts"
         ],
@@ -15850,7 +15858,7 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 500,
+        "files": 501,
         "source": 446,
         "routes": 2,
         "connections": 20,
@@ -15889,6 +15897,7 @@
           "apps/web/src/pages/rab/AhspImport.tsx",
           "my-supabase-project/supabase/.temp/cli-latest",
           "my-supabase-project/supabase/.temp/gotrue-version",
+          "my-supabase-project/supabase/.temp/linked-project.json",
           "my-supabase-project/supabase/.temp/pooler-url",
           "my-supabase-project/supabase/.temp/postgres-version",
           "my-supabase-project/supabase/.temp/project-ref",

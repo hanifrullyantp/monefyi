@@ -1,4 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { needsPipeRepair } from "../../../../../../packages/dev-os/src/priorityAlerts";
 import { getActivePipeNodes, matchesText, type PipeChain, type PipeEdge } from "../../../../../../packages/dev-os/src/views";
 
 type Mode = "business" | "technical";
@@ -9,10 +11,15 @@ const labels = {
 const color: Record<PipeEdge["status"], string> = { SIAP: "#10B981", SEBAGIAN: "#F59E0B", "BELUM NYAMBUNG": "#EF4444", "BELUM DICEK": "#94A3B8" };
 const nodeKey = (chain: string, id: string) => chain + "/" + id;
 
-export default function PipeGraphView({ graphs, query, selectedId, onSelect }: {
+export default function PipeGraphView({ graphs, query, selectedId, onSelect, onFix, initialMode = "business", reveal }: {
   graphs: Record<Mode, PipeChain[]>; query: string; selectedId?: string; onSelect: (chain: PipeChain) => void;
+  onFix?: (target: FixTarget) => void;
+  initialMode?: Mode;
+  reveal?: boolean;
 }) {
-  const [mode, setMode] = useState<Mode>("business");
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const picker = useRef<HTMLSelectElement>(null);
+  useEffect(() => { if (reveal) picker.current?.focus(); }, [reveal]);
   const [group, setGroup] = useState("");
   const [gaps, setGaps] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -83,7 +90,7 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect }: {
     {visible.length ? <>
       <div className="dev-os-wire-picker">
         <label>Rantai koneksi
-          <select aria-label="Rantai koneksi" value={selected?.id ?? visible[0]?.id ?? ""} onChange={event => {
+          <select ref={picker} aria-label="Rantai koneksi" value={selected?.id ?? visible[0]?.id ?? ""} onChange={event => {
             const next = chains.find(chain => chain.id === event.target.value);
             if (next) onSelect(next);
           }}>
@@ -92,6 +99,8 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect }: {
           </select>
         </label>
         <button type="button" onClick={() => { if (active[0]) onSelect(active[0]); }}>Periksa rantai</button>
+        {onFix && active.filter(needsPipeRepair).map(item => <button key={item.id} type="button"
+          onClick={() => onFix({ selection: { kind: "pipe", item } })}>{fixLabel}</button>)}
       </div>
       <div className="dev-os-graph-scroll" ref={scroll}>
         <div className="dev-os-graph" ref={stage}>

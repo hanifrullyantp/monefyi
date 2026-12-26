@@ -31,6 +31,11 @@ interface DevOsTelemetry {
 }
 
 interface DevOsSession { id: string; token: string }
+export class KanbanConflictError extends Error {
+  constructor() {
+    super("Konflik Kanban (409). Muat ulang papan dan periksa versi terbaru sebelum menyimpan kembali.");
+  }
+}
 interface ClientOptions {
   url: string;
   session: () => Promise<DevOsSession | null>;
@@ -94,6 +99,7 @@ export function createDevOsClient(options: ClientOptions) {
       ...(input && { body: JSON.stringify(input) }),
     }).catch(() => null);
     if (!response || response.status === 503) return null;
+    if (response.status === 409) throw new KanbanConflictError();
     const body = await response.json().catch(() => null);
     if (!response.ok || !body?.ok) {
       if (response.status === 401 || response.status === 403) verified = null;
@@ -138,25 +144,50 @@ export function createDevOsClient(options: ClientOptions) {
       source: "supabase",
     }));
     return {
-      cards: mergeKanbanCards(options.modules, options.snapshot, [...local, ...cards]),
+      cards: mergeKanbanCards(options.modules, options.snapshot, [...cards, ...local.filter(card => {
+        const remote = cards.find(item => item.cardCode === card.cardCode);
+        return !remote || remote.updatedAt === card.remoteUpdatedAt;
+      })]),
       reports: [...reports, ...canonicalReports],
       connection: "supabase",
     };
   }
 
-  async function saveDeveloperAction(input: KanbanCreate | KanbanPatch): Promise<{ card: KanbanCard; connection: "supabase" | "local"; created?: boolean }> {
+  async function saveDeveloperAction(input: KanbanCreate | KanbanPatch, repair?: { base?: KanbanCard }): Promise<{ card: KanbanCard; connection: "supabase" | "local"; created?: boolean }> {
     const session = await options.session();
     if (!session) throw new Error("Login Super Admin diperlukan.");
     const isPatch = "expectedUpdatedAt" in input;
-    const result = await request(session, isPatch ? "PATCH" : "POST", input);
-    if (result) return { card: fromRow(result.body.item), connection: "supabase", ...(!isPatch && { created: result.created }) };
+    const base = repair?.base;
+    const { expectedUpdatedAt: _expectedUpdatedAt, ...fields } = input as KanbanCreate & { expectedUpdatedAt?: string };
+    const remoteInput = isPatch && base?.source === "local"
+      ? base.remoteUpdatedAt
+        ? { ...input, expectedUpdatedAt: base.remoteUpdatedAt }
+        : {
+          ...fields, featureNodeId: base.featureNodeId, moduleCode: base.moduleCode,
+        }
+      : input;
+    const remotePatch = "expectedUpdatedAt" in remoteInput;
+    const result = await request(session, remotePatch ? "PATCH" : "POST", remoteInput);
+    if (result) {
+      if (repair && !remotePatch && !result.created) throw new KanbanConflictError();
+      if (base?.source === "local") {
+        const stored = readLocal(session);
+        localStorage.setItem(key(session), JSON.stringify(stored.filter(item =>
+          item.cardCode !== base.cardCode || item.updatedAt !== base.updatedAt)));
+      }
+      return { card: fromRow(result.body.item), connection: "supabase", ...(!isPatch && { created: result.created }) };
+    }
     const owner = await localSession(session);
     const cards = readLocal(owner);
-    const current = cards.find(card => card.cardCode === input.cardCode);
-    if (isPatch && current?.updatedAt !== input.expectedUpdatedAt) throw new Error("Kartu lokal berubah atau belum tersedia.");
-    if (!isPatch && current) return { card: current, connection: "local", created: false };
-    const { expectedUpdatedAt: _expectedUpdatedAt, ...fields } = input as KanbanCreate & { expectedUpdatedAt?: string };
-    const card = { ...current, ...fields, source: "local", updatedAt: new Date().toISOString() } as const;
+    const stored = cards.find(card => card.cardCode === input.cardCode);
+    const current = stored ?? repair?.base;
+    if (isPatch && current?.updatedAt !== input.expectedUpdatedAt) throw new KanbanConflictError();
+    if (!isPatch && stored) {
+      if (repair) throw new KanbanConflictError();
+      return { card: stored, connection: "local", created: false };
+    }
+    const remoteUpdatedAt = current?.source === "supabase" ? current.updatedAt ?? undefined : current?.remoteUpdatedAt;
+    const card = { ...current, ...fields, source: "local", updatedAt: new Date().toISOString(), remoteUpdatedAt } as const;
     localStorage.setItem(key(owner), JSON.stringify([...cards.filter(item => item.cardCode !== card.cardCode), card]));
     return { card, connection: "local", ...(!isPatch && { created: true }) };
   }

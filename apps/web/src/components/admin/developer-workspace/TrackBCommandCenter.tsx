@@ -11,6 +11,10 @@ import PipeGraphView from "./PipeGraphView";
 import KanbanBoardView from "./KanbanBoardView";
 import DocsLibraryView from "./DocsLibraryView";
 import InspectorDrawer from "./InspectorDrawer";
+import FixPromptModal from "./FixPromptModal";
+import PriorityAlerts from "./PriorityAlerts";
+import { draftForTarget, promptCard, promptCardCode, type FixPromptDraft, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { buildPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
 
 import type { BundledDocItem } from "../ReadinessDocViewerModal";
 import type { ReadinessLedger } from "../AdminHelicopterReadinessTab";
@@ -43,10 +47,14 @@ export default function TrackBCommandCenter({ ledger, docs }: {
   const [toast, setToast] = useState("");
   const [loadError, setLoadError] = useState("");
   const [pending, setPending] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [location, setLocation] = useState<{ revision: number; selection: Selection }>();
+  const locationRevision = useRef(0);
+  const [fix, setFix] = useState<{ initial: FixPromptDraft; code: string; card?: KanbanCard }>();
   const pendingRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const graphs = useMemo(() => buildPipeGraphs({
-    arrows: workspace.integrationArrows, workflow: workspace.workflowEdges,
+    arrows: workspace.integrationArrows, workflow: workspace.workflowEdges, workflowNodes: workspace.workflowNodes,
     relations: ledger.relations ?? [], modules: ledger.modules, index,
   }), [ledger]);
   const rawSelection = selections[view];
@@ -54,6 +62,7 @@ export default function TrackBCommandCenter({ ledger, docs }: {
     { kind: "card" as const, item: cards.find(card => card.cardCode === rawSelection.item.cardCode) ?? rawSelection.item } :
     rawSelection ?? null;
   const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
+  const alerts = useMemo(() => buildPriorityAlerts({ modules: ledger.modules, roots: tree.domains }, graphs, workspace.driftItems), [ledger, graphs]);
 
   useEffect(() => {
     let active = true;
@@ -171,7 +180,50 @@ export default function TrackBCommandCenter({ ledger, docs }: {
   }
 
   const docsPaths = useMemo(() => new Set(docs.map(doc => doc.path)), [docs]);
+  function originalCard(item: KanbanCard) {
+    return cards.find(card => card.cardCode === item.cardCode) ??
+      cards.find(card => card.featureNodeId === item.featureNodeId) ?? item;
+  }
+  function openFix(target: FixTarget) {
+    const resolved: FixTarget = target.selection.kind === "card"
+      ? { ...target, selection: { kind: "card", item: originalCard(target.selection.item) } }
+      : target;
+    const code = promptCardCode(resolved);
+    const card = cards.find(item => item.cardCode === code);
+    setFix({ code, card, initial: {
+      ...draftForTarget(resolved, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains),
+      branch: telemetry?.git.branch ?? undefined, sha: telemetry?.git.sha ?? undefined,
+    } });
+  }
+  async function saveFix(draft: FixPromptDraft) {
+    if (!fix || pendingRef.current) throw new Error("Penyimpanan Kanban sedang berlangsung.");
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      const { cardCode, featureNodeId, moduleCode, ...changes } = promptCard(draft, fix.code, fix.card);
+      const input = fix.card?.updatedAt && (fix.card.source === "supabase" || fix.card.source === "local")
+        ? { cardCode, expectedUpdatedAt: fix.card.updatedAt, ...changes }
+        : { cardCode, featureNodeId, moduleCode, ...changes };
+      const result = await saveDeveloperAction(input, { base: fix.card });
+      setCards(previous => [...previous.filter(card => card.cardCode !== result.card.cardCode), result.card]);
+      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
+      setFix(current => current ? { ...current, card: result.card } : current);
+      return result.connection === "local" ? "Prompt tersimpan lokal." : "Prompt tersimpan di Kanban Supabase.";
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+  function locate(alert: PriorityAlert) {
+    const item = alert.target.selection;
+    const target = item.kind === "card" ? { kind: "card" as const, item: originalCard(item.item) } : item;
+    setQuery("");
+    setLocation({ revision: ++locationRevision.current, selection: target });
+    select(target);
+  }
+  const reveal = location?.selection;
   function changeView(next: ViewId) {
+    setLocation(undefined);
     setDraftTeam("unassigned");
     setView(next);
   }
@@ -185,21 +237,20 @@ export default function TrackBCommandCenter({ ledger, docs }: {
       environment={telemetry?.deployment?.environment}
       view={view} onView={changeView} query={query} onQuery={setQuery} searchRef={searchRef}
       docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
-      onBlockers={() => {
-        const first = cards.find(card => blockerIds.includes(card.featureNodeId));
-        setQuery("");
-        if (first) select({ kind: "card", item: first });
-        else changeView("kanban");
-      }} />
+      onBlockers={() => setAlertsOpen(true)} />
+    <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} onToggle={() => setAlertsOpen(value => !value)} />
     <div className="dev-os-frame" data-collapsed={collapsed}>
       <main className="dev-os-main">
         <section className="dev-os-guide"><Lightbulb size={17} />
           <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><small>{workspace.integrationArrows.length} koneksi workspace · Blocker {blockerIds.join(" · ")}</small></div>
         </section>
-        {view === "tree" && <FeatureTreeView roots={tree.domains} query={query} selection={selection} onSelect={select} />}
-        {view === "graph" && <PipeGraphView graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
-          onSelect={item => select({ kind: "pipe", item })} />}
-        {view === "kanban" && <KanbanBoardView cards={cards} query={query} pending={pending} onCreate={create}
+        {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}
+          revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}
+        {view === "graph" && <PipeGraphView key={location?.revision} graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
+          reveal={reveal?.kind === "pipe"} initialMode={reveal?.kind === "pipe" && !graphs.business.includes(reveal.item) ? "technical" : "business"}
+          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} />}
+        {view === "kanban" && <KanbanBoardView key={location?.revision} cards={cards} query={query} pending={pending} onCreate={create}
+          reveal={reveal?.kind === "card"} onFix={openFix}
           selectedCode={selection?.kind === "card" ? selection.item.cardCode : undefined}
           onSelect={item => select({ kind: "card", item })}
           onMove={(card, columnStatus) => { void persist(cardUpdate(card, { columnStatus }), "Status kartu diperbarui"); }}
@@ -212,7 +263,7 @@ export default function TrackBCommandCenter({ ledger, docs }: {
       </main>
       <InspectorDrawer selection={selection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} modules={ledger.modules}
         documents={docs} paths={repoPaths} team={selection?.kind === "card" ? selection.item.assignedTeam : draftTeam} pending={pending}
-        onDoc={openDoc} onCopy={copy} onAssign={assign} onSendToKanban={sendToKanban}
+        onDoc={openDoc} onCopy={copy} onAssign={assign} onSendToKanban={sendToKanban} onFix={openFix}
         onCriteria={(card: KanbanCard, acceptanceCriteria) => {
           if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
             setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
@@ -222,5 +273,6 @@ export default function TrackBCommandCenter({ ledger, docs }: {
         }} />
     </div>
     <div className="dev-os-toast" role="status" hidden={!toast}>{toast}</div>
+    {fix && <FixPromptModal initial={fix.initial} repoPaths={repoPaths} docsPaths={docsPaths} onClose={() => setFix(undefined)} onSave={saveFix} />}
   </section>;
 }

@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { Plus, X } from "lucide-react";
 import { assignedTeams, kanbanColumns, kanbanLayers, kanbanStatuses, type KanbanCard, type KanbanStatus } from "../../../../../../packages/dev-os/src/kanban";
 import { matchesText } from "../../../../../../packages/dev-os/src/views";
@@ -6,12 +7,14 @@ import { matchesText } from "../../../../../../packages/dev-os/src/views";
 const columnLabels = ["TARGET MVP", "IN PROGRESS", "BUTUH AUDIT", "OWNER GATE", "DONE & LIVE"];
 const tones = ["muted", "amber", "rose", "amber", "emerald"];
 
-export default function KanbanBoardView({ cards, query, selectedCode, pending, onSelect, onMove, onCreate, notice }: {
+export default function KanbanBoardView({ cards, query, selectedCode, pending, onSelect, onMove, onCreate, notice, onFix, reveal }: {
   cards: readonly KanbanCard[];
   query: string;
   selectedCode?: string;
   pending: boolean;
   notice: string;
+  reveal?: boolean;
+  onFix?: (target: FixTarget) => void;
   onSelect: (card: KanbanCard) => void;
   onMove: (card: KanbanCard, status: KanbanStatus) => void;
   onCreate: (title: string, acceptanceCriteria: string[]) => Promise<boolean>;
@@ -21,6 +24,8 @@ export default function KanbanBoardView({ cards, query, selectedCode, pending, o
   const [title, setTitle] = useState("");
   const [criteria, setCriteria] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  const selectedButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (reveal) selectedButton.current?.focus(); }, [reveal]);
   const visible = cards.filter(card => (!team || card.assignedTeam === team) && (!layer || card.layer === layer) &&
     matchesText([query], [card.cardCode, card.title, card.description, card.columnStatus, card.moduleCode]));
   return <section className="dev-os-view" aria-label="Kanban 2 Tim & AI">
@@ -41,7 +46,7 @@ export default function KanbanBoardView({ cards, query, selectedCode, pending, o
           return <section key={column.label} className="dev-os-board-column" data-tone={tones[i]}>
             <h3>{columnLabels[i]} <span className="dev-os-mono">{items.length}</span></h3>
             {items.map(card => <article key={card.cardCode} data-card-code={card.cardCode} data-selected={selectedCode === card.cardCode}>
-              <button type="button" aria-pressed={selectedCode === card.cardCode} onClick={() => onSelect(card)}>
+              <button type="button" ref={selectedCode === card.cardCode ? selectedButton : undefined} aria-pressed={selectedCode === card.cardCode} onClick={() => onSelect(card)}>
                 <small className="dev-os-mono">{card.cardCode} · {card.priority}</small>
                 <strong>{card.title}</strong>
               </button>
@@ -54,6 +59,8 @@ export default function KanbanBoardView({ cards, query, selectedCode, pending, o
                 onChange={event => onMove(card, event.target.value as KanbanStatus)}>
                 {kanbanStatuses.map(status => <option key={status}>{status}</option>)}
               </select>
+              {onFix && <button className="dev-os-fix-trigger" type="button"
+                onClick={() => onFix({ selection: { kind: "card", item: card } })}>{fixLabel}</button>}
             </article>)}
           </section>;
         })}

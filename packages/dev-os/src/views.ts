@@ -43,8 +43,9 @@ export interface LedgerModule {
   docPath: string;
   honestSummary: string;
   capReason?: string | null;
+  contextualDocs?: Array<{ path: string }>;
   doneItems: Array<{ id: string; title: string; evidence: string }>;
-  remainingItems: Array<{ id: string; title: string; severity: string; impact?: string; evidence?: string; nextAction?: string }>;
+  remainingItems: Array<{ id: string; title: string; severity: string; impact?: string; evidence?: string; nextAction?: string; acceptanceCriteria?: string | string[] }>;
 }
 
 export interface SelectionDetails {
@@ -61,6 +62,9 @@ export type PipeStatus = "SIAP" | "SEBAGIAN" | "BELUM NYAMBUNG" | "BELUM DICEK";
 export interface PipeEdge { id: string; from: string; to: string; status: PipeStatus; both?: boolean }
 export interface PipeChain extends SelectionDetails {
   group: string;
+  sourceStatus?: string;
+  impact?: string;
+  nextAction?: string;
   status: PipeStatus;
   nodes: PipeNode[];
   edges: PipeEdge[];

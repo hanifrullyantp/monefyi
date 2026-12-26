@@ -1,16 +1,22 @@
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { evidenceLayers, getVisibleFeatureRows, type FeatureNode, type Selection } from "../../../../../../packages/dev-os/src/views";
 
-export default function FeatureTreeView({ roots, query, selection, onSelect }: {
+export default function FeatureTreeView({ roots, query, selection, onSelect, onFix, revealId }: {
   roots: readonly FeatureNode[];
   query: string;
   selection: Selection | null;
   onSelect: (selection: Selection & { kind: "feature" }) => void;
+  onFix?: (target: FixTarget) => void;
+  revealId?: string;
 }) {
   const allIds = useMemo(() => getVisibleFeatureRows(roots, { queries: [], status: undefined },
     new Set(roots.map(node => node.id))).map(row => row.node.id), [roots]);
-  const [expanded, setExpanded] = useState(() => new Set(allIds));
+  const [expanded, setExpanded] = useState(() => new Set(revealId
+    ? getVisibleFeatureRows(roots, { queries: [revealId] }, new Set()).map(row => row.node.id) : allIds));
+  const revealed = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (revealId) revealed.current?.focus(); }, [revealId]);
   const [local, setLocal] = useState("");
   const [status, setStatus] = useState<"" | "capped" | "ready">("");
   const filtering = Boolean(query.trim() || local.trim() || status);
@@ -41,7 +47,7 @@ export default function FeatureTreeView({ roots, query, selection, onSelect }: {
             <td><div className="dev-os-tree-label" style={{ paddingInlineStart: depth * 14 }}>
               {node.children?.length ? <button type="button" aria-label={(open ? "Lipat " : "Buka ") + node.name}
                 aria-expanded={open} onClick={() => toggle(node.id)} disabled={filtering}>{open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button> : <span className="dev-os-tree-spacer" />}
-              <button type="button" aria-pressed={selected} onClick={() => onSelect({ kind: "feature", item: node, moduleCode })}>
+              <button type="button" ref={node.id === revealId ? revealed : undefined} aria-pressed={selected} onClick={() => onSelect({ kind: "feature", item: node, moduleCode })}>
                 <span className="dev-os-pill dev-os-mono">{node.level}</span> {node.name}
               </button>
             </div></td>
@@ -54,7 +60,10 @@ export default function FeatureTreeView({ roots, query, selection, onSelect }: {
             <td><span className="dev-os-pill" data-tone={node.capReason ? "amber" : node.mvpReady ? "emerald" : undefined} title={node.capReason ?? undefined}>
               {node.capReason ? "CAP AKTIF" : node.mvpStatus ?? node.stage ?? (node.mvpReady ? "MVP siap" : "—")}
             </span></td>
-            <td className="dev-os-mono">{node.score == null ? "—" : node.score + "/100"}</td>
+            <td className="dev-os-mono">{node.score == null ? "—" : node.score + "/100"}
+              {onFix && node.score != null && node.score < 85 && <button className="dev-os-fix-trigger" type="button"
+                onClick={() => onFix({ selection: { kind: "feature", item: node, moduleCode } })}>{fixLabel}</button>}
+            </td>
           </tr>;
         })}</tbody>
       </table>
