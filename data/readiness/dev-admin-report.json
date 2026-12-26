@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "track-e-final-release-audit-20261226",
   "track": "E",
-  "generatedAt": "2026-12-26T13:55:04.223Z",
+  "generatedAt": "2026-12-26T14:00:27.359Z",
   "actor": "Kilo - Final Release Audit",
   "summary": "Final local release audit for Dev OS admin surfaces, estimator command flow, shared CORS, generated readiness artifacts, and exact unit gates. Production readiness score remains honest at 52/100 with two critical blockers.",
   "moduleCodes": [
@@ -73,8 +73,8 @@
   "reportPath": "data/readiness/dev-admin-report.json",
   "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
   "verification": {
-    "mode": "record-only",
-    "gates": "unverified"
+    "mode": "verify-auto",
+    "gates": "verified_by_command_results"
   },
   "featureIds": [],
   "kanban": {
@@ -85,41 +85,40 @@
     "assigneeName": "Kilo - Final Release Audit",
     "title": "Track E · Developer Admin Evidence",
     "lastAgentSummary": "Final local release audit for Dev OS admin surfaces, estimator command flow, shared CORS, generated readiness artifacts, and exact unit gates. Production readiness score remains honest at 52/100 with two critical blockers.",
-    "updatedAt": "2026-12-26T13:55:04.223Z",
+    "updatedAt": "2026-12-26T14:00:27.359Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
-      "status": "unverified",
-      "exitCode": 0,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
-      "status": "unverified",
-      "exitCode": 0,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
-      "status": "unverified",
-      "exitCode": 0,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
-      "status": "unverified",
-      "exitCode": 0,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
-      "status": "unverified",
-      "exitCode": 0,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     }
   ],
+  "appendOnlySupabase": {
+    "attempted": false,
+    "reason": "complete service/admin credentials unavailable"
+  },
   "supabase": {
     "attempted": false,
     "reason": "not_requested"
@@ -4074,7 +4073,7 @@
       "schemaVersion": 1,
       "id": "track-e-final-release-audit-20261226",
       "track": "E",
-      "generatedAt": "2026-12-26T13:55:04.223Z",
+      "generatedAt": "2026-12-26T14:00:27.359Z",
       "actor": "Kilo - Final Release Audit",
       "summary": "Final local release audit for Dev OS admin surfaces, estimator command flow, shared CORS, generated readiness artifacts, and exact unit gates. Production readiness score remains honest at 52/100 with two critical blockers.",
       "moduleCodes": [
@@ -4145,8 +4144,8 @@
       "reportPath": "data/readiness/dev-admin-report.json",
       "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
       "verification": {
-        "mode": "record-only",
-        "gates": "unverified"
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
       },
       "featureIds": [],
       "kanban": {
@@ -4157,41 +4156,40 @@
         "assigneeName": "Kilo - Final Release Audit",
         "title": "Track E · Developer Admin Evidence",
         "lastAgentSummary": "Final local release audit for Dev OS admin surfaces, estimator command flow, shared CORS, generated readiness artifacts, and exact unit gates. Production readiness score remains honest at 52/100 with two critical blockers.",
-        "updatedAt": "2026-12-26T13:55:04.223Z",
+        "updatedAt": "2026-12-26T14:00:27.359Z",
         "reportPath": "data/readiness/dev-admin-report.json"
       },
       "generatorCommands": [
         {
           "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
-          "status": "unverified",
-          "exitCode": 0,
-          "reason": "--verify-auto tidak diberikan"
+          "status": "passed",
+          "exitCode": 0
         },
         {
           "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
-          "status": "unverified",
-          "exitCode": 0,
-          "reason": "--verify-auto tidak diberikan"
+          "status": "passed",
+          "exitCode": 0
         },
         {
           "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
-          "status": "unverified",
-          "exitCode": 0,
-          "reason": "--verify-auto tidak diberikan"
+          "status": "passed",
+          "exitCode": 0
         },
         {
           "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
-          "status": "unverified",
-          "exitCode": 0,
-          "reason": "--verify-auto tidak diberikan"
+          "status": "passed",
+          "exitCode": 0
         },
         {
           "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
-          "status": "unverified",
-          "exitCode": 0,
-          "reason": "--verify-auto tidak diberikan"
+          "status": "passed",
+          "exitCode": 0
         }
       ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
