@@ -11,7 +11,7 @@ const required = [
 ];
 
 const missing = required.filter((file) => !fs.existsSync(path.join(root, file)));
-const requiredSecretNames = ['CONTENT_VAULT_SECRET', 'CRON_SECRET'];
+const requiredSecretNames = ['CONTENT_VAULT_SECRET', 'CONTENT_CRON_SECRET'];
 const apiKey = process.env.GOOGLE_DRIVE_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim() || '';
 const oauthClientId = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim() || '';
 const oauthClientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() || '';
@@ -28,10 +28,11 @@ if (missing.length) {
   for (const name of requiredSecretNames) {
     console.log(`${name}: ${configuredSecretNames.includes(name) ? 'configured (value hidden)' : 'MISSING'}`);
   }
-  console.log('\nInteractive Vercel commands (enter the value when prompted; no value is included):');
+  console.log('\nInteractive Vercel command (enter the value when prompted; no value is included):');
   for (const name of requiredSecretNames) {
     console.log(`vercel env add ${name} production`);
   }
+  console.log('CRON_SECRET remains reserved for native Vercel cron; CONTENT_CRON_SECRET is accepted only by /api/cron/content-tick.');
   console.warn('Warning: rotating an existing CONTENT_VAULT_SECRET makes existing Vault ciphertext unreadable until it is re-encrypted with the new master.');
   if (!apiKey) console.log('Set GOOGLE_DRIVE_API_KEY or GOOGLE_API_KEY before launch.');
   console.log('No deploy, database push, or readiness update was executed.');

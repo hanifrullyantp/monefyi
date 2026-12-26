@@ -4,13 +4,13 @@ import { syncDriveInbox, withDriveCredentialFallback } from "@/lib/content-hub/g
 import { autoPlanWibSchedule, runDueQueueTick } from "@/lib/content-hub/socialPlatforms";
 import { DAILY_WIB_SLOTS } from "@/lib/content-hub/schema";
 import { runWithSupabaseFallback } from "@/lib/supabase/server";
+import { isContentTickCronRequest } from "@/lib/content-hub/contentTickAuth";
 
 async function handleTick(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET?.trim();
-  const isConfiguredCron = Boolean(cronSecret && req.headers.get("authorization") === `Bearer ${cronSecret}`);
+  const isConfiguredCron = isContentTickCronRequest(req);
   const legacyInternalAuth = isConfiguredCron ? null : await requireContentAdmin(req, { allowCronOrWorker: true });
   if (!isConfiguredCron && !legacyInternalAuth?.ok) {
-    return NextResponse.json({ ok: false, error: "Bearer CRON_SECRET tidak valid." }, { status: 401 });
+    return NextResponse.json({ ok: false, error: "Bearer Content Hub cron tidak valid." }, { status: 401 });
   }
 
   const origin = req.nextUrl.origin;

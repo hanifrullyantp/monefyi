@@ -2,7 +2,7 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-26T06:49:07.413Z (Kilo — Track E Developer Admin Governance)
+- **Pembaruan Terakhir:** 2026-12-26T08:41:33.545Z (Kilo — Track E Developer Admin Governance)
 - **Skor Keseluruhan Jujur:** **52 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
 - **Statistik:** 9 modul · 19 relasi · 78 selesai · 26 belum selesai (**2 blocker KRITIS**)
@@ -55,4 +55,4 @@
 - **[TINGGI] 06 · Finance V2 & CFO (06-R5)**: Audit akurasi keuangan: verifikasi pasca-deploy & E2E UI perbaikan pengakuan pendapatan, neraca, pajak, dividen, dan data demo — _Setelah deploy Vercel dari main aktif dan migrasi RLS terpasang, verifikasi UI di lebar ponsel/desktop (termasuk sesi terautentikasi yang sebelumnya gagal memuat), lalu uji alur nyata pengakuan pendapatan akrual (DP + piutang) dan ekspor laporan sebelum memindahkan item ini ke doneItems_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_
 - **[TINGGI] 08 · Agen Manajer Otonom (08-R6)**: Uji Inferensi Live 5 Model OpenRouter :free & Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero — _Pemilik login di froyek.com/app?tab=home&view=chat atau /app/uji-agen lalu memicu chat/uji 5 model & peninjauan rencana pada Intero_
-- **[TINGGI] 09 · Konten Admin & MCP (09-R1)**: Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel — _Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET terpasang di Vercel_
+- **[TINGGI] 09 · Konten Admin & MCP (09-R1)**: Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel — _Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET serta CONTENT_CRON_SECRET terpasang di Vercel; verifikasi HTTP auth dan pg_cron_

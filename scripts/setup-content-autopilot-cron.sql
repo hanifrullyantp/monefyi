@@ -11,7 +11,7 @@ CREATE EXTENSION IF NOT EXISTS vault;
 DO $$
 DECLARE
   tick_url text := 'REPLACE_WITH_https://froyek.com/api/cron/content-tick';
-  cron_secret text := 'REPLACE_WITH_VERCEL_CRON_SECRET';
+  cron_secret text := 'REPLACE_WITH_CONTENT_CRON_SECRET';
   tick_secret_id uuid;
   cron_secret_id uuid;
 BEGIN
@@ -19,7 +19,7 @@ BEGIN
     RAISE EXCEPTION 'Set tick_url to the fixed production URL before running setup SQL';
   END IF;
   IF cron_secret LIKE 'REPLACE_WITH_%' OR length(cron_secret) < 32 THEN
-    RAISE EXCEPTION 'Set a generated CRON_SECRET of at least 32 characters before running setup SQL';
+    RAISE EXCEPTION 'Set a generated CONTENT_CRON_SECRET of at least 32 characters before running setup SQL';
   END IF;
 
   SELECT id INTO tick_secret_id FROM vault.secrets WHERE name = 'froyek_content_tick_url' LIMIT 1;
@@ -30,8 +30,8 @@ BEGIN
   END IF;
   SELECT id INTO cron_secret_id FROM vault.secrets WHERE name = 'froyek_content_cron_secret' LIMIT 1;
   IF cron_secret_id IS NOT NULL THEN
-    PERFORM vault.update_secret(cron_secret_id, cron_secret, 'froyek_content_cron_secret', 'Bearer secret for Content Hub cron');
+    PERFORM vault.update_secret(cron_secret_id, cron_secret, 'froyek_content_cron_secret', 'Bearer secret for Content Hub cron; matches CONTENT_CRON_SECRET only');
   ELSE
-    PERFORM vault.create_secret(cron_secret, 'froyek_content_cron_secret', 'Bearer secret for Content Hub cron');
+    PERFORM vault.create_secret(cron_secret, 'froyek_content_cron_secret', 'Bearer secret for Content Hub cron; matches CONTENT_CRON_SECRET only');
   END IF;
 END $$;

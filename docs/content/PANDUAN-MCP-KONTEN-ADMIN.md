@@ -3,6 +3,14 @@
 Halaman Admin tersedia di: **`froyek.com/admin/konten-sosmed`** (Menu Sidebar: **Konten**).  
 Halaman CMS Landing Page di `/admin/konten` (**Landing Froyek**) tetap utuh dan terpisah.
 
+## 0. Scheduler Content Hub
+`/api/cron/content-tick` menerima `Authorization: Bearer ...` dari `CONTENT_CRON_SECRET`.
+`CONTENT_CRON_SECRET` adalah secret khusus route ini dan wajib berupa nilai acak minimal 32 karakter.
+`CRON_SECRET` lama tetap dipertahankan untuk native Vercel Cron dan menjadi fallback kompatibilitas pada route ini.
+Secret khusus Content Hub tidak dipakai oleh endpoint lain. Jika secret tidak tersedia atau bearer salah, route menolak permintaan dengan `401`.
+
+Untuk dispatcher Supabase, simpan nilai yang sama di Vault dengan nama `froyek_content_cron_secret` lalu jalankan `scripts/setup-content-autopilot-cron.sql` setelah deployment aktif. SQL tersebut hanya membuat atau memperbarui job `froyek-content-tick` setiap 10 menit dan tidak menyentuh job lain.
+
 ## 1. Setup Google Drive Service Account (0 Token AI)
 1. Buat **Service Account** di Google Cloud Console dan aktifkan **Google Drive API**.
 2. Unduh file kunci `.json` Service Account tersebut.

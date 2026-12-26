@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4358,
+    "files": 4360,
     "documents": 287,
-    "tests": 374,
+    "tests": 375,
     "migrations": 319,
     "edgeFunctions": 215
   },
@@ -324,6 +324,7 @@
       "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
       "apps/landing/src/lib/config/publicHosts.test.ts",
       "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+      "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
       "apps/landing/src/lib/crm/__tests__/leadTelemetry.test.ts",
       "apps/landing/src/lib/crm/mayarTransactionStatus.test.ts",
       "apps/landing/src/lib/crm/toastFeedMapper.test.ts",
@@ -5155,6 +5156,10 @@
       },
       {
         "path": "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
         "kind": "test"
       },
       {
@@ -17659,12 +17664,12 @@
         "mcp/froyek-content-mcp/"
       ],
       "counts": {
-        "files": 42,
-        "source": 38,
+        "files": 44,
+        "source": 40,
         "routes": 16,
         "connections": 2,
         "documents": 3,
-        "tests": 2,
+        "tests": 3,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -17699,7 +17704,9 @@
           "apps/landing/src/components/admin/content-hub/types.ts",
           "apps/landing/src/components/admin/content-hub/useContentHub.ts",
           "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
           "apps/landing/src/lib/content-hub/contentAdminAuth.ts",
+          "apps/landing/src/lib/content-hub/contentTickAuth.ts",
           "apps/landing/src/lib/content-hub/googleDriveClient.ts",
           "apps/landing/src/lib/content-hub/jakartaTime.ts",
           "apps/landing/src/lib/content-hub/previewAccess.ts",
@@ -17743,7 +17750,9 @@
           "apps/landing/src/components/admin/content-hub/types.ts",
           "apps/landing/src/components/admin/content-hub/useContentHub.ts",
           "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
           "apps/landing/src/lib/content-hub/contentAdminAuth.ts",
+          "apps/landing/src/lib/content-hub/contentTickAuth.ts",
           "apps/landing/src/lib/content-hub/googleDriveClient.ts",
           "apps/landing/src/lib/content-hub/jakartaTime.ts",
           "apps/landing/src/lib/content-hub/previewAccess.ts",
@@ -17854,6 +17863,7 @@
         "edgeFunctions": [],
         "tests": [
           "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
           "mcp/froyek-content-mcp/src/__tests__/mcpTools.test.ts"
         ],
         "migrations": []

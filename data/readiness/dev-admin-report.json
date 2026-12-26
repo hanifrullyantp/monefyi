@@ -1,81 +1,60 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-1381088b0addadd7",
+  "id": "track-e-1162328babc01ac2",
   "track": "E",
-  "generatedAt": "2026-12-26T06:49:07.413Z",
+  "generatedAt": "2026-12-26T08:41:33.545Z",
   "actor": "Kilo — Track E Developer Admin Governance",
-  "summary": "Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
+  "summary": "Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
   "moduleCodes": [
     "01",
-    "07"
+    "09"
   ],
   "team": "owner",
   "changedFiles": [
-    ".github/workflows/agent-eval.yml",
-    ".gitignore",
-    "scripts/hero-prerender/prerender.mjs",
-    "scripts/hero-prerender/source/hero-source.html",
-    "agent-core/src/answer/knowledgeIndex.generated.ts",
-    "apps/web/src/data/aiKnowledgeSummary.generated.json",
-    "apps/web/src/data/aiCoverageMatrix.generated.json",
-    "docs/agent/H-MATRIKS-CAKUPAN.md",
-    "docs/finance/CHANGELOG.md"
+    "apps/landing/src/app/api/cron/content-tick/route.ts",
+    "apps/landing/src/lib/content-hub/contentTickAuth.ts",
+    "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
+    "apps/landing/package.json",
+    "scripts/prepare-content-hub-launch.mjs",
+    "scripts/setup-content-autopilot-cron.sql",
+    "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md",
+    "docs/readiness/modules/09-konten-admin-mcp.md",
+    "data/readiness/froyek-readiness.json"
   ],
   "evidence": [
     {
-      "path": "agent-core/src/answer/knowledgeIndex.generated.ts",
-      "note": "official generated AI knowledge index",
+      "path": "apps/landing/src/app/api/cron/content-tick/route.ts",
+      "note": "Route-local dedicated and legacy bearer authentication",
       "status": "local_presence_only"
     },
     {
-      "path": "apps/web/src/data/aiKnowledgeSummary.generated.json",
-      "note": "official generated AI summary",
+      "path": "apps/landing/src/lib/content-hub/contentTickAuth.ts",
+      "note": "Constant-time secret comparison helper",
       "status": "local_presence_only"
     },
     {
-      "path": "apps/web/src/data/aiCoverageMatrix.generated.json",
-      "note": "official generated AI coverage matrix",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "docs/agent/H-MATRIKS-CAKUPAN.md",
-      "note": "official generated coverage documentation",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "scripts/hero-prerender/source/hero-source.html",
-      "note": "relocated offline prerender source",
+      "path": "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
+      "note": "Dedicated, legacy, empty, and invalid auth coverage",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "AI knowledge generator check",
-      "command": "node scripts/build-ai-knowledge.mjs --check",
-      "status": "passed",
-      "exitCode": 0
-    },
-    {
-      "name": "Landing prerender page-only",
-      "command": "node scripts/hero-prerender/prerender.mjs --page",
-      "status": "passed",
-      "exitCode": 0
-    },
-    {
       "name": "Landing typecheck",
-      "command": "npm run typecheck",
+      "command": "cd apps/landing && npm run typecheck",
       "status": "passed",
       "exitCode": 0
     },
     {
-      "name": "Landing engine tests",
-      "command": "npm run test:all-engine",
+      "name": "Landing Froyek tests",
+      "command": "cd apps/landing && npm run test:froyek",
       "status": "passed",
-      "exitCode": 0
+      "exitCode": 0,
+      "output": "37/37 passed"
     },
     {
       "name": "Landing build",
-      "command": "npm run build",
+      "command": "cd apps/landing && npm run build",
       "status": "passed",
       "exitCode": 0
     },
@@ -86,7 +65,7 @@
       "exitCode": 0
     },
     {
-      "name": "Docs gate and readiness drift",
+      "name": "Docs and drift gates",
       "command": "node scripts/docs-gate-check.mjs && node scripts/readiness-drift-gate.mjs && git diff --check",
       "status": "passed",
       "exitCode": 0
@@ -106,8 +85,8 @@
     "assignedTeam": "owner",
     "assigneeName": "Kilo — Track E Developer Admin Governance",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
-    "updatedAt": "2026-12-26T06:49:07.413Z",
+    "lastAgentSummary": "Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
+    "updatedAt": "2026-12-26T08:41:33.545Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -363,6 +342,129 @@
         "title": "Track E · Developer Admin Evidence",
         "lastAgentSummary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
         "updatedAt": "2026-12-26T05:44:52.698Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-1162328babc01ac2",
+      "track": "E",
+      "generatedAt": "2026-12-26T08:41:33.545Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
+      "moduleCodes": [
+        "01",
+        "09"
+      ],
+      "team": "owner",
+      "changedFiles": [
+        "apps/landing/src/app/api/cron/content-tick/route.ts",
+        "apps/landing/src/lib/content-hub/contentTickAuth.ts",
+        "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
+        "apps/landing/package.json",
+        "scripts/prepare-content-hub-launch.mjs",
+        "scripts/setup-content-autopilot-cron.sql",
+        "docs/content/PANDUAN-MCP-KONTEN-ADMIN.md",
+        "docs/readiness/modules/09-konten-admin-mcp.md",
+        "data/readiness/froyek-readiness.json"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/app/api/cron/content-tick/route.ts",
+          "note": "Route-local dedicated and legacy bearer authentication",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/lib/content-hub/contentTickAuth.ts",
+          "note": "Constant-time secret comparison helper",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
+          "note": "Dedicated, legacy, empty, and invalid auth coverage",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing typecheck",
+          "command": "cd apps/landing && npm run typecheck",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "name": "Landing Froyek tests",
+          "command": "cd apps/landing && npm run test:froyek",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "37/37 passed"
+        },
+        {
+          "name": "Landing build",
+          "command": "cd apps/landing && npm run build",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "name": "Readiness sync check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "name": "Docs and drift gates",
+          "command": "node scripts/docs-gate-check.mjs && node scripts/readiness-drift-gate.mjs && git diff --check",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "owner",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
+        "updatedAt": "2026-12-26T08:41:33.545Z",
         "reportPath": "data/readiness/dev-admin-report.json"
       },
       "generatorCommands": [

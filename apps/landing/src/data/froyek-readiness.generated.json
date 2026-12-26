@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-26T06:49:07.413Z",
+  "updatedAt": "2026-12-26T08:41:33.545Z",
   "updatedBy": "Kilo — Track E Developer Admin Governance",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -404,6 +404,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-26",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
+          "scoreAfter": null,
+          "reportId": "track-e-1162328babc01ac2"
+        },
         {
           "date": "2026-12-26",
           "agent": "Kilo — Track E Developer Admin Governance",
@@ -2742,14 +2749,14 @@
           "severity": "TINGGI",
           "title": "Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel",
           "impact": "Perubahan API Vault, Google Drive, OAuth2, & UI baru sudah terverifikasi di build lokal, menunggu rollout ke produksi froyek.com",
-          "nextAction": "Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET terpasang di Vercel"
+          "nextAction": "Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET serta CONTENT_CRON_SECRET terpasang di Vercel; verifikasi HTTP auth dan pg_cron"
         },
         {
           "id": "09-R2",
           "severity": "SEDANG",
           "title": "Pengisian kredensial produksi Google Drive Service Account & OAuth App 4 Platform di Vault",
           "impact": "Sinkronisasi Drive & auto-upload produksi membutuhkan file JSON Service Account & Client ID/Secret YouTube/TikTok/Meta di tab 3. Akun & Otomasi",
-          "nextAction": "Unggah JSON Service Account + Client ID/Secret platform di /admin/konten-sosmed lalu jalankan uji Sync Drive & upload pertama"
+          "nextAction": "Unggah JSON Service Account + Client ID/Secret platform di /admin/konten-sosmed lalu jalankan uji Sync Drive & upload pertama; social login tetap tidak diperlukan untuk review"
         },
         {
           "id": "09-R3",
@@ -2760,6 +2767,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-26",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
+          "scoreAfter": null,
+          "reportId": "track-e-1162328babc01ac2"
+        },
         {
           "date": "2026-12-26",
           "agent": "Kilo — Track E Developer Admin Governance",
@@ -2799,6 +2813,23 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-26",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Implement dedicated Content Hub cron authentication with focused tests and production configuration evidence pending",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-1162328babc01ac2"
+    },
+    {
+      "date": "2026-12-26",
+      "moduleCode": "01,09",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Menambahkan CONTENT_CRON_SECRET khusus /api/cron/content-tick dengan constant-time comparison, fallback CRON_SECRET legacy, focused auth tests, dan dokumentasi/preflight/SQL setup. Skor dan blocker readiness tetap tidak berubah sampai deploy serta bukti Vercel, Vault, dan pg_cron.",
+      "scoreAfter": null,
+      "evidence": "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts"
+    },
     {
       "date": "2026-12-26",
       "moduleCode": "ALL",
