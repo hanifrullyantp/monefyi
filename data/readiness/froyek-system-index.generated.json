@@ -23,8 +23,8 @@
     ".github"
   ],
   "counts": {
-    "files": 4757,
-    "documents": 287,
+    "files": 4768,
+    "documents": 288,
     "tests": 374,
     "migrations": 319,
     "edgeFunctions": 215
@@ -276,6 +276,7 @@
       "docs/planner/PLANNER_LYNK_QA_CHECKLIST.md",
       "docs/planner/ZERO_TOUCH_ORDERS.md",
       "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+      "docs/plans/FROYEK-DEV-OS-4-FASE.md",
       "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
       "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
       "docs/plans/RAB-3D-INTERO-BRIDGE.md",
@@ -4762,6 +4763,12 @@
       ],
       "featureNodeIds": [],
       "status": "MAPPED"
+    },
+    {
+      "path": "docs/plans/FROYEK-DEV-OS-4-FASE.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
     },
     {
       "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",

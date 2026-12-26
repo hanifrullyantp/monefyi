@@ -1,3 +1,11 @@
+## 0. Aturan Sesi Baru: Wajib Bahasa Indonesia & Auto-Skill dev-os-reporter (Zed / Cursor / Agen)
+
+- Selalu gunakan **Bahasa Indonesia** yang jelas dan lugas sejak pesan pertama di setiap sesi baru (termasuk saat bertanya, menyusun rencana, melaporkan hasil tes, dan mengisi teks readiness/Kanban).
+- Pada setiap sesi yang membaca/mengubah kode, mengaudit fitur, memperbaiki bug, atau men-deploy di repositori ini, agen **WAJIB memuat skill `dev-os-reporter`** (`.opencode/skills/dev-os-reporter/SKILL.md` atau mirror `.agents/skills/dev-os-reporter/SKILL.md`) sebelum mengubah kode dan sebelum menyelesaikan tugas.
+- Definisi selesai: laporan masuk ke `froyek // dev-os` via `node scripts/dev-admin-report.mjs --stdin` (`verifyAuto: true`) dan `node scripts/index-system-graph.mjs --check`, `node scripts/sync-readiness.mjs --check`, `node scripts/readiness-drift-gate.mjs`, `node scripts/docs-gate-check.mjs`, serta `git diff --check` lulus `exit 0`.
+
+---
+
 # Monefyi PWA - Cursor Rules
 # Last Updated: 2025-01-15
 

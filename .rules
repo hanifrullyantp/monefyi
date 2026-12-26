@@ -1,0 +1,14 @@
+# Aturan Sesi Baru — Froyek (Zed / OpenCode)
+
+Petunjuk selalu-aktif untuk semua agen AI (Zed Native Agent, OpenCode, dan sub-agen) di repositori ini. Detail lengkap ada di `AGENTS.md` dan `.opencode/instructions/00-bahasa-dan-dev-os.md`.
+
+## 1. Bahasa
+- Selalu gunakan **Bahasa Indonesia** yang jelas dan lugas sejak pesan pertama di setiap sesi baru, termasuk saat bertanya, menyusun rencana, melaporkan hasil tes, dan mengisi teks readiness/Kanban.
+
+## 2. Auto-Load Skill
+- Pada setiap sesi yang membaca/mengubah kode, mengaudit fitur, memperbaiki bug, atau men-deploy di repositori ini, agen **WAJIB memuat skill `dev-os-reporter`** sebelum mengubah kode (protokol Read-First) dan sebelum menyelesaikan tugas (penilaian jujur & pelaporan).
+- Lokasi skill: `.opencode/skills/dev-os-reporter/SKILL.md` dan mirror `.agents/skills/dev-os-reporter/SKILL.md`.
+
+## 3. Definisi Selesai
+- Pekerjaan dilarang dinyatakan selesai sebelum laporan masuk ke `froyek // dev-os` via `node scripts/dev-admin-report.mjs --stdin` (`verifyAuto: true`) dan seluruh gerbang lulus `exit 0`:
+  `index-system-graph.mjs --check`, `sync-readiness.mjs --check`, `readiness-drift-gate.mjs`, `docs-gate-check.mjs`, `git diff --check`.

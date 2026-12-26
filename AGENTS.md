@@ -1,3 +1,12 @@
+## 0. Aturan Sesi Baru: Wajib Bahasa Indonesia & Auto-Skill dev-os-reporter
+
+- Semua agen (OpenCode, Zed Native Agent, maupun sub-agen pekerja) **WAJIB berkomunikasi dalam Bahasa Indonesia** yang jelas dan lugas sejak pesan pertama.
+- Pada setiap sesi yang membaca/mengubah kode, mengaudit fitur, memperbaiki bug, atau men-deploy di repositori ini, agen **WAJIB memanggil tool `skill` untuk memuat `dev-os-reporter`** sebelum mengubah kode (protokol Read-First) dan sebelum menyelesaikan tugas (penilaian jujur & pelaporan `dev-admin-report.mjs --verify-auto`). Skill: `.opencode/skills/dev-os-reporter/SKILL.md` / `.agents/skills/dev-os-reporter/SKILL.md`.
+- Pekerjaan dilarang dinyatakan selesai sebelum laporan masuk ke `froyek // dev-os` dan seluruh gerbang (`index-system-graph --check`, `sync-readiness --check`, `readiness-drift-gate`, `docs-gate-check`, `git diff --check`) lulus `exit 0`.
+- Kait yang sama juga tertulis di `.opencode/instructions/00-bahasa-dan-dev-os.md` (dimuat via `opencode.json`) dan `.cursorrules` (Zed).
+
+---
+
 # AGENTS.md — Protokol Wajib Agent (Read-First, Dynamic Graph & Penilaian Jujur Froyek.com)
 
 Setiap agent AI di chat baru yang mengerjakan perbaikan bug, fitur baru, audit, atau upgrade pada repositori `monefyi` (maupun sub-modul terkait seperti `intero/3d-intero-app`) **WAJIB** mengikuti 3 tahapan berikut tanpa terkecuali.
@@ -7,6 +16,7 @@ Setiap agent AI di chat baru yang mengerjakan perbaikan bug, fitur baru, audit, 
 ## Langkah 0 — READ-FIRST (Wajib Sebelum Merencanakan atau Mengubah Kode)
 
 Sebelum menulis atau mengubah 1 baris kode pun:
+0. Baca `data/readiness/froyek-system-index.generated.json`, `data/readiness/froyek-feature-tree.json`, dan `data/readiness/froyek-kanban-snapshot.json` terlebih dahulu. Jika snapshot kanban belum ada, catat bahwa statusnya belum tersedia.
 1. Baca [`data/readiness/froyek-readiness.json`](data/readiness/froyek-readiness.json) untuk memahami kondisi terkini skor jujur, `stageGroups`, `relations[]`, blocker kritis terbuka, dan dokumen kontekstual di seluruh ekosistem.
 2. Baca dokumen modul yang relevan di [`docs/readiness/modules/`](docs/readiness/modules/) beserta dokumen kontekstualnya (`contextualDocs[]`, misalnya dokumen audit, arsitektur, atau prompt aktif).
 3. Periksa apakah pekerjaan Anda menambah fitur baru di luar 7 modul yang ada atau menghubungkan dua modul yang sebelumnya belum terhubung di `relations[]`.
@@ -43,6 +53,7 @@ Sebelum menulis atau mengubah 1 baris kode pun:
    node scripts/sync-readiness.mjs --check
    ```
    Skrip ini menghitung skor jujur (*Blocker Cap*: `>=2` blocker `KRITIS` maksimal `52`, `1` blocker `KRITIS` maksimal `74`), menghasilkan diagram SVG dinamis dari `modules[]` + `relations[]`, membundel seluruh dokumen kontekstual untuk Admin Viewer, dan menyinkronkan ke `apps/web`, `apps/landing`, serta `docs/readiness/READINESS-SUMMARY.md`.
+5. **Laporan Developer Admin Track E:** Setelah verifikasi, wajib jalankan `node scripts/dev-admin-report.mjs --stdin` dengan payload JSON yang memuat ringkasan, modul, bukti, dan hasil tes. Perintah ini memperbarui report kanonik dan snapshot kanban, serta hanya mengupsert Supabase bila diminta eksplisit dengan kredensial service/admin lengkap.
 
 ## Aturan Anti-Penggelembungan Nilai
 

@@ -1,80 +1,129 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-df0040863aa4d301",
+  "id": "track-e-73936cc033c9c8fd",
   "track": "E",
-  "generatedAt": "2026-12-24T23:21:51.627Z",
-  "actor": "Kilo — Track E Developer Admin Governance",
-  "summary": "Menyelamatkan perubahan Studio 3D arsitektur, AI, engineering layers, tool dock, store, picking, dan test/e2e sebagai source lokal; belum mengklaim typecheck, deploy, atau verifikasi live.",
+  "generatedAt": "2026-12-26T15:06:05.114Z",
+  "actor": "OpenCode — dev-os-reporter Governance",
+  "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
   "moduleCodes": [
-    "02"
+    "ALL"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/studio-3d/src/architecture/meshes.ts",
-    "apps/studio-3d/src/architecture/structuralMeshes3d.ts",
-    "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
-    "apps/studio-3d/src/store.ts",
-    "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
-    "apps/studio-3d/tests/engineering-real-scene-perf.test.ts"
+    ".opencode/skills/dev-os-reporter/SKILL.md",
+    ".agents/skills/dev-os-reporter/SKILL.md",
+    ".opencode/instructions/00-bahasa-dan-dev-os.md",
+    "opencode.json",
+    "AGENTS.md",
+    ".cursorrules",
+    "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+    "data/readiness/dev-admin-report.json",
+    "data/readiness/froyek-readiness.json",
+    "data/readiness/froyek-feature-tree.json"
   ],
   "evidence": [
     {
-      "path": "apps/studio-3d/src/architecture/meshes.ts",
-      "claim": "Studio 3D architecture source present locally",
+      "path": ".opencode/skills/dev-os-reporter/SKILL.md",
+      "claim": "Skill resmi dev-os-reporter proyek (OpenCode) terpasang; berhasil dimuat via tool skill",
+      "status": "local_presence_only"
+    },
+    {
+      "path": ".agents/skills/dev-os-reporter/SKILL.md",
+      "claim": "Mirror skill identik untuk Zed 1.4+ / .agents",
+      "status": "local_presence_only"
+    },
+    {
+      "path": ".opencode/instructions/00-bahasa-dan-dev-os.md",
+      "claim": "Instruksi selalu-aktif Bahasa Indonesia + auto-load dev-os-reporter + definisi selesai",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "opencode.json",
+      "claim": "Config proyek mendaftarkan instructions .opencode/instructions/*.md dan mengizinkan skill dev-os-reporter",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "AGENTS.md",
+      "claim": "Bagian 0 Aturan Sesi Baru ditambahkan di baris teratas",
+      "status": "local_presence_only"
+    },
+    {
+      "path": ".cursorrules",
+      "claim": "Kait aturan sama diselaraskan untuk Zed/Cursor agar AGENTS.md tidak tertutup",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+      "claim": "Entri ringkas Riwayat Update Agent ditambahkan; skor tetap 74/100",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Studio 3D typecheck",
-      "command": "npm run typecheck",
-      "status": "unverified",
-      "exitCode": null
+      "name": "Validasi JSON opencode.json",
+      "command": "node -e \"JSON.parse(require('fs').readFileSync('opencode.json','utf8'))\"",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "opencode.json valid JSON"
+    },
+    {
+      "name": "Kesamaan sha256 4 mirror SKILL.md",
+      "command": "shasum -a 256 .opencode/skills/dev-os-reporter/SKILL.md .agents/skills/dev-os-reporter/SKILL.md ~/.config/opencode/skills/dev-os-reporter/SKILL.md ~/.agents/skills/dev-os-reporter/SKILL.md",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "63bb95bbda79889348bdcd4f1a88be671b3ab4be7c9c5538830492e1a570c008 identik di 4 lokasi"
+    },
+    {
+      "name": "Uji muat skill dev-os-reporter via tool skill",
+      "command": "skill tool id=dev-os-reporter",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Skill dev-os-reporter berhasil dimuat dengan base directory .opencode/skills/dev-os-reporter"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
   "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
   "verification": {
-    "mode": "record-only",
-    "gates": "unverified"
+    "mode": "verify-auto",
+    "gates": "verified_by_command_results"
   },
-  "featureIds": [
-    "02.mvp.01",
-    "02.mvp.02",
-    "02.mvp.03",
-    "02.mvp.05"
-  ],
-  "kanban": null,
+  "featureIds": [],
+  "kanban": {
+    "id": "track-e-dev-admin-governance",
+    "cardCode": "TRACK-E-DEV-ADMIN",
+    "columnStatus": "in_progress",
+    "assignedTeam": "ai_agent",
+    "assigneeName": "OpenCode — dev-os-reporter Governance",
+    "title": "Track E · Developer Admin Evidence",
+    "lastAgentSummary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+    "updatedAt": "2026-12-26T15:06:05.114Z",
+    "reportPath": "data/readiness/dev-admin-report.json"
+  },
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
-      "status": "unverified",
-      "exitCode": null,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
-      "status": "unverified",
-      "exitCode": null,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
-      "status": "unverified",
-      "exitCode": null,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
-      "status": "unverified",
-      "exitCode": null,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     },
     {
       "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
-      "status": "unverified",
-      "exitCode": null,
-      "reason": "--verify-auto tidak diberikan"
+      "status": "passed",
+      "exitCode": 0
     }
   ],
   "supabase": {
@@ -82,6 +131,97 @@
     "reason": "not_requested"
   },
   "reports": [
+    {
+      "schemaVersion": 1,
+      "id": "track-e-11b81ccd25216612",
+      "track": "E",
+      "generatedAt": "2026-12-24T23:22:25.442Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Menyelamatkan sisa helper readiness, Engine RAB/MEP/DED, dan laporan Finance sebagai source lokal; artefak Supabase .temp dikecualikan dan verifikasi/deploy produksi belum diklaim.",
+      "moduleCodes": [
+        "01",
+        "03",
+        "06"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/lib/readiness/commandCenter.ts",
+        "modul-rab-arena/src/architecture/solverV2.ts",
+        "modul-rab-arena/src/mep/plumbingAndHvac.ts",
+        "modul-rab-arena/src/structural",
+        "modul-rab-arena/src/ded",
+        "apps/web/src/lib/financeV2/reports/cashFlowReport.ts",
+        "apps/web/src/lib/financeV2/reports/index.ts"
+      ],
+      "evidence": [
+        {
+          "path": "modul-rab-arena/src/architecture/solverV2.ts",
+          "claim": "RAB source present locally",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/lib/financeV2/reports/cashFlowReport.ts",
+          "claim": "Finance source present locally",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "RAB typecheck",
+          "command": "npx tsc --noEmit",
+          "status": "unverified",
+          "exitCode": null
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [
+        "01.mvp.01",
+        "03.mvp.01",
+        "06.mvp.01"
+      ],
+      "kanban": null,
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
     {
       "schemaVersion": 1,
       "id": "track-e-1798123058269",
@@ -136,6 +276,173 @@
         "updatedAt": "2026-12-24T14:37:38.269Z",
         "reportPath": "data/readiness/dev-admin-report.json"
       },
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-20d05dc4136b68cf",
+      "track": "E",
+      "generatedAt": "2026-12-25T03:09:19.111Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Mencatat paket lokal atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
+      "moduleCodes": [
+        "02",
+        "03",
+        "04"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/architecture",
+        "apps/studio-3d/src/components",
+        "apps/studio-3d/src/engineering",
+        "apps/studio-3d/src/production",
+        "apps/studio-3d/src/kernel",
+        "modul-rab-arena/src/architecture",
+        "modul-rab-arena/src/structural",
+        "modul-rab-arena/src/mep",
+        "modul-rab-arena/src/ded",
+        "apps/web/src/services/froyek3dBridge.ts",
+        "data/readiness/froyek-readiness.json",
+        "docs/readiness/modules/02-studio-3d-ai.md",
+        "docs/readiness/modules/03-engine-rab-ahsp.md",
+        "docs/readiness/modules/04-estimator-penawaran.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src",
+          "claim": "Studio 3D local source for architecture, selection, engineering layers, AI preview, cabinet, and DED",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src",
+          "claim": "RAB local source for structural graph, MEP analysis, DED, and site points",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+          "claim": "Engineering production E2E source is present locally",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "data/readiness/froyek-readiness.json",
+          "claim": "Modules 02, 03, and 04 ledger records updated without score increase",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "build-ai-knowledge",
+          "command": "node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "AI_KB_BUILT version=2026-12-09-25e4fc6eb8b1 chunks=77 docs=17"
+        },
+        {
+          "name": "sync-app-knowledge",
+          "command": "node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Generated agent-core/src/appKnowledgeBase.generated.ts (22 entries)"
+        },
+        {
+          "name": "sync-agent-shared",
+          "command": "node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "SYNC_AGENT_SHARED_DONE checked=143"
+        },
+        {
+          "name": "sync-readiness",
+          "command": "node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "Synced readiness: score=52/100 (raw=82), modules=9, relations=19, docs=109/109, critical=2"
+        },
+        {
+          "name": "generator checks",
+          "command": "node scripts/build-ai-knowledge.mjs --check; node scripts/sync-app-knowledge.mjs --check; node scripts/sync-agent-shared.mjs --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "AI_KB_BUILD_OK; APP_KB_SYNC_OK; SYNC_AGENT_SHARED_OK files=143"
+        },
+        {
+          "name": "sync-readiness check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "READINESS_SYNC_OK followed by READINESS DRIFT GAGAL: feature-tree requires dev-admin-report"
+        },
+        {
+          "name": "final gates",
+          "command": "typecheck, full test, build, E2E, DED, benchmark, IKK, backtest, score, docs/readiness gates, diff check, eval scan",
+          "status": "unverified",
+          "exitCode": null
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [
+        "02.mvp.01",
+        "02.mvp.02",
+        "02.mvp.03",
+        "02.mvp.04",
+        "02.mvp.05",
+        "02.mvp.06",
+        "02.mvp.07",
+        "02.mvp.08",
+        "03.mvp.01",
+        "04.mvp.01"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-25T03:09:19.111Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Mencatat paket lokal atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
@@ -1061,6 +1368,139 @@
     },
     {
       "schemaVersion": 1,
+      "id": "track-e-73936cc033c9c8fd",
+      "track": "E",
+      "generatedAt": "2026-12-26T15:06:05.114Z",
+      "actor": "OpenCode — dev-os-reporter Governance",
+      "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+      "moduleCodes": [
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".opencode/skills/dev-os-reporter/SKILL.md",
+        ".agents/skills/dev-os-reporter/SKILL.md",
+        ".opencode/instructions/00-bahasa-dan-dev-os.md",
+        "opencode.json",
+        "AGENTS.md",
+        ".cursorrules",
+        "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+        "data/readiness/dev-admin-report.json",
+        "data/readiness/froyek-readiness.json",
+        "data/readiness/froyek-feature-tree.json"
+      ],
+      "evidence": [
+        {
+          "path": ".opencode/skills/dev-os-reporter/SKILL.md",
+          "claim": "Skill resmi dev-os-reporter proyek (OpenCode) terpasang; berhasil dimuat via tool skill",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".agents/skills/dev-os-reporter/SKILL.md",
+          "claim": "Mirror skill identik untuk Zed 1.4+ / .agents",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".opencode/instructions/00-bahasa-dan-dev-os.md",
+          "claim": "Instruksi selalu-aktif Bahasa Indonesia + auto-load dev-os-reporter + definisi selesai",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "opencode.json",
+          "claim": "Config proyek mendaftarkan instructions .opencode/instructions/*.md dan mengizinkan skill dev-os-reporter",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "AGENTS.md",
+          "claim": "Bagian 0 Aturan Sesi Baru ditambahkan di baris teratas",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".cursorrules",
+          "claim": "Kait aturan sama diselaraskan untuk Zed/Cursor agar AGENTS.md tidak tertutup",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "claim": "Entri ringkas Riwayat Update Agent ditambahkan; skor tetap 74/100",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Validasi JSON opencode.json",
+          "command": "node -e \"JSON.parse(require('fs').readFileSync('opencode.json','utf8'))\"",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "opencode.json valid JSON"
+        },
+        {
+          "name": "Kesamaan sha256 4 mirror SKILL.md",
+          "command": "shasum -a 256 .opencode/skills/dev-os-reporter/SKILL.md .agents/skills/dev-os-reporter/SKILL.md ~/.config/opencode/skills/dev-os-reporter/SKILL.md ~/.agents/skills/dev-os-reporter/SKILL.md",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "63bb95bbda79889348bdcd4f1a88be671b3ab4be7c9c5538830492e1a570c008 identik di 4 lokasi"
+        },
+        {
+          "name": "Uji muat skill dev-os-reporter via tool skill",
+          "command": "skill tool id=dev-os-reporter",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Skill dev-os-reporter berhasil dimuat dengan base directory .opencode/skills/dev-os-reporter"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+        "updatedAt": "2026-12-26T15:06:05.114Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
       "id": "track-e-8d65dbd1462ef078",
       "track": "E",
       "generatedAt": "2026-12-24T17:18:04.014Z",
@@ -1437,6 +1877,106 @@
         "07.mvp.01"
       ],
       "kanban": null,
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-ac1e80105e44a99f",
+      "track": "E",
+      "generatedAt": "2026-12-25T03:23:29.391Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan.",
+      "moduleCodes": [
+        "02",
+        "03",
+        "04"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "data/readiness/froyek-feature-tree.json",
+        "data/readiness/froyek-readiness.json",
+        "data/readiness/dev-admin-report.json"
+      ],
+      "evidence": [
+        {
+          "path": "data/readiness/froyek-feature-tree.json",
+          "claim": "Feature tree records local evidence with unchanged scores",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "generator and readiness checks",
+          "command": "node scripts/build-ai-knowledge.mjs --check; node scripts/sync-app-knowledge.mjs --check; node scripts/sync-agent-shared.mjs --check; node scripts/sync-readiness.mjs --check",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "First three checks passed; sync-readiness check previously failed until feature-tree metadata was added"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [
+        "02.mvp.01",
+        "02.mvp.02",
+        "02.mvp.03",
+        "02.mvp.04",
+        "02.mvp.05",
+        "02.mvp.06",
+        "02.mvp.07",
+        "02.mvp.08",
+        "03.mvp.01",
+        "04.mvp.01"
+      ],
+      "kanban": {
+        "id": "landing-performance-audit",
+        "title": "Landing froyek.com performance audit",
+        "status": "in_progress",
+        "updatedAt": "2026-12-25T03:23:29.391Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan."
+      },
       "generatorCommands": [
         {
           "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -2343,6 +2883,190 @@
         "assignedTeam": "ai_agent",
         "assigneeName": "Kilo — Track E Developer Admin Governance",
         "lastAgentSummary": "Memperbaiki konversi StructuralGraph ke HouseScene agar elemen tepi tidak hilang, memastikan pasangan rebar dan mesh lengkap, serta menghilangkan overlap label DED dengan leader line."
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "unverified",
+          "exitCode": null,
+          "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-f3a965505cd1f285",
+      "track": "E",
+      "generatedAt": "2026-12-25T04:46:47.045Z",
+      "actor": "Kilo — Track E Developer Admin Governance",
+      "summary": "Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan.",
+      "moduleCodes": [
+        "02",
+        "03",
+        "04"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "data/readiness/froyek-readiness.json",
+        "data/readiness/froyek-feature-tree.json",
+        "data/readiness/dev-admin-report.json",
+        "docs/readiness/modules/02-studio-3d-ai.md",
+        "docs/readiness/modules/03-engine-rab-ahsp.md",
+        "docs/readiness/modules/04-estimator-penawaran.md",
+        "docs/finance/CHANGELOG.md"
+      ],
+      "evidence": [
+        {
+          "path": "data/readiness/froyek-readiness.json",
+          "claim": "Modules 02, 03, and 04 recorded with unchanged scores and local-only limitations",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/scripts/check-engineering-production-e2e.mjs",
+          "claim": "Studio engineering E2E passed locally with structural and MEP layers",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "modul-rab-arena/src/ded/ded-layout-measure.ts",
+          "claim": "DED layout measurement passed with zero overlap and out-of-paper findings",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "modul-rab-arena typecheck",
+          "command": "npm run typecheck",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "tsc --noEmit"
+        },
+        {
+          "name": "modul-rab-arena full test",
+          "command": "npm test -- --maxWorkers=1",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "55 files, 444 tests passed"
+        },
+        {
+          "name": "modul-rab-arena build",
+          "command": "npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "2400 modules transformed; vite build exit 0"
+        },
+        {
+          "name": "apps/studio-3d gates",
+          "command": "npm run typecheck; npm test; npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "typecheck passed; 62 files, 320 tests passed; build exit 0"
+        },
+        {
+          "name": "apps/landing gates",
+          "command": "npm run typecheck; npm run test:all-engine; npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "typecheck passed; scenario groups 33+16+12+19+6+7+8 passed; Next build 88 pages exit 0"
+        },
+        {
+          "name": "apps/web gates",
+          "command": "npm run typecheck; npm test; npm run build",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "typecheck passed; 193 files, 1309 tests passed; vite build exit 0"
+        },
+        {
+          "name": "Studio E2E suite",
+          "command": "node scripts/check-*-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "canvas, sketchup UX, architecture selection, explode photo, share doors, engineering production, structural layers, MCP, and topbar all returned ok:true"
+        },
+        {
+          "name": "DED layout measure",
+          "command": "./node_modules/.bin/tsx src/ded/ded-layout-measure.ts",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "all measured sheets/models A3/A4 have zero overlaps, out-of-paper, title-block, and subminimum text findings"
+        },
+        {
+          "name": "RAB data gates",
+          "command": "validasi-benchmark.ts; ekstrak-ikk.ts --check; backtest.ts --verify-uji-hash; score-rab-readiness.ts --verify-ci --check-no-regression",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "17 active cases LULUS; IKK_CHECK_OK 552; UJI_HASH_OK c9686d15; SCORE_RAB_OK total=76.54 rounded=77"
+        },
+        {
+          "name": "docs/readiness/diff gates",
+          "command": "node scripts/docs-gate-check.mjs; node scripts/readiness-drift-gate.mjs; git diff --check",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "docs PASS; READINESS_DRIFT_OK; git diff --check no output"
+        },
+        {
+          "name": "eval scan",
+          "command": "search eval( in apps and modul-rab-arena/src",
+          "status": "unverified",
+          "exitCode": 0,
+          "output": "No application eval calls; only negative fixture strings in engine.test.ts and data.test.ts"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "record-only",
+        "gates": "unverified"
+      },
+      "featureIds": [
+        "02.mvp.01",
+        "02.mvp.02",
+        "02.mvp.03",
+        "02.mvp.04",
+        "02.mvp.05",
+        "02.mvp.06",
+        "02.mvp.07",
+        "02.mvp.08",
+        "03.mvp.01",
+        "04.mvp.01"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "title": "Track E · Developer Admin Evidence",
+        "status": "in_progress",
+        "updatedAt": "2026-12-25T04:46:47.045Z",
+        "reportPath": "data/readiness/dev-admin-report.json",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Kilo — Track E Developer Admin Governance",
+        "lastAgentSummary": "Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan."
       },
       "generatorCommands": [
         {
