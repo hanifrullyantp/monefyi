@@ -40,12 +40,12 @@ export default function TopTelemetryBar(props: Props) {
     ? `${branch ?? "Branch belum tersedia"} ${sha?.slice(0, 7) ?? ""}`.trim()
     : props.report
       ? `snapshot · ${props.report.generatedAt}`
-      : "Git deploy belum tersedia";
+      : "Metadata Git belum tersedia";
   const provenanceTitle = branch || sha
-    ? "Provenance deployment tersedia"
+    ? "Metadata Git tersedia"
     : props.report
       ? `Snapshot laporan ${props.report.generatedAt.slice(0, 10)}: ${props.report.summary}`
-      : "Branch dan SHA deployment belum tersedia";
+      : "Branch dan SHA Git belum tersedia";
   return <>
     <header className="dev-os-top">
       <div className="dev-os-brand"><Terminal size={19} /><h1>froyek <span>// dev-os</span></h1></div>

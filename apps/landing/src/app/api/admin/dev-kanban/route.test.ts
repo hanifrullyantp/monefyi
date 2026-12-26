@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
 import { GET, PATCH, POST } from "./route";
-import { GET as telemetry, resolveTelemetryGit } from "../dev-telemetry/route";
+import { GET as telemetry } from "../dev-telemetry/route";
 import { getDevOsAllowedOrigins } from "@/lib/readiness/devOsAuth";
 import { KanbanCreateSchema, KanbanPatchSchema } from "@/lib/readiness/devKanbanSchema";
 
@@ -32,14 +32,6 @@ test("route CORS uses all fixed origins and configured origins without wildcard"
     headers: { Origin: "https://unexpected.example" },
   }));
   assert.equal(rejected.headers.get("access-control-allow-origin"), null);
-});
-
-test("telemetry reports unavailable git provenance when deployment env is empty", () => {
-  assert.deepEqual(resolveTelemetryGit({}), {
-    branch: null,
-    sha: null,
-    source: "unavailable",
-  });
 });
 
 test("every handler rejects missing bearer before returning any Dev OS data", async () => {

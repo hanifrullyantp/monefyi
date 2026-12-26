@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T14:00:27.359Z",
+  "updatedAt": "2026-12-26T23:46:40.462Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
-      "assignedTeam": "owner",
-      "assigneeName": "Kilo - Final Release Audit",
+      "assignedTeam": "ai_agent",
+      "assigneeName": "OpenCode — Penyelesaian audit Track E",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Final local release audit for Dev OS admin surfaces, estimator command flow, shared CORS, generated readiness artifacts, and exact unit gates. Production readiness score remains honest at 52/100 with two critical blockers.",
-      "updatedAt": "2026-12-26T14:00:27.359Z",
+      "lastAgentSummary": "Read-First Terdelegasi, checklist node L1–L4, pemilih rantai cepat di kedua portal, validasi fallback Git dan laporan snapshot, serta perbaikan build Estimator. Bukti local_presence_only: tes dan build lokal lulus; CI, deployment, dan sesi Super Admin produksi belum terverifikasi. Skor 52/100 tetap karena blocker 03-R4 dan 07-R2 masih terbuka.",
+      "updatedAt": "2026-12-26T23:46:40.462Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]

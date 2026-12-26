@@ -25,6 +25,7 @@ const plannerLandingOrigin = resolveOrigin(
 );
 
 const isEstimatorStandalone = process.env.ESTIMATOR_STANDALONE === "true";
+const monorepoRoot = resolve(__dirname, "../..");
 
 const publicPlannerUrl =
   process.env.NEXT_PUBLIC_PLANNER_APP_URL?.trim()?.replace(/\/$/, "") ||
@@ -44,9 +45,9 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
-  turbopack: {
-    root: resolve(__dirname, "../.."),
-  },
+  // Vercel can default to apps/landing and exclude the shared packages from tracing.
+  outputFileTracingRoot: monorepoRoot,
+  turbopack: { root: monorepoRoot },
   env: {
     NEXT_PUBLIC_PLANNER_APP_URL: publicPlannerUrl,
     NEXT_PUBLIC_ESTIMATOR_STANDALONE: isEstimatorStandalone ? 'true' : 'false',

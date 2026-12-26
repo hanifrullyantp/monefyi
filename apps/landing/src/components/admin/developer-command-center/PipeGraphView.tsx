@@ -31,7 +31,7 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
     (!brokenOnly || (chain.status === "BELUM NYAMBUNG" || chain.status === "SEBAGIAN" || chain.sourceStatus === "PUTUS")) &&
     matchesText([query], [chain.id, chain.title, chain.description, chain.status, chain.sourceStatus, ...chain.nodes.map(node => node.label)])), [chains, group, gaps, brokenOnly, query]);
   const selected = chains.find(chain => chain.id === selectedId);
-  const shown = useMemo(() => visible.length ? (selected ? [selected] : visible.slice(0, 1)) : [], [visible, selected]);
+  const shown = useMemo(() => selected ? [selected] : visible.slice(0, 1), [visible, selected]);
   const activeNodes = useMemo(() => getActivePipeNodes(selected), [selected]);
   const quickChains = useMemo(() => getQuickPipeChains(mode, chains), [mode, chains]);
   const isolatedNodes = useMemo(() => getIsolatedPipeNodes(selected), [selected]);
@@ -78,7 +78,6 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
   }, [shown]);
 
   const groups = [...new Set(chains.map(chain => chain.group))];
-  const active = selected ? [selected] : visible.slice(0, 1);
   return <section className="dev-os-view" aria-label="Peta Koneksi Pipa">
     <div className="dev-os-viewbar dev-os-toolbar">
       <div className="dev-os-segment" aria-label="Mode peta">
@@ -88,15 +87,16 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
       <select aria-label="Kelompok pipa" value={group} onChange={event => setGroup(event.target.value)}>
         <option value="">Semua kelompok</option>{groups.map(item => <option key={item}>{item}</option>)}
       </select>
-      <div className="dev-os-toolbar" aria-label="Rantai utama">
+      {quickChains.length > 0 && <div className="dev-os-toolbar dev-os-quick-pipes" role="group" aria-label="Pemilih cepat rantai utama">
         {quickChains.map(chain => <button key={chain.id} type="button" aria-pressed={selected?.id === chain.id}
           onClick={() => onSelect(chain)}>{chain.title}</button>)}
-        <button type="button" aria-pressed={brokenOnly} onClick={() => { setBrokenOnly(value => !value); setGroup(""); }}>BELUM NYAMBUNG / PUTUS</button>
-      </div>
+      </div>}
+      <button type="button" aria-pressed={brokenOnly} onClick={() => { setBrokenOnly(value => !value); setGroup(""); }}>BELUM NYAMBUNG / PUTUS</button>
       <label className="dev-os-toolbar"><input type="checkbox" checked={gaps} onChange={event => setGaps(event.target.checked)} /> Perlu diperiksa</label>
       <div className="dev-os-toolbar dev-os-legend">{Object.entries(color).map(([label, shade]) => <span key={label}><i style={{ backgroundColor: shade }} />{label}</span>)}</div>
     </div>
-    {visible.length ? <>
+    {!visible.length && <p className="dev-os-empty" role="status">Tidak ada koneksi yang cocok dengan filter.{selected && " Menampilkan rantai yang dipilih."}</p>}
+    {shown.length > 0 && <>
       <div className="dev-os-wire-picker">
         <label>Rantai koneksi
           <select ref={picker} aria-label="Rantai koneksi" value={selected?.id ?? visible[0]?.id ?? ""} onChange={event => {
@@ -107,8 +107,8 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
             {visible.map(chain => <option key={chain.id} value={chain.id}>{chain.title} · {chain.status}</option>)}
           </select>
         </label>
-        <button type="button" onClick={() => { if (active[0]) onSelect(active[0]); }}>Periksa rantai</button>
-        {onFix && active.filter(needsPipeRepair).map(item => <button key={item.id} type="button"
+        <button type="button" onClick={() => { if (shown[0]) onSelect(shown[0]); }}>Periksa rantai</button>
+        {onFix && shown.filter(needsPipeRepair).map(item => <button key={item.id} type="button"
           onClick={() => onFix({ selection: { kind: "pipe", item } })}>{fixLabel}</button>)}
       </div>
       <div className="dev-os-graph-scroll" ref={scroll}>
@@ -141,6 +141,6 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
       </div>
       {(selected ?? visible[0])?.description && <p className="dev-os-graph-note">{(selected ?? visible[0]).description}</p>}
       {selected && isolatedNodes.length > 0 && <p className="dev-os-graph-note">Node terisolasi: {isolatedNodes.map(node => node.label).join(", ")}. Node ini tersedia di indeks, tetapi belum memiliki edge pada rantai yang dipilih.</p>}
-    </> : <p className="dev-os-empty">Tidak ada koneksi yang cocok dengan filter.</p>}
+    </>}
   </section>;
 }

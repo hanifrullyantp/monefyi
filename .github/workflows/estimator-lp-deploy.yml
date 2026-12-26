@@ -8,6 +8,7 @@ on:
       - "!apps/landing/src/data/froyek-readiness.generated.json"
       - "!apps/landing/src/data/froyek-docs-bundle.generated.json"
       - "!apps/landing/public/readiness/**"
+      - "packages/dev-os/**"
       - "Mini App Monefyi/**"
       - "EstimatorLP/**"
       - ".github/workflows/estimator-lp-deploy.yml"
@@ -39,11 +40,14 @@ jobs:
 
       - name: Unit tests
         working-directory: apps/landing
-        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts
+        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/devTelemetry.test.ts
 
+      # Use the repository root for the Vercel builder and its prebuilt output.
       - name: Vercel production build (includes bonus mini → public/bonus/mini)
-        working-directory: apps/landing
-        run: npx vercel build --prod --yes --token "$VERCEL_TOKEN"
+        run: |
+          npx vercel pull --environment=production --yes --token "$VERCEL_TOKEN"
+          node -e 'if (require("./.vercel/project.json").settings?.rootDirectory !== "apps/landing") throw new Error("Atur Root Directory proyek Vercel Estimator ke apps/landing untuk build monorepo.")'
+          npx vercel build --prod --yes --token "$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -60,7 +64,6 @@ jobs:
 
       - name: Sync Vercel env (Supabase + Estimator)
         if: github.ref == 'refs/heads/main'
-        working-directory: apps/landing
         run: |
           set -e
           sync_env() {
@@ -96,7 +99,6 @@ jobs:
 
       - name: Deploy to Vercel (estimator.froyek.com)
         if: github.ref == 'refs/heads/main'
-        working-directory: apps/landing
         run: npx vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

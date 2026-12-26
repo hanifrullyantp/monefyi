@@ -11,6 +11,7 @@ import { buildFixPrompt, commandsForDraft, draftForTarget, promptCard, promptCar
 import { buildPriorityAlerts, shouldAutoOpenPriorityAlerts } from "../../../../../../packages/dev-os/src/priorityAlerts";
 import { describeSelection, filterDocuments, getActivePipeNodes, getBrokenPipeChains, getIsolatedPipeNodes, getQuickPipeChains, getVisibleFeatureRows, type DocumentItem, type FeatureNode, type LedgerModule, type PipeChain } from "../../../../../../packages/dev-os/src/views";
 import KanbanBoardView from "./KanbanBoardView";
+import PipeGraphView from "./PipeGraphView";
 import { MarkdownBlocks } from "../ReadinessDocViewerModal";
 import { isWritablePath, mergeKanbanCards } from "../../../../../../packages/dev-os/src/kanban";
 
@@ -85,7 +86,7 @@ describe("Dev OS phase 2 views", () => {
     expect(edited.checks.some(check => !check.pass)).toBe(true);
   });
 
-  it("orders explicit checks, cap, evidence, and only metadata-matched L3/L4 remaining items", () => {
+  it("orders explicit checks, cap, evidence, and only metadata-matched L1–L4 remaining items", () => {
     const module: LedgerModule = {
       id: "module-01", code: "01", shortName: "Akuisisi", docPath: "docs/01.md", honestSummary: "summary",
       doneItems: [{ id: "done", title: "Done item", evidence: "done evidence" }],
@@ -99,12 +100,26 @@ describe("Dev OS phase 2 views", () => {
       codePaths: ["apps/web/src/pages/onboarding/OwnerWizard.tsx"],
       checks: ["route presence"], evidence: [{ kind: "source", path: "apps/web/src/pages/onboarding/OwnerWizard.tsx", status: "LOKAL_BELUM_DEPLOY" }],
     };
-    const details = describeSelection({ kind: "feature", item: node, moduleCode: "01" }, [module]);
-    expect(details.checks.map(check => check.title)).toEqual([
-      "route presence", "Tahap local_tested", "source: apps/web/src/pages/onboarding/OwnerWizard.tsx", "OwnerWizard input",
+    for (const level of ["L1", "L2", "L3", "L4"] as const) {
+      const details = describeSelection({ kind: "feature", item: { ...node, level }, moduleCode: "01" }, [module]);
+      expect(details.checks.map(check => check.title)).toEqual([
+        "route presence", "Tahap local_tested", "source: apps/web/src/pages/onboarding/OwnerWizard.tsx", "OwnerWizard input",
+      ]);
+    }
+  });
+
+  it("shows the L1/L2 branch checklist from its own children and their actual readiness", () => {
+    const [root] = tree.domains as FeatureNode[];
+    const branch: FeatureNode = { id: "branch", level: "L2", name: "Alur" };
+    const ready: FeatureNode = { id: "ready", level: "L3", name: "Layar siap", mvpReady: true };
+    const capped: FeatureNode = { id: "capped", level: "L3", name: "Layar lokal", mvpReady: false, capReason: "Bukti lokal" };
+    const workflow = { ...branch, children: [ready, capped] };
+    const capability: FeatureNode = { id: "capability", level: "L1", name: "Kapabilitas", children: [workflow] };
+    const checksFor = (item: FeatureNode) => describeSelection({ kind: "feature", item, moduleCode: root.moduleCode! }, ledger.modules).checks;
+    expect(checksFor(capability)).toMatchObject([{ title: "Alur", pass: false }]);
+    expect(checksFor(workflow)).toMatchObject([
+      { title: "Layar siap", pass: true }, { title: "Layar lokal", detail: "Bukti lokal", pass: false },
     ]);
-    expect(details.checks.map(check => check.id)).not.toContain("done");
-    expect(details.checks.map(check => check.id)).not.toContain("noise");
   });
 
   it("provides four mode quick chains, broken pipe filtering, and isolated node explanation data", () => {
@@ -120,6 +135,13 @@ describe("Dev OS phase 2 views", () => {
     expect(getBrokenPipeChains(chains).map(chain => chain.id)).toEqual(["estimasi", "extra"]);
     expect(getIsolatedPipeNodes(chains[0])).toEqual([]);
     expect(getIsolatedPipeNodes({ ...chains[0], nodes: [...chains[0].nodes, { id: "orphan", label: "Orphan", column: 2 }] })).toMatchObject([{ id: "orphan" }]);
+    const html = renderToStaticMarkup(createElement(PipeGraphView, {
+      graphs: { business: chains, technical: [] }, query: "tanpa hasil", selectedId: "estimasi", onSelect: () => {},
+    }));
+    expect(html).toContain('role="group" aria-label="Pemilih cepat rantai utama"');
+    expect(html).toContain('aria-pressed="true">Estimasi</button>');
+    expect(html).toContain('value="estimasi" selected="">Estimasi · Pilihan di luar filter');
+    expect(html).toContain('data-pipe-node="estimasi/a" aria-pressed="true"');
   });
 
   it("renders planned and in_progress in the same column with separate statuses", () => {

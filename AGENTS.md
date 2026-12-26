@@ -4,12 +4,16 @@ Setiap agent AI di chat baru yang mengerjakan perbaikan bug, fitur baru, audit, 
 
 ---
 
-## Langkah 0 — READ-FIRST (Wajib Sebelum Merencanakan atau Mengubah Kode)
+## Langkah 0 — Read-First Terdelegasi (Wajib Sebelum Merencanakan atau Mengubah Kode)
 
-Sebelum menulis atau mengubah 1 baris kode pun:
-1. Baca [`data/readiness/froyek-readiness.json`](data/readiness/froyek-readiness.json) untuk memahami kondisi terkini skor jujur, `stageGroups`, `relations[]`, blocker kritis terbuka, dan dokumen kontekstual di seluruh ekosistem.
-2. Baca dokumen modul yang relevan di [`docs/readiness/modules/`](docs/readiness/modules/) beserta dokumen kontekstualnya (`contextualDocs[]`, misalnya dokumen audit, arsitektur, atau prompt aktif).
-3. Periksa apakah pekerjaan Anda menambah fitur baru di luar 7 modul yang ada atau menghubungkan dua modul yang sebelumnya belum terhubung di `relations[]`.
+- Gunakan **Bahasa Indonesia** sejak pesan pertama. Muat skill `dev-os-reporter` sebelum mengubah kode dan sebelum menutup tugas. Skill tersedia di `.opencode/skills/dev-os-reporter/SKILL.md` dan `.agents/skills/dev-os-reporter/SKILL.md`; OpenCode memuat petunjuk tetap dari `.opencode/instructions/00-bahasa-dan-dev-os.md` lewat `opencode.json`.
+- Orchestrator/plan/build (`gpt-6.2-sol`) menangani rencana, keputusan, dan edit kecil kritis. Inspeksi readiness, pemetaan kode, pembacaan lebih dari dua file, atau audit multi-modul wajib lewat `scout` (`deepseek-v4.1-flash`, hanya-baca) atau filter CLI (`rg` / `node -e` / `jq`). Batasi ringkasan hingga 30 baris yang relevan dan jangan baca seluruh JSON readiness besar atau `*.generated.json` di thread utama.
+- Delegasikan refactor multi-file, boilerplate, dan unit test ke `worker` (`gpt-6.2-sol`). Gunakan `reviewer` (`glm-5.4`, hanya-baca) pada tahap akhir dengan diff terfokus untuk memeriksa bug, regresi, tipe, dan keamanan. Reviewer mengembalikan ringkasan singkat tanpa memanggil sub-agen baru.
+
+1. Jalankan `git status --short` dan `git branch --show-current` untuk mengidentifikasi perubahan pengguna dan cabang aktif.
+2. Lewat `scout` atau filter CLI, periksa `data/readiness/froyek-system-index.generated.json`, `data/readiness/froyek-feature-tree.json`, dan `data/readiness/froyek-kanban-snapshot.json`. Jika snapshot belum ada, catat statusnya sebagai belum tersedia.
+3. Dengan cara yang sama, periksa [`data/readiness/froyek-readiness.json`](data/readiness/froyek-readiness.json) untuk skor jujur, `stageGroups`, `relations[]`, blocker kritis terbuka, dan dokumen kontekstual. Jika perubahan menyentuh koneksi antar-fitur, periksa juga `data/readiness/froyek-workspace.json`.
+4. Baca bagian yang relevan dari [`docs/readiness/modules/`](docs/readiness/modules/) beserta `contextualDocs[]`-nya. Periksa apakah perubahan menambah modul atau menghubungkan modul yang belum tercatat di `relations[]`.
 
 ---
 

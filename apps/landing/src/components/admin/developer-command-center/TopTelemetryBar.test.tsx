@@ -15,11 +15,12 @@ const baseProps = {
 test("visibly renders snapshot timestamp when deployment provenance is empty", () => {
   const html = renderToStaticMarkup(<TopTelemetryBar {...baseProps} report={{ generatedAt: "2026-12-26T12:29:08.525Z", summary: "latest report" }} />);
   assert.match(html, /snapshot · 2026-12-26T12:29:08\.525Z/);
-  assert.doesNotMatch(html, /Git deploy belum tersedia/);
+  assert.doesNotMatch(html, /Metadata Git belum tersedia/);
 });
 
-test("visibly preserves deployment branch and abbreviated SHA", () => {
+test("renders a neutral Git tooltip with the branch and abbreviated SHA", () => {
   const html = renderToStaticMarkup(<TopTelemetryBar {...baseProps} branch="main" sha="abcdef123456" report={{ generatedAt: "2026-12-26T12:29:08.525Z", summary: "latest report" }} />);
   assert.match(html, /main abcdef1/);
+  assert.match(html, /title="Metadata Git tersedia"/);
   assert.doesNotMatch(html, /snapshot ·/);
 });

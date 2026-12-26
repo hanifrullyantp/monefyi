@@ -104,6 +104,7 @@
 .dev-os-tree-spacer { width: 20px; flex: none; }
 .dev-os-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--os-tone); }
 .dev-os-segment { display: flex; gap: 2px; }
+.dev-os .dev-os-quick-pipes button { border-radius: 999px; padding-inline: 12px; }
 .dev-os-legend { color: var(--os-muted); font: 500 9px/1.4 var(--os-mono); }
 .dev-os-legend i { display: inline-block; width: 10px; height: 2px; margin: 0 4px 3px 0; }
 .dev-os-wire-picker { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px; }

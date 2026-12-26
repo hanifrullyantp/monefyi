@@ -2,12 +2,9 @@ import type { NextRequest } from "next/server";
 import ledger from "@/data/froyek-readiness.generated.json";
 import report from "@/data/dev-admin-report.generated.json";
 import { devOsJson, devOsOptions, requireDevOsAdmin } from "@/lib/readiness/devOsAuth";
+import { getTelemetryReport, resolveTelemetryGit } from "@/lib/readiness/devTelemetry";
 
-export function resolveTelemetryGit(env: NodeJS.ProcessEnv = process.env) {
-  const branch = env.VERCEL_GIT_COMMIT_REF?.trim() || null;
-  const sha = env.VERCEL_GIT_COMMIT_SHA?.trim() || null;
-  return { branch, sha, source: branch || sha ? "deployment" : "unavailable" as const };
-}
+export const runtime = "nodejs";
 
 export async function OPTIONS(req: NextRequest) { return devOsOptions(req); }
 
@@ -15,15 +12,15 @@ export async function GET(req: NextRequest) {
   const auth = await requireDevOsAdmin(req);
   if (auth.response) return auth.response;
   const { score, rawWeightedScore, capReason, criticalBlockers } = ledger.overall;
-  const git = resolveTelemetryGit();
-  const reportSnapshot = report.reports[0] ?? null;
+  const git = await resolveTelemetryGit();
+  const environment = process.env.VERCEL_ENV;
   return devOsJson(req, {
     ok: true,
     readiness: { score, rawWeightedScore, capReason, criticalBlockers, updatedAt: ledger.updatedAt },
     git,
-    deployment: process.env.VERCEL_ENV ? { environment: process.env.VERCEL_ENV } : null,
-    report: reportSnapshot
-      ? { count: report.reports.length, source: "canonical", generatedAt: reportSnapshot.generatedAt, summary: reportSnapshot.summary }
+    deployment: environment === "production" || environment === "preview" || environment === "development"
+      ? { environment }
       : null,
+    report: getTelemetryReport(report),
   });
 }

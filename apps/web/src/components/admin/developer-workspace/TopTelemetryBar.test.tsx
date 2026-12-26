@@ -14,12 +14,13 @@ describe("TopTelemetryBar", () => {
   it("visibly renders snapshot timestamp when deployment provenance is empty", () => {
     const html = renderToStaticMarkup(<TopTelemetryBar {...baseProps} report={{ generatedAt: "2026-12-26T12:29:08.525Z", summary: "latest report" }} />);
     expect(html).toContain("snapshot · 2026-12-26T12:29:08.525Z");
-    expect(html).not.toContain("Git deploy belum tersedia");
+    expect(html).not.toContain("Metadata Git belum tersedia");
   });
 
-  it("visibly preserves deployment branch and abbreviated SHA", () => {
+  it("renders a neutral Git tooltip with the branch and abbreviated SHA", () => {
     const html = renderToStaticMarkup(<TopTelemetryBar {...baseProps} branch="main" sha="abcdef123456" report={{ generatedAt: "2026-12-26T12:29:08.525Z", summary: "latest report" }} />);
     expect(html).toContain("main abcdef1");
+    expect(html).toContain('title="Metadata Git tersedia"');
     expect(html).not.toContain("snapshot ·");
   });
 });

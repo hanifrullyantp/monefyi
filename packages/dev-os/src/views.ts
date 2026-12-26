@@ -154,7 +154,7 @@ function nodeEvidenceChecks(node: FeatureNode): EvidenceCheck[] {
 }
 
 function relevantRemaining(module: LedgerModule | undefined, node: FeatureNode): EvidenceCheck[] {
-  if (!module || (node.level !== "L3" && node.level !== "L4")) return moduleChecks(module);
+  if (!module) return [];
   const terms = [node.id, node.name, ...(node.codePaths ?? []), ...(node.docPaths ?? [])].filter(Boolean).map(value => value.toLocaleLowerCase());
   const matches = module.remainingItems.filter(item => {
     const metadata = [item.id, item.title, item.impact, item.evidence, item.nextAction,
@@ -166,11 +166,18 @@ function relevantRemaining(module: LedgerModule | undefined, node: FeatureNode):
 }
 
 function featureChecks(node: FeatureNode, module?: LedgerModule): EvidenceCheck[] {
+  const childChecks = node.level === "L1" || node.level === "L2" ? (node.children ?? []).map(child => ({
+    id: `${node.id}-child-${child.id}`,
+    title: child.name,
+    detail: child.capReason ?? child.mvpStatus ?? child.mvpTarget,
+    pass: child.mvpReady === true,
+  })) : [];
   return [
     ...nodeChecks(node),
     ...capCheck(node.capReason, node.id),
     ...nodeEvidenceChecks(node),
-    ...relevantRemaining(module, node),
+    ...childChecks,
+    ...(node.level === "L0" ? moduleChecks(module) : relevantRemaining(module, node)),
   ];
 }
 

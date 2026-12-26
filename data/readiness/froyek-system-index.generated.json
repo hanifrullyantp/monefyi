@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4392,
+    "files": 4394,
     "documents": 288,
-    "tests": 385,
+    "tests": 386,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -334,6 +334,7 @@
       "apps/landing/src/lib/froyek/landingPerformance.test.ts",
       "apps/landing/src/lib/froyek/pricing.test.ts",
       "apps/landing/src/lib/marketing/midnightOn.test.ts",
+      "apps/landing/src/lib/readiness/devTelemetry.test.ts",
       "apps/landing/src/lib/readiness/fixPrompt.test.ts",
       "apps/landing/src/lib/readiness/readinessHistory.test.ts",
       "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -5226,6 +5227,10 @@
       },
       {
         "path": "apps/landing/src/lib/marketing/midnightOn.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/lib/readiness/devTelemetry.test.ts",
         "kind": "test"
       },
       {
@@ -13199,12 +13204,12 @@
         "apps/web/src/pages/onboarding/"
       ],
       "counts": {
-        "files": 123,
-        "source": 120,
+        "files": 125,
+        "source": 122,
         "routes": 104,
         "connections": 2,
         "documents": 5,
-        "tests": 6,
+        "tests": 7,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -13325,6 +13330,8 @@
           "apps/landing/src/lib/readiness/devKanbanClient.ts",
           "apps/landing/src/lib/readiness/devKanbanSchema.ts",
           "apps/landing/src/lib/readiness/devOsAuth.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.test.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.ts",
           "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
@@ -13447,6 +13454,8 @@
           "apps/landing/src/lib/readiness/devKanbanClient.ts",
           "apps/landing/src/lib/readiness/devKanbanSchema.ts",
           "apps/landing/src/lib/readiness/devOsAuth.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.test.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.ts",
           "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
@@ -14001,6 +14010,7 @@
           "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
           "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
           "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.test.ts",
           "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts"
