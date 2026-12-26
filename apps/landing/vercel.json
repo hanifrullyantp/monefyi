@@ -13,7 +13,7 @@
     },
     {
       "path": "/api/cron/content-tick",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 2 * * *"
     }
   ]
 }
