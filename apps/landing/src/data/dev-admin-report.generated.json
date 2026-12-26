@@ -1,31 +1,32 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-d8a0394f7a281aea",
+  "id": "track-e-1357192d1f4c29fb",
   "track": "E",
-  "generatedAt": "2026-12-26T23:56:43.069Z",
-  "actor": "OpenCode — Koreksi direktori keluaran Estimator",
-  "summary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
+  "generatedAt": "2026-12-26T23:59:41.661Z",
+  "actor": "OpenCode — Konfigurasi output Vercel Estimator",
+  "summary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
   "moduleCodes": [
     "07"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    ".github/workflows/estimator-lp-deploy.yml"
+    ".github/workflows/estimator-lp-deploy.yml",
+    "apps/landing/vercel.json"
   ],
   "evidence": [
     {
-      "path": ".github/workflows/estimator-lp-deploy.yml",
-      "claim": "local_presence_only; capReason: CI masih perlu membuktikan pengemasan output dan deploy produksi.",
+      "path": "apps/landing/vercel.json",
+      "claim": "Konfigurasi dan manifest build lokal sesuai; capReason: deploy produksi belum terverifikasi.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Validasi YAML Estimator",
-      "command": "ruby -ryaml -e 'YAML.parse_file(ARGV[0])' .github/workflows/estimator-lp-deploy.yml",
+      "name": "Konfigurasi dan output lokal Estimator",
+      "command": "Validasi YAML dan JSON, periksa apps/landing/.next/routes-manifest.json",
       "status": "passed",
       "exitCode": 0,
-      "output": "YAML valid."
+      "output": "YAML valid; manifest berada pada output .next."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -42,10 +43,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — Koreksi direktori keluaran Estimator",
+    "assigneeName": "OpenCode — Konfigurasi output Vercel Estimator",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
-    "updatedAt": "2026-12-26T23:56:43.069Z",
+    "lastAgentSummary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
+    "updatedAt": "2026-12-26T23:59:41.661Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -1023,6 +1024,93 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-1357192d1f4c29fb",
+      "track": "E",
+      "generatedAt": "2026-12-26T23:59:41.661Z",
+      "actor": "OpenCode — Konfigurasi output Vercel Estimator",
+      "summary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
+      "moduleCodes": [
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".github/workflows/estimator-lp-deploy.yml",
+        "apps/landing/vercel.json"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/vercel.json",
+          "claim": "Konfigurasi dan manifest build lokal sesuai; capReason: deploy produksi belum terverifikasi.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Konfigurasi dan output lokal Estimator",
+          "command": "Validasi YAML dan JSON, periksa apps/landing/.next/routes-manifest.json",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "YAML valid; manifest berada pada output .next."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "07.mvp.04"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — Konfigurasi output Vercel Estimator",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
+        "updatedAt": "2026-12-26T23:59:41.661Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

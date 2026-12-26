@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-26T23:56:43.069Z",
-  "updatedBy": "OpenCode — Koreksi direktori keluaran Estimator",
+  "updatedAt": "2026-12-26T23:59:41.661Z",
+  "updatedBy": "OpenCode — Konfigurasi output Vercel Estimator",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1711,6 +1711,13 @@
       "agentHistory": [
         {
           "date": "2026-12-26",
+          "agent": "OpenCode — Konfigurasi output Vercel Estimator",
+          "summary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-1357192d1f4c29fb"
+        },
+        {
+          "date": "2026-12-26",
           "agent": "OpenCode — Koreksi direktori keluaran Estimator",
           "summary": "Run GitHub Actions 52027722312 mengonfirmasi kompilasi Next.js dan menemukan Vercel menambahkan apps/landing dua kali saat mencari manifest. CLI kini dijalankan dari root checkout, tanpa mengandalkan field rootDirectory hasil pull. Deployment dan sesi Super Admin belum terverifikasi; skor tetap 52/100.",
           "scoreAfter": null,
@@ -2965,6 +2972,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-26",
+      "moduleCode": "07",
+      "agent": "OpenCode — Konfigurasi output Vercel Estimator",
+      "summary": "[Track E] Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-1357192d1f4c29fb"
+    },
     {
       "date": "2026-12-26",
       "moduleCode": "07",
