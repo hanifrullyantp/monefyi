@@ -4,6 +4,11 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [KNOWLEDGE-READINESS-2026-12-27] 2026-12-27 — Sinkronisasi indeks pengetahuan dengan laporan Dev OS
+- **Perubahan & Alasan:** Regenerasi indeks dan salinan basis pengetahuan agent dari ledger readiness terbaru untuk memulihkan pemeriksaan `agent-eval`. Diff artefak terbatas pada tanggal dan versi yang diturunkan dari ledger.
+- **Akun / Template Jurnal, Migrasi SQL, dan Logika Transaksi:** Tidak ada perubahan.
+- **Dampak ke Tool Agent:** Versi indeks dan metadata freshness mengikuti tanggal ledger kanonik.
+
 ## [KNOWLEDGE-CI-LANDING-2026-12-26] 2026-12-26 — Perbaikan cakupan CI artefak knowledge dan pembersihan sumber offline Landing
 - **Branch:** release/baseline-landing-safeguard-20261226
 - **Perubahan & Alasan:** Mempertahankan empat artefak resmi hasil `build-ai-knowledge.mjs`, menambahkan `knowledge/**` dan skrip generator ke path trigger `agent-eval`, serta menghapus sumber HTML/frame offline dari `Landing page Froyek.com` setelah sumber dipindahkan ke `scripts/hero-prerender/source/`. Tidak ada perubahan pada logika Finance atau data transaksi.
