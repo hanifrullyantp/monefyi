@@ -33,7 +33,7 @@ export interface WorkspaceDataset { layers: Array<{ id: "L1" | "L2" | "L3" | "L4
 export interface FeatureNode { id: string; level: LayerId; name: string; moduleCode?: string; score?: number; children?: FeatureNode[]; evidence?: Array<{ path?: string; claim?: string; status?: string }>; blockers?: Array<{ id: string; reason?: string; severity?: string }>; capReason?: string | null; layerScores?: Record<string, { rawScore?: number | null; score: number | null; capReason?: string | null }> }
 export interface GraphRelation { id: string; from: string; to: string; kind: string; label: string; protocol?: string; description?: string; status?: string; missingEndpoints?: string[]; missingDeclaredPaths?: string[]; }
 export interface GraphModule { id: string; code: string; name: string; roots?: string[]; counts?: { files: number; routes: number; connections: number; documents: number; tests: number }; paths?: { routes?: string[]; routeEntries?: unknown[] }; }
-export interface KanbanCard { id: string; cardCode?: string; featureNodeId?: string; moduleCode: string; layer: string; title: string; description: string; acceptanceCriteria: string[]; targetPaths: string[]; docPaths: string[]; columnStatus: KanbanStatus; assignedTeam: string; assigneeName?: string; priority: string; agentExecutionPrompt: string; lastAgentSummary?: string; sortOrder?: number; }
+export interface KanbanCard { id: string; cardCode?: string; featureNodeId?: string; moduleCode: string; layer: string; title: string; description: string; acceptanceCriteria: string[]; targetPaths: string[]; docPaths: string[]; columnStatus: KanbanStatus; assignedTeam: string; assigneeName?: string; priority: string; agentExecutionPrompt: string; lastAgentSummary?: string; sortOrder?: number; updatedAt?: string; }
 
 export const DATA = readinessRaw as ReadinessLedger;
 export const WORKSPACE = workspaceRaw as unknown as WorkspaceDataset;
@@ -44,7 +44,13 @@ export const DOCS_BUNDLE = docsBundleRaw as { docs: BundledDocItem[] };
 export const FEATURE_TREE = featureTreeRaw as { domains: FeatureNode[]; layerMatrix: Record<LayerId, string> };
 export const SYSTEM_INDEX = systemIndexRaw as unknown as { modules: GraphModule[]; relations: GraphRelation[]; brokenConnections?: GraphRelation[] };
 // The canonical snapshot is copied by readiness sync when available. The component falls back to remainingItems otherwise.
-export const KANBAN = kanbanSnapshotRaw as { cards: KanbanCard[] };
+export const KANBAN = {
+  cards: (kanbanSnapshotRaw.cards as KanbanCard[]).map(({ updatedAt: _snapshotTimestamp, ...card }) => ({
+    ...card,
+    id: card.cardCode ?? card.id,
+    cardCode: card.cardCode ?? card.id,
+  })),
+};
 
 export const AGENT_BOOTSTRAP_PROMPT = `WAJIB READ-FIRST & UPDATE-AFTER (AGENTS.md):
 1. Sebelum coding: baca data/readiness/froyek-readiness.json dan docs/readiness/modules/*.md yang relevan.

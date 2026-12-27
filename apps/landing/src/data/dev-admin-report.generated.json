@@ -1,76 +1,50 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-1b8bf71a9fe1858c",
+  "id": "track-e-be655d1ac5e1ac06",
   "track": "E",
-  "generatedAt": "2026-12-27T15:17:58.140Z",
-  "actor": "Orchestrator — dev-os-reporter",
-  "summary": "Readiness Command Center MVP digabungkan ke basis main secara lokal: command center landing/web, Kanban admin terautentikasi, status kanonik, shared Dev OS pipeline dan prompt, serta cap readiness blocker. Belum deploy dan belum diverifikasi produksi.",
+  "generatedAt": "2026-12-27T22:46:04.017Z",
+  "actor": "OpenCode",
+  "summary": "Overhaul dashboard /admin/readiness dan perbaikan kompatibilitas prompt, Kanban, dan indeks sistem sebelum push ke main. Skor dan status kartu tetap; belum ada verifikasi deploy.",
   "moduleCodes": [
-    "01",
-    "07"
+    "01"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/src/components/admin/AdminLayoutClient.tsx",
-    "apps/landing/src/components/admin/AdminPwaInstallPrompt.tsx",
-    "apps/landing/src/components/admin/AdminTopBar.tsx",
     "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-    "apps/landing/src/lib/readiness/commandCenter.ts",
     "apps/landing/src/app/api/admin/dev-kanban/route.ts",
-    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
-    "apps/web/src/components/admin/developer-workspace/TrackBFeatureTree.tsx",
-    "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
     "packages/dev-os/src/fixPrompt.ts",
     "packages/dev-os/src/pipeGraph.ts",
-    "packages/dev-os/src/readiness.ts",
-    "scripts/readinessTreeEngine.mjs",
-    "scripts/dev-admin-report.mjs"
+    "docs/readiness/modules/01-akuisisi-onboarding.md"
   ],
   "evidence": [
     {
-      "path": "apps/landing/src/app/api/admin/dev-kanban/route.ts",
-      "claim": "Route admin Kanban dengan auth, validasi, insert-only, dan perlindungan transisi; lokal, belum deploy.",
-      "status": "local_presence_only"
-    },
-    {
       "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-      "claim": "Command center lokal dengan KPI, Kanban, pipeline, notifikasi, dan master prompt.",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "scripts/readinessTreeEngine.test.mjs",
-      "claim": "Tes cap readiness lokal lulus 5/5.",
+      "claim": "Dashboard overhaul dan penyimpanan Kanban terverifikasi lokal.",
+      "capReason": "Belum ada verifikasi deploy atau Supabase produksi.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "readinessTreeEngine",
+      "name": "Typecheck Landing",
+      "command": "npm --prefix apps/landing run typecheck",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "tsc --noEmit tanpa galat"
+    },
+    {
+      "name": "Readiness Landing",
+      "command": "tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/*.test.ts",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "17 lulus, 0 gagal"
+    },
+    {
+      "name": "Readiness tree",
       "command": "node --test scripts/readinessTreeEngine.test.mjs",
       "status": "passed",
       "exitCode": 0,
-      "output": "5 passed, 0 failed"
-    },
-    {
-      "name": "system graph",
-      "command": "node scripts/index-system-graph.mjs --check",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "SYSTEM_GRAPH_CHECK_OK"
-    },
-    {
-      "name": "sync readiness",
-      "command": "node scripts/sync-readiness.mjs --check",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
-    },
-    {
-      "name": "docs gate",
-      "command": "node scripts/docs-gate-check.mjs",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "PASS: Tidak ada file keuangan yang berubah."
+      "output": "5 lulus, 0 gagal"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -80,17 +54,7 @@
     "gates": "verified_by_command_results"
   },
   "featureIds": [],
-  "kanban": {
-    "id": "track-e-dev-admin-governance",
-    "cardCode": "TRACK-E-DEV-ADMIN",
-    "columnStatus": "in_progress",
-    "assignedTeam": "ai_agent",
-    "assigneeName": "Orchestrator — dev-os-reporter",
-    "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Readiness Command Center MVP digabungkan ke basis main secara lokal: command center landing/web, Kanban admin terautentikasi, status kanonik, shared Dev OS pipeline dan prompt, serta cap readiness blocker. Belum deploy dan belum diverifikasi produksi.",
-    "updatedAt": "2026-12-27T15:17:58.140Z",
-    "reportPath": "data/readiness/dev-admin-report.json"
-  },
+  "kanban": null,
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -4198,6 +4162,99 @@
           "reason": "--verify-auto tidak diberikan"
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-be655d1ac5e1ac06",
+      "track": "E",
+      "generatedAt": "2026-12-27T22:46:04.017Z",
+      "actor": "OpenCode",
+      "summary": "Overhaul dashboard /admin/readiness dan perbaikan kompatibilitas prompt, Kanban, dan indeks sistem sebelum push ke main. Skor dan status kartu tetap; belum ada verifikasi deploy.",
+      "moduleCodes": [
+        "01"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+        "packages/dev-os/src/fixPrompt.ts",
+        "packages/dev-os/src/pipeGraph.ts",
+        "docs/readiness/modules/01-akuisisi-onboarding.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "claim": "Dashboard overhaul dan penyimpanan Kanban terverifikasi lokal.",
+          "capReason": "Belum ada verifikasi deploy atau Supabase produksi.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Typecheck Landing",
+          "command": "npm --prefix apps/landing run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit tanpa galat"
+        },
+        {
+          "name": "Readiness Landing",
+          "command": "tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/*.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "17 lulus, 0 gagal"
+        },
+        {
+          "name": "Readiness tree",
+          "command": "node --test scripts/readinessTreeEngine.test.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "5 lulus, 0 gagal"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": null,
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
