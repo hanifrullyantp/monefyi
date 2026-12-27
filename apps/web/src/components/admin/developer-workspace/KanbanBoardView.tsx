@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
-import { Plus, X } from "lucide-react";
+import { Plus, X, Wrench } from "lucide-react";
 import { assignedTeams, kanbanColumns, kanbanLayers, kanbanStatuses, type KanbanCard, type KanbanStatus } from "../../../../../../packages/dev-os/src/kanban";
 import { matchesText } from "../../../../../../packages/dev-os/src/views";
 
@@ -29,14 +29,18 @@ export default function KanbanBoardView({ cards, query, selectedCode, pending, o
   const visible = cards.filter(card => (!team || card.assignedTeam === team) && (!layer || card.layer === layer) &&
     matchesText([query], [card.cardCode, card.title, card.description, card.columnStatus, card.moduleCode]));
   return <section className="dev-os-view" aria-label="Kanban 2 Tim & AI">
-    <div className="dev-os-toolbar dev-os-viewbar">
+    <div className="dev-os-toolbar dev-os-viewbar dev-os-kanban-toolbar">
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-filters">
       <select aria-label="Filter tim Kanban" value={team} onChange={event => setTeam(event.target.value)}>
         <option value="">Semua tim</option>{assignedTeams.map(item => <option key={item}>{item}</option>)}
       </select>
       <select aria-label="Filter layer Kanban" value={layer} onChange={event => setLayer(event.target.value)}>
         <option value="">Semua layer</option>{kanbanLayers.map(item => <option key={item}>{item}</option>)}
       </select>
+      </div>
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-actions">
       <button className="dev-os-primary" type="button" onClick={() => dialog.current?.showModal()}><Plus size={15} /> Buat tiket</button>
+      </div>
     </div>
     {!visible.length && <p className="dev-os-empty">Tidak ada kartu yang cocok.</p>}
     <div className="dev-os-scroll">
@@ -60,7 +64,7 @@ export default function KanbanBoardView({ cards, query, selectedCode, pending, o
                 {kanbanStatuses.map(status => <option key={status}>{status}</option>)}
               </select>
               {onFix && <button className="dev-os-fix-trigger" type="button"
-                onClick={() => onFix({ selection: { kind: "card", item: card } })}>{fixLabel}</button>}
+                onClick={() => onFix({ selection: { kind: "card", item: card } })}><Wrench size={13} aria-hidden="true" /> Perbaiki</button>}
             </article>)}
           </section>;
         })}

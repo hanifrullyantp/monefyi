@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-27T00:05:38.997Z",
+  "updatedAt": "2026-12-27T07:30:40.568Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "ai_agent",
-      "assigneeName": "OpenCode — Penyelarasan builder Estimator",
+      "assigneeName": "Orchestrator — dev-os-reporter",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
-      "updatedAt": "2026-12-27T00:05:38.997Z",
+      "lastAgentSummary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+      "updatedAt": "2026-12-27T07:30:40.568Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]

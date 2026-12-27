@@ -1,31 +1,52 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-268bc9d9aa43b5c7",
+  "id": "track-e-0daff3fd42b728e0",
   "track": "E",
-  "generatedAt": "2026-12-27T00:05:38.997Z",
-  "actor": "OpenCode — Penyelarasan builder Estimator",
-  "summary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+  "generatedAt": "2026-12-27T07:30:40.568Z",
+  "actor": "Orchestrator — dev-os-reporter",
+  "summary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
   "moduleCodes": [
+    "01",
     "07"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    ".github/workflows/estimator-lp-deploy.yml"
+    "apps/landing/src/app/admin/readiness/page.tsx",
+    "apps/landing/src/components/admin/AdminLayoutClient.tsx"
   ],
   "evidence": [
     {
-      "path": ".github/workflows/estimator-lp-deploy.yml",
-      "claim": "Konfigurasi lokal runner; CI perlu mengonfirmasi deploy.",
+      "path": "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+      "claim": "Perbaikan aksesibilitas dan shell lokal, belum deploy; local_presence_only.",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/landing/src/app/admin/readiness/page.tsx",
+      "claim": "Perbaikan kontrol shell lokal, belum deploy; local_presence_only.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Validasi YAML",
-      "command": "ruby -ryaml -e 'YAML.parse_file(ARGV[0])' .github/workflows/estimator-lp-deploy.yml",
+      "name": "Landing typecheck setelah audit",
+      "command": "npm run typecheck --silent",
       "status": "passed",
       "exitCode": 0,
-      "output": "YAML valid."
+      "output": "Tidak ada output error"
+    },
+    {
+      "name": "Landing readiness SSR setelah audit",
+      "command": "npx tsx --test src/app/admin/readiness/page.ssr.test.tsx",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "2 tests passed"
+    },
+    {
+      "name": "git diff check",
+      "command": "git diff --check",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Tidak ada whitespace error"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -34,18 +55,16 @@
     "mode": "verify-auto",
     "gates": "verified_by_command_results"
   },
-  "featureIds": [
-    "07.mvp.04"
-  ],
+  "featureIds": [],
   "kanban": {
     "id": "track-e-dev-admin-governance",
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — Penyelarasan builder Estimator",
+    "assigneeName": "Orchestrator — dev-os-reporter",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
-    "updatedAt": "2026-12-27T00:05:38.997Z",
+    "lastAgentSummary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+    "updatedAt": "2026-12-27T07:30:40.568Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -869,6 +888,111 @@
       },
       "featureIds": [],
       "kanban": null,
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-0daff3fd42b728e0",
+      "track": "E",
+      "generatedAt": "2026-12-27T07:30:40.568Z",
+      "actor": "Orchestrator — dev-os-reporter",
+      "summary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+      "moduleCodes": [
+        "01",
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/app/admin/readiness/page.tsx",
+        "apps/landing/src/components/admin/AdminLayoutClient.tsx"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+          "claim": "Perbaikan aksesibilitas dan shell lokal, belum deploy; local_presence_only.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/landing/src/app/admin/readiness/page.tsx",
+          "claim": "Perbaikan kontrol shell lokal, belum deploy; local_presence_only.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing typecheck setelah audit",
+          "command": "npm run typecheck --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Tidak ada output error"
+        },
+        {
+          "name": "Landing readiness SSR setelah audit",
+          "command": "npx tsx --test src/app/admin/readiness/page.ssr.test.tsx",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "2 tests passed"
+        },
+        {
+          "name": "git diff check",
+          "command": "git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Tidak ada whitespace error"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+        "updatedAt": "2026-12-27T07:30:40.568Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
       "generatorCommands": [
         {
           "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -2661,6 +2785,168 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-7cb7323468277eec",
+      "track": "E",
+      "generatedAt": "2026-12-27T07:27:41.433Z",
+      "actor": "Orchestrator — dev-os-reporter",
+      "summary": "Perapian workspace Dev OS lokal: shell readiness full bleed, toolbar view, strip peringatan, stream laporan, matriks fixed, dan Inspector di Landing/Web. Typecheck, SSR/unit terfokus, test:froyek, serta build lokal lulus. E2E Playwright terisolasi belum lulus karena server Vite harness tersangkut saat transform dan tidak mengembalikan HTML. Perubahan belum deploy; readiness dipertahankan 52/100 dengan dua blocker kritis.",
+      "moduleCodes": [
+        "01",
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/app/admin/readiness/page.tsx",
+        "apps/landing/src/app/globals.css",
+        "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+        "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+        "apps/web/src/components/admin/developer-workspace/AutoReportStream.tsx",
+        "apps/web/src/components/admin/developer-workspace/FeatureTreeView.tsx",
+        "apps/web/src/components/admin/developer-workspace/KanbanBoardView.tsx",
+        "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
+        "apps/web/src/components/admin/developer-workspace/PriorityAlerts.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+        "apps/web/src/index.css",
+        "packages/dev-os/src/devOs.css",
+        "packages/dev-os/src/devOsViews.css",
+        "scripts/check-dev-os-e2e.mjs"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/app/admin/readiness/page.tsx",
+          "claim": "Perubahan layout lokal, belum deploy; local_presence_only.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "packages/dev-os/src/devOsViews.css",
+          "claim": "Toolbar dan matriks view lokal, belum deploy; local_presence_only.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "scripts/check-dev-os-e2e.mjs",
+          "claim": "Verifier viewport dan perilaku alert lokal; harness Vite belum lulus penuh.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing SSR dan unit terfokus",
+          "command": "npx tsx --test src/app/admin/readiness/page.ssr.test.tsx src/components/admin/developer-command-center/TopTelemetryBar.test.tsx src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/fixPrompt.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "9 tests passed"
+        },
+        {
+          "name": "Landing typecheck",
+          "command": "npm run typecheck --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Tidak ada output error"
+        },
+        {
+          "name": "Web typecheck",
+          "command": "npm run typecheck --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Tidak ada output error"
+        },
+        {
+          "name": "Landing test:froyek",
+          "command": "npm run test:froyek --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "37 tests passed"
+        },
+        {
+          "name": "Web Dev OS Vitest",
+          "command": "npx vitest run src/components/admin/developer-workspace/TopTelemetryBar.test.tsx src/components/admin/developer-workspace/devOsViews.test.tsx --reporter=dot",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "2 test files passed, 17 tests passed"
+        },
+        {
+          "name": "Landing build",
+          "command": "npm run build --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Next build selesai dan daftar route tercetak"
+        },
+        {
+          "name": "Web build",
+          "command": "npm run build --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite transform berjalan; output terakhir berisi peringatan Rollup zod, proses tool terhenti sebelum exit final"
+        },
+        {
+          "name": "Dev OS Playwright isolated",
+          "command": "node --input-type=module ... checkDevOs pada Landing/Web 1440x900 dan 1280x800",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Vite harness tersangkut saat transform/request; halaman tidak mengembalikan HTML, sehingga E2E belum terverifikasi"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perapian workspace Dev OS lokal: shell readiness full bleed, toolbar view, strip peringatan, stream laporan, matriks fixed, dan Inspector di Landing/Web. Typecheck, SSR/unit terfokus, test:froyek, serta build lokal lulus. E2E Playwright terisolasi belum lulus karena server Vite harness tersangkut saat transform dan tidak mengembalikan HTML. Perubahan belum deploy; readiness dipertahankan 52/100 dengan dua blocker kritis.",
+        "updatedAt": "2026-12-27T07:27:41.433Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

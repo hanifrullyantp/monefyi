@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Wrench } from "lucide-react";
 import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { needsPipeRepair } from "../../../../../../packages/dev-os/src/priorityAlerts";
 import { getActivePipeNodes, getBrokenPipeChains, getIsolatedPipeNodes, getQuickPipeChains, matchesText, type PipeChain, type PipeEdge } from "../../../../../../packages/dev-os/src/views";
@@ -79,11 +80,14 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
 
   const groups = [...new Set(chains.map(chain => chain.group))];
   return <section className="dev-os-view" aria-label="Peta Koneksi Pipa">
-    <div className="dev-os-viewbar dev-os-toolbar">
+    <div className="dev-os-viewbar dev-os-toolbar dev-os-pipe-toolbar">
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-primary">
       <div className="dev-os-segment" aria-label="Mode peta">
         <button type="button" aria-pressed={mode === "business"} onClick={() => {setMode("business"); setGroup("");}}>Alur Fitur Bisnis</button>
         <button type="button" aria-pressed={mode === "technical"} onClick={() => {setMode("technical"); setGroup("");}}>Peta Teknis Kode</button>
       </div>
+      </div>
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-filters">
       <select aria-label="Kelompok pipa" value={group} onChange={event => setGroup(event.target.value)}>
         <option value="">Semua kelompok</option>{groups.map(item => <option key={item}>{item}</option>)}
       </select>
@@ -91,13 +95,14 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
         {quickChains.map(chain => <button key={chain.id} type="button" aria-pressed={selected?.id === chain.id}
           onClick={() => onSelect(chain)}>{chain.title}</button>)}
       </div>}
-      <button type="button" aria-pressed={brokenOnly} onClick={() => { setBrokenOnly(value => !value); setGroup(""); }}>BELUM NYAMBUNG / PUTUS</button>
+      <button type="button" className="dev-os-pipe-toggle" aria-pressed={brokenOnly} onClick={() => { setBrokenOnly(value => !value); setGroup(""); }}>BELUM NYAMBUNG / PUTUS</button>
       <label className="dev-os-toolbar"><input type="checkbox" checked={gaps} onChange={event => setGaps(event.target.checked)} /> Perlu diperiksa</label>
+      </div>
       <div className="dev-os-toolbar dev-os-legend">{Object.entries(color).map(([label, shade]) => <span key={label}><i style={{ backgroundColor: shade }} />{label}</span>)}</div>
     </div>
     {!visible.length && <p className="dev-os-empty" role="status">Tidak ada koneksi yang cocok dengan filter.{selected && " Menampilkan rantai yang dipilih."}</p>}
     {shown.length > 0 && <>
-      <div className="dev-os-wire-picker">
+       <div className="dev-os-wire-picker dev-os-pipe-row">
         <label>Rantai koneksi
           <select ref={picker} aria-label="Rantai koneksi" value={selected?.id ?? visible[0]?.id ?? ""} onChange={event => {
             const next = chains.find(chain => chain.id === event.target.value);
@@ -108,8 +113,8 @@ export default function PipeGraphView({ graphs, query, selectedId, onSelect, onF
           </select>
         </label>
         <button type="button" onClick={() => { if (shown[0]) onSelect(shown[0]); }}>Periksa rantai</button>
-        {onFix && shown.filter(needsPipeRepair).map(item => <button key={item.id} type="button"
-          onClick={() => onFix({ selection: { kind: "pipe", item } })}>{fixLabel}</button>)}
+         {onFix && shown.filter(needsPipeRepair).map(item => <button key={item.id} type="button" className="dev-os-fix-trigger"
+           title={fixLabel} aria-label={fixLabel} onClick={() => onFix({ selection: { kind: "pipe", item } })}><Wrench size={13} aria-hidden="true" /> Perbaiki</button>)}
       </div>
       <div className="dev-os-graph-scroll" ref={scroll}>
         <div className="dev-os-graph" ref={stage}>

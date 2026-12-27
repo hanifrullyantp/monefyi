@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T00:05:38.997Z",
-  "updatedBy": "OpenCode — Penyelarasan builder Estimator",
+  "updatedAt": "2026-12-27T07:30:40.568Z",
+  "updatedBy": "Orchestrator — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -409,6 +409,20 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-0daff3fd42b728e0"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Perapian workspace Dev OS lokal: shell readiness full bleed, toolbar view, strip peringatan, stream laporan, matriks fixed, dan Inspector di Landing/Web. Typecheck, SSR/unit terfokus, test:froyek, serta build lokal lulus. E2E Playwright terisolasi belum lulus karena server Vite harness tersangkut saat transform dan tidak mengembalikan HTML. Perubahan belum deploy; readiness dipertahankan 52/100 dengan dua blocker kritis.",
+          "scoreAfter": null,
+          "reportId": "track-e-7cb7323468277eec"
+        },
         {
           "date": "2026-12-26",
           "agent": "OpenCode — Koreksi alur Vercel Estimator",
@@ -1711,6 +1725,20 @@
       "agentHistory": [
         {
           "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-0daff3fd42b728e0"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Perapian workspace Dev OS lokal: shell readiness full bleed, toolbar view, strip peringatan, stream laporan, matriks fixed, dan Inspector di Landing/Web. Typecheck, SSR/unit terfokus, test:froyek, serta build lokal lulus. E2E Playwright terisolasi belum lulus karena server Vite harness tersangkut saat transform dan tidak mengembalikan HTML. Perubahan belum deploy; readiness dipertahankan 52/100 dengan dua blocker kritis.",
+          "scoreAfter": null,
+          "reportId": "track-e-7cb7323468277eec"
+        },
+        {
+          "date": "2026-12-27",
           "agent": "OpenCode — Penyelarasan builder Estimator",
           "summary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
           "scoreAfter": null,
@@ -2979,6 +3007,24 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-27",
+      "moduleCode": "ALL",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] Tindak lanjut audit layout Dev OS: sidebar desktop tersembunyi kini inert agar tidak menerima fokus, shell readiness menghapus padding induk yang memotong viewport, dan AdminTopBar mobile tetap tersedia untuk membuka drawer. Skor readiness tetap 52/100 dengan dua blocker kritis; perubahan masih lokal dan belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-0daff3fd42b728e0"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "ALL",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] Perapian workspace Dev OS lokal: shell readiness full bleed, toolbar view, strip peringatan, stream laporan, matriks fixed, dan Inspector di Landing/Web. Typecheck, SSR/unit terfokus, test:froyek, serta build lokal lulus. E2E Playwright terisolasi belum lulus karena server Vite harness tersangkut saat transform dan tidak mengembalikan HTML. Perubahan belum deploy; readiness dipertahankan 52/100 dengan dua blocker kritis.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-7cb7323468277eec"
+    },
     {
       "date": "2026-12-27",
       "moduleCode": "07",

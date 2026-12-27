@@ -103,7 +103,7 @@ export default function DeveloperCommandCenter() {
     const nextView = viewBySelection[next.kind];
     setSelections(previous => ({ ...previous, [nextView]: next }));
     setView(nextView);
-    setCollapsed(false);
+    if (typeof window === "undefined" || window.matchMedia("(min-width: 801px)").matches) setCollapsed(false);
     setDraftTeam("unassigned");
   }
 
@@ -237,7 +237,7 @@ export default function DeveloperCommandCenter() {
     <div className="dev-os-frame" data-collapsed={collapsed}>
       <main className="dev-os-main">
         <section className="dev-os-guide"><Lightbulb size={17} />
-          <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><small>Kesiapan Sambungan End-to-End {INTEGRATION.siap}/{INTEGRATION.total} ({INTEGRATION.persentaseSiap}%) · Alur terlemah {INTEGRATION.bottleneckFlow} · Blocker {blockerIds.join(" · ")}</small></div>
+          <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><details><summary>Ringkasan KPI dan arti data</summary><small>Kesiapan Sambungan End-to-End {INTEGRATION.siap}/{INTEGRATION.total} ({INTEGRATION.persentaseSiap}%) · Alur terlemah {INTEGRATION.bottleneckFlow} · Blocker {blockerIds.join(" · ")}</small><small>Raw adalah skor sebelum cap; capReason menjelaskan batas yang aktif. Titik bukti mewakili tampilan, server, data/RLS, deploy, dan tes.</small></details></div>
         </section>
         {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}
           revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}

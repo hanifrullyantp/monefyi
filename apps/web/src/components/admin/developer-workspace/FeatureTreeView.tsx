@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Search, Wrench } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fixLabel, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { evidenceLayers, getVisibleFeatureRows, type FeatureNode, type Selection } from "../../../../../../packages/dev-os/src/views";
@@ -28,18 +28,25 @@ export default function FeatureTreeView({ roots, query, selection, onSelect, onF
     return next;
   });
   return <section className="dev-os-view" aria-label="Pohon Fitur & Matriks">
-    <div className="dev-os-toolbar dev-os-viewbar">
+    <div className="dev-os-viewbar dev-os-toolbar dev-os-view-toolbar">
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-primary">
       <label className="dev-os-search"><Search size={15} />
         <input aria-label="Cari pohon fitur" placeholder="Cari fitur atau file…" value={local} onChange={event => setLocal(event.target.value)} />
       </label>
+      </div>
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-filters">
       <select aria-label="Filter bukti fitur" value={status} onChange={event => setStatus(event.target.value as typeof status)}>
         <option value="">Semua status</option><option value="capped">Cap aktif</option><option value="ready">MVP siap</option>
       </select>
+      <span className="dev-os-pill" data-tone={status ? "amber" : "muted"}>{status === "capped" ? "Tertahan lokal" : status === "ready" ? "MVP siap" : "Semua node"}</span>
+      </div>
+      <div className="dev-os-toolbar-zone dev-os-toolbar-zone-actions">
       <button type="button" disabled={filtering} onClick={() => setExpanded(new Set(allIds))}>Buka cabang utama</button>
       <button type="button" disabled={filtering} onClick={() => setExpanded(new Set())}>Lipat semua</button>
+      </div>
     </div>
     <div className="dev-os-scroll">
-      <table className="dev-os-matrix">
+      <table className="dev-os-matrix dev-os-fixed-matrix">
         <thead><tr><th>Struktur fitur / modul</th>{evidenceLayers.map(([, label]) => <th key={label}>{label}</th>)}<th>Status</th><th>Skor Jujur</th></tr></thead>
         <tbody>{rows.map(({ node, depth, moduleCode, expanded: open }) => {
           const selected = selection?.kind === "feature" && selection.item.id === node.id;
@@ -61,8 +68,8 @@ export default function FeatureTreeView({ roots, query, selection, onSelect, onF
               {node.capReason ? "CAP AKTIF" : node.mvpStatus ?? node.stage ?? (node.mvpReady ? "MVP siap" : "—")}
             </span></td>
             <td className="dev-os-mono">{node.score == null ? "—" : node.score + "/100"}
-              {onFix && node.score != null && node.score < 85 && <button className="dev-os-fix-trigger" type="button"
-                onClick={() => onFix({ selection: { kind: "feature", item: node, moduleCode } })}>{fixLabel}</button>}
+                {onFix && node.score != null && node.score < 85 && <button className="dev-os-fix-trigger" type="button" title={fixLabel} aria-label={fixLabel}
+                 onClick={() => onFix({ selection: { kind: "feature", item: node, moduleCode } })}><Wrench size={13} aria-hidden="true" /> Perbaiki</button>}
             </td>
           </tr>;
         })}</tbody>

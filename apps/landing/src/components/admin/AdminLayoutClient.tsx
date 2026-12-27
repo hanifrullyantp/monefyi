@@ -37,6 +37,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const [isGlobalAiConfigOpen, setIsGlobalAiConfigOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const isReadinessRoute = pathname === "/admin/readiness";
   const isAdminSidebarOpen = useUIStore((s) => s.isAdminSidebarOpen);
   const adminTheme = useUIStore((s) => s.adminTheme);
   const isLoginRoute =
@@ -87,9 +88,16 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         {/* Floating In-App System Toast */}
         <AdminInAppToast />
 
-        <div className="flex-1 flex relative">
+        <div className={cn("flex-1 flex relative min-h-0", isReadinessRoute && "h-screen")}>
           {/* Desktop Sidebar (Selalu ada: w-64 jika terbuka, w-16 icon-only jika ciut) */}
-          <div className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out">
+          <div
+            className={cn(
+              "hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out",
+              isReadinessRoute && !isAdminSidebarOpen && "-translate-x-full pointer-events-none"
+            )}
+            aria-hidden={isReadinessRoute && !isAdminSidebarOpen}
+            inert={isReadinessRoute && !isAdminSidebarOpen ? true : undefined}
+          >
             <Sidebar />
           </div>
 
@@ -112,18 +120,18 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
           {/* Main Content Area */}
           <div
             className={cn(
-              "flex-1 transition-all duration-300 ease-in-out min-w-0 pb-24 lg:pb-8",
-              isAdminSidebarOpen ? "lg:ml-64" : "lg:ml-16"
+              "flex-1 transition-all duration-300 ease-in-out min-w-0 min-h-0",
+              isReadinessRoute ? (isAdminSidebarOpen ? "lg:ml-64" : "lg:ml-0") : "pb-24 lg:pb-8"
             )}
           >
             {/* Top Bar Terpadu: Nama Halaman, Status Koneksi API (Mayar, Meta, WA, AI), Test Koneksi */}
-            <AdminTopBar
-              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-            />
+            <div className={isReadinessRoute ? "lg:hidden" : undefined}>
+              <AdminTopBar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
+            </div>
             {/* Mayar Payment Gateway Status & Alert Banner */}
-            <MayarStatusBanner />
+            <div className={isReadinessRoute ? "lg:hidden" : undefined}><MayarStatusBanner /></div>
 
-            <main className="min-h-screen">{children}</main>
+            <main className={cn("min-h-0", isReadinessRoute && "h-full overflow-hidden")}>{children}</main>
           </div>
         </div>
 
