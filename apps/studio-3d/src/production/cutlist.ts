@@ -19,6 +19,7 @@ export interface CutPlan {
   profile: ProfileKey; barLen: number; bars: CutBar[]; pieceCount: number; lengthMm: number; wastePct: number; groups: CutGroup[];
   /** Jumlah batang yang dibeli: maksimum antara hasil potong optimal dan aturan standar +5% waste. */
   buy: number; standard: number;
+  concrete_existing?: boolean;
 }
 
 const needOf = (len: number, barLen: number) => Math.min(len + KERF, barLen);
@@ -83,7 +84,7 @@ export function planCuts(res: FrameResult, barLen = BAR_MM): CutPlan[] {
 
 /** Daftar potong hollow dari part kanonik yang juga dipakai renderer produksi. */
 export function planPartCuts(parts: ProductionPart[], barLen = BAR_MM): CutPlan[] {
-  const bars = parts.filter((part) => part.kind === 'bar');
+  const bars = parts.filter((part) => part.kind === 'bar' && !part.concrete_existing);
   const units = [...new Set(bars.map((part) => part.unitId))];
   const blocks: FrameBlock[] = units.map((unitId) => ({
     id: unitId, kind: 'standalone', label: bars.find((part) => part.unitId === unitId)?.itemTag ?? unitId,

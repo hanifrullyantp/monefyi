@@ -18,7 +18,7 @@ const DEMO: WizardInput = {
   shape: 'L', lengths: { left: 270, back: 390, right: 240, front: 360 }, island: false, islandDims: { w: 150, d: 90 },
   sink: { enabled: true, wallId: 'back', fromCorner: 150 }, cooktop: { enabled: true, wallId: 'back', fromCorner: 270 }, fridge: { enabled: true, wallId: 'left', fromCorner: 0 }, electronic: { enabled: true, wallId: 'left', fromCorner: 100 },
   options: { magiccom: true, dispenser: false, microwave: true, bar: false, dishRack: true, spiceRack: true, gasRack: true },
-  style: null, material: { doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'granit_hitam', handleType: 'bar', handleColor: '#1A1A1A', led: true },
+  style: null, material: { doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'marble_putih', handleType: 'gola', handleColor: '#1A1A1A', led: true },
 };
 
 export function Landing() {

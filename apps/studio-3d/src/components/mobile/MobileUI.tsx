@@ -29,7 +29,7 @@ import { MobileMenuBody, MobileMenuHeader } from './MobileMenu';
 function openToggle() {
   const st = useStore.getState();
   if (st.selectedIds.length) { const all = st.selectedIds.every((id) => st.openIds.includes(id)); st.toggleOpenMode(); toast(all ? `Menutup ${st.selectedIds.length} kabinet terpilih` : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info'); }
-  else { const will = !st.openIds.length; st.toggleOpenMode(); toast(will ? 'Membuka semua' : 'Menutup semua', 'info'); }
+  else toast('Pilih kabinet dahulu', 'info');
 }
 
 /** Topbar mobile: baris 1 tetap (tanpa scroll horizontal), baris 2 kontekstual dengan scroll internal snap. */
@@ -107,7 +107,6 @@ export function MobileTopbar() {
           {pill(<Share2 size={14} />, 'Share', () => window.dispatchEvent(new Event('intero:openShare')))}
           {pill(<Settings2 size={14} />, 'Props', () => s.ui({ mobileSheet: 'props' }))}
           {pill(<Ruler size={14} />, 'Dimensi', () => { s.setDim({ showDimensions: true }); s.ui({ showDimPanel: true }); })}
-          {pill(<Wrench size={14} />, s.uiMode === 'simple' ? 'Simple' : 'Advanced', () => s.setUiMode(s.uiMode === 'simple' ? 'advanced' : 'simple'))}
         </div>
       )}
     </div>
@@ -205,7 +204,7 @@ function Drawers({ legacyActions = true }: { legacyActions?: boolean }) {
       <Sec>Proyek</Sec>
       <div className="px-4 pb-4 flex flex-col gap-3">
         <Field label="Nama proyek"><input className="input" value={s.projectName} disabled={readOnly} onChange={(e) => s.setProjectName(e.target.value)} /></Field>
-        <Field label="Tinggi total kabinet"><DragNumber value={s.settings.globalCabinetHeight} min={1800} max={3200} step={10} disabled={readOnly} onDragStart={s.pushHistory} onChange={(v, c) => { if (c) s.setGlobalHeight(v); }} /></Field>
+        <Field label="Total Tinggi Kabinet"><DragNumber value={s.settings.globalCabinetHeight} min={1800} max={3200} step={10} disabled={readOnly} onDragStart={s.pushHistory} onChange={(v, c) => { if (c) s.setGlobalHeight(v); }} /></Field>
         <Toggle label="Lampu LED" checked={s.lightsOn} onChange={() => s.toggleLights()} />
         <Toggle label="Orang beranimasi" checked={s.showPeople} onChange={(v) => s.setShowPeople(v)} />
       </div>
@@ -253,7 +252,6 @@ function ToolsGrid() {
       </div>
     );
   }
-  const adv = (fn: () => void) => () => { if (s.uiMode === 'simple') { toast('Fitur ini tersedia di Mode Advanced.', 'info', { label: 'Beralih', onClick: () => s.setUiMode('advanced') }); return; } fn(); };
   return (
     <div className="p-3 flex flex-col gap-3 overflow-y-auto h-full">
       <div className="m-tools-grid">{TOOL_TILES.map((t) => tile(t.id, t.icon, t.label, () => { s.setTool(t.id); s.ui({ mobileSheet: null }); }, s.tool === t.id, readOnly && !!t.edit))}</div>
@@ -262,8 +260,8 @@ function ToolsGrid() {
         {tile('copy', <Copy size={20} />, 'Copy', () => { s.copy(); toast('Disalin', 'info'); }, false, readOnly || !has)}
         {tile('paste', <ClipboardPaste size={20} />, 'Paste', () => s.paste(), false, readOnly || !s.clipboard.length)}
         {tile('dup', <CopyPlus size={20} />, 'Duplicate', () => s.duplicateItems(s.selectedIds), false, readOnly || !has)}
-        {tile('mirror', <FlipHorizontal2 size={20} />, 'Mirror', adv(() => { s.ui({ dialog: { kind: 'mirror' }, mobileSheet: null }); }), false, readOnly || !has)}
-        {tile('array', <Grid2X2 size={20} />, 'Array', adv(() => { s.ui({ dialog: { kind: 'array' }, mobileSheet: null }); }), false, readOnly || !has)}
+        {tile('mirror', <FlipHorizontal2 size={20} />, 'Mirror', () => s.ui({ dialog: { kind: 'mirror' }, mobileSheet: null }), false, readOnly || !has)}
+        {tile('array', <Grid2X2 size={20} />, 'Array', () => s.ui({ dialog: { kind: 'array' }, mobileSheet: null }), false, readOnly || !has)}
         {tile('align', <AlignHorizontalJustifyCenter size={20} />, 'Align', () => s.ui({ mobileSheet: 'props' }), false, readOnly || s.selectedIds.length < 2)}
         {tile('del', <Trash2 size={20} />, 'Delete', () => s.removeItems(s.selectedIds), false, readOnly || !has)}
       </div>
@@ -379,7 +377,6 @@ function Fab() {
         {item(<Ruler size={19} />, s.showDimensions ? 'Sembunyikan dimensi' : 'Tampilkan dimensi', () => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }, s.showDimensions)}
         {item(<Smartphone size={19} />, 'AR Preview', () => s.ui({ showAr: true }))}
         {item(s.theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />, s.theme === 'dark' ? 'Tema terang' : 'Tema gelap', () => s.setTheme(s.theme === 'dark' ? 'light' : 'dark'))}
-        {item(<Wrench size={19} />, s.uiMode === 'simple' ? 'Mode Simple → Advanced' : 'Mode Advanced → Simple', () => s.setUiMode(s.uiMode === 'simple' ? 'advanced' : 'simple'))}
       </div>)}
       <button className="m-fab" onClick={() => setOpen(!open)} aria-label="Aksi cepat">{open ? <X size={22} /> : <MoreVertical size={22} />}</button>
     </div>
@@ -417,7 +414,7 @@ export function MobileChrome() {
       <nav className="m-bnav" aria-label="Navigasi Arsitek Rumah 3D">
         <button type="button" className={`m-tab ${sheet === 'props' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: sheet === 'props' ? null : 'props' })}><Settings2 size={21} /><span>Ruang &amp; Fasad</span></button>
         <button type="button" className={`m-tab ${sheet === 'tools' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: sheet === 'tools' ? null : 'tools' })}><Wrench size={21} /><span>Alat 3D</span></button>
-        <button type="button" className="m-open" style={{ background: 'var(--brand-primary)' }} onClick={() => s.ui({ showHouseWizard: true })} aria-label="Wizard Rumah"><Wand2 size={25} /></button>
+        <button type="button" className="m-open" style={{ background: 'var(--brand-primary)' }} onClick={s.toggleAllDoors} aria-label="Buka atau tutup pintu"><DoorOpen size={25} /></button>
         <button type="button" className={`m-tab ${s.showAiChat ? 'active' : ''}`} onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Box size={21} /><span>AI Arsitek</span></button>
         <button type="button" className={`m-tab ${sheet === 'view' ? 'active' : ''}`} onClick={() => s.ui({ mobileSheet: sheet === 'view' ? null : 'view' })}><Eye size={21} /><span>Tampilan</span></button>
       </nav>
@@ -431,7 +428,7 @@ export function MobileChrome() {
         <button type="button" className="m-tab" onClick={() => s.redo()} disabled={!hasRedo} aria-label="Redo"><Redo2 size={21} /><span>Redo</span></button>
         <button type="button" className="m-tab" onClick={() => s.ui({ showAiChat: !s.showAiChat })} aria-label="AI Edit"><Wand2 size={21} /><span>AI</span></button>
         <button type="button" className="m-tab" onClick={() => s.setAppMode('production')} aria-label="Produksi"><Factory size={21} /><span>Produksi</span></button>
-        <button type="button" className="m-tab" onClick={() => s.setUiMode('advanced')} aria-label="Mode Advanced"><Wrench size={21} /><span>Advanced</span></button>
+        <button type="button" className="m-tab" onClick={s.toggleAllDoors} aria-label="Buka atau tutup pintu"><DoorOpen size={21} /><span>Pintu</span></button>
       </nav>
     );
   }

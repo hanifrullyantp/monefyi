@@ -136,5 +136,5 @@ describe('real project MEP conversion and drawing', () => {
       mep.dispose();
     }
     console.log(JSON.stringify(rows));
-  }, 30000);
+  });
 });

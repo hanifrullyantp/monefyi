@@ -6,6 +6,8 @@ import { deserializeCommandLog, pushLog, redoLog, serializeCommandLog, undoLog, 
 import { cabinetSig, planReconcile } from '../src/projectdoc/reconcile';
 import { createEmptyProjectDoc, parseProjectDoc, type ProjectDoc } from '../src/projectdoc/schema';
 import { cancelDocArm, flushDocHistory, sameScene } from '../src/projectdoc/session';
+import { commitGeneratedLayout } from '../src/engine/commit-layout';
+import { briefToWizardInput, DEFAULT_ROOM_BRIEF } from '../src/ai/room-brief';
 import { useStore } from '../src/store';
 import type { Item, Materials, ProjectData, ProjectSettings } from '../src/types';
 
@@ -230,6 +232,44 @@ describe('store di belakang flag', () => {
     expect(useStore.getState().walls).toHaveLength(1);
     useStore.getState().redo();
     expect(useStore.getState().items.length).toBe(1);
+    useStore.getState().undo();
+    useStore.getState().undo();
+    expect(useStore.getState().walls).toEqual([]);
+  });
+
+  it.each([false, true])('Generate Dapur menjadi satu langkah undo/redo dengan ProjectDoc %s', (enabled) => {
+    flag(enabled);
+    useStore.getState().newProject('Sebelumnya');
+    const before = [{ id: 'left', name: 'Dinding Kiri', start: { x: 0, z: 0 }, end: { x: 2400, z: 0 } }];
+    useStore.getState().setWalls(before);
+    useStore.getState().addItem({ type: 'base', dims: { w: 600, h: 850, d: 600 }, wallId: 'left', position: { x: 300, y: 0, z: 300 } });
+    useStore.getState().undo();
+    const history = () => {
+      const state = useStore.getState();
+      return enabled ? { past: state.docPast, future: state.docFuture } : { past: state.past, future: state.future };
+    };
+    expect(history().past).toHaveLength(1);
+    expect(history().future).toHaveLength(1);
+    const kernelScene = {
+      version: '2.0' as const, name: 'Kernel Sebelumnya', units: 'm' as const,
+      materials: {}, nodes: [], booleans: [], lights: [], sections: [],
+    };
+    useStore.setState({ kernelScene, dirty: false });
+
+    commitGeneratedLayout(briefToWizardInput(DEFAULT_ROOM_BRIEF));
+    const generatedCount = useStore.getState().items.length;
+    expect(generatedCount).toBeGreaterThan(0);
+    expect(useStore.getState().dirty).toBe(true);
+    expect(history().past).toHaveLength(2);
+    expect(history().future).toHaveLength(0);
+
+    useStore.getState().undo();
+    expect(useStore.getState().items).toHaveLength(0);
+    expect(useStore.getState().walls).toEqual(before);
+    expect(useStore.getState().kernelScene).toEqual(kernelScene);
+    useStore.getState().redo();
+    expect(useStore.getState().items).toHaveLength(generatedCount);
+    expect(useStore.getState().kernelScene).toBeNull();
     useStore.getState().undo();
     useStore.getState().undo();
     expect(useStore.getState().walls).toEqual([]);

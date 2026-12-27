@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
@@ -6,6 +7,7 @@ import * as esbuild from 'esbuild';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STUDIO_DIR = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(STUDIO_DIR, 'api', '_bundles');
+const require = createRequire(import.meta.url);
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -29,6 +31,8 @@ await esbuild.build({
   format: 'esm',
   target: 'node20',
   packages: 'external',
+  // Bundle this CommonJS package so ESM callers can use its named exports.
+  alias: { 'lz-string': require.resolve('lz-string') },
 });
 
 console.log('Built unified MCP API ESM bundle in api/_bundles/server.mjs');

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, DoorOpen, Eye, Link2, MoveDiagonal2, Palette, Settings2, GripHorizontal, Layers as LayersIcon, X } from 'lucide-react';
+import { DoorOpen, Eye, Link2, MoveDiagonal2, GripHorizontal, X, ClipboardList, CookingPot, Layers as LayersIcon, Ruler, Palette, Lightbulb } from 'lucide-react';
 import { useStore } from '../../store';
 import { TopToolbar, fileActions } from './TopToolbar';
 import { UnifiedToolDock } from './UnifiedToolDock';
@@ -9,13 +9,11 @@ import { ComponentLibrary } from './ComponentLibrary';
 import { PropertiesPanel } from './PropertiesPanel';
 import { LayersPanel } from './LayersPanel';
 import { MaterialPanel } from './MaterialPanel';
-import { ViewControls, StatusBar } from './ViewControls';
-import { StartChat } from './StartChat';
+import { StatusBar } from './ViewControls';
 import { Wizard } from './Wizard';
 import { ComponentBuilder } from './ComponentBuilder';
 import { DragNumber, Field, Modal, Select, toast, useIsMobile } from '../ui';
-import { listHouseScenes, listMyComponents, loadDraft, loadHouseSceneDraft, loadPrices, loadProjectDocDraft, saveDraft, saveHouseSceneDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
-import { toProjectData } from '../../projectdoc/adapter';
+import { listHouseScenes, listMyComponents, loadDraft, loadHouseSceneDraft, loadPrices, saveDraft, saveHouseSceneDraft, saveLocalProject, saveProjectDocDraft } from '../../lib/persistence';
 import { isProjectDocV1Enabled } from '../../projectdoc/flag';
 import { parseSceneV2 } from '../../kernel/scene';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -26,8 +24,7 @@ import { getOpenShare, updateProjectShare } from '../../lib/share-link';
 import { loadCatalog, saveCatalog, PRESET_CATALOG } from '../../lib/catalog';
 import { COLOR_PRESETS } from '../../lib/constants';
 import type { DoorMaterial } from '../../types';
-import { timeAgo } from '../../lib/utils';
-import { isFroyekStudioMode, scopedStudioStorageKey } from '../../lib/froyekBrand';
+import { scopedStudioStorageKey } from '../../lib/froyekBrand';
 import { generateArchitecturalHouse } from '../../architecture/geometry';
 import { decodeAutoImportHash, isAutoImportLocation } from '../../lib/autoImport';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
@@ -43,6 +40,7 @@ import { teamSession } from '../../lib/team-session';
 import { forgetShareUrl } from '../../lib/share-link';
 import { AiAssistant } from './AiAssistant';
 import { RenderAi } from './RenderAi';
+import { StartupModal } from './StartupModal';
 
 import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
@@ -54,28 +52,51 @@ import { McpInstallModal } from '../architecture/McpInstallModal';
 import { parseFroyekLaunchParams } from '../../architecture/bridgeRuntime';
 import { emitActiveRenderReady } from '../../architecture/bridgeRuntime';
 import { activeScenario } from '../../production/hpp';
+import { SETTING_CATEGORIES, filterSettings } from '../../lib/settingRegistry';
+import type { SettingCategoryId } from '../../lib/settingRegistry';
 import { hppTotals } from '../../production/hpp2';
 
 export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   const s = useStore();
   const isMobile = useIsMobile();
-  const [draft, setDraft] = useState<{ savedAt: number; name: string; count: number } | null>(null);
-  const [startChat, setStartChat] = useState(false);
-  const [sidebarTab, setSidebarTab] = useState<'props' | 'layers' | 'material'>('props');
-  const checked = useRef(false);
+  const [activeRail, setActiveRail] = useState<SettingCategoryId | null>(null);
+  const [settingSearch, setSettingSearch] = useState('');
+  const [spotlightSetting, setSpotlightSetting] = useState<string | null>(null);
+  const [settingVisit, setSettingVisit] = useState(0);
+  const toolbarDockRef = useRef<HTMLDivElement>(null);
 
-  // Draft restore + komponen kustom
   useEffect(() => {
-    const dismiss = () => setDraft(null);
-    window.addEventListener('intero:projectLoaded', dismiss);
-    return () => window.removeEventListener('intero:projectLoaded', dismiss);
+    function openSetting(event: Event) {
+      const setting = (event as CustomEvent<ReturnType<typeof filterSettings>[number]>).detail;
+      setSettingSearch('');
+      setActiveRail(setting.category);
+      setSpotlightSetting(setting.id);
+      setSettingVisit((visit) => visit + 1);
+    }
+    window.addEventListener('studio:open-setting', openSetting);
+    return () => window.removeEventListener('studio:open-setting', openSetting);
   }, []);
 
   useEffect(() => {
-    if (checked.current) return; checked.current = true;
+    if (!spotlightSetting || !activeRail) return;
+    const panel = document.querySelector('.right-studio-panel');
+    const target = panel?.querySelector<HTMLElement>(`[data-setting="${spotlightSetting}"]`);
+    if (!target) return;
+    const control = target.matches('button, input, select, textarea')
+      ? target
+      : target.querySelector<HTMLElement>('input, select, textarea') ?? target.querySelector<HTMLElement>('button');
+    target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    (control ?? target).focus({ preventScroll: true });
+    const timer = window.setTimeout(() => setSpotlightSetting(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [activeRail, settingVisit, spotlightSetting]);
+
+  useEffect(() => {
     listMyComponents().then((c) => { if (c.length) useStore.getState().setCustomComponents(c); });
     loadPrices().then((p) => { if (p) useStore.getState().ui({ prices: p }); });
     loadCatalog().then((c) => { useStore.getState().ui({ catalog: c }); if (!c.some((x) => x.id === PRESET_CATALOG[0].id)) void saveCatalog(PRESET_CATALOG); });
+    if (useStore.getState().showStartupModal) return;
+    let cancelled = false;
     const isArchBridgeLaunch = () => {
       const st = useStore.getState();
       if (st.shareMode || st.houseScene || st.designDomain === 'architecture' || st.froyekSession.connected || st.froyekSession.sessionNonce) {
@@ -90,11 +111,11 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       if (useStore.getState().importedSessionLock) return;
       const savedHouse = await loadHouseSceneDraft('draft') ?? (await listHouseScenes())[0];
       const cur = useStore.getState();
-      if (cur.importedSessionLock || cur.houseScene || cur.showImportJson || cur.items.length) return;
+      if (cancelled || cur.showStartupModal || cur.importedSessionLock || cur.houseScene || cur.showImportJson || cur.items.length) return;
       const restoreKernel = async () => {
         const d = await loadDraft();
         const ks = d?.data.kernelScene ? parseSceneV2(d.data.kernelScene).scene : null;
-        if (ks && !useStore.getState().kernelScene) useStore.getState().setKernelScene(ks, { history: false });
+        if (!cancelled && !useStore.getState().showStartupModal && ks && !useStore.getState().kernelScene) useStore.getState().setKernelScene(ks, { history: false });
       };
       if (savedHouse) {
         cur.loadHouseScene(savedHouse.scene);
@@ -129,56 +150,46 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     }
     if (isArchBridgeLaunch()) {
       const hasParentHost = typeof window !== 'undefined' && (Boolean(window.opener) || window.parent !== window);
-      if (!hasParentHost && !useStore.getState().houseScene) {
+      if (!hasParentHost && !useStore.getState().houseScene && !useStore.getState().showStartupModal) {
         void ensureStarterHouse();
-        return;
+        return () => { cancelled = true; };
       }
       const bridgeWait = window.setTimeout(() => {
         const cur = useStore.getState();
-        if (!cur.importedSessionLock && !cur.houseScene && !cur.froyekSession.connected) {
+        if (!cur.showStartupModal && !cur.importedSessionLock && !cur.houseScene && !cur.froyekSession.connected) {
           void ensureStarterHouse();
         }
       }, 1500);
-      return () => window.clearTimeout(bridgeWait);
+      return () => { cancelled = true; window.clearTimeout(bridgeWait); };
     }
-    if (isFroyekStudioMode()) {
-      void ensureStarterHouse();
-      return;
-    }
-    const offerLegacy = () => loadDraft().then((d) => {
-      if (isArchBridgeLaunch() || useStore.getState().importedSessionLock) return;
-      if (d && (d.data.cabinets.length || d.data.kernelScene)) setDraft({ savedAt: d.savedAt, name: d.data.projectName, count: d.data.cabinets.length || 1 });
-      else if (!useStore.getState().items.length) setStartChat(true);
-    });
-    if (isProjectDocV1Enabled()) {
-      loadProjectDocDraft().then((bundle) => {
-        if (isArchBridgeLaunch() || useStore.getState().importedSessionLock) return;
-        if (bundle && (bundle.doc.items.length || toProjectData(bundle.doc).kernelScene)) setDraft({ savedAt: bundle.savedAt, name: bundle.doc.meta.nama, count: bundle.doc.items.length || 1 });
-        else void offerLegacy();
-      });
-    } else offerLegacy();
   }, []);
   // Peer-to-peer live sync: snapshots stay between browsers on their direct WebRTC data channel.
   useEffect(() => {
     let remoteApplying = false;
     let sendTimer: ReturnType<typeof setTimeout> | null = null;
-    teamSession.onSnapshot((data) => {
-      remoteApplying = true;
+    const sendInterior = () => {
       const st = useStore.getState();
+      if (st.designDomain === 'interior' && !st.froyekSession.readOnly && st.shareMode !== 'view') teamSession.sendProject(st.toProjectData());
+    };
+    teamSession.onSnapshot((data) => {
+      const st = useStore.getState();
+      if (st.designDomain !== 'interior' || st.froyekSession.readOnly || st.shareMode === 'view') return;
+      remoteApplying = true;
       st.loadProject(data);
       useStore.setState({ dirty: true });
       window.setTimeout(() => { remoteApplying = false; }, 0);
     });
     const unsubscribeStore = useStore.subscribe((st, prev) => {
       if (remoteApplying || !teamSession.connected) return;
-      const changed = st.items !== prev.items || st.walls !== prev.walls || st.settings !== prev.settings || st.projectName !== prev.projectName || st.dimensions !== prev.dimensions || st.customComponents !== prev.customComponents || st.kernelScene !== prev.kernelScene;
+      const changed = st.items !== prev.items || st.walls !== prev.walls || st.settings !== prev.settings || st.projectName !== prev.projectName || st.dimensions !== prev.dimensions || st.customComponents !== prev.customComponents || st.materialCatalog !== prev.materialCatalog || st.hiddenPeople !== prev.hiddenPeople || st.kernelScene !== prev.kernelScene;
       if (!changed) return;
       if (sendTimer) clearTimeout(sendTimer);
-      sendTimer = setTimeout(() => teamSession.sendProject(useStore.getState().toProjectData()), 280);
+      sendTimer = setTimeout(sendInterior, 280);
     });
     const unsubscribeTeam = teamSession.subscribe((state) => {
       if (state.status === 'connected' && state.role === 'host') {
-        setTimeout(() => teamSession.sendProject(useStore.getState().toProjectData()), 80);
+        if (sendTimer) clearTimeout(sendTimer);
+        sendTimer = setTimeout(sendInterior, 80);
       }
     });
     return () => {
@@ -193,7 +204,7 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     let t: ReturnType<typeof setTimeout> | null = null;
     const save = async () => {
       const st = useStore.getState();
-      if (st.shareMode === 'view') return;
+      if (!st.canvasPreferences.autosave || st.shareMode === 'view' || st.froyekSession.readOnly) return;
       if (st.designDomain === 'architecture' && st.houseScene) {
         await saveHouseSceneDraft(st.houseScene, 'draft');
         if (st.houseScene.meta.projectId !== 'draft') await saveHouseSceneDraft(st.houseScene, st.houseScene.meta.projectId);
@@ -232,6 +243,8 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
         st.projectName !== p.projectName ||
         st.dimensions !== p.dimensions ||
         st.customComponents !== p.customComponents ||
+        st.materialCatalog !== p.materialCatalog ||
+        st.hiddenPeople !== p.hiddenPeople ||
         st.kernelScene !== p.kernelScene
       ) {
         if (t) clearTimeout(t);
@@ -241,12 +254,6 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     const iv = setInterval(() => { if (useStore.getState().dirty) save(); }, 10000);
     return () => { unsub(); clearInterval(iv); if (t) clearTimeout(t); };
   }, []);
-  // Layar sempit (tablet < 1024px): panel inspektor arsitektur dilipat otomatis agar model 3D tidak tertutup (bisa dibuka lewat tombol chevron)
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      useStore.getState().ui({ archInspectorCollapsed: true });
-    }
-  }, []);
   // Theme
   useEffect(() => { document.documentElement.setAttribute('data-theme', s.theme); }, [s.theme]);
   // Keyboard shortcuts
@@ -255,9 +262,10 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       const tgt = e.target as HTMLElement;
       if (tgt instanceof HTMLInputElement || tgt instanceof HTMLTextAreaElement || tgt instanceof HTMLSelectElement || tgt.isContentEditable) return;
       const st = useStore.getState();
+      if (st.showStartupModal) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
-      const readOnly = st.shareMode === 'view';
+      const readOnly = st.shareMode === 'view' || st.froyekSession.readOnly;
       if (st.designDomain === 'architecture') {
         if (k === 'escape') {
           if (st.walkthroughMode) {
@@ -296,7 +304,6 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
         }
       }
       if (isSimpleShellActive(st.uiMode)) {
-        if (mod && e.shiftKey && k === 'u') { e.preventDefault(); st.setUiMode(st.uiMode === 'simple' ? 'advanced' : 'simple'); return; }
         if (mod && e.shiftKey && k === 'p') { e.preventDefault(); st.setAppMode(st.appMode === 'design' ? 'production' : 'design'); return; }
         if (mod && e.shiftKey && k === 'z') { e.preventDefault(); st.redo(); return; }
         if (mod && k === 'z') { e.preventDefault(); st.undo(); return; }
@@ -309,7 +316,6 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       if (mod && e.shiftKey && k === 't') { e.preventDefault(); st.setTheme(st.theme === 'light' ? 'dark' : 'light'); return; }
       if (mod && e.shiftKey && k === 'p') { e.preventDefault(); st.setAppMode(st.appMode === 'design' ? 'production' : 'design'); return; }
       if (mod && e.shiftKey && k === 'v') { e.preventDefault(); void launchVR(); return; }
-      if (mod && e.shiftKey && k === 'u') { e.preventDefault(); st.setUiMode(st.uiMode === 'simple' ? 'advanced' : 'simple'); return; }
       if (mod && e.shiftKey && k === 'k') { if (!readOnly) { e.preventDefault(); st.ui({ showBuilder: true }); } return; }
       if (mod && e.shiftKey && k === 's' && readOnly) return;
       if (mod && e.shiftKey && k === 's') { e.preventDefault(); fileActions.save(true); return; }
@@ -353,44 +359,27 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
           case 'q': if (!readOnly) st.ui({ archTool: 'rotate' }); return;
           case 't': st.ui({ archTool: 'tape' }); return;
           case 'b': if (!readOnly) st.ui({ archTool: 'paint' }); return;
-          case 'c': st.ui({ showImportJson: true }); return;
+          case 'c': if (!readOnly) st.ui({ showImportJson: true }); return;
           case 'o': st.toggleAllDoors(); return;
           case 'f': sceneRef.current?.fitArchitectureCamera(true); return;
-          case 'i': st.ui({ archInspectorCollapsed: !st.archInspectorCollapsed }); return;
+          case 'i': setActiveRail('transform'); return;
         }
       }
       switch (k) {
         case 'v': st.setTool('select'); break; case 'h': st.setTool('hand'); break; case 'o': st.setTool('orbit'); break; case 'z': st.setTool('zoom'); break;
         case 'm': if (!readOnly) st.setTool('move'); break; case 'r': if (!readOnly) st.setTool('rotate'); break; case 's': if (!readOnly) st.setTool('scale'); break; case 't': st.setTool('tape'); break;
-        case 'd': if (!readOnly) st.setTool('dimension'); break; case 'b': if (!readOnly) st.setTool('paint'); break; case 'i': st.ui({ showProps: !st.showProps }); break; case 'q': if (!readOnly) st.setTool('rotate'); break; case 'c': if (!readOnly) st.ui({ showLibrary: !st.showLibrary }); break;
+        case 'd': if (!readOnly) st.setTool('dimension'); break; case 'b': if (!readOnly) st.setTool('paint'); break; case 'i': setActiveRail('transform'); break; case 'q': if (!readOnly) st.setTool('rotate'); break; case 'c': if (!readOnly) st.ui({ showLibrary: !st.showLibrary }); break;
         case 'escape': st.clearSelection(); st.ui({ dialog: null }); sceneRef.current?.clearMeasures(); break;
         case 'delete': case 'backspace': if (!readOnly && st.selectedIds.length) { e.preventDefault(); st.removeItems(st.selectedIds); } break;
         case 'f': st.ui({ focusRequest: st.focusRequest + 1 }); break;
         case '1': st.setViewMode('perspective'); break; case '2': st.setViewMode('top'); break; case '3': st.setViewMode('front'); break; case '4': st.setViewMode('right'); break; case '5': st.setViewMode('iso'); break;
-        case 'l': st.ui({ showLayers: !st.showLayers }); break; case 'p': st.ui({ showProps: !st.showProps }); break; case 'k': st.ui({ showLibrary: !st.showLibrary }); break;
-        case 'a': if (!readOnly && st.selectedIds.length >= 2) st.ui({ showProps: true }); break;
+        case 'l': setActiveRail((current) => current === 'structure' ? null : 'structure'); break; case 'p': setActiveRail('transform'); break; case 'k': if (!readOnly) st.ui({ showLibrary: !st.showLibrary }); break;
+        case 'a': if (!readOnly && st.selectedIds.length >= 2) setActiveRail('transform'); break;
       }
     };
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
   }, []);
 
-  const restoreDraft = async () => {
-    const st = useStore.getState();
-    if (isProjectDocV1Enabled()) {
-      const bundle = await loadProjectDocDraft();
-      if (bundle) {
-        st.loadProject(toProjectData(bundle.doc));
-        useStore.setState({ projectDoc: bundle.doc, docPast: bundle.past, docFuture: bundle.future, docPending: false });
-        useStore.getState().ui({ resetViewRequest: useStore.getState().resetViewRequest + 1 });
-        toast(`Proyek "${bundle.doc.meta.nama}" dilanjutkan`, 'success');
-        setDraft(null);
-        return;
-      }
-    }
-    const d = await loadDraft();
-    if (d) { st.loadProject(d.data); st.ui({ resetViewRequest: useStore.getState().resetViewRequest + 1 }); toast(`Proyek "${d.data.projectName}" dilanjutkan`, 'success'); }
-    setDraft(null);
-  };
   const inProd = s.appMode === 'production';
   const shell = isSimpleShellActive(s.uiMode);
   const mobileV2 = isMobile && isMobileUxV2Enabled();
@@ -416,8 +405,9 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
     useStore.setState({ showPeople: false });
   }, [mobileV2]);
   const showLayersFloating = s.showLayers && !s.layersDocked && !isMobile && s.uiMode === 'advanced' && !inProd;
-  const archPanelCollapsed = s.designDomain === 'architecture' && s.archInspectorCollapsed;
-  const showSidebar = !isMobile && s.showProps && !inProd && !archPanelCollapsed;
+  const showSidebar = !isMobile && !inProd && activeRail !== null;
+  const railIcons = [ClipboardList, CookingPot, LayersIcon, Ruler, Palette, Lightbulb];
+  const settingResults = filterSettings(settingSearch).filter((result) => s.designDomain === 'interior' || result.category === 'structure');
   const [sidebarW, setSidebarW] = useState(() => { try { return Math.max(260, Math.min(480, JSON.parse(localStorage.getItem(scopedStudioStorageKey('intero_sidebarW')) || '320'))); } catch { return 320; } });
   const sidebarDrag = useRef<{ startX: number; startW: number } | null>(null);
   const onSidebarResize = (e: React.PointerEvent) => {
@@ -430,59 +420,67 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   const sidebarWRef = useRef(sidebarW); sidebarWRef.current = sidebarW;
 
   return (
-    <div className={`flex flex-col h-full min-h-0 theme-transition${mobileV2 ? ' mv2' : ''}`} style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', paddingBottom: isMobile && !mobileV2 && s.appMode === 'design' ? 64 : 0, maxWidth: '100%', minHeight: isMobile ? '100dvh' : undefined, overflowX: 'clip' }}>
+    <div className={`flex flex-col h-full min-h-0 theme-transition${mobileV2 ? ' mv2' : ''}`} style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', paddingBottom: isMobile && !mobileV2 && s.appMode === 'design' ? 64 : 0, maxWidth: '100%', minHeight: isMobile ? '100dvh' : undefined, overflowX: 'hidden' }}>
       {mobileV2 ? <MobileV2TopBar /> : isMobile && <MobileTopbar />}
-      <TopToolbar onBackToLanding={onBackToLanding} headless={isMobile} />
+      <div ref={toolbarDockRef} data-testid="quick-menu-toolbar-slot" className="relative shrink-0">
+      <TopToolbar
+        onBackToLanding={onBackToLanding}
+        headless={isMobile}
+        layersOpen={activeRail === 'structure'}
+        onToggleLayers={() => setActiveRail((current) => current === 'structure' ? null : 'structure')}
+        onOpenTransform={() => setActiveRail('transform')}
+      />
+      </div>
       {s.shareMode && <ShareBanner mode={s.shareMode} />}
       {!inProd && !mobileV2 && !shell && s.designDomain === 'interior' && <ContextBar />}
       <div className={`flex-1 flex min-h-0 relative${mobileV2 ? ' mv2-stage' : ''}`}>
         <div className="flex-1 relative min-w-0 min-h-0 h-full">
-          <Viewport />
-          {!inProd && !shell && <UnifiedToolDock />}
-          {s.showLibrary && !isMobile && !inProd && !shell && s.designDomain === 'interior' && <div className="float-panel" style={{ left: 68, top: 12, bottom: 12 }}><ComponentLibrary /></div>}
+          <Viewport key={String(s.canvasPreferences.antialias)} toolbarDockRef={toolbarDockRef} />
+          {!inProd && <UnifiedToolDock viewOnly={s.shareMode === 'view' || s.froyekSession.readOnly} />}
+          {s.showLibrary && !isMobile && !inProd && s.designDomain === 'interior' && <div className="float-panel" style={{ left: 68, top: 12, bottom: 12 }}><ComponentLibrary /></div>}
           {showLayersFloating && !shell && s.designDomain === 'interior' && <FloatingLayers />}
-          {!mobileV2 && <ViewControls />}
           {!shell && <DimensionPanel />}
           {!inProd && !mobileV2 && <RabLiveHud />}
-          {!isMobile && !inProd && !shell && (
-            <button
-              type="button"
-              data-testid="tray-collapse-btn"
-              aria-label={((s.designDomain === 'architecture' ? s.archInspectorCollapsed : !s.showProps) || !showSidebar) ? 'Tampilkan panel inspektor' : 'Lipat panel inspektor'}
-              title={((s.designDomain === 'architecture' ? s.archInspectorCollapsed : !s.showProps) || !showSidebar) ? 'Tampilkan Panel Inspektor (I)' : 'Sembunyikan Panel agar Kanvas Lega (I)'}
-              onClick={() => s.designDomain === 'architecture' ? s.ui({ archInspectorCollapsed: !s.archInspectorCollapsed }) : s.ui({ showProps: !s.showProps })}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex items-center gap-1 px-1.5 py-2.5 rounded-xl shadow-md text-[11px] font-semibold"
-              style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
-            >
-              {(!showSidebar) ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-            </button>
-          )}
+          {!isMobile && <nav data-testid="right-rail" aria-label="Kategori pengaturan" className="absolute right-2 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-1 rounded-xl p-1 shadow-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>{SETTING_CATEGORIES.map((category, index) => { const Icon = railIcons[index]; const disabled = inProd || s.shareMode === 'view' || s.froyekSession.readOnly || shell; return <button key={category.id} type="button" data-testid={`right-rail-${category.id}`} aria-label={category.label} aria-pressed={activeRail === category.id} title={disabled ? `${category.label} (tidak tersedia)` : category.label} onClick={() => { if (!disabled) setActiveRail((current) => current === category.id ? null : category.id); }} className="icon-btn" style={{ width: 34, height: 34, color: activeRail === category.id ? 'var(--brand-primary)' : 'var(--text-secondary)', opacity: disabled ? 0.58 : 1 }}><Icon size={16} /></button>; })}</nav>}
           {mobileV2 && !inProd && <MobileV2CanvasHud />}
         </div>
-        {showSidebar && !shell && (
-          <aside className="relative flex flex-col shrink-0 theme-transition" style={{ width: sidebarW, background: 'var(--bg-panel)', borderLeft: '1px solid var(--border)' }}>
+        {!isMobile && !inProd && s.shareMode !== 'view' && !s.froyekSession.readOnly && !shell && (
+          <aside aria-hidden={!showSidebar} inert={!showSidebar} className="right-studio-panel relative flex flex-col shrink-0 overflow-hidden" style={{ width: showSidebar ? sidebarW : 0, opacity: showSidebar ? 1 : 0, transform: showSidebar ? 'translateX(0)' : 'translateX(14px)', pointerEvents: showSidebar ? 'auto' : 'none', transition: 'width 450ms cubic-bezier(0.16, 1, 0.3, 1), opacity 450ms cubic-bezier(0.16, 1, 0.3, 1), transform 450ms cubic-bezier(0.16, 1, 0.3, 1)', background: 'var(--bg-panel)', borderLeft: showSidebar ? '1px solid var(--border)' : 'none' }}>
+            <style>{`
+              @media (prefers-reduced-motion: reduce) { .right-studio-panel { transition: none !important; } }
+              .right-studio-panel [data-setting]:focus-within { outline: 2px solid var(--brand-primary); outline-offset: -2px; border-radius: 6px; }
+            `}</style>
+            <div className="flex flex-col h-full" style={{ width: sidebarW }}>
             <div className="sidebar-resizer" style={{ touchAction: 'none' }} onPointerDown={onSidebarResize} title="Resize panel" />
-            {s.designDomain === 'architecture' ? (
-              <>
-                <div className="seg m-2" role="tablist" aria-label="Panel kanan studio">
-                  <button role="tab" aria-selected={sidebarTab === 'props'} className={`flex-1 ${sidebarTab === 'props' ? 'active' : ''}`} onClick={() => setSidebarTab('props')}><Settings2 size={13} />Inspektor</button>
-                  <button role="tab" aria-selected={sidebarTab === 'layers'} className={`flex-1 ${sidebarTab === 'layers' ? 'active' : ''}`} onClick={() => setSidebarTab('layers')}><LayersIcon size={13} />Struktur</button>
-                  <button role="tab" aria-selected={sidebarTab === 'material'} className={`flex-1 ${sidebarTab === 'material' ? 'active' : ''}`} onClick={() => setSidebarTab('material')}><Palette size={13} />Material</button>
-                </div>
-                <div className="flex-1 min-h-0 overflow-y-auto" data-testid="right-studio-tray">
-                  {sidebarTab === 'layers' ? <StructureOutliner /> : sidebarTab === 'material' ? <MaterialPanel /> : <ArchInspectorPanel />}
-                </div>
-              </>
+            <div className="flex items-center gap-2 px-3 py-2" style={{ borderBottom: '1px solid var(--border)' }}><strong className="flex-1 text-[13px]">{SETTING_CATEGORIES.find((c) => c.id === activeRail)?.label}</strong><button type="button" className="icon-btn" aria-label="Tutup panel" onClick={() => setActiveRail(null)}><X size={15} /></button></div>
+            <div className="p-2"><input className="input w-full" type="search" value={settingSearch} onChange={(e) => setSettingSearch(e.target.value)} placeholder="Cari pengaturan, ukuran, warna, layer..." aria-label="Cari pengaturan" /></div>
+            {settingSearch.trim() ? (
+              <div className="flex-1 min-h-0 overflow-y-auto p-2" data-testid="right-studio-tray">
+                {settingResults.map((result) => (
+                  <button key={result.id} type="button" className="w-full text-left rounded-lg p-2 mb-1" style={{ border: '1px solid var(--border)' }} onClick={() => {
+                    setActiveRail(result.category);
+                    setSettingSearch('');
+                    setSpotlightSetting(result.id);
+                    setSettingVisit((visit) => visit + 1);
+                  }}>
+                    <span className="block text-[12px] font-semibold">{result.label}</span>
+                    <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>{SETTING_CATEGORIES.find((c) => c.id === result.category)?.label}</span>
+                  </button>
+                ))}
+                {settingResults.length === 0 && <p className="p-3 text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Tidak ada pengaturan yang cocok.</p>}
+              </div>
             ) : (
-              <>
-                <div className="seg m-2" role="tablist" aria-label="Panel kanan studio">
-                  <button role="tab" aria-selected={sidebarTab === 'props'} className={`flex-1 ${sidebarTab === 'props' ? 'active' : ''}`} onClick={() => setSidebarTab('props')}><Settings2 size={13} />Inspektor</button>
-                  <button role="tab" aria-selected={sidebarTab === 'layers'} className={`flex-1 ${sidebarTab === 'layers' ? 'active' : ''}`} onClick={() => { setSidebarTab('layers'); s.ui({ layersDocked: true, showLayers: true }); }}><LayersIcon size={13} />Struktur</button>
-                  <button className={`flex-1 ${sidebarTab === 'material' ? 'active' : ''}`} onClick={() => setSidebarTab('material')}><Palette size={13} />Material</button>
-                </div>
-                <div className="flex-1 min-h-0" data-testid="right-studio-tray">{sidebarTab === 'layers' ? (s.items.length ? <LayersPanel embedded /> : <StructureOutliner />) : sidebarTab === 'material' ? <MaterialPanel /> : <PropertiesPanel embedded />}</div>
-              </>
+              <div className="flex-1 min-h-0 overflow-y-auto" data-testid="right-studio-tray" data-spotlight={spotlightSetting}>
+                {activeRail === 'structure' ? (
+                  <div className="h-full" data-setting="structure-outliner" tabIndex={-1}>{s.designDomain === 'interior' && s.items.length ? <LayersPanel embedded /> : <StructureOutliner />}</div>
+                ) : s.designDomain === 'architecture' ? (
+                  activeRail === 'material' ? <MaterialPanel /> : activeRail === 'project' || activeRail === 'transform' ? <ArchInspectorPanel /> : <p className="p-3 text-[12px]" style={{ color: 'var(--text-secondary)' }}>Kategori ini tersedia untuk desain dapur dan kabinet.</p>
+                ) : (
+                  activeRail && <PropertiesPanel key={`${activeRail}:${settingVisit}`} embedded category={activeRail} />
+                )}
+              </div>
             )}
+            </div>
           </aside>
         )}
         {s.appMode === 'production' && <ProductionMode />}
@@ -491,9 +489,8 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       {mobileV2 && !inProd && <MobileV2Bottom />}
       {mobileV2 && <MobileDrawers legacyActions={false} />}
       {isMobile && !mobileV2 && <MobileChrome />}
-      {startChat && s.designDomain !== 'architecture' && !s.houseScene && !s.froyekSession.connected && <StartChat onClose={() => setStartChat(false)} onWizard={() => { if (isSimpleShellActive(useStore.getState().uiMode)) { toast('Wizard lengkap ada di Mode Advanced.', 'info'); return; } setStartChat(false); s.ui({ showWizard: true }); }} />}
-      {s.showWizard && !shell && <Wizard onClose={() => s.ui({ showWizard: false })} />}
-      <HouseWizardModal />
+      {s.showWizard && <Wizard prompt={s.startupPrompt} onClose={() => s.ui({ showWizard: false, startupPrompt: '' })} />}
+      {s.showHouseWizard && <HouseWizardModal prompt={s.startupPrompt} />}
       <Blueprint2DModal />
       <KernelModelerModal />
       <ImportJsonModal />
@@ -506,15 +503,13 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
          onRenderReady={s.froyekSession.connected ? emitActiveRenderReady : undefined}
        />
       <ArDialog /><PinPickBanner /><PhotoOverlay /><PriceListDialog />
-      {s.showBuilder && !shell && <ComponentBuilder onClose={() => s.ui({ showBuilder: false })} />}
+      {s.showBuilder && <ComponentBuilder prompt={s.startupPrompt} onClose={() => s.ui({ showBuilder: false, startupPrompt: '' })} />}
       {s.dialog?.kind === 'confirm' && (
         <Modal onClose={() => s.ui({ dialog: null })} width={420}><div className="p-6 flex flex-col gap-4"><h3 className="text-[16px] font-bold">{s.dialog.title}</h3><p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>{s.dialog.message}</p><div className="flex justify-end gap-2"><button className="btn btn-secondary" onClick={() => s.ui({ dialog: null })}>Batal</button><button className="btn btn-primary" onClick={() => { const fn = s.dialog?.onConfirm; s.ui({ dialog: null }); fn?.(); }}>Ya, lanjutkan</button></div></div></Modal>
       )}
       {s.dialog?.kind === 'mirror' && !shell && <MirrorDialog />}
       {s.dialog?.kind === 'array' && !shell && <ArrayDialog />}
-      {draft && s.designDomain !== 'architecture' && !s.houseScene && !s.froyekSession.connected && (
-        <Modal width={440}><div className="p-6 flex flex-col gap-4"><h3 className="text-[16px] font-bold">Lanjutkan proyek terakhir?</h3><p className="text-[13px]" style={{ color: 'var(--text-secondary)' }}>Draft "<b>{draft.name}</b>" ({draft.count} komponen) tersimpan otomatis {timeAgo(draft.savedAt)} di browser ini.</p><div className="flex justify-end gap-2"><button className="btn btn-secondary" onClick={() => { setDraft(null); if (!useStore.getState().items.length) setStartChat(true); }}>Mulai baru</button><button className="btn btn-primary" onClick={restoreDraft}>Lanjutkan</button></div></div></Modal>
-      )}
+      {s.showStartupModal && <StartupModal />}
     </div>
   );
 }

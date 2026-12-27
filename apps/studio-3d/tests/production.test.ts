@@ -56,7 +56,7 @@ describe('produksi', () => {
     expect(board.nests.some((n) => n.sheets.length > 0)).toBe(true);
     expect(boardRows.some((r) => r.cat === 'Rangka')).toBe(false);
     expect(steelRows.some((r) => r.cat === 'Rangka')).toBe(true);
-    expect(boardRows.some((r) => r.name.includes('Granit'))).toBe(true);
+    expect(boardRows.some((r) => r.name === 'Countertop Marble Putih')).toBe(true);
     expect(boardRows.some((r) => r.name.includes('Rak gas'))).toBe(true);
     expect(boardRows.some((r) => r.name === 'Rak Sendok L' && r.estVol > 1)).toBe(false);
     const labels = panelLabelRows(board.panels);

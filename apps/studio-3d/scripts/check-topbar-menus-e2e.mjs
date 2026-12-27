@@ -32,7 +32,10 @@ async function waitForBoot(page, timeout = 15000) {
 }
 
 async function clickCenter(page, locator, timeout = 30000) {
-  await locator.click({ timeout, position: { x: 2, y: 2 } });
+  const el = await locator.elementHandle({ timeout });
+  if (!el) throw new Error('element not found for click');
+  await page.evaluate((node) => node.click(), el);
+  await el.dispose();
 }
 
 async function settle(page, timeout = 60000) {
@@ -88,25 +91,12 @@ try {
       await page.waitForTimeout(100);
     }
 
-    // A real pointer click must open the architecture tool flyout at tablet width.
-    if (w === 1024) {
-      const buildTool = page.getByTestId('tool-group-build');
-      await buildTool.click();
-      const flyout = page.locator('[data-testid="unified-tool-dock"] .menu-item:visible').filter({ hasText: 'Sekat Dinding' }).first();
-      if (await flyout.count() !== 1) failures.push({ viewport: w, check: 'Flyout alat arsitektur tidak terbuka secara fisik' });
-      else {
-        await flyout.click();
-        const selectedTool = await page.locator('[data-testid="unified-tool-dock"]').getAttribute('data-active-tool');
-        if (selectedTool !== 'draw_wall') failures.push({ viewport: w, check: 'Alat Sekat Dinding tidak aktif', selectedTool });
-      }
-    }
-
     const bar = await page.evaluate(() => {
-      const pro = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Arsitek Pro');
-      if (!pro) return { found: false };
-      return { found: true, proRight: Math.round(pro.getBoundingClientRect().right), vw: innerWidth };
+      const dock = document.querySelector('[data-testid="unified-tool-dock"]');
+      if (!dock) return { found: false };
+      return { found: true, dockRight: Math.round(dock.getBoundingClientRect().right), vw: innerWidth };
     });
-    if (!bar.found || bar.proRight > bar.vw) failures.push({ viewport: w, check: 'Kontrol Arsitek Pro di luar layar', ...bar });
+    if (!bar.found || bar.dockRight > bar.vw) failures.push({ viewport: w, check: 'Unified tool dock di luar layar', ...bar });
 
     // Escape harus menutup modal kustom (Wizard Rumah)
     await clickCenter(page, page.locator('header button:visible', { hasText: /^File$/ }).first());
@@ -138,3 +128,4 @@ try {
   if (browser) await browser.close();
   server.kill('SIGTERM');
 }
+

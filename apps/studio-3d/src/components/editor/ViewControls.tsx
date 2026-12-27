@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Crosshair, DoorOpen, EyeOff, Focus, Footprints, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Box, Check, Crosshair, DoorOpen, Eye, Grid3X3, Sunset, Users } from 'lucide-react';
 import { useStore } from '../../store';
 import type { TopSubMode, ViewMode } from '../../types';
 import { liveBus } from './Viewport';
-import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { timeAgo } from '../../lib/utils';
-import { useIsMobile } from '../ui';
 import { toast } from '../ui';
 import { formatVcbMeters, parseVcbDimensionInput } from '../../lib/vcb';
 
 const VIEWS_INTERIOR: { id: ViewMode; label: string }[] = [
-  { id: 'perspective', label: 'Perspective (3D)' }, { id: 'top', label: 'Top (2D plan)' }, { id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }, { id: 'left', label: 'Left' }, { id: 'right', label: 'Right' }, { id: 'iso', label: 'Isometric' },
+  { id: 'perspective', label: 'Perspektif (3D)' },
+  { id: 'top', label: 'Tampak Atas · Ortogonal (2D)' },
+  { id: 'front', label: 'Tampak Depan' },
+  { id: 'back', label: 'Tampak Belakang' },
+  { id: 'left', label: 'Tampak Kiri' },
+  { id: 'right', label: 'Tampak Kanan' },
+  { id: 'iso', label: 'Isometrik' },
 ];
 const VIEWS_ARCH: { id: ViewMode; label: string }[] = [
-  { id: 'perspective', label: 'Orbit (3D)' },
-  { id: 'top', label: 'Tampak Atas (Denah)' },
+  { id: 'perspective', label: 'Perspektif (3D)' },
+  { id: 'top', label: 'Tampak Atas · Ortogonal (2D)' },
   { id: 'front', label: 'Tampak Depan' },
   { id: 'back', label: 'Tampak Belakang' },
   { id: 'left', label: 'Tampak Samping Kiri' },
@@ -25,10 +29,8 @@ const SUBS: { id: TopSubMode; label: string; hint: string }[] = [
   { id: 'all', label: 'Semua (overlay)', hint: 'Kabinet atas opacity 40%' }, { id: 'base', label: 'Base Only', hint: 'Hanya kabinet bawah' }, { id: 'wall', label: 'Wall Only', hint: 'Hanya kabinet atas' }, { id: 'split', label: 'Split Stacked', hint: 'Wall plan atas, base plan bawah' },
 ];
 
-export function ViewControls() {
+export function ViewMenuActions({ close }: { close: () => void }) {
   const s = useStore();
-  const isMobile = useIsMobile();
-  const [open, setOpen] = useState<null | 'view' | 'sub'>(null);
   const [vcbText, setVcbText] = useState('');
   const [vcbFocused, setVcbFocused] = useState(false);
   const isArch = s.designDomain === 'architecture';
@@ -60,124 +62,65 @@ export function ViewControls() {
       toast('Ukuran ruang diubah lewat gambar ulang ruang', 'info');
     }
   };
-  if (isMobile && s.designDomain === 'architecture') return null;
-  const views = isArch ? VIEWS_ARCH : VIEWS_INTERIOR;
-  const simple = s.uiMode === 'simple' && !isArch;
-  const shell = isSimpleShellActive(s.uiMode);
-  const cur = views.find((v) => v.id === s.viewMode) ?? views[0];
-  const focusDisabled = isArch ? !s.selectedArchIds.length : !s.selectedIds.length;
-  const archDoorIds = isArch ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
-  const cabinetDoorIds = isArch ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
-  // Satu tombol pintu terpadu: beberapa id pintu terbuka di antara daun pintu, kabinet & item interior
-  const anyDoorOpen = archDoorIds.some((id) => s.openArchIds.includes(id)) || cabinetDoorIds.some((id) => s.openCabinetIds.includes(id)) || (!isArch && s.openIds.length > 0);
-  const doorTargetsEmpty = isArch ? archDoorIds.length === 0 && cabinetDoorIds.length === 0 : s.items.length === 0;
+  const readOnly = s.shareMode === 'view' || s.froyekSession.readOnly;
+  const hasSelection = isArch ? s.selectedArchIds.length > 0 : s.selectedIds.length > 0;
+  const selectView = (mode: ViewMode) => {
+    s.ui({ walkthroughMode: false });
+    s.setViewMode(mode);
+    close();
+  };
+  const toggle = (change: () => void) => {
+    change();
+    close();
+  };
   return (
-    <div className="absolute right-4 flex items-center justify-end gap-2 z-20" style={{ bottom: 12, left: 'clamp(76px, 22vw, 320px)' }}>
-      {open && <div className="fixed inset-0 z-10" onMouseDown={() => setOpen(null)} />}
-      <div className="panel rounded-xl flex items-center gap-1 p-1 relative z-20 min-w-0 max-w-full overflow-x-auto" data-testid="view-controls-capsule">
-        {simple ? (
-          <div className="seg"><button className={s.viewMode !== 'top' ? 'active' : ''} onClick={() => s.setViewMode('perspective')}>3D</button><button className={s.viewMode === 'top' ? 'active' : ''} onClick={() => s.setViewMode('top')}>2D</button></div>
-        ) : (
-          <div className="relative">
-            <button type="button" className="btn btn-ghost btn-sm" data-tour="view-btn" onClick={() => setOpen(open === 'view' ? null : 'view')}>{cur.label}<ChevronDown size={14} /></button>
-            {open === 'view' && (
-              <div className="menu" style={{ top: 'auto', bottom: 'calc(100% + 6px)', minWidth: 215 }}>
-                {views.map((v) => (
-                  <button
-                    key={v.id}
-                    className="menu-item"
-                    onClick={() => {
-                      if (s.walkthroughMode) s.ui({ walkthroughMode: false });
-                      s.setViewMode(v.id);
-                      setOpen(null);
-                    }}
-                  >
-                    <span style={{ width: 14 }}>{v.id === s.viewMode && !s.walkthroughMode && <Check size={14} />}</span>
-                    {v.label}
-                    <span className="kbd">{v.id === 'perspective' ? '1' : v.id === 'top' ? '2' : v.id === 'front' ? '3' : v.id === 'right' ? '4' : v.id === 'iso' ? '5' : ''}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        {isArch && s.houseScene && (
-          <>
-            <button
-              type="button"
-              className={`btn btn-sm ${s.walkthroughMode ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
-              title="Walkthrough sudut pandang mata manusia (WASD / panah)"
-              onClick={() => s.ui({ walkthroughMode: !s.walkthroughMode })}
-            >
-              <Footprints size={13} /> Walkthrough
+    <>
+      {(isArch ? VIEWS_ARCH : VIEWS_INTERIOR).map((view) => (
+        <button type="button" key={view.id} className="menu-item" onClick={() => selectView(view.id)}>
+          <span className="w-4">{s.viewMode === view.id && !s.walkthroughMode && <Check size={14} />}</span>{view.label}
+        </button>
+      ))}
+      {s.viewMode === 'top' && !isArch && SUBS.map((sub) => (
+        <button type="button" key={sub.id} className="menu-item" title={sub.hint} onClick={() => { s.setTopSubMode(sub.id); close(); }}>
+          <span className="w-4">{s.topSubMode === sub.id && <Check size={14} />}</span>{sub.label}
+        </button>
+      ))}
+      <div className="menu-sep" />
+      <button type="button" className="menu-item" data-testid="vcb-fit-btn" onClick={() => { s.ui({ walkthroughMode: false, resetViewRequest: s.resetViewRequest + 1 }); close(); }}>Reset Kamera</button>
+      <button type="button" className="menu-item" disabled={!hasSelection} onClick={() => { s.ui({ focusRequest: s.focusRequest + 1 }); close(); }}>Fokus pada pilihan</button>
+      {readOnly && <button type="button" className="menu-item" disabled={isArch ? !s.houseScene : !s.items.length} onClick={() => { s.toggleAllDoors(); close(); }}><DoorOpen size={15} />Buka / Tutup Pintu</button>}
+      {isArch && s.houseScene && (
+        <>
+          <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ walkthroughMode: !s.walkthroughMode }))}>Walkthrough {s.walkthroughMode ? 'Off' : 'On'}</button>
+          {(['front', 'left', 'right', 'top', 'reset'] as const).map((preset) => (
+            <button type="button" key={preset} className="menu-item" data-testid={`camera-preset-${preset}`} onClick={() => toggle(() => s.ui({ walkthroughMode: false, cameraPresetRequest: { id: Date.now(), preset } }))}>
+              {{ front: 'Presentasi: Depan', left: 'Presentasi: Pojok Kiri', right: 'Presentasi: Pojok Kanan', top: 'Presentasi: Atas', reset: 'Reset Kamera Presentasi' }[preset]}
             </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${anyDoorOpen ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
-              title="Buka / tutup semua pintu (daun pintu, kabinet & furnitur)"
-              data-testid="toggle-all-doors"
-              disabled={doorTargetsEmpty}
-              onClick={() => s.toggleAllDoors()}
-            >
-              <DoorOpen size={13} /> {anyDoorOpen ? 'Tutup Pintu' : 'Buka Pintu'}
-            </button>
-            <button
-              type="button"
-              className={`icon-btn ${s.roofMode === 'hidden' ? 'active' : ''}`}
-              style={{ width: 28, height: 28 }}
-              data-tip={s.roofMode === 'hidden' ? 'Tampilkan Atap' : 'Sembunyikan Atap'}
-              data-tip-side="top"
-              onClick={() => s.ui({ roofMode: s.roofMode === 'hidden' ? 'solid' : 'hidden' })}
-            >
-              <EyeOff size={14} />
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${s.frontWallsHidden ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ height: 28, padding: '0 8px', fontSize: 11 }}
-              data-testid="toggle-front-walls"
-              title="Sembunyikan dinding luar yang menghadap kamera"
-              onClick={() => s.ui({ frontWallsHidden: !s.frontWallsHidden })}
-            >
-              Dinding Depan
-            </button>
-          </>
-        )}
-        {!isMobile && <label className="flex items-center gap-1 text-[10px]" title="Redup-Terang lampu LED kabinet"><span>Redup</span><input aria-label="Redup-Terang LED" type="range" min="0" max="1" step="0.05" value={s.ledBrightness} onChange={(e) => s.setLedBrightness(Number(e.target.value))} /><span>Terang</span></label>}
-        {isArch && <div className="flex items-center gap-1" aria-label="Preset kamera presentasi">
-          {(['front', 'left', 'right', 'top', 'reset'] as const).map((preset) => <button key={preset} type="button" className="btn btn-sm btn-ghost" data-testid={`camera-preset-${preset}`} title={{ front: 'Depan', left: 'Pojok Kiri', right: 'Pojok Kanan', top: 'Atas', reset: 'Reset Kamera' }[preset]} onClick={() => s.ui({ cameraPresetRequest: { id: Date.now(), preset } })}>{({ front: 'Depan', left: 'Kiri', right: 'Kanan', top: 'Atas', reset: 'Reset' } as const)[preset]}</button>)}
-          <button type="button" className="btn btn-sm btn-secondary" data-testid="download-presentation-photo" onClick={() => s.ui({ presentationPhotoRequest: Date.now() })}>Unduh Foto Presentasi</button>
-        </div>}
-        {!isArch && s.shareMode === 'view' && (
-          <button
-            type="button"
-            className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ height: 28, padding: '0 8px', fontSize: 11 }}
-            title="Buka / tutup semua pintu, laci & aksesoris"
-            data-testid="toggle-all-doors"
-            disabled={s.items.length === 0}
-            onClick={() => s.toggleAllDoors()}
-          >
-            <DoorOpen size={13} /> {anyDoorOpen ? 'Tutup Pintu' : 'Buka Pintu'}
-          </button>
-        )}
-        {s.viewMode === 'top' && !shell && !isArch && (
-          <div className="relative">
-            <button type="button" className="btn btn-ghost btn-sm" data-tour="sub-btn" onClick={() => setOpen(open === 'sub' ? null : 'sub')} style={{ color: 'var(--brand-primary)' }}>{SUBS.find((x) => x.id === s.topSubMode)!.label}<ChevronDown size={14} /></button>
-            {open === 'sub' && <div className="menu" style={{ top: 'auto', bottom: 'calc(100% + 6px)', minWidth: 230 }}>{SUBS.map((v) => <button key={v.id} className="menu-item" onClick={() => { s.setTopSubMode(v.id); setOpen(null); }}><span style={{ width: 14 }}>{v.id === s.topSubMode && <Check size={14} />}</span><span className="flex flex-col"><span>{v.label}</span><span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{v.hint}</span></span></button>)}</div>}
-          </div>
-        )}
-        <div className="divider-v" />
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Zoom out" data-tip-side="top" onClick={() => s.ui({ zoomRequest: { dir: -1, n: s.zoomRequest.n + 1 } })}><Minus size={14} /></button>
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Zoom in" data-tip-side="top" onClick={() => s.ui({ zoomRequest: { dir: 1, n: s.zoomRequest.n + 1 } })}><Plus size={14} /></button>
-        <div className="divider-v" />
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Fit / Reset Kamera" data-tip-side="top" data-testid="vcb-fit-btn" onClick={() => { if (s.walkthroughMode) s.ui({ walkthroughMode: false }); s.ui({ resetViewRequest: s.resetViewRequest + 1 }); }}><RotateCcw size={14} /></button>
-        <button className="icon-btn" style={{ width: 28, height: 28 }} data-tip="Focus Selected (F)" data-tip-side="top" onClick={() => s.ui({ focusRequest: s.focusRequest + 1 })} disabled={focusDisabled}><Focus size={14} /></button>
-        <div className="divider-v" />
-        <label className="flex items-center gap-1.5 pl-1" data-testid="vcb-box" title="SketchUp VCB — ketik ukuran (mis. 3.2, 0.6, 2.8 atau 3200x600x2800) lalu Enter">
-          <span className="text-[11px] font-semibold max-xl:hidden" style={{ color: 'var(--text-tertiary)' }}>Ukuran</span>
+          ))}
+          <button type="button" className="menu-item" data-testid="download-presentation-photo" onClick={() => { s.ui({ presentationPhotoRequest: Date.now() }); close(); }}>Unduh Foto Presentasi</button>
+        </>
+      )}
+      <div className="menu-sep" />
+      <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ showGrid: !s.showGrid }))}><Grid3X3 size={15} />{s.showGrid ? 'Sembunyikan' : 'Tampilkan'} Grid</button>
+      <button type="button" className="menu-item" onClick={() => toggle(() => s.setShowShadows(!s.showShadows))}><Sunset size={15} />{s.showShadows ? 'Matikan' : 'Nyalakan'} Bayangan</button>
+      <button type="button" className="menu-item" onClick={() => toggle(() => s.setShowPeople(!s.showPeople))}><Users size={15} />{s.showPeople ? 'Sembunyikan' : 'Tampilkan'} Orang (animasi)</button>
+      {!isArch ? (
+        <>
+          <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ xray: !s.xray }))}><Eye size={15} />X-Ray Kabinet {s.xray ? 'Off' : 'On'}</button>
+          <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ explode: !s.explode }))}><Box size={15} />Explode View Kabinet {s.explode ? 'Off' : 'On'}</button>
+        </>
+      ) : s.houseScene && (
+        <>
+          <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ roofMode: s.roofMode === 'hidden' ? 'solid' : 'hidden' }))}>{s.roofMode === 'hidden' ? 'Tampilkan Atap' : 'Sembunyikan Atap'}</button>
+          <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ roofMode: s.roofMode === 'xray' ? 'solid' : 'xray' }))}>X-Ray Atap {s.roofMode === 'xray' ? 'Off' : 'On'}</button>
+          <button type="button" className="menu-item" data-testid="toggle-front-walls" onClick={() => toggle(() => s.ui({ frontWallsHidden: !s.frontWallsHidden }))}>{s.frontWallsHidden ? 'Tampilkan' : 'Sembunyikan'} Dinding Depan</button>
+          <button type="button" className="menu-item" onClick={() => toggle(() => s.ui({ sectionCut: { ...s.sectionCut, enabled: !s.sectionCut.enabled } }))}>{s.sectionCut.enabled ? 'Matikan' : 'Nyalakan'} Potongan</button>
+        </>
+      )}
+      {!readOnly && <div className="menu-sep" />}
+      {!readOnly && !isArch && <label className="flex items-center justify-between gap-2 px-2 py-1 text-[11px]">Kecerahan LED <input type="range" min="0" max="1" step="0.05" value={s.ledBrightness} onChange={(e) => s.setLedBrightness(Number(e.target.value))} /></label>}
+      {!readOnly && <label className="flex items-center justify-between gap-2 px-2 py-1" data-testid="vcb-box" title="SketchUp VCB — ketik ukuran (mis. 3.2, 0.6, 2.8 atau 3200x600x2800) lalu Enter">
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-tertiary)' }}>Ukuran objek</span>
           <input
             type="text"
             inputMode="decimal"
@@ -193,9 +136,8 @@ export function ViewControls() {
             onChange={(e) => setVcbText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyVcb(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') { (e.target as HTMLInputElement).blur(); } }}
           />
-        </label>
-      </div>
-    </div>
+      </label>}
+    </>
   );
 }
 

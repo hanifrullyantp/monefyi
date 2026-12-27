@@ -1,5 +1,6 @@
 // 3D Intero — Mesin Produksi METODE A: Papan (plywood) + HPL. Menghasilkan daftar panel per kabinet.
 import type { Item, ProjectSettings } from '../types';
+import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings, concreteOpening } from '../lib/concreteExisting';
 import type { Edges, Panel, PanelBox, PanelKind, PanelMaterial } from './types';
 
 const T = 18, GAP = 2, BK = 5;
@@ -38,9 +39,9 @@ function carcass(c: Collector, o: CarcassOpts) {
   for (let i = 0; i < n; i++) c.add(`${px}SH${i + 1}`, `Rak ${i + 1}`, 'shelf', iw - 2, D - 30 - BK, 'ply15', { edges: FRONT_W, box: bx(0, y0 + ((i + 1) * H) / (n + 1), BK / 2 - 5, iw - 2, 15, D - 30 - BK) });
 }
 
-function doorSet(c: Collector, o: { W: number; D: number; y0: number; frontH: number; doors: number; prefix?: string; lift?: boolean }) {
-  const doorH = o.frontH - 2 * GAP;
-  if (o.doors <= 0 || doorH < 40) return;
+function doorSet(c: Collector, o: { W: number; D: number; y0: number; frontH: number; doors: number; prefix?: string; lift?: boolean; inset?: boolean }) {
+  const doorH = o.frontH - (o.inset ? GAP : 2 * GAP);
+  if (o.doors <= 0 || doorH < (o.inset ? 60 : 40)) return;
   const dw = o.doors === 2 ? (o.W - 3 * GAP) / 2 : o.W - 2 * GAP;
   const p = o.prefix ?? 'DR';
   for (let i = 0; i < o.doors; i++) {
@@ -88,6 +89,25 @@ const SLOT2_H = { oven: 340, microwave: 350, coffee: 480, shelf: 350, door: 0 } 
 export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): Panel[] {
   const c = new Collector(item, tag);
   const { w: W, h, d: D } = item.dims; const cfg = item.config;
+  if (cfg.concrete_existing) {
+    if (item.type === 'corner_base') {
+      const { height, a, b } = concreteCornerOpenings(item);
+      const depth = CONCRETE_CORNER_DEPTH;
+      const doorH = height - 2 * GAP;
+      const aw = a.width - 2 * GAP, bw = b.width - 2 * GAP;
+      const faces = { grain: 'h' as const, hplFaces: 2, edges: ALL };
+      c.add('DRA', 'Pintu Corner A', 'door', aw, doorH, 'ply18', { ...faces, box: bx(depth + a.width / 2 - W / 2, height / 2, depth - T / 2 - D / 2, aw, doorH, T) });
+      c.add('DRB', 'Pintu Corner B', 'door', bw, doorH, 'ply18', { ...faces, box: bx(depth - T / 2 - W / 2, height / 2, depth + b.width / 2 - D / 2, T, doorH, bw) });
+    } else {
+      const { width, depth, height, offsetX } = concreteOpening(item);
+      const doors = cfg.doorCount ?? (item.type === 'drawer_base' ? 0 : width > 500 ? 2 : 1);
+      const drawers = item.type === 'sink_base' ? 0 : (cfg.drawerCount ?? (item.type === 'drawer_base' ? 3 : item.type === 'cooktop_base' ? 1 : 0));
+      const remaining = drawerSet(c, { W: width, D: depth, frontH: height, y0: 0, doors, drawers });
+      doorSet(c, { W: width, D: depth, frontH: remaining, y0: 0, doors, inset: true });
+      for (const panel of c.panels) if (panel.box) panel.box.cx += offsetX;
+    }
+    return c.panels;
+  }
   const sideHpl = item.materials.sidesFollowDoor ? 1 : 0;
   const toeHpl = item.materials.toeKickFollowsDoor ? 1 : 0;
   const tkDefault = cfg.toeKickHeight ?? s.toeKick;
@@ -223,8 +243,8 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       const w1 = legA - Dc - 2 * GAP, w2 = legB - Dc - 2 * GAP, doorH = bodyH - 2 * GAP;
       const style = cfg.cornerDoorStyle ?? 'bifold';
        if (style !== 'open_corner') {
-         if (w1 > 80) c.add('DRA', 'Pintu Corner A', 'door', w1, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + legA - GAP - w1 / 2, tk + GAP + doorH / 2, oz + Dc + T / 2, w1, doorH, T) });
-         if (style !== 'one' && w2 > 80) c.add('DRB', 'Pintu Corner B', 'door', w2, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + Dc + T / 2, tk + GAP + doorH / 2, oz + legB - GAP - w2 / 2, T, doorH, w2) });
+         if (w1 > 80 && doorH >= 40) c.add('DRA', 'Pintu Corner A', 'door', w1, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + legA - GAP - w1 / 2, tk + GAP + doorH / 2, oz + Dc + T / 2, w1, doorH, T) });
+         if (style !== 'one' && w2 > 80 && doorH >= 40) c.add('DRB', 'Pintu Corner B', 'door', w2, doorH, 'ply18', { grain: 'h', hplFaces: 2, edges: ALL, box: bx(ox + Dc + T / 2, tk + GAP + doorH / 2, oz + legB - GAP - w2 / 2, T, doorH, w2) });
        }
       if (!isWall && tk > 0) {
         c.add('TK1', 'Toe Kick A', 'toe', legA, tk, 'ply18', { hplFaces: toeHpl, box: bx(ox + legA / 2, tk / 2, oz + Dc - 50, legA, tk, T) });

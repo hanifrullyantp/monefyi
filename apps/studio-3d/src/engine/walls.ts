@@ -19,6 +19,7 @@ export function placeOnWall(wall: Wall, offset: number, w: number, d: number) {
   const along = offset + w / 2;
   return {
     x: wall.start.x + v.dir.x * along + v.normal.x * (d / 2),
+    y: 0,
     z: wall.start.z + v.dir.z * along + v.normal.z * (d / 2),
     rotationY: (v.angle * 180) / Math.PI,
   };
@@ -138,6 +139,35 @@ export function repackAll(items: Item[], walls: Wall[], settings: ProjectSetting
   let out = items;
   for (const w of walls) out = repackWall(out, w, settings);
   return out;
+}
+
+/** Resizes one edge while preserving the world intervals of neighboring cabinets. */
+export function resizeEdge(items: Item[], wall: Wall, id: string, edge: 'start' | 'end', delta: number): Partial<Item> {
+  const item = items.find((entry) => entry.id === id);
+  if (!item || item.wallId !== wall.id) return {};
+  const length = wallVec(wall).length;
+  const start = offsetOnWall(wall, item.position.x, item.position.z) - item.dims.w / 2;
+  const end = start + item.dims.w;
+  const peers = items.filter((entry) => entry.id !== id && entry.wallId === wall.id && (rowOf(entry) === rowOf(item) || rowOf(entry) === 'tall' || rowOf(item) === 'tall'));
+  const intervals = peers.map((peer) => {
+    const peerStart = offsetOnWall(wall, peer.position.x, peer.position.z) - peer.dims.w / 2;
+    return { start: peerStart, end: peerStart + peer.dims.w };
+  });
+  const priorEnds = intervals.filter((interval) => interval.end <= start + 0.5).map((interval) => interval.end);
+  const nextStarts = intervals.filter((interval) => interval.start >= end - 0.5).map((interval) => interval.start);
+  const lo = Math.max(0, ...priorEnds);
+  const hi = Math.min(length, ...nextStarts);
+  const snap = (value: number) => Math.round(value / 10) * 10;
+  const minWidth = item.type === 'corner_base' ? 300 : 150;
+  const snapped = snap((edge === 'start' ? start : end) + delta);
+  const adjacent = edge === 'start'
+    ? intervals.filter((interval) => interval.end <= start + 0.5).sort((a, b) => b.end - a.end).find((interval) => Math.abs(snapped - interval.end) < 10)?.end
+    : intervals.filter((interval) => interval.start >= end - 0.5).sort((a, b) => a.start - b.start).find((interval) => Math.abs(snapped - interval.start) < 10)?.start;
+  const newStart = edge === 'start' ? Math.max(lo, Math.min(end - minWidth, adjacent ?? snapped)) : start;
+  const newEnd = edge === 'end' ? Math.max(start + minWidth, Math.min(hi, adjacent ?? snapped)) : end;
+  const width = newEnd - newStart;
+  const placed = placeOnWall(wall, newStart, width, item.dims.d);
+  return { dims: { ...item.dims, w: width }, position: { ...item.position, x: placed.x, z: placed.z }, rotationY: placed.rotationY };
 }
 
 /** Setelah drag bebas di viewport: urutkan ulang item di dinding berdasarkan posisi tengahnya. */

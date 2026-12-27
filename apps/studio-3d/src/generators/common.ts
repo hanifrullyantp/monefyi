@@ -1,6 +1,7 @@
 // 3D Intero — Toolkit generator bersama (semua dalam mm; root scene di-scale 0.001)
 import * as THREE from 'three';
-import type { HandlePosition, HandleType, LedTemp, Materials } from '../types';
+import type { HandlePosition, HandleType, Item, LedTemp, Materials } from '../types';
+import { PULL_RATIO } from '../engine/door-motion';
 import { DOOR_MATERIALS, LED_TEMPS } from '../lib/constants';
 import { isDark } from '../lib/utils';
 
@@ -8,9 +9,15 @@ export const T = 18;      // tebal plywood
 export const BACK_T = 5;  // tebal HDF belakang
 export const GAP = 2;     // celah pintu
 
+export interface LeafBox {
+  center: [number, number, number]; half: [number, number, number];
+  role: 'root' | 'tip' | 'handle' | 'body';
+}
 export interface Animatable {
   obj: THREE.Object3D; prop: 'rotation' | 'position'; axis: 'x' | 'y' | 'z';
   closed: number; open: number; duration: number; delay: number; spin?: boolean;
+  leafId?: string; phase?: [number, number]; boxes?: LeafBox[];
+  minBefore?: { leafId: string; deg: number; edgeGap?: number };
 }
 export interface Built { group: THREE.Group; animatables: Animatable[] }
 
@@ -70,10 +77,23 @@ export function torus(r: number, tube: number, mat: THREE.Material, x = 0, y = 0
 export function group(x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); return g; }
 
 // ─── Tekstur prosedural (canvas) ───
-const texCache = new Map<string, THREE.CanvasTexture>();
-function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repeat = 1): THREE.CanvasTexture {
+const texCache = new Map<string, THREE.Texture>();
+function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repeat = 1): THREE.Texture {
   let t = texCache.get(key);
   if (t) return t;
+  if (typeof document === 'undefined') {
+    // Headless callers still need a valid material map; a 1x1 data texture avoids
+    // requiring DOM/canvas while browser rendering keeps the procedural texture.
+    const pixel = new Uint8Array([255, 255, 255, 255]);
+    const fallback = new THREE.DataTexture(pixel, 1, 1, THREE.RGBAFormat);
+    fallback.needsUpdate = true;
+    fallback.wrapS = fallback.wrapT = THREE.RepeatWrapping;
+    fallback.repeat.set(repeat, repeat);
+    fallback.colorSpace = THREE.SRGBColorSpace;
+    fallback.userData.sharedStatic = true;
+    texCache.set(key, fallback);
+    return fallback;
+  }
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d')!;
   draw(ctx);
@@ -84,7 +104,7 @@ function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderin
   texCache.set(key, t);
   return t;
 }
-export function grainTexture(): THREE.CanvasTexture {
+export function grainTexture(): THREE.Texture {
   return canvasTex('grain', 256, 512, (ctx) => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 512);
     for (let i = 0; i < 140; i++) {
@@ -95,7 +115,7 @@ export function grainTexture(): THREE.CanvasTexture {
     }
   });
 }
-export function marbleTexture(base: string, vein: string): THREE.CanvasTexture {
+export function marbleTexture(base: string, vein: string): THREE.Texture {
   return canvasTex(`marble${base}${vein}`, 512, 512, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
     const rng = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
@@ -108,7 +128,7 @@ export function marbleTexture(base: string, vein: string): THREE.CanvasTexture {
     ctx.globalAlpha = 1;
   }, 2);
 }
-export function speckleTexture(base: string): THREE.CanvasTexture {
+export function speckleTexture(base: string): THREE.Texture {
   return canvasTex(`speckle${base}`, 256, 256, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
     const dark = isDark(base);
@@ -119,21 +139,21 @@ export function speckleTexture(base: string): THREE.CanvasTexture {
     }
   }, 4);
 }
-export function woodTexture(base: string): THREE.CanvasTexture {
+export function woodTexture(base: string): THREE.Texture {
   return canvasTex(`wood${base}`, 512, 256, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.08})`; ctx.fillRect(0, i * 28 + Math.random() * 6, 512, 2); }
     for (let i = 0; i < 90; i++) { ctx.strokeStyle = `rgba(40,20,0,${0.05 + Math.random() * 0.1})`; ctx.lineWidth = 0.5 + Math.random(); ctx.beginPath(); const y = Math.random() * 256; ctx.moveTo(0, y); ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 8, 340, y + (Math.random() - 0.5) * 8, 512, y); ctx.stroke(); }
   }, 2);
 }
-export function tileTexture(color: string): THREE.CanvasTexture {
+export function tileTexture(color: string): THREE.Texture {
   return canvasTex(`tile${color}`, 512, 256, (ctx) => {
     ctx.fillStyle = '#C9C2B8'; ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = color;
     for (let r = 0; r < 4; r++) for (let c = -1; c < 5; c++) { const off = r % 2 ? 64 : 0; ctx.fillRect(c * 128 + off + 3, r * 64 + 3, 122, 58); }
   }, 1);
 }
-export function floorTexture(base = '#D9D2C7'): THREE.CanvasTexture {
+export function floorTexture(base = '#D9D2C7'): THREE.Texture {
   return canvasTex(`floor:${base}`, 512, 512, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
     ctx.strokeStyle = 'rgba(86,82,76,0.2)'; ctx.lineWidth = 2;
@@ -146,9 +166,11 @@ export function floorTexture(base = '#D9D2C7'): THREE.CanvasTexture {
 export interface MatSet { door: THREE.MeshStandardMaterial; body: THREE.MeshStandardMaterial; side: THREE.MeshStandardMaterial; toe: THREE.MeshStandardMaterial; handle: THREE.MeshStandardMaterial; interior: THREE.MeshStandardMaterial; glass: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial; steel: THREE.MeshStandardMaterial; black: THREE.MeshStandardMaterial; chrome: THREE.MeshStandardMaterial }
 export function matsFor(cache: MatCache, m: Materials): MatSet {
   const spec = DOOR_MATERIALS[m.doorMaterial] ?? DOOR_MATERIALS.HPL;
-  const door = cache.get(m.doorColor, { roughness: spec.roughness, metalness: spec.metalness, map: spec.grain ? grainTexture() : null });
+  const doorMap = m.doorTextureDataUrl ? imageTexture(m.doorTextureDataUrl) : spec.grain ? grainTexture() : null;
+  const door = cache.get(m.doorTextureDataUrl ? '#FFFFFF' : m.doorColor, { roughness: spec.roughness, metalness: spec.metalness, map: doorMap });
   const bodyColor = m.bodyFollowsDoor ? m.doorColor : m.bodyColor;
-  const body = cache.get(bodyColor, { roughness: 0.6, metalness: 0.02 });
+  const bodyTexture = m.bodyFollowsDoor ? m.doorTextureDataUrl : m.bodyTextureDataUrl;
+  const body = cache.get(bodyTexture ? '#FFFFFF' : bodyColor, { roughness: 0.6, metalness: 0.02, map: bodyTexture ? imageTexture(bodyTexture) : null });
   const side = m.sidesFollowDoor ? door : body;
   const toe = m.toeKickFollowsDoor ? door : body;
   const handleDark = isDark(m.handleColor);
@@ -164,12 +186,60 @@ export function matsFor(cache: MatCache, m: Materials): MatSet {
   };
 }
 
+const imageTextures = new Map<string, THREE.Texture>();
+function imageTexture(dataUrl: string): THREE.Texture {
+  let texture = imageTextures.get(dataUrl);
+  if (!texture) {
+    texture = typeof document === 'undefined'
+      ? new THREE.Texture()
+      : new THREE.TextureLoader().load(dataUrl);
+    if (typeof document === 'undefined') texture.userData.dataUrl = dataUrl;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2, 2);
+    imageTextures.set(dataUrl, texture);
+  }
+  return texture;
+}
+
 // ─── Handle ───
 export interface HandleSpec { type: HandleType; length: number; mat: THREE.Material; position: HandlePosition }
+export const isUpperUnit = (item: Item) => (item.position.y > 0 && item.type !== 'corner_base') || ['wall', 'corner_wall', 'hood'].includes(item.type);
+export const handleEdge = (item: Item): 'top' | 'bottom' => isUpperUnit(item) ? 'bottom' : 'top';
+export function handleProtrusion(type: HandleType) { return { gola: 0, push: 0, j: 16, bar: 27, knob: 38 }[type]; }
+
+export function leafBox(bounds: THREE.Box3, role: LeafBox['role']): LeafBox {
+  return { center: bounds.getCenter(new THREE.Vector3()).toArray() as [number, number, number], half: bounds.getSize(new THREE.Vector3()).multiplyScalar(0.5).toArray() as [number, number, number], role };
+}
+
+/** Local bounds, without applying the animated group's own pose. */
+export function localBounds(root: THREE.Object3D, handles: boolean): THREE.Box3 {
+  const bounds = new THREE.Box3();
+  const visit = (obj: THREE.Object3D, parent: THREE.Matrix4, inHandle: boolean) => {
+    obj.updateMatrix();
+    const matrix = parent.clone().multiply(obj.matrix);
+    const isHandle = inHandle || !!obj.userData.isHandle;
+    const part = obj as THREE.Mesh;
+    if (part.isMesh && isHandle === handles) {
+      part.geometry.computeBoundingBox();
+      if (part.geometry.boundingBox) bounds.union(part.geometry.boundingBox.clone().applyMatrix4(matrix));
+    }
+    for (const child of obj.children) visit(child, matrix, isHandle);
+  };
+  for (const child of root.children) visit(child, new THREE.Matrix4(), false);
+  return bounds;
+}
+
+export function bodyBoxes(root: THREE.Object3D): LeafBox[] {
+  const body = localBounds(root, false);
+  const handle = localBounds(root, true);
+  return [...(body.isEmpty() ? [] : [leafBox(body, 'body')]), ...(handle.isEmpty() ? [] : [leafBox(handle, 'handle')])];
+}
+
 /** Handle vertikal (pintu) atau horizontal (laci). Dikembalikan dengan pusat di origin. */
 export function makeHandle(spec: HandleSpec, orientation: 'v' | 'h', faceW: number): THREE.Group | null {
   const g = new THREE.Group();
-  const L = Math.min(spec.length, orientation === 'h' ? faceW - 60 : spec.length);
+  const L = Math.max(12, Math.min(spec.length, orientation === 'h' ? faceW - 60 : spec.length));
   if (spec.type === 'push') return null;
   g.userData.isHandle = true;
   if (spec.type === 'bar') {
@@ -184,9 +254,9 @@ export function makeHandle(spec: HandleSpec, orientation: 'v' | 'h', faceW: numb
     const stem = cyl(5, 7, 16, spec.mat, 0, 0, 8, 16); stem.rotation.x = Math.PI / 2; g.add(stem);
     g.add(sphere(14, spec.mat, 0, 0, 24, 18));
   } else if (spec.type === 'j') {
-    g.add(box(Math.min(faceW - 8, 220), 26, 16, spec.mat, 0, 0, 8));
+    g.add(box(Math.max(1, Math.min(faceW - 8, 220)), 26, 16, spec.mat, 0, 0, 8));
   } else {
-    g.add(box(faceW - 4, 34, 14, spec.mat, 0, 0, 4)); // gola profile channel
+    g.add(box(Math.max(1, faceW - 4), 34, T - 6, spec.mat, 0, 0, -(T + 6) / 2));
   }
   return g;
 }
@@ -197,65 +267,94 @@ function handleY(pos: HandlePosition, h: number, L: number) {
 }
 
 // ─── Pintu swing ───
-export interface DoorOpts { w: number; h: number; mat: THREE.Material; hinge: 'left' | 'right'; handle?: HandleSpec | null; glass?: { frame: THREE.Material; glass: THREE.Material } | null; openAngle?: number; thick?: number; profileEdge?: 'top' | 'bottom' }
-/** Pivot diletakkan pemanggil di sisi engsel (x engsel, y bawah pintu, z bidang tengah pintu). */
+export interface DoorOpts { w: number; h: number; mat: THREE.Material; hinge: 'left' | 'right'; handle?: HandleSpec | null; glass?: { frame: THREE.Material; glass: THREE.Material } | null; openAngle?: number; thick?: number; profileEdge?: 'top' | 'bottom'; handleX?: number }
+/** Pivot di sisi engsel, dengan z=0 tepat di muka depan daun. */
 export function makeDoor(o: DoorOpts): { pivot: THREE.Group; anim: Animatable } {
   const thick = o.thick ?? T;
+  const zc = -thick / 2;
   const pivot = new THREE.Group();
   pivot.userData.isDoorPivot = true;
   const dir = o.hinge === 'left' ? 1 : -1;
   const cx = dir * (o.w / 2);
-  if (o.glass) {
-    const fw = 60;
-    pivot.add(box(o.w, fw, thick, o.glass.frame, cx, o.h - fw / 2, 0));
-    pivot.add(box(o.w, fw, thick, o.glass.frame, cx, fw / 2, 0));
-    pivot.add(box(fw, o.h - 2 * fw, thick, o.glass.frame, cx - dir * (o.w / 2 - fw / 2), o.h / 2, 0));
-    pivot.add(box(fw, o.h - 2 * fw, thick, o.glass.frame, cx + dir * (o.w / 2 - fw / 2), o.h / 2, 0));
-    const pane = box(o.w - 2 * fw, o.h - 2 * fw, 5, o.glass.glass, cx, o.h / 2, 0); pane.castShadow = false; pivot.add(pane);
+  const bottom = o.profileEdge === 'bottom';
+  const gola = o.handle?.type === 'gola' && o.h > 34;
+  const panelH = o.h - (gola ? 34 : 0);
+  const panelY = panelH / 2 + (gola && bottom ? 34 : 0);
+  if (o.glass && panelH >= 12 && o.w >= 12) {
+    const fw = Math.min(60, panelH / 3, o.w / 3);
+    pivot.add(box(o.w, fw, thick, o.glass.frame, cx, panelY + (panelH - fw) / 2, zc));
+    pivot.add(box(o.w, fw, thick, o.glass.frame, cx, panelY - (panelH - fw) / 2, zc));
+    pivot.add(box(fw, panelH - 2 * fw, thick, o.glass.frame, cx - dir * (o.w / 2 - fw / 2), panelY, zc));
+    pivot.add(box(fw, panelH - 2 * fw, thick, o.glass.frame, cx + dir * (o.w / 2 - fw / 2), panelY, zc));
+    const pane = box(o.w - 2 * fw, panelH - 2 * fw, 5, o.glass.glass, cx, panelY, zc); pane.castShadow = false; pivot.add(pane);
   } else {
-    const d = box(o.w, o.h, thick, o.mat, cx, o.h / 2, 0);
+    const d = box(o.w, panelH, thick, o.mat, cx, panelY, zc);
     d.userData.isDoor = true; pivot.add(d);
   }
-  if (o.handle) {
-    const hg = makeHandle(o.handle, 'v', o.w);
+  if (o.handle && (o.handle.type !== 'gola' || gola)) {
+    const length = Math.min(o.handle.length, Math.max(12, o.h - 40));
+    const hg = makeHandle({ ...o.handle, length }, 'v', o.w);
     if (hg) {
-      const isProfile = o.handle.type === 'j' || o.handle.type === 'gola';
-      const hx = isProfile ? cx : dir * (o.w - 45);
-      const hy = isProfile ? (o.profileEdge === 'bottom' ? (o.handle.type === 'gola' ? 17 : 13) : o.h - (o.handle.type === 'gola' ? 17 : 13)) : handleY(o.handle.position, o.h, o.handle.length);
-      hg.position.set(hx, hy, thick / 2); pivot.add(hg);
+      const { type } = o.handle;
+      const jLength = Math.max(1, Math.min(o.w - 8, 220));
+      const hx = type === 'gola' ? cx : (o.handleX ?? dir * (type === 'j' ? o.w - 4 - jLength / 2 : Math.max(o.w / 2, o.w - 45)));
+      const edgeY = type === 'gola' ? 17 : type === 'j' ? 13 : type === 'knob' ? 45 : length / 2 + 20;
+      const hy = bottom ? Math.min(o.h / 2, edgeY) : type === 'gola' || type === 'j' ? o.h - edgeY : handleY(o.handle.position, o.h, length);
+      hg.position.set(hx, hy, 0); pivot.add(hg);
     }
   }
   const openAngle = (o.openAngle ?? 110) * (Math.PI / 180);
-  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: -dir * openAngle, duration: 0.6, delay: 0 } };
+  const boxes: LeafBox[] = [
+    { center: [dir * o.w / 4, o.h / 2, zc], half: [o.w / 4, o.h / 2, thick / 2], role: 'root' },
+    { center: [dir * 3 * o.w / 4, o.h / 2, zc], half: [o.w / 4, o.h / 2, thick / 2], role: 'tip' },
+  ];
+  const handle = localBounds(pivot, true);
+  if (!handle.isEmpty() && handle.max.z > 0) boxes.push(leafBox(handle, 'handle'));
+  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: -dir * openAngle, duration: 0.6, delay: 0, boxes } };
 }
 
 /** Pintu lift-up (engsel atas). Pivot di tepi atas pintu. */
-export function makeLiftDoor(w: number, h: number, mat: THREE.Material, handle: HandleSpec | null): { pivot: THREE.Group; anim: Animatable } {
+export function makeLiftDoor(w: number, h: number, mat: THREE.Material, handle: HandleSpec | null, down = false): { pivot: THREE.Group; anim: Animatable } {
   const pivot = new THREE.Group();
   pivot.userData.isDoorPivot = true;
-  const d = box(w, h, T, mat, 0, -h / 2, 0); d.userData.isDoor = true; pivot.add(d);
-  if (handle) { const hg = makeHandle({ ...handle, length: Math.min(handle.length, w - 80) }, 'h', w); if (hg) { hg.position.set(0, -h + 60, T / 2); pivot.add(hg); } }
-  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0 } };
+  const dir = down ? 1 : -1;
+  addDrawerFront(pivot, w, h, mat, handle, 0, down ? 0 : -h, down ? 'top' : 'bottom');
+  const boxes: LeafBox[] = [
+    { center: [0, dir * h / 4, -T / 2], half: [w / 2, h / 4, T / 2], role: 'root' },
+    { center: [0, dir * 3 * h / 4, -T / 2], half: [w / 2, h / 4, T / 2], role: 'tip' },
+  ];
+  const handleBounds = localBounds(pivot, true);
+  if (!handleBounds.isEmpty() && handleBounds.max.z > 0) boxes.push(leafBox(handleBounds, 'handle'));
+  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: dir * THREE.MathUtils.degToRad(85), duration: 0.6, delay: 0, boxes } };
 }
 
 // ─── Laci ───
+export function addDrawerFront(g: THREE.Group, w: number, h: number, mat: THREE.Material, handle: HandleSpec | null | undefined, z: number, y = 0, edge: 'top' | 'bottom' = 'top') {
+  const gola = handle?.type === 'gola' && h > 34;
+  const panelH = h - (gola ? 34 : 0);
+  const front = box(w, panelH, T, mat, 0, y + panelH / 2 + (gola && edge === 'bottom' ? 34 : 0), z - T / 2);
+  front.userData.isDoor = true; g.add(front);
+  if (!handle || (handle.type === 'gola' && !gola)) return;
+  const hg = makeHandle(handle, 'h', w);
+  if (!hg) return;
+  const offset = handle.type === 'gola' ? 17 : handle.type === 'j' ? 13 : edge === 'bottom' ? Math.min(45, h / 2) : h / 2;
+  hg.position.set(0, y + (edge === 'bottom' ? offset : h - offset), z);
+  g.add(hg);
+}
+
 export interface DrawerOpts { w: number; h: number; d: number; frontMat: THREE.Material; boxMat: THREE.Material; handle?: HandleSpec | null; travel?: number }
 /** Origin: tengah-x, bawah laci, z = bidang depan carcass (front plate z∈[0,T], box ke -d). */
 export function makeDrawer(o: DrawerOpts): { group: THREE.Group; anim: Animatable } {
   const g = new THREE.Group();
   g.userData.isDrawer = true;
-  const front = box(o.w, o.h, T, o.frontMat, 0, o.h / 2, T / 2); front.userData.isDoor = true; g.add(front);
+  addDrawerFront(g, o.w, o.h, o.frontMat, o.handle, T);
   const bw = o.w - 2 * GAP - 24, bd = o.d - 40, bh = Math.max(40, o.h - 50);
   const wallT = 12;
   g.add(boxMin(bw, wallT, bd, o.boxMat, -bw / 2, 20, -bd));
   g.add(boxMin(wallT, bh, bd, o.boxMat, -bw / 2, 20, -bd));
   g.add(boxMin(wallT, bh, bd, o.boxMat, bw / 2 - wallT, 20, -bd));
   g.add(boxMin(bw, bh, wallT, o.boxMat, -bw / 2, 20, -bd));
-  if (o.handle) {
-    const hg = makeHandle(o.handle, 'h', o.w);
-    if (hg) { const isProfile = o.handle.type === 'j' || o.handle.type === 'gola'; hg.position.set(0, isProfile ? o.h - 15 : o.h / 2, T); g.add(hg); }
-  }
-  return { group: g, anim: { obj: g, prop: 'position', axis: 'z', closed: g.position.z, open: g.position.z + (o.travel ?? o.d * 0.9), duration: 0.5, delay: 0 } };
+  return { group: g, anim: { obj: g, prop: 'position', axis: 'z', closed: g.position.z, open: g.position.z + Math.min(o.travel ?? Infinity, o.d * PULL_RATIO), duration: 0.5, delay: 0, boxes: bodyBoxes(g) } };
 }
 
 // ─── Carcass ───

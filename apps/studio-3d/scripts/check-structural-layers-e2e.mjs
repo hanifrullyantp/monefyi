@@ -13,7 +13,7 @@ const browser = await playwright.chromium.launch({ headless: true, ...(executabl
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
   await page.goto(`http://127.0.0.1:${port}/?bridge=1&e2e-structural-layers=1`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Arsitek Pro/i }).first().waitFor();
+  await page.getByTestId('unified-tool-dock').waitFor();
   await page.waitForTimeout(1000);
   await page.waitForTimeout(700);
   const fixture = await page.evaluate(() => window.__FROYEK_STRUCTURAL_LAYERS_E2E__?.ensureStructuralFixture() ?? false);

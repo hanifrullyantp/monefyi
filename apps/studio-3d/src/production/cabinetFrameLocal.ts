@@ -5,6 +5,7 @@ import type { Panel, ProductionPart, ProductionPartMaterial } from './types';
 
 const PROFILE_DEFAULT = 20;
 const BAR_MATERIAL: ProductionPartMaterial = 'hollow_acp';
+export type ProductionView = 'frame_only' | 'frame_acp';
 const v = (x: number, y: number, z: number): V3 => ({ x, y, z });
 const box = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => ({ cx, cy, cz, sx, sy, sz });
 const rot = (p: V3, deg: number): V3 => {
@@ -25,7 +26,7 @@ function constructionOf(item: Item, settings: ProjectSettings, opts: CabinetFram
 
 function addPart(out: ProductionPart[], item: Item, tag: string, n: { value: number }, code: string, kind: ProductionPart['kind'], material: ProductionPartMaterial, b: { cx: number; cy: number; cz: number; sx: number; sy: number; sz: number }, role?: string, cut?: { w: number; h: number; d: number }) {
   n.value += 1;
-  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role });
+  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role, concrete_existing: !!item.config.concrete_existing });
 }
 
 function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, acp = false) {
@@ -127,6 +128,10 @@ export function buildCabinetFrameLocal(items: Item[], settings: ProjectSettings,
   for (const item of items) {
     const tag = tags?.[item.id] ?? item.id;
     const panels = buildPapanPanels(item, settings, tag);
+    if (item.config.concrete_existing) {
+      panelParts(out, item, tag, panels, n);
+      continue;
+    }
     const hollow = constructionOf(item, settings, options) === 'hollow_acp';
     panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, hollow);
     if (hollow) hollowParts(out, item, tag, settings, n, seen, options.profileMm ?? settings.production.hollowProfileMm ?? PROFILE_DEFAULT);
@@ -168,7 +173,74 @@ export function buildProductionPartGroup(parts: ProductionPart[], items: Item[])
     const color = part.kind === 'bar' ? '#A9A9B2' : item?.materials.bodyColor ?? '#F2F2F0';
     const mk = `${color}|${part.kind}`;
     let material = mats.get(mk); if (!material) { material = new THREE.MeshStandardMaterial({ color, metalness: part.kind === 'bar' ? 0.75 : 0.02, roughness: 0.42, transparent: part.kind === 'panel' && part.material === 'acp4', opacity: part.kind === 'panel' && part.material === 'acp4' ? 0.3 : 1 }); mats.set(mk, material); }
-    const mesh = new THREE.Mesh(geometry, material); mesh.position.set(d.cx, d.cy, d.cz); mesh.userData.productionPartId = part.id; unit.add(mesh);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(d.cx, d.cy, d.cz);
+    mesh.userData.productionPartId = part.id;
+    mesh.userData.itemId = part.unitId;
+    mesh.userData.partId = part.id;
+    mesh.userData.partRole = part.role;
+    mesh.userData.prodLayer = part.kind === 'bar' ? 'frame' : part.material === 'acp4' ? 'cladding_acp' : 'panel';
+    mesh.userData.isAcp = part.kind === 'panel' && part.material === 'acp4';
+    unit.add(mesh);
   }
-  return { group, dispose: () => { geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); } };
+  return { group, dispose: () => { restoreProductionView(group); geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); } };
+}
+
+/** Terapkan mode produksi tanpa mengubah material bersama yang dipakai mesh lain. */
+export function applyProductionView(root: THREE.Object3D, view: ProductionView): void {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const layer = object.userData.prodLayer;
+    if (layer !== 'frame' && layer !== 'cladding_acp' && layer !== 'panel') return;
+
+    if (!object.userData.productionOriginalMaterial) {
+      object.userData.productionOriginalMaterial = object.material;
+      object.userData.productionOriginalVisibility = object.visible;
+      object.userData.productionOriginalRenderOrder = object.renderOrder;
+      object.material = Array.isArray(object.material)
+        ? object.material.map((material) => material.clone())
+        : object.material.clone();
+    }
+
+    object.visible = layer === 'frame' || (view === 'frame_acp' && object.userData.isAcp === true);
+    if (layer === 'frame') {
+      object.renderOrder = 1;
+      forEachMaterial(object.material, (material) => {
+        material.transparent = false;
+        material.opacity = 1;
+        material.depthWrite = true;
+        material.needsUpdate = true;
+      });
+      return;
+    }
+
+    object.renderOrder = 2;
+    forEachMaterial(object.material, (material) => {
+      material.transparent = true;
+      material.opacity = 0.28;
+      material.depthWrite = false;
+      material.needsUpdate = true;
+    });
+  });
+}
+
+/** Pulihkan material sebelum group produksi dibuang atau dipakai di luar mode produksi. */
+export function restoreProductionView(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || !object.userData.productionOriginalMaterial) return;
+    forEachMaterial(object.material, (material) => material.dispose());
+    object.material = object.userData.productionOriginalMaterial as THREE.Material | THREE.Material[];
+    object.visible = object.userData.productionForcedHidden
+      ? true
+      : object.userData.productionOriginalVisibility as boolean;
+    object.renderOrder = object.userData.productionOriginalRenderOrder as number;
+    delete object.userData.productionOriginalMaterial;
+    delete object.userData.productionOriginalVisibility;
+    delete object.userData.productionOriginalRenderOrder;
+    delete object.userData.productionForcedHidden;
+  });
+}
+
+function forEachMaterial(material: THREE.Material | THREE.Material[], callback: (material: THREE.Material) => void): void {
+  for (const entry of Array.isArray(material) ? material : [material]) callback(entry);
 }

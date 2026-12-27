@@ -2,11 +2,15 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import type { Animatable } from '../generators/common';
+import { computeSafeOpenTargets, planClose, type OpenPlan } from './door-motion';
+import type { Item, Wall } from '../types';
 
 export class AnimationController {
   private entries = new Map<string, Animatable[]>();
   private openSet = new Set<string>();
   private groups = new Map<string, THREE.Object3D>();
+  private targets = new Map<string, number>();
+  private openSeq = 0;
 
   get openCount() { return this.openSet.size; }
   isOpen(id: string) { return this.openSet.has(id); }
@@ -24,7 +28,7 @@ export class AnimationController {
     this.entries.delete(id);
   }
 
-  private apply(a: Animatable, open: boolean, delay: number, instant = false) {
+  private apply(a: Animatable, open: boolean, delay: number, instant = false, targetOverride?: number) {
     const target = a.obj[a.prop];
     gsap.killTweensOf(target);
     if (a.spin) {
@@ -34,25 +38,66 @@ export class AnimationController {
       } else gsap.to(target, { [a.axis]: a.closed, duration: 0.6, ease: 'power2.out' });
       return;
     }
-    const value = open ? a.open : a.closed;
+    const value = targetOverride ?? (open ? a.open : a.closed);
     if (instant) { target[a.axis] = value; return; }
-    gsap.to(target, { [a.axis]: value, duration: open ? a.duration : a.duration * 0.8, delay: delay + (open ? a.delay : 0), ease: open ? 'expo.out' : 'power2.inOut' });
+    const from = target[a.axis] as number;
+    const duration = instant ? 0 : (open ? a.duration : a.duration * 0.8) * Math.abs(value - from) / Math.max(0.001, Math.abs(a.open - a.closed));
+    gsap.to(target, { [a.axis]: value, duration, delay: delay + (open ? a.delay : 0), ease: open ? 'expo.out' : 'power2.inOut' });
   }
 
   /** Buka/tutup daftar item tertentu. */
-  setOpenFor(ids: string[], open: boolean) {
+  setOpenFor(ids: string[], open: boolean, instant = false): Promise<void> {
+    const waits: Promise<void>[] = [];
     let i = 0;
     for (const id of ids) {
       const list = this.entries.get(id);
       if (open) this.openSet.add(id); else this.openSet.delete(id);
-      if (list) { const stagger = Math.min(i * 0.05, 1.2); for (const a of list) this.apply(a, open, stagger); }
+      if (list) {
+        const stagger = instant ? 0 : Math.min(i * 0.05, 1.2);
+        for (const a of list) {
+          const target = this.targets.get(`${id}:${a.leafId ?? 'door'}`);
+          this.apply(a, open, stagger, instant, open ? target : undefined);
+        }
+        if (!instant) waits.push(new Promise((resolve) => gsap.delayedCall(Math.max(0, aDuration(list, open) + stagger), resolve)));
+      }
       this.syncLedTriggers(id);
       i++;
+    }
+    return Promise.all(waits).then(() => undefined);
+  }
+
+  /** Kembalikan state animasi ke daftar yang diputuskan solver/store. */
+  reconcileOpenIds(ids: string[]): void {
+    const allowed = new Set(ids);
+    for (const id of [...this.openSet]) {
+      if (allowed.has(id)) continue;
+      this.openSet.delete(id);
+      this.syncLedTriggers(id);
     }
   }
 
   /** Buka/tutup SEMUA item terdaftar. */
-  setOpenAll(open: boolean) { this.setOpenFor([...this.entries.keys()], open); }
+  setOpenAll(open: boolean, instant = false) { return this.setOpenFor([...this.entries.keys()], open, instant); }
+
+  /** Merencanakan dan menjalankan pose pintu. Seq lama menjadi superseded. */
+  setOpenItems(items: Item[], walls: Wall[], ids: string[], open: boolean, mode: 'single' | 'all' = 'single', instant = false): Promise<OpenPlan | undefined> {
+    const seq = ++this.openSeq;
+    const plan = open
+      ? computeSafeOpenTargets({ items, walls, entries: this.entries, openIds: [...this.openSet], requestIds: ids, mode })
+      : planClose(ids, this.entries);
+    const affected = open ? ids : ids;
+    const run = async () => {
+      if (plan.closeFirst.length) await this.setOpenFor(plan.closeFirst, false, instant);
+      if (seq !== this.openSeq) return undefined;
+      for (const [key, value] of plan.targets) this.targets.set(key, value);
+      const blocked = new Set(plan.blocked);
+      const accepted = affected.filter((id) => !blocked.has(id));
+      await this.setOpenFor(accepted, open, instant);
+      if (seq !== this.openSeq) return undefined;
+      return plan;
+    };
+    return run();
+  }
 
   attachGroup(id: string, group: THREE.Object3D) { this.groups.set(id, group); this.syncLedTriggers(id); }
   detachGroup(id: string) { this.groups.delete(id); }
@@ -74,6 +119,10 @@ export class AnimationController {
   }
 
   dispose() { for (const id of [...this.entries.keys()]) this.unregister(id); this.groups.clear(); this.openSet.clear(); }
+}
+
+function aDuration(list: Animatable[], open: boolean) {
+  return Math.max(0, ...list.filter((a) => !a.spin).map((a) => a.duration * (open ? 1 : 0.8)));
 }
 
 /** Explode view: pisahkan anak langsung group secara radial. */

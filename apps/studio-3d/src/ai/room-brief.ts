@@ -98,7 +98,7 @@ export function briefToWizardInput(brief: RoomBrief): WizardInput {
     style: 'scandi',
     material: {
       doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3',
-      countertop: 'granit_hitam', handleType: 'bar', handleColor: '#1A1A1A', led: true,
+      countertop: 'granit_hitam', handleType: 'gola', handleColor: '#1A1A1A', led: true,
     },
   };
 }

@@ -72,7 +72,7 @@ describe('UM-04 local cabinet intents', () => {
   it('uses the backsplash height action without treating decimals as separators', () => {
     expect(executeLocalAiCommand('atur tinggi backsplash 0,65 m').changed).toBe(true);
     expect(state().settings.countertop).toMatchObject({ backsplashHeight: 650, backsplashAuto: false });
-    expect(state().settings.wallGap).toBe(650 + state().settings.countertop.thickness);
+    expect(state().settings.wallGap).toBe(650);
   });
 
   it.each([

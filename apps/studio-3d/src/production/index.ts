@@ -6,6 +6,7 @@ import { buildRangka } from './engine-rangka';
 import { nestPanels } from './nesting';
 import { calcHardware } from './hardware';
 import { buildCabinetFrameLocal } from './cabinetFrameLocal';
+import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings, concreteOpening, concretePostX } from '../lib/concreteExisting';
 
 const PREFIX: Record<Item['type'], string> = {
   base: 'BC', sink_base: 'SB', cooktop_base: 'CK', drawer_base: 'DB', dishwasher: 'DW', wall: 'WC', tall: 'TC', corner_base: 'CB', corner_wall: 'CW',
@@ -32,6 +33,10 @@ export function buildProduction(items: Item[], settings: ProjectSettings, defaul
   for (const it of items) {
     const tag = tags[it.id]; const method = it.config.method ?? defaultMethod;
     const papan = buildPapanPanels(it, settings, tag);
+    if (it.config.concrete_existing) {
+      perItem.push({ itemId: it.id, tag, method: 'papan_hpl', panels: papan, segments: [], joints: [], concrete_existing: true });
+      continue;
+    }
     if (method === 'papan_hpl') perItem.push({ itemId: it.id, tag, method, panels: papan, segments: [], joints: [] });
     else { const r = buildRangka(it, settings, tag, papan); perItem.push({ itemId: it.id, tag, method, panels: r.panels, segments: r.segments, joints: r.joints }); }
   }
@@ -49,5 +54,33 @@ export function buildProduction(items: Item[], settings: ProjectSettings, defaul
   const frameLen: Record<Profile, number> = { '40x40': 0, '20x20': 0 };
   for (const sg of segments) frameLen[sg.profile] += sg.length;
   const frameSurfaceM2 = (frameLen['40x40'] * 160 + frameLen['20x20'] * 80) / 1e6;
-  return { items: perItem, panels, segments, joints, nests, edgeMeters, hplAreaM2, acpAreaM2, frameLen, frameSurfaceM2, hardware: calcHardware(perItem, items, hplAreaM2), tags, parts: buildCabinetFrameLocal(items, settings, tags) };
+  const concreteExisting = items.flatMap((item) => {
+    if (!item.config.concrete_existing) return [];
+    const opening = concreteOpening(item);
+    const corner = item.type === 'corner_base' ? concreteCornerOpenings(item) : null;
+    const { w, d } = item.dims;
+    const depth = CONCRETE_CORNER_DEPTH;
+    const posts = corner ? [
+      { side: corner.a.side, xMm: (w - corner.a.post) / 2, zMm: (depth - d) / 2, widthMm: corner.a.post, depthMm: depth },
+      { side: corner.b.side, xMm: (depth - w) / 2, zMm: (d - corner.b.post) / 2, widthMm: depth, depthMm: corner.b.post },
+    ].filter((post) => corner.a.side === post.side ? corner.a.post > 0 : corner.b.post > 0)
+      : opening.postSides.filter(() => opening.post > 0).map((side) => ({ side, xMm: concretePostX(item, side, opening.post), zMm: 0, widthMm: opening.post, depthMm: d }));
+    const rotation = ((item.rotationY % 360) + 360) % 360;
+    const mirrorCorner = !!corner && rotation > 0.001;
+    return [{
+      itemId: item.id,
+      slabMm: opening.slabMm,
+      postMm: opening.post,
+      postSides: opening.postSides,
+      openingWidthMm: corner?.a.width ?? opening.width,
+      returnOpeningWidthMm: corner?.b.width,
+      openingHeightMm: opening.height,
+      posts: posts.map((post) => ({
+        ...post,
+        ...(mirrorCorner ? { xMm: -post.xMm, zMm: -post.zMm, side: post.side === 'left' ? 'right' as const : 'left' as const } : {}),
+        heightMm: opening.height,
+      })),
+    }];
+  });
+  return { items: perItem, panels, segments, joints, nests, edgeMeters, hplAreaM2, acpAreaM2, frameLen, frameSurfaceM2, hardware: calcHardware(perItem, items, hplAreaM2), tags, concreteExisting, concreteExistingIds: concreteExisting.map((item) => item.itemId), parts: buildCabinetFrameLocal(items, settings, tags) };
 }

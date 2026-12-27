@@ -80,7 +80,7 @@ export function parseEstimatorWizard(data: unknown): EstimatorWizardLaunch | nul
       bodyFollowsDoor: material.bodyFollowsDoor === true,
       bodyColor: typeof material.bodyColor === 'string' ? material.bodyColor : '#F5F5F3',
       countertop: typeof top === 'string' && TOPS.has(top as CountertopType) ? top as CountertopType : 'granit_hitam',
-      handleType: typeof handle === 'string' && HANDLES.has(handle as HandleType) ? handle as HandleType : 'bar',
+      handleType: typeof handle === 'string' && HANDLES.has(handle as HandleType) ? handle as HandleType : 'gola',
       handleColor: typeof material.handleColor === 'string' ? material.handleColor : '#1A1A1A',
       led: material.led === true,
     },

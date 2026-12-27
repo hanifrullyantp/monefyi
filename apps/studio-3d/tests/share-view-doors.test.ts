@@ -53,5 +53,24 @@ describe('Share view (lihat saja) — buka/tutup semua pintu', () => {
     const mobileShellSrc = fs.readFileSync(path.resolve(__dirname, '../src/components/mobile/MobileShell.tsx'), 'utf8');
     expect(mobileShellSrc).toContain('data-testid="mv2-open-doors-btn"');
   });
+
+  it('membuka laci interior tanpa mengubah dimensi, posisi, atau riwayat proyek', () => {
+    const store = useStore.getState();
+    store.newProject('Uji lihat saja');
+    const id = store.addItem({ type: 'base', dims: { w: 600, h: 850, d: 580 } });
+    useStore.setState({ shareMode: 'view', openIds: [] });
+    const { items, past, dirty } = useStore.getState();
+
+    store.toggleItemDoor(id);
+    expect(useStore.getState().openIds).toEqual([id]);
+    store.patchItem(id, { dims: { w: 1000 } });
+    store.liveTransform(id, { x: 500, y: 0, z: 0 }, 0);
+    store.commitTransform(id, { x: 500, y: 0, z: 0 }, 0);
+    store.removeItems([id]);
+    expect(useStore.getState()).toMatchObject({ items, past, dirty });
+
+    store.toggleItemDoor(id);
+    expect(useStore.getState().openIds).toEqual([]);
+  });
 });
 

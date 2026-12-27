@@ -5,6 +5,7 @@ import {
   Home,
   LayoutGrid,
   MousePointer2,
+  Orbit,
   Move,
   PaintBucket,
   RotateCw,
@@ -16,14 +17,18 @@ import {
   FileCode2,
   Box,
   ChevronsRight,
+  Grid2X2,
+  Lightbulb,
+  LightbulbOff,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import { useStore, type ArchToolId } from '../../store';
 import type { ToolId } from '../../types';
 import { autoFurnishScene, detectFurnitureCollisions, polygonBBox2D } from '../../architecture/geometry';
 import type { ArchFurnitureKind } from '../../architecture/contract';
-import { isSimpleShellActive } from '../../lib/simple-shell-flag';
 import { toast, useIsMobile } from '../ui';
-import { ARCH_FURNITURE_OPTIONS, ARCH_TOOL_CATALOG, EASY_PRESET_TOOLS, TOOL_GROUPS, type ToolPreset } from '../../lib/toolCatalog';
+import { ARCH_FURNITURE_OPTIONS } from '../../lib/toolCatalog';
 import { fileActions } from './file-actions';
 
 interface DockAction {
@@ -46,13 +51,12 @@ interface DockSlot {
   ariaLabel?: string;
 }
 
-export function UnifiedToolDock() {
+export function UnifiedToolDock({ viewOnly = false }: { viewOnly?: boolean }) {
   const s = useStore();
   const isMobile = useIsMobile();
   const [flyout, setFlyout] = useState<string | null>(null);
-  const [toolPreset, setToolPreset] = useState<ToolPreset>(() => localStorage.getItem('froyek_tool_preset') === 'architect' ? 'architect' : 'easy');
-  if (isMobile || s.appMode === 'production' || isSimpleShellActive(s.uiMode)) return null;
-  const readOnly = s.froyekSession.readOnly || s.shareMode === 'view';
+  if (isMobile || s.appMode === 'production') return null;
+  const readOnly = viewOnly || s.froyekSession.readOnly || s.shareMode === 'view';
   const isArch = s.designDomain === 'architecture';
   const archTool = s.archTool as ArchToolId;
   const interiorTool = s.tool as ToolId;
@@ -224,7 +228,7 @@ export function UnifiedToolDock() {
           ],
         },
         {
-          id: 'camera', icon: <MousePointer2 size={17} />, label: 'Navigasi', shortcut: 'H', hint: 'Hand (H), Orbit (O), Zoom (Z)',
+          id: 'camera', icon: <Orbit size={17} />, label: 'Navigasi', shortcut: 'H', hint: 'Hand (H), Orbit (O), Zoom (Z)',
           active: ['hand', 'orbit', 'zoom'].includes(interiorTool),
           actions: [
             { icon: <Move size={15} />, label: 'Hand', shortcut: 'H', active: interiorTool === 'hand', onClick: () => setTool('hand') },
@@ -233,46 +237,44 @@ export function UnifiedToolDock() {
           ],
         },
       ];
-  const catalogLabels = new Map(ARCH_TOOL_CATALOG.map((entry) => [entry.id, entry]));
-  const groupMeta = new Map(TOOL_GROUPS.map((group) => [group.id, group]));
-  const withCatalog = (slot: DockSlot, entryId: string): DockSlot => {
-    const entry = catalogLabels.get(entryId);
-    const group = groupMeta.get(slot.id === 'room' || slot.id === 'opening' || slot.id === 'cabinet' ? 'build' : slot.id === 'transform' ? 'edit' : slot.id === 'camera' ? 'view' : slot.id as 'select' | 'build' | 'edit' | 'material' | 'measure' | 'view');
-    return entry || !group ? slot : { ...slot, label: group.label, shortcut: group.shortcut, hint: group.hint };
+  const setView = (mode: 'perspective' | 'top') => {
+    s.ui({ walkthroughMode: false });
+    s.setViewMode(mode);
   };
-  const catalogSlots = slots.map((slot) => withCatalog(slot, slot.id === 'room' ? 'build-room' : slot.id === 'transform' ? 'move' : slot.id === 'material' ? 'paint' : slot.id === 'measure' ? 'measure' : slot.id === 'select' ? 'select' : slot.id));
-  const slot = (id: string): DockSlot => catalogSlots.find((candidate) => candidate.id === id) ?? catalogSlots[0];
-  const groupedSlots: DockSlot[] = [
-    slot('select'),
-    { ...slot('room'), id: 'build', label: groupMeta.get('build')!.label, ariaLabel: isArch ? 'Kabinet & Perabot' : groupMeta.get('build')!.label, shortcut: 'R', hint: groupMeta.get('build')!.hint, actions: [...slot('room').actions, ...slot('opening').actions, ...(isArch ? slot('cabinet').actions : [])] },
-    { ...slot('transform'), id: 'edit', label: groupMeta.get('edit')!.label, shortcut: 'M', hint: groupMeta.get('edit')!.hint },
-    { ...slot('material'), id: 'material', label: groupMeta.get('material')!.label },
-    { ...slot('measure'), id: 'measure', label: groupMeta.get('measure')!.label },
-    { ...slot('camera'), id: 'view', label: groupMeta.get('view')!.label, shortcut: groupMeta.get('view')!.shortcut, hint: groupMeta.get('view')!.hint },
+  const zoom = (dir: -1 | 1) => {
+    const { zoomRequest } = useStore.getState();
+    s.ui({ zoomRequest: { dir, n: zoomRequest.n + 1 } });
+  };
+  const viewActions: DockAction[] = [
+    { icon: <Box size={17} />, label: 'Tampilan 3D', active: s.viewMode === 'perspective', onClick: () => setView('perspective') },
+    { icon: <Grid2X2 size={17} />, label: 'Denah 2D', active: s.viewMode === 'top', onClick: () => setView('top') },
+    { icon: s.lightsOn ? <Lightbulb size={17} /> : <LightbulbOff size={17} />, label: s.lightsOn ? 'Matikan lampu' : 'Nyalakan lampu', active: s.lightsOn, onClick: s.toggleLights },
+    { icon: <Plus size={17} />, label: 'Perbesar', onClick: () => zoom(1) },
+    { icon: <Minus size={17} />, label: 'Perkecil', onClick: () => zoom(-1) },
   ];
-
-  const activeSlot = slots.find((sl) => flyout === sl.id) ?? null;
+  const archDoorIds = (s.houseScene?.openings ?? []).filter((item) => item.kind.startsWith('pintu')).map((item) => item.id);
+  const archCabinetIds = (s.houseScene?.furniture ?? []).filter((item) => item.cabinetSpec || ['lemari_pakaian', 'kitchen_set_i', 'kitchen_set_l'].includes(item.kind)).map((item) => item.id);
+  const hasDoors = isArch ? archDoorIds.length + archCabinetIds.length > 0 : s.items.length > 0;
+  const open = hasDoors && (isArch
+    ? archDoorIds.every((id) => s.openArchIds.includes(id)) && archCabinetIds.every((id) => s.openCabinetIds.includes(id))
+    : s.items.every((item) => s.openIds.includes(item.id)));
+  const doorLabel = open ? 'Tutup pintu' : 'Buka pintu';
 
   return (
-    <div className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex w-12 flex-col items-center gap-0.5 p-1 rounded-2xl shadow-xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }} data-testid="unified-tool-dock" data-active-tool={isArch ? archTool : interiorTool}>
-      <div className="flex w-full flex-col gap-0.5 p-0.5">
-        {(['easy', 'architect'] as const).map((preset) => <button key={preset} type="button" className={`btn btn-sm w-full px-0 ${toolPreset === preset ? 'btn-primary' : 'btn-ghost'}`} aria-label={preset === 'easy' ? 'Preset Mudah' : 'Arsitek Pro'} title={preset === 'easy' ? 'Preset Mudah: 5 tool inti' : 'Arsitek Pro: semua tool'} onClick={() => { localStorage.setItem('froyek_tool_preset', preset); setToolPreset(preset); }}>{preset === 'easy' ? 'M' : 'P'}</button>)}
-      </div>
-      <div className="w-10 truncate text-[8px] px-0.5 py-1 text-center" data-testid="active-tool-hint" title={groupedSlots.find((slot) => slot.active)?.hint ?? 'Pilih alat untuk mulai bekerja'}>{groupedSlots.find((slot) => slot.active)?.hint ?? 'Pilih alat untuk mulai bekerja'}</div>
-      {toolPreset === 'easy' && <div className="flex w-full flex-col gap-0.5" data-testid="easy-preset-tools">{EASY_PRESET_TOOLS.map((entry) => <button key={entry.id} type="button" className="btn btn-sm btn-ghost w-full px-0 text-[8px]" title={entry.hint} aria-label={entry.label} onClick={() => { if (isArch && 'archTool' in entry && entry.archTool) setArch(entry.archTool); else if (entry.id === 'select') setTool('select'); else if (entry.id === 'move') setTool('move'); else if (entry.id === 'paint') setTool('paint'); }}>{entry.label}</button>)}</div>}
-      {groupedSlots.map((slot, i) => (
+    <div className="absolute left-3 top-2 z-30 flex w-12 flex-col items-center gap-0.5 p-1 rounded-2xl shadow-xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }} data-testid="unified-tool-dock">
+      {!readOnly && slots.map((slot, i) => (
         <div key={slot.id} className="flex flex-col items-center">
           {i > 0 && <div className="w-6 h-px my-0.5" style={{ background: 'var(--border)' }} />}
           <div className="relative">
             <button
               type="button"
-              disabled={readOnly}
               onClick={() => {
                 if (slot.actions.length > 1) setFlyout(flyout === slot.id ? null : slot.id);
                 else slot.actions[0].onClick();
               }}
-              className={`dock-tool flex items-center justify-center w-10 h-10 rounded-xl transition-all ${slot.active ? 'dock-tool-active' : ''}`}
+              className={`dock-tool flex items-center justify-center w-10 h-8 rounded-xl transition-all ${slot.active ? 'dock-tool-active' : ''}`}
               data-tip={`${slot.label} · [${slot.shortcut}]${slot.hint ? ` — ${slot.hint}` : ''}`}
+              data-tip-side="right"
               aria-label={slot.ariaLabel ?? slot.label}
               data-testid={`tool-group-${slot.id}`}
               style={slot.active ? { background: 'rgba(16,185,129,0.14)', color: 'var(--brand-primary)', border: '1px solid rgba(16,185,129,0.35)' } : { color: 'var(--text-secondary)' }}
@@ -283,7 +285,7 @@ export function UnifiedToolDock() {
               )}
             </button>
             {flyout === slot.id && slot.actions.length > 1 && (
-              <div className="absolute left-12 top-0 z-40 min-w-[190px] max-h-[70vh] overflow-y-auto p-1 rounded-xl shadow-2xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>
+              <div className="absolute left-12 top-0 z-40 min-w-[190px] max-h-[min(55vh,360px)] overflow-y-auto p-1 rounded-xl shadow-2xl backdrop-blur-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>
                 {slot.actions.map((a, ai) => (
                   <div key={`${slot.id}-act-${ai}`}>
                     {ai > 0 && <div className="h-px my-0.5" style={{ background: 'var(--border)' }} />}
@@ -303,7 +305,18 @@ export function UnifiedToolDock() {
           </div>
         </div>
       ))}
-      {activeSlot && <div className="hidden" />}
+      {viewActions.map((action) => (
+        <button key={action.label} type="button" className={`dock-tool flex h-8 w-10 items-center justify-center rounded-xl ${action.active ? 'dock-tool-active' : ''}`}
+          data-tip={action.label} data-tip-side="right" aria-label={action.label} aria-pressed={action.active} onClick={action.onClick}>
+          {action.icon}
+        </button>
+      ))}
+      <button type="button" className={`dock-tool flex h-8 w-10 items-center justify-center rounded-xl ${open ? 'dock-tool-active' : ''}`}
+        aria-label={doorLabel} aria-pressed={open} data-tip={doorLabel} data-tip-side="right" data-testid="toggle-all-doors"
+        disabled={!hasDoors}
+        onClick={s.toggleAllDoors}>
+        <DoorOpen size={17} />
+      </button>
     </div>
   );
 }

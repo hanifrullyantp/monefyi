@@ -62,6 +62,7 @@ export function ProductionMode() {
             <KpiChip label="Kabinet" value={String(bundle.items.length)} sub={`${frame.blocks.length} blok rangka`} />
             <KpiChip label="Rangka" value={`${totalBuy(plans)} btg`} sub={`${(plans.reduce((sum, plan) => sum + plan.lengthMm, 0) / 1000).toFixed(1)} m hollow`} />
             <KpiChip label="Panel" value={`${sheetCount} lbr`} sub={`${bundle.panels.length} panel · waste ${worstWaste.toFixed(0)}%`} tone={worstWaste > 15 ? 'warn' : undefined} />
+            {!!bundle.concreteExisting?.length && <KpiChip label="Beton eksisting" value={`${bundle.concreteExisting.length} unit`} />}
             <KpiChip label="Est. HPP" value={rows.length ? fmtRp(totals.estTotal) : '—'} sub={rows.length ? `${rows.length} item` : 'buka tab HPP'} />
             <KpiChip label="Harga Jual" value={rows.length ? fmtRp(totals.sellFinal) : '—'} sub={`margin ${scenario.margin}%${scenario.ppnOn ? ' + PPN' : ''}`} tone="ok" />
             <KpiChip label="Progres" value={`${progress}%`} sub="status produksi" />

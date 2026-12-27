@@ -115,6 +115,10 @@ describe('serialisasi ProjectDoc', () => {
 describe('adapter proyek lama', () => {
   it('mengubah mm ke cm dan kembali tanpa menggeser geometri', () => {
     const source = liveProject();
+    source.settings.countertop.textureDataUrl = 'data:image/png;base64,ct';
+    source.settings.countertop.backsplashTextureDataUrl = 'data:image/webp;base64,bs';
+    source.cabinets[0].materials.doorTextureDataUrl = 'data:image/jpeg;base64,door';
+    source.cabinets[0].materials.bodyTextureDataUrl = 'data:image/png;base64,body';
     const doc = fromProjectData(source, { snapGizmoCm: 1 });
     expect(doc.satuan).toBe('cm');
     expect(doc.schemaVersion).toBe(1);
@@ -135,6 +139,8 @@ describe('adapter proyek lama', () => {
     expect(back.settings.baseHeight).toBe(850);
     expect(back.settings.countertop.type).toBe('marble_putih');
     expect(back.settings.countertop.thickness).toBe(20);
+    expect(back.settings.countertop).toMatchObject({ textureDataUrl: source.settings.countertop.textureDataUrl, backsplashTextureDataUrl: source.settings.countertop.backsplashTextureDataUrl });
+    expect(back.cabinets[0].materials).toMatchObject({ doorTextureDataUrl: source.cabinets[0].materials.doorTextureDataUrl, bodyTextureDataUrl: source.cabinets[0].materials.bodyTextureDataUrl });
     expect(back.walls[0]).toEqual(source.walls[0]);
     expect(back.cabinets[0].dims).toEqual(source.cabinets[0].dims);
     expect(back.cabinets[0].position).toEqual(source.cabinets[0].position);

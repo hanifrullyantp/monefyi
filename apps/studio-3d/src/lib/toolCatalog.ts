@@ -52,13 +52,6 @@ export const ARCH_TOOL_CATALOG: ToolCatalogEntry[] = [
 ];
 
 export const EASY_TOOL_IDS = ['select', 'build-room', 'build-wall', 'move', 'paint'] as const;
-export const EASY_PRESET_TOOLS = [
-  { id: 'select', label: 'Pilih', group: 'select' as const, hint: 'Contoh: pilih kabinet atau ruang.' },
-  { id: 'build-room', label: 'Ruang', group: 'build' as const, hint: 'Contoh: klik untuk menggambar batas ruang.', archTool: 'draw_room' as ArchToolId },
-  { id: 'build-wall', label: 'Dinding', group: 'build' as const, hint: 'Contoh: klik dua titik untuk menambah dinding.', archTool: 'draw_wall' as ArchToolId },
-  { id: 'move', label: 'Geser', group: 'edit' as const, hint: 'Contoh: seret kabinet ke posisi baru.' },
-  { id: 'paint', label: 'Material', group: 'material' as const, hint: 'Contoh: pilih warna lalu klik objek.' },
-] as const;
 export function catalogHasNoEmptyActions(catalog = ARCH_TOOL_CATALOG): boolean { return catalog.every((entry) => entry.action !== 'command' || Boolean(entry.command)); }
 export function toolEntryChangesState(entry: ToolCatalogEntry): boolean {
   return entry.action === 'arch' ? Boolean(entry.tool) : entry.action === 'view' ? true : entry.action === 'command' ? Boolean(entry.command) : entry.action === 'select';

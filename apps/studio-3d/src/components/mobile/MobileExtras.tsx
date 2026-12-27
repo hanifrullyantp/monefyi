@@ -108,7 +108,7 @@ function More({ onClose }: { onClose: () => void }) {
       title={doorsOpen ? 'Tutup pintu' : 'Buka pintu'}
       disabled={!canToggleDoors}
       hint={canToggleDoors ? (has && !isArch ? 'Kabinet terpilih' : 'Semua pintu') : 'Belum ada pintu'}
-      onClick={need(canToggleDoors, 'Belum ada pintu.', () => (isArch ? s.toggleAllArchDoors() : s.toggleOpenMode()))}
+      onClick={need(canToggleDoors, 'Belum ada pintu.', () => (isArch ? s.toggleAllArchDoors() : s.toggleOpenAll()))}
     />
     <Row title="Salin" disabled={!has || readOnly} hint={has ? undefined : 'Pilih objek dulu'} onClick={need(has && !readOnly, 'Pilih objek dulu.', () => s.copy())} />
     <Row title="Tempel" disabled={readOnly || !s.clipboard.length} hint={s.clipboard.length ? undefined : 'Belum ada salinan'} onClick={need(!readOnly && s.clipboard.length > 0, 'Belum ada salinan.', () => s.paste())} />

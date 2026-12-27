@@ -104,8 +104,10 @@ function shapeToLive(shape: NonNullable<ProjectItem['config']['customShapes']>[n
 
 function configToDoc(config: ItemConfig): ProjectItem['config'] {
   return {
+    concrete_existing: config.concrete_existing,
     doorCount: config.doorCount,
     hingeSide: config.hingeSide,
+    hingeSideSource: config.hingeSideSource,
     drawerCount: config.drawerCount,
     openShelf: config.openShelf,
     toeKickHeightCm: config.toeKickHeight === undefined ? undefined : mmToCm(config.toeKickHeight),
@@ -152,8 +154,10 @@ function configToDoc(config: ItemConfig): ProjectItem['config'] {
 
 function configToLive(config: ProjectItem['config']): ItemConfig {
   return {
+    concrete_existing: config.concrete_existing,
     doorCount: config.doorCount,
     hingeSide: config.hingeSide,
+    hingeSideSource: config.hingeSideSource,
     drawerCount: config.drawerCount,
     openShelf: config.openShelf,
     toeKickHeight: config.toeKickHeightCm === undefined ? undefined : cmToMm(config.toeKickHeightCm),
@@ -203,8 +207,8 @@ function partsFrom(materials: Materials, catalog: ProjectMaterial[]): ProjectIte
   const doorId = materialId(materials.doorMaterial, materials.doorColor);
   upsertMaterial(catalog, { id: doorId, nama: `${materials.doorMaterial} ${materials.doorColor}`, tipe: materials.doorMaterial, warna: materials.doorColor, tekstur: null });
   return {
-    door: { materialId: doorId, tipe: materials.doorMaterial, warna: materials.doorColor },
-    body: { warna: materials.bodyColor, ikutPintu: materials.bodyFollowsDoor },
+    door: { materialId: doorId, tipe: materials.doorMaterial, warna: materials.doorColor, ...(materials.doorTextureDataUrl ? { teksturDataUrl: materials.doorTextureDataUrl } : {}) },
+    body: { warna: materials.bodyColor, ikutPintu: materials.bodyFollowsDoor, ...(materials.bodyTextureDataUrl ? { teksturDataUrl: materials.bodyTextureDataUrl } : {}) },
     side: { ikutPintu: materials.sidesFollowDoor },
     toe: { warna: materials.toeKickColor, ikutPintu: materials.toeKickFollowsDoor },
     handle: {
@@ -221,13 +225,15 @@ function materialsFrom(item: ProjectItem): Materials {
   return {
     doorMaterial: (item.parts.door.tipe ?? 'HPL') as Materials['doorMaterial'],
     doorColor: item.parts.door.warna ?? '#C9A97A',
+    ...(item.parts.door.teksturDataUrl ? { doorTextureDataUrl: item.parts.door.teksturDataUrl } : {}),
     bodyFollowsDoor: item.parts.body.ikutPintu ?? false,
     bodyColor: item.parts.body.warna ?? '#F2F2F0',
+    ...(item.parts.body.teksturDataUrl ? { bodyTextureDataUrl: item.parts.body.teksturDataUrl } : {}),
     sidesFollowDoor: item.parts.side.ikutPintu ?? true,
     toeKickFollowsDoor: item.parts.toe.ikutPintu ?? true,
     ...(item.parts.toe.warna ? { toeKickColor: item.parts.toe.warna } : {}),
     handleColor: item.parts.handle.warna ?? '#1A1A1A',
-    handleType: (item.parts.handle.jenis ?? 'bar') as Materials['handleType'],
+    handleType: (item.parts.handle.jenis ?? 'gola') as Materials['handleType'],
     handleLength: cmToMm(item.parts.handle.panjangCm ?? 12.8),
     handlePosition: (item.parts.handle.posisi ?? 'top') as Materials['handlePosition'],
     softClose: item.parts.handle.softClose ?? true,
@@ -252,8 +258,9 @@ export function fromProjectData(data: ProjectData, opts?: { id?: string; snapGiz
   });
 
   const items: ProjectItem[] = data.cabinets.map((cabinet) => {
-    const dims = { w: mmToCm(cabinet.dims.w), h: mmToCm(cabinet.dims.h), d: mmToCm(cabinet.dims.d) };
-    const positionCm = { x: mmToCm(cabinet.position.x), y: mmToCm(cabinet.position.y), z: mmToCm(cabinet.position.z) };
+    const finite = (value: number, fallback = 0) => Number.isFinite(value) ? value : fallback;
+    const dims = { w: mmToCm(finite(cabinet.dims.w)), h: mmToCm(finite(cabinet.dims.h)), d: mmToCm(finite(cabinet.dims.d)) };
+    const positionCm = { x: mmToCm(finite(cabinet.position.x)), y: mmToCm(finite(cabinet.position.y)), z: mmToCm(finite(cabinet.position.z)) };
     const wall = walls.find((entry) => entry.id === cabinet.wallId);
     return {
       id: cabinet.id,
@@ -310,12 +317,17 @@ export function fromProjectData(data: ProjectData, opts?: { id?: string; snapGiz
     },
     countertop: {
       tipe: data.settings.countertop.type,
+      ...(data.settings.countertop.finishType ? { jenisFinishing: data.settings.countertop.finishType } : {}),
+      ...(data.settings.countertop.backsplashType ? { jenisBacksplash: data.settings.countertop.backsplashType } : {}),
+      ...(data.settings.countertop.matchBacksplashToCountertop !== undefined ? { samakanBacksplashDenganTopTable: data.settings.countertop.matchBacksplashToCountertop } : {}),
       tebalCm: mmToCm(data.settings.countertop.thickness),
       overhangCm: mmToCm(data.settings.countertop.overhang),
       backsplash: data.settings.countertop.backsplash,
       backsplashOtomatis: data.settings.countertop.backsplashAuto,
       tinggiBacksplashCm: mmToCm(data.settings.countertop.backsplashHeight),
       warnaBacksplash: data.settings.countertop.backsplashColor,
+      ...(data.settings.countertop.textureDataUrl ? { teksturDataUrl: data.settings.countertop.textureDataUrl } : {}),
+      ...(data.settings.countertop.backsplashTextureDataUrl ? { teksturBacksplashDataUrl: data.settings.countertop.backsplashTextureDataUrl } : {}),
       ...(data.settings.countertop.color ? { warna: data.settings.countertop.color } : {}),
     },
     items,
@@ -343,12 +355,17 @@ export function toProjectData(doc: ProjectDoc): ProjectData {
     unit: 'mm',
     countertop: {
       type: doc.countertop.tipe as ProjectSettings['countertop']['type'],
+      ...(doc.countertop.jenisFinishing ? { finishType: doc.countertop.jenisFinishing } : {}),
+      ...(doc.countertop.jenisBacksplash ? { backsplashType: doc.countertop.jenisBacksplash } : {}),
+      ...(doc.countertop.samakanBacksplashDenganTopTable !== undefined ? { matchBacksplashToCountertop: doc.countertop.samakanBacksplashDenganTopTable } : {}),
       thickness: cmToMm(doc.countertop.tebalCm),
       overhang: cmToMm(doc.countertop.overhangCm),
       backsplash: doc.countertop.backsplash,
       backsplashAuto: doc.countertop.backsplashOtomatis,
       backsplashHeight: cmToMm(doc.countertop.tinggiBacksplashCm),
       backsplashColor: doc.countertop.warnaBacksplash,
+      ...(doc.countertop.teksturDataUrl ? { textureDataUrl: doc.countertop.teksturDataUrl } : {}),
+      ...(doc.countertop.teksturBacksplashDataUrl ? { backsplashTextureDataUrl: doc.countertop.teksturBacksplashDataUrl } : {}),
       ...(doc.countertop.warna ? { color: doc.countertop.warna } : {}),
     },
     appearance: doc.preserved.appearance,

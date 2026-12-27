@@ -13,11 +13,11 @@ const wallItem: Item = {
 };
 
 describe('UM-01 cabinet layout invariant', () => {
-  it('uses 620 mm for new defaults', () => {
-    expect(DEFAULT_SETTINGS.wallGap).toBe(620);
+  it('uses synchronized 600 mm backsplash and gap defaults', () => {
+    expect(DEFAULT_SETTINGS.wallGap).toBe(600);
     expect(DEFAULT_SETTINGS.countertop.backsplashHeight).toBe(600);
-    expect(wallBottomOf(DEFAULT_SETTINGS)).toBe(1470);
-    expect(wallHeightOf(DEFAULT_SETTINGS)).toBe(930);
+    expect(wallBottomOf(DEFAULT_SETTINGS)).toBe(1450);
+    expect(wallHeightOf(DEFAULT_SETTINGS)).toBe(900);
   });
 
   it('keeps legacy wallGap=500 when loading settings', () => {
@@ -35,14 +35,14 @@ describe('UM-01 cabinet layout invariant', () => {
       { ...wallItem, id: 'hood', type: 'hood' },
       { ...wallItem, id: 'base', type: 'base' },
     ], settings);
-    expect(settings.countertop.backsplashHeight).toBe(680);
-    expect(items.slice(0, 3).map((item) => [item.position.y, item.dims.h])).toEqual([[1550, 850], [1550, 850], [1550, 850]]);
+    expect(settings.countertop.backsplashHeight).toBe(700);
+    expect(items.slice(0, 3).map((item) => [item.position.y, item.dims.h])).toEqual([[1550, 800], [1550, 800], [1550, 800]]);
     expect(items[3]).toEqual(expect.objectContaining({ position: wallItem.position, dims: wallItem.dims }));
   });
 
   it('countertop thickness keeps backsplash and derives the new gap', () => {
     const settings = resolveLayoutSettings(DEFAULT_SETTINGS, { countertop: { thickness: 30 } });
-    expect(settings.wallGap).toBe(630);
+    expect(settings.wallGap).toBe(600);
     expect(settings.countertop.backsplashHeight).toBe(600);
   });
 
@@ -53,11 +53,24 @@ describe('UM-01 cabinet layout invariant', () => {
     const pastBefore = before.past.length;
     useStore.getState().setCountertop({ thickness: 30 });
     const changed = useStore.getState();
-    expect(changed.settings.wallGap).toBe(630);
-    expect(changed.items[0].position.y).toBe(1480);
+    expect(changed.settings.wallGap).toBe(600);
+    expect(changed.items[0].position.y).toBe(1450);
     expect(changed.past.length).toBe(pastBefore + 1);
     useStore.getState().undo();
-    expect(useStore.getState().settings.wallGap).toBe(620);
-    expect(useStore.getState().items[0].position.y).toBe(1470);
+    expect(useStore.getState().settings.wallGap).toBe(600);
+    expect(useStore.getState().items[0].position.y).toBe(1450);
+  });
+
+  it('keeps countertop and backsplash independent and syncs only countertop to backsplash', () => {
+    useStore.getState().newProject();
+    useStore.getState().setCountertop({ matchBacksplashToCountertop: false, color: '#112233', backsplashColor: '#AABBCC' });
+    expect(useStore.getState().settings.countertop).toMatchObject({ color: '#112233', backsplashColor: '#AABBCC', matchBacksplashToCountertop: false });
+
+    useStore.getState().setCountertop({ matchBacksplashToCountertop: true });
+    expect(useStore.getState().settings.countertop.backsplashColor).toBe('#112233');
+    useStore.getState().setCountertop({ color: '#334455' });
+    expect(useStore.getState().settings.countertop.backsplashColor).toBe('#334455');
+    useStore.getState().setCountertop({ backsplashColor: '#556677' });
+    expect(useStore.getState().settings.countertop).toMatchObject({ backsplashColor: '#556677', matchBacksplashToCountertop: false, color: '#334455' });
   });
 });
