@@ -37,7 +37,6 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const [isGlobalAiConfigOpen, setIsGlobalAiConfigOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const isReadinessRoute = pathname === "/admin/readiness";
   const isAdminSidebarOpen = useUIStore((s) => s.isAdminSidebarOpen);
   const adminTheme = useUIStore((s) => s.adminTheme);
   const isLoginRoute =
@@ -84,20 +83,13 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
         )}
       >
         {/* PWA Install Prompt Banner */}
-        <AdminPwaInstallPrompt />
+        {!pathname?.startsWith("/admin/readiness") && <AdminPwaInstallPrompt />}
         {/* Floating In-App System Toast */}
         <AdminInAppToast />
 
-        <div className={cn("flex-1 flex relative min-h-0", isReadinessRoute && "h-screen")}>
+        <div className="flex-1 flex relative">
           {/* Desktop Sidebar (Selalu ada: w-64 jika terbuka, w-16 icon-only jika ciut) */}
-          <div
-            className={cn(
-              "hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out",
-              isReadinessRoute && !isAdminSidebarOpen && "-translate-x-full pointer-events-none"
-            )}
-            aria-hidden={isReadinessRoute && !isAdminSidebarOpen}
-            inert={isReadinessRoute && !isAdminSidebarOpen ? true : undefined}
-          >
+          <div className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out">
             <Sidebar />
           </div>
 
@@ -120,18 +112,18 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
           {/* Main Content Area */}
           <div
             className={cn(
-              "flex-1 transition-all duration-300 ease-in-out min-w-0 min-h-0",
-              isReadinessRoute ? (isAdminSidebarOpen ? "lg:ml-64" : "lg:ml-0") : "pb-24 lg:pb-8"
+              "flex-1 transition-all duration-300 ease-in-out min-w-0 pb-24 lg:pb-8",
+              isAdminSidebarOpen ? "lg:ml-64" : "lg:ml-16"
             )}
           >
             {/* Top Bar Terpadu: Nama Halaman, Status Koneksi API (Mayar, Meta, WA, AI), Test Koneksi */}
-            <div className={isReadinessRoute ? "lg:hidden" : undefined}>
-              <AdminTopBar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
-            </div>
+            <AdminTopBar
+              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+            />
             {/* Mayar Payment Gateway Status & Alert Banner */}
-            <div className={isReadinessRoute ? "lg:hidden" : undefined}><MayarStatusBanner /></div>
+            {!pathname?.startsWith("/admin/readiness") && <MayarStatusBanner />}
 
-            <main className={cn("min-h-0", isReadinessRoute && "h-full overflow-hidden")}>{children}</main>
+            <main className="min-h-screen">{children}</main>
           </div>
         </div>
 

@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4757,
-    "documents": 287,
-    "tests": 374,
+    "files": 4792,
+    "documents": 291,
+    "tests": 380,
     "migrations": 319,
     "edgeFunctions": 215
   },
@@ -35,6 +35,8 @@
       ".github/pull_request_template.md",
       "apps/landing/CHANGELOG.md",
       "apps/landing/README.md",
+      "apps/studio-3d/docs/AUDIT-VISUAL-PRODUKSI.md",
+      "apps/studio-3d/docs/OPUS-BLUEPRINT.md",
       "apps/studio-3d/public/docs/MCP.md",
       "apps/studio-3d/skill/froyek-3d-design/SKILL.md",
       "apps/studio-3d/skill/froyek-3d-design/references/FROYEK-3D-AI-LANGUAGE.md",
@@ -62,6 +64,7 @@
       "docs/APA_ITU_MONEFYI.md",
       "docs/APA_ITU_PLANNER.md",
       "docs/ARSITEKTUR_PARSING_MONEFYI.md",
+      "docs/AUDIT-VISUAL-PRODUKSI.md",
       "docs/AUDIT_COMPONENTS.md",
       "docs/AUDIT_REPORT.md",
       "docs/DEPLOY_STRUCTURE.md",
@@ -276,6 +279,7 @@
       "docs/planner/PLANNER_LYNK_QA_CHECKLIST.md",
       "docs/planner/ZERO_TOUCH_ORDERS.md",
       "docs/plans/FROYEK-3D-ARCHITECT-STUDIO.md",
+      "docs/plans/FROYEK-DEV-OS-4-FASE.md",
       "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
       "docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md",
       "docs/plans/RAB-3D-INTERO-BRIDGE.md",
@@ -349,6 +353,7 @@
       "apps/studio-3d/tests/bar-front.test.ts",
       "apps/studio-3d/tests/cabinet-frame.test.ts",
       "apps/studio-3d/tests/cabinet-spec.test.ts",
+      "apps/studio-3d/tests/door-collision-kinematics.test.ts",
       "apps/studio-3d/tests/engineering-real-scene-perf.test.ts",
       "apps/studio-3d/tests/estimator-launch.test.ts",
       "apps/studio-3d/tests/explode-transforms.test.ts",
@@ -366,6 +371,7 @@
       "apps/studio-3d/tests/kernel.test.ts",
       "apps/studio-3d/tests/kitchen-production-parity.test.ts",
       "apps/studio-3d/tests/kitchen-v3-remediation.test.ts",
+      "apps/studio-3d/tests/material-textures.test.ts",
       "apps/studio-3d/tests/mcp-stdio-skill.test.ts",
       "apps/studio-3d/tests/mep-effluent-rab.test.ts",
       "apps/studio-3d/tests/mep-meshes-3d.test.ts",
@@ -374,13 +380,16 @@
       "apps/studio-3d/tests/phase1-regressions.test.ts",
       "apps/studio-3d/tests/phase2-floorplan-wizard.test.ts",
       "apps/studio-3d/tests/phase3-3d-geometry-perf.test.ts",
+      "apps/studio-3d/tests/phase4-studio.test.ts",
       "apps/studio-3d/tests/phase5-mcp.test.ts",
       "apps/studio-3d/tests/production.test.ts",
       "apps/studio-3d/tests/projectdoc-history.test.ts",
       "apps/studio-3d/tests/projectdoc.test.ts",
       "apps/studio-3d/tests/render-ai.test.ts",
+      "apps/studio-3d/tests/resize-edge.test.ts",
       "apps/studio-3d/tests/roof-geometry.test.ts",
       "apps/studio-3d/tests/room-brief.test.ts",
+      "apps/studio-3d/tests/setting-registry.test.ts",
       "apps/studio-3d/tests/share-doc.test.ts",
       "apps/studio-3d/tests/share-view-doors.test.ts",
       "apps/studio-3d/tests/simple-shell.test.ts",
@@ -398,6 +407,7 @@
       "apps/studio-3d/tests/um08-manager-bridge.test.ts",
       "apps/studio-3d/tests/um11-render-passes.test.ts",
       "apps/studio-3d/tests/unified-studio-realistic-cabinet.test.ts",
+      "apps/studio-3d/tests/wave2-layout-parity.test.ts",
       "apps/web/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
       "apps/web/src/components/NotificationPanel.test.ts",
       "apps/web/src/components/admin/AdminAgentAiPanel.test.ts",
@@ -1680,6 +1690,13 @@
       "path": "/api/admin/content/worker",
       "file": "apps/landing/src/app/api/admin/content/worker/route.ts",
       "moduleId": "09-konten-admin-mcp",
+      "guard": "none-detected",
+      "status": "LOKAL_BELUM_DEPLOY"
+    },
+    {
+      "path": "/api/admin/dev-kanban",
+      "file": "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+      "moduleId": "01-akuisisi-onboarding",
       "guard": "none-detected",
       "status": "LOKAL_BELUM_DEPLOY"
     },
@@ -3154,6 +3171,18 @@
       "status": "UNMAPPED"
     },
     {
+      "path": "apps/studio-3d/docs/AUDIT-VISUAL-PRODUKSI.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
+      "path": "apps/studio-3d/docs/OPUS-BLUEPRINT.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
       "path": "apps/studio-3d/public/docs/MCP.md",
       "moduleIds": [],
       "featureNodeIds": [],
@@ -3313,6 +3342,12 @@
     },
     {
       "path": "docs/ARSITEKTUR_PARSING_MONEFYI.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
+      "path": "docs/AUDIT-VISUAL-PRODUKSI.md",
       "moduleIds": [],
       "featureNodeIds": [],
       "status": "UNMAPPED"
@@ -4764,6 +4799,12 @@
       "status": "MAPPED"
     },
     {
+      "path": "docs/plans/FROYEK-DEV-OS-4-FASE.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
       "path": "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md",
       "moduleIds": [
         "02-studio-3d-ai",
@@ -5251,6 +5292,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/door-collision-kinematics.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/engineering-real-scene-perf.test.ts",
         "kind": "test"
       },
@@ -5319,6 +5364,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/material-textures.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/mcp-stdio-skill.test.ts",
         "kind": "test"
       },
@@ -5351,6 +5400,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/phase5-mcp.test.ts",
         "kind": "test"
       },
@@ -5371,11 +5424,19 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/resize-edge.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/roof-geometry.test.ts",
         "kind": "test"
       },
       {
         "path": "apps/studio-3d/tests/room-brief.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/setting-registry.test.ts",
         "kind": "test"
       },
       {
@@ -5444,6 +5505,10 @@
       },
       {
         "path": "apps/studio-3d/tests/unified-studio-realistic-cabinet.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/wave2-layout-parity.test.ts",
         "kind": "test"
       },
       {
@@ -13051,9 +13116,9 @@
         "apps/web/src/pages/onboarding/"
       ],
       "counts": {
-        "files": 116,
-        "source": 113,
-        "routes": 102,
+        "files": 117,
+        "source": 114,
+        "routes": 103,
         "connections": 1,
         "documents": 5,
         "tests": 4,
@@ -13111,6 +13176,7 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13229,6 +13295,7 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13343,6 +13410,7 @@
           "apps/landing/src/app/api/admin/content/settings/route.ts",
           "apps/landing/src/app/api/admin/content/state/route.ts",
           "apps/landing/src/app/api/admin/content/worker/route.ts",
+          "apps/landing/src/app/api/admin/dev-kanban/route.ts",
           "apps/landing/src/app/api/admin/meta-billing-alert/route.ts",
           "apps/landing/src/app/api/analytics/funnel/route.ts",
           "apps/landing/src/app/api/auth/forgot-password/route.ts",
@@ -13583,6 +13651,10 @@
           {
             "path": "/api/admin/content/worker",
             "file": "apps/landing/src/app/api/admin/content/worker/route.ts"
+          },
+          {
+            "path": "/api/admin/dev-kanban",
+            "file": "apps/landing/src/app/api/admin/dev-kanban/route.ts"
           },
           {
             "path": "/api/admin/meta-billing-alert",
@@ -13848,8 +13920,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 216,
-        "source": 214,
+        "files": 225,
+        "source": 223,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -13917,8 +13989,11 @@
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+          "apps/studio-3d/src/components/editor/CabinetQuickMenu.tsx",
+          "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
           "apps/studio-3d/src/components/editor/ComponentBuilder.tsx",
           "apps/studio-3d/src/components/editor/ComponentLibrary.tsx",
+          "apps/studio-3d/src/components/editor/DraftNumberInput.tsx",
           "apps/studio-3d/src/components/editor/Editor.tsx",
           "apps/studio-3d/src/components/editor/GlobalCabinet.tsx",
           "apps/studio-3d/src/components/editor/LayersPanel.tsx",
@@ -13929,6 +14004,7 @@
           "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
           "apps/studio-3d/src/components/editor/RenderAi.tsx",
           "apps/studio-3d/src/components/editor/StartChat.tsx",
+          "apps/studio-3d/src/components/editor/StartupModal.tsx",
           "apps/studio-3d/src/components/editor/StructureOutliner.tsx",
           "apps/studio-3d/src/components/editor/TeamCollaborationDialog.tsx",
           "apps/studio-3d/src/components/editor/TopToolbar.tsx",
@@ -13965,6 +14041,7 @@
           "apps/studio-3d/src/engine/ai-assistant.ts",
           "apps/studio-3d/src/engine/animation.ts",
           "apps/studio-3d/src/engine/commit-layout.ts",
+          "apps/studio-3d/src/engine/door-motion.ts",
           "apps/studio-3d/src/engine/layout-generator.ts",
           "apps/studio-3d/src/engine/localIntentParser.ts",
           "apps/studio-3d/src/engine/walls.ts",
@@ -13998,16 +14075,20 @@
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
           "apps/studio-3d/src/lib/cloud-projects.ts",
+          "apps/studio-3d/src/lib/concreteExisting.ts",
           "apps/studio-3d/src/lib/constants.ts",
+          "apps/studio-3d/src/lib/designPreset.ts",
           "apps/studio-3d/src/lib/estimator-launch.ts",
           "apps/studio-3d/src/lib/features.ts",
           "apps/studio-3d/src/lib/froyekBrand.ts",
           "apps/studio-3d/src/lib/materialZones.ts",
           "apps/studio-3d/src/lib/mobile-ux-flag.ts",
           "apps/studio-3d/src/lib/persistence.ts",
+          "apps/studio-3d/src/lib/settingRegistry.ts",
           "apps/studio-3d/src/lib/share-doc.ts",
           "apps/studio-3d/src/lib/share-link.ts",
           "apps/studio-3d/src/lib/simple-shell-flag.ts",
+          "apps/studio-3d/src/lib/startupPrompt.ts",
           "apps/studio-3d/src/lib/team-session.ts",
           "apps/studio-3d/src/lib/toolCatalog.ts",
           "apps/studio-3d/src/lib/utils.ts",
@@ -14134,8 +14215,11 @@
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+          "apps/studio-3d/src/components/editor/CabinetQuickMenu.tsx",
+          "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
           "apps/studio-3d/src/components/editor/ComponentBuilder.tsx",
           "apps/studio-3d/src/components/editor/ComponentLibrary.tsx",
+          "apps/studio-3d/src/components/editor/DraftNumberInput.tsx",
           "apps/studio-3d/src/components/editor/Editor.tsx",
           "apps/studio-3d/src/components/editor/GlobalCabinet.tsx",
           "apps/studio-3d/src/components/editor/LayersPanel.tsx",
@@ -14146,6 +14230,7 @@
           "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
           "apps/studio-3d/src/components/editor/RenderAi.tsx",
           "apps/studio-3d/src/components/editor/StartChat.tsx",
+          "apps/studio-3d/src/components/editor/StartupModal.tsx",
           "apps/studio-3d/src/components/editor/StructureOutliner.tsx",
           "apps/studio-3d/src/components/editor/TeamCollaborationDialog.tsx",
           "apps/studio-3d/src/components/editor/TopToolbar.tsx",
@@ -14182,6 +14267,7 @@
           "apps/studio-3d/src/engine/ai-assistant.ts",
           "apps/studio-3d/src/engine/animation.ts",
           "apps/studio-3d/src/engine/commit-layout.ts",
+          "apps/studio-3d/src/engine/door-motion.ts",
           "apps/studio-3d/src/engine/layout-generator.ts",
           "apps/studio-3d/src/engine/localIntentParser.ts",
           "apps/studio-3d/src/engine/walls.ts",
@@ -14214,16 +14300,20 @@
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
           "apps/studio-3d/src/lib/cloud-projects.ts",
+          "apps/studio-3d/src/lib/concreteExisting.ts",
           "apps/studio-3d/src/lib/constants.ts",
+          "apps/studio-3d/src/lib/designPreset.ts",
           "apps/studio-3d/src/lib/estimator-launch.ts",
           "apps/studio-3d/src/lib/features.ts",
           "apps/studio-3d/src/lib/froyekBrand.ts",
           "apps/studio-3d/src/lib/materialZones.ts",
           "apps/studio-3d/src/lib/mobile-ux-flag.ts",
           "apps/studio-3d/src/lib/persistence.ts",
+          "apps/studio-3d/src/lib/settingRegistry.ts",
           "apps/studio-3d/src/lib/share-doc.ts",
           "apps/studio-3d/src/lib/share-link.ts",
           "apps/studio-3d/src/lib/simple-shell-flag.ts",
+          "apps/studio-3d/src/lib/startupPrompt.ts",
           "apps/studio-3d/src/lib/team-session.ts",
           "apps/studio-3d/src/lib/toolCatalog.ts",
           "apps/studio-3d/src/lib/utils.ts",

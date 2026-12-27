@@ -1,75 +1,113 @@
-import type { NextRequest } from "next/server";
-import { KanbanCreateSchema, KanbanPatchSchema } from "@/lib/readiness/devKanbanSchema";
-import { devOsJson, devOsOptions, devOsUnavailable, requireDevOsAdmin } from "@/lib/readiness/devOsAuth";
+import { NextResponse } from "next/server";
+import { requireContentAdmin } from "@/lib/content-hub/contentAdminAuth";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-const cardsTable = "admin_dev_kanban_cards";
-const pageSize = 200;
-const columns = {
-  cardCode: "card_code",
-  featureNodeId: "feature_node_id",
-  moduleCode: "module_code",
-  layer: "layer",
-  title: "title",
-  description: "description",
-  acceptanceCriteria: "acceptance_criteria",
-  targetPaths: "target_paths",
-  docPaths: "doc_paths",
-  columnStatus: "column_status",
-  assignedTeam: "assigned_team",
-  priority: "priority",
-  agentExecutionPrompt: "agent_execution_prompt",
-} as const;
+const STATUSES = new Set(["mvp_target", "planned", "in_progress", "needs_audit", "human_gate", "done_live"]);
+const LAYERS = new Set(["frontend", "backend", "database", "system", "ai", "product"]);
+const TEAMS = new Set(["team_1", "team_2", "ai_agent", "owner", "unassigned"]);
+const PRIORITIES = new Set(["P0_BLOCKER", "P1_MVP", "P2_POLISH", "P3_LATER"]);
+const LAYER_ALIASES: Record<string, string> = { L0: "system", L1: "frontend", L2: "backend", L3: "frontend", L4: "product" };
+const PRIORITY_ALIASES: Record<string, string> = { KRITIS: "P0_BLOCKER", TINGGI: "P1_MVP", SEDANG: "P2_POLISH", RENDAH: "P3_LATER", P2: "P2_POLISH", P3: "P3_LATER" };
+const CARD_FIELDS = "id,card_code,feature_node_id,module_code,layer,title,description,acceptance_criteria,target_paths,doc_paths,column_status,assigned_team,assignee_name,priority,agent_execution_prompt,last_agent_summary,sort_order,updated_at";
 
-function toRow(input: Partial<Record<keyof typeof columns, unknown>>) {
-  return Object.fromEntries(Object.entries(columns).filter(([key]) => key in input)
-    .map(([key, column]) => [column, input[key as keyof typeof columns]]));
+function responseError(message: string, status: number) {
+  return NextResponse.json({ error: message }, { status });
 }
 
-export async function OPTIONS(req: NextRequest) { return devOsOptions(req); }
+export async function GET(request: Request) {
+  const auth = await requireContentAdmin(request);
+  if (!auth.ok) return responseError(auth.error, auth.status);
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return responseError("Supabase server belum dikonfigurasi.", 503);
+  const { data, error } = await supabase.from("admin_dev_kanban_cards").select(CARD_FIELDS).order("sort_order").order("updated_at", { ascending: false });
+  if (error) return responseError("Kartu Kanban gagal dimuat.", 500);
+  return NextResponse.json({ cards: data ?? [] });
+}
 
-export async function GET(req: NextRequest) {
-  const auth = await requireDevOsAdmin(req);
-  if (auth.response) return auth.response;
-  const cards: object[] = [];
-  let after: string | undefined;
-  for (;;) {
-    const page = auth.client.from(cardsTable).select("*").order("card_code").limit(pageSize);
-    const { data, error } = await (after ? page.gt("card_code", after) : page);
-    if (error) return devOsUnavailable(req);
-    if (!data.length) break;
-    cards.push(...data);
-    after = data[data.length - 1].card_code;
+export async function POST(request: Request) {
+  const auth = await requireContentAdmin(request);
+  if (!auth.ok) return responseError(auth.error, auth.status);
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return responseError("Supabase server belum dikonfigurasi.", 503);
+  const body = await request.json().catch(() => null);
+  const card = body?.card;
+  const cardCode = String(card?.cardCode ?? card?.card_code ?? card?.id ?? "").trim();
+  const title = String(card?.title ?? "").trim();
+  const status = String(card?.columnStatus ?? card?.column_status ?? "mvp_target");
+  if (!cardCode || !title || !STATUSES.has(status)) return responseError("cardCode, title, atau status tidak valid.", 400);
+  const requestedLayer = LAYER_ALIASES[String(card?.layer ?? "product")] ?? String(card?.layer ?? "product");
+  const requestedTeam = String(card?.assignedTeam ?? card?.assigned_team ?? "unassigned");
+  const requestedPriority = PRIORITY_ALIASES[String(card?.priority ?? "P1_MVP")] ?? String(card?.priority ?? "P1_MVP");
+  if (!LAYERS.has(requestedLayer) || !TEAMS.has(requestedTeam) || !PRIORITIES.has(requestedPriority)) {
+    return responseError("Layer, tim, atau prioritas Kanban tidak valid.", 400);
   }
-  const { data: reports, error } = await auth.client.from("admin_dev_agent_reports")
-    .select("id,agent_name,actor_team,branch_name,commit_sha,honest_findings,created_at")
-    .order("created_at", { ascending: false }).order("id").limit(20);
-  return devOsJson(req, { ok: true, cards, reports: reports ?? [], reportConnection: error ? "unavailable" : "supabase" });
+  const values = {
+    card_code: cardCode,
+    feature_node_id: card?.featureNodeId ?? card?.feature_node_id ?? cardCode,
+    module_code: card?.moduleCode ?? card?.module_code ?? cardCode.slice(0, 2),
+    layer: requestedLayer,
+    title,
+    description: card?.description ?? "",
+    acceptance_criteria: card?.acceptanceCriteria ?? card?.acceptance_criteria ?? [],
+    target_paths: card?.targetPaths ?? card?.target_paths ?? [],
+    doc_paths: card?.docPaths ?? card?.doc_paths ?? [],
+    column_status: status,
+    assigned_team: requestedTeam,
+    assignee_name: card?.assigneeName ?? card?.assignee_name ?? null,
+    priority: requestedPriority,
+    agent_execution_prompt: card?.agentExecutionPrompt ?? card?.agent_execution_prompt ?? "",
+    last_agent_summary: card?.lastAgentSummary ?? card?.last_agent_summary ?? null,
+    sort_order: Number.isFinite(card?.sortOrder) ? card.sortOrder : 0,
+  };
+  const { data: existing, error: existingError } = await supabase.from("admin_dev_kanban_cards").select("id").eq("card_code", cardCode).maybeSingle();
+  if (existingError) return responseError("Kartu Kanban gagal divalidasi.", 500);
+  if (existing) return responseError("cardCode sudah digunakan; gunakan PATCH untuk memperbarui kartu.", 409);
+  const { data, error } = await supabase.from("admin_dev_kanban_cards").insert(values).select(CARD_FIELDS).single();
+  if (error) return responseError("Kartu Kanban gagal disimpan.", 500);
+  return NextResponse.json({ card: data }, { status: 200 });
 }
 
-export async function POST(req: NextRequest) {
-  const auth = await requireDevOsAdmin(req);
-  if (auth.response) return auth.response;
-  const parsed = KanbanCreateSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return devOsJson(req, { ok: false, error: "Data kartu tidak valid." }, 400);
-  const { data, error } = await auth.client.from(cardsTable)
-    .upsert(toRow(parsed.data), { onConflict: "card_code", ignoreDuplicates: true }).select("*").maybeSingle();
-  if (error) return devOsUnavailable(req);
-  if (data) return devOsJson(req, { ok: true, item: data }, 201);
-  const existing = await auth.client.from(cardsTable).select("*").eq("card_code", parsed.data.cardCode).maybeSingle();
-  if (existing.error) return devOsUnavailable(req);
-  if (!existing.data) return devOsJson(req, { ok: false, error: "Kartu berubah. Muat ulang papan." }, 409);
-  return devOsJson(req, { ok: true, item: existing.data });
-}
-
-export async function PATCH(req: NextRequest) {
-  const auth = await requireDevOsAdmin(req);
-  if (auth.response) return auth.response;
-  const parsed = KanbanPatchSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return devOsJson(req, { ok: false, error: "Perubahan kartu tidak valid." }, 400);
-  const { cardCode, expectedUpdatedAt, ...changes } = parsed.data;
-  const { data, error } = await auth.client.from(cardsTable).update(toRow(changes))
-    .eq("card_code", cardCode).eq("updated_at", expectedUpdatedAt).select("*").maybeSingle();
-  if (error) return devOsUnavailable(req);
-  if (!data) return devOsJson(req, { ok: false, error: "Kartu berubah. Muat ulang papan." }, 409);
-  return devOsJson(req, { ok: true, item: data });
+export async function PATCH(request: Request) {
+  const auth = await requireContentAdmin(request);
+  if (!auth.ok) return responseError(auth.error, auth.status);
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return responseError("Supabase server belum dikonfigurasi.", 503);
+  const body = await request.json().catch(() => null);
+  const cardCode = String(body?.cardCode ?? body?.card_code ?? "").trim();
+  const updates = body?.updates;
+  if (!cardCode || !updates || typeof updates !== "object") return responseError("cardCode dan updates wajib diisi.", 400);
+  const patch: Record<string, unknown> = {};
+  const mapping: Record<string, string> = { columnStatus: "column_status", column_status: "column_status", layer: "layer", assignedTeam: "assigned_team", assigned_team: "assigned_team", assigneeName: "assignee_name", assignee_name: "assignee_name", lastAgentSummary: "last_agent_summary", last_agent_summary: "last_agent_summary", agentExecutionPrompt: "agent_execution_prompt", agent_execution_prompt: "agent_execution_prompt", sortOrder: "sort_order", sort_order: "sort_order", title: "title", description: "description", priority: "priority" };
+  for (const [key, column] of Object.entries(mapping)) if (Object.hasOwn(updates, key)) patch[column] = updates[key];
+  const { data: current, error: currentError } = await supabase.from("admin_dev_kanban_cards").select("column_status").eq("card_code", cardCode).maybeSingle();
+  if (currentError) return responseError("Kartu Kanban gagal divalidasi.", 500);
+  if (!current) return responseError("Kartu Kanban tidak ditemukan.", 404);
+  if (patch.layer !== undefined) patch.layer = LAYER_ALIASES[String(patch.layer)] ?? patch.layer;
+  if (patch.priority !== undefined) patch.priority = PRIORITY_ALIASES[String(patch.priority)] ?? patch.priority;
+  if (patch.layer !== undefined && !LAYERS.has(String(patch.layer))) return responseError("Layer Kanban tidak valid.", 400);
+  if (patch.assigned_team !== undefined && !TEAMS.has(String(patch.assigned_team))) return responseError("Tim Kanban tidak valid.", 400);
+  if (patch.priority !== undefined && !PRIORITIES.has(String(patch.priority))) return responseError("Prioritas Kanban tidak valid.", 400);
+  if (patch.column_status !== undefined && !STATUSES.has(String(patch.column_status))) return responseError("Status Kanban tidak valid.", 400);
+  if (current.column_status === "human_gate" && patch.column_status !== undefined && patch.column_status !== "human_gate") {
+    return responseError("Kartu human_gate memerlukan verifikasi pemilik sebelum dipindahkan.", 409);
+  }
+  if (current.column_status === "done_live" && patch.column_status !== undefined && patch.column_status !== "done_live") {
+    return responseError("Kartu done_live tidak dapat diturunkan melalui API ini.", 409);
+  }
+  if (patch.column_status === "done_live" && current.column_status !== "done_live") {
+    return responseError("done_live memerlukan verifikasi produksi melalui alur pemilik.", 409);
+  }
+  if (patch.sort_order !== undefined) {
+    const sortOrder = Number(patch.sort_order);
+    if (!Number.isInteger(sortOrder)) return responseError("sortOrder harus berupa bilangan bulat.", 400);
+    patch.sort_order = sortOrder;
+  }
+  for (const field of ["title", "description", "assigned_team", "assignee_name", "last_agent_summary", "agent_execution_prompt"]) {
+    if (patch[field] !== undefined && patch[field] !== null && typeof patch[field] !== "string") return responseError(`${field} harus berupa teks.`, 400);
+  }
+  if (!Object.keys(patch).length) return responseError("Tidak ada field yang dapat diperbarui.", 400);
+  const { data, error } = await supabase.from("admin_dev_kanban_cards").update(patch).eq("card_code", cardCode).select(CARD_FIELDS).maybeSingle();
+  if (error) return responseError("Kartu Kanban gagal diperbarui.", 500);
+  if (!data) return responseError("Kartu Kanban tidak ditemukan.", 404);
+  return NextResponse.json({ card: data });
 }

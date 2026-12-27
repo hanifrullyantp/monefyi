@@ -37,7 +37,10 @@ test('applies critical blocker cap to descendant and global score', () => {
   const blockers = [{ id: '01-R1', severity: 'KRITIS' }];
   const result = computeFeatureTree(fixture({ stage: 'live', blockers }), { ...ledger, modules: [{ ...ledger.modules[0], subScores: { stabilitas: 100, akurasiData: 100, kelengkapanFitur: 100, keamananDeploy: 100, pengujianOtomatis: 100 } }] });
   assert.equal(result.score, 74);
+  assert.equal(result.capReason, '1 blocker KRITIS terbuka');
   assert.equal(result.domains[0].score, 74);
+  assert.equal(result.layerScores.frontend.score, 74);
+  assert.equal(result.layerScores.frontend.capReason, '1 blocker KRITIS terbuka');
   assert.equal(result.domains[0].children[0].children[0].children[0].children[0].score, 74);
   assert.equal(result.mvpReady, false);
   assert.equal(blockerCap([{ id: 'a', severity: 'KRITIS' }, { id: 'b', severity: 'KRITIS' }]).score, 52);
@@ -63,6 +66,8 @@ test('keeps raw score distinct and applies the ecosystem cap with two critical b
   assert.equal(result.rawScore, 100);
   assert.equal(result.score, 52);
   assert.equal(result.capReason, '2 blocker KRITIS terbuka');
+  assert.equal(result.layerScores.frontend.score, 52);
+  assert.equal(result.layerScores.frontend.capReason, '2 blocker KRITIS terbuka');
 });
 
 test('uses the exact five weighted ledger dimensions and explicit layer mapping', () => {

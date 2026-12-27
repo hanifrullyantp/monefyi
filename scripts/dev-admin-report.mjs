@@ -12,6 +12,7 @@ const TREE_REL = 'data/readiness/froyek-feature-tree.json';
 const REPORT_REL = 'data/readiness/dev-admin-report.json';
 const KANBAN_REL = 'data/readiness/froyek-kanban-snapshot.json';
 const REPORT_COMMAND = 'node scripts/dev-admin-report.mjs --stdin';
+const KANBAN_STATUSES = new Set(['mvp_target', 'planned', 'in_progress', 'needs_audit', 'human_gate', 'done_live']);
 const GENERATORS = [
   'scripts/index-system-graph.mjs',
   'scripts/build-ai-knowledge.mjs',
@@ -193,17 +194,32 @@ function updateLedger(input, report) {
   writeJson(LEDGER_REL, ledger);
 }
 
-function updateKanban(input, report) {
+function resolveKanbanUpdate(input, report) {
   if (input.noKanban) return null;
   const snapshot = fs.existsSync(path.join(ROOT, KANBAN_REL)) ? readJson(KANBAN_REL) : { schemaVersion: 1, cards: [] };
   const requestedCode = input.card.cardCode || input.card.id;
-  const current = (snapshot.cards || []).find((card) => card.cardCode === requestedCode || card.id === requestedCode)
-    || (snapshot.cards || []).find((card) => card.cardCode === 'TRACK-E-DEV-ADMIN')
-    || { id: 'track-e-dev-admin-governance', cardCode: 'TRACK-E-DEV-ADMIN' };
+  const cards = Array.isArray(snapshot.cards) ? snapshot.cards : [];
+  const current = requestedCode
+    ? cards.find((card) => card.cardCode === requestedCode || card.id === requestedCode)
+    : cards.find((card) => card.cardCode === 'TRACK-E-DEV-ADMIN');
+  if (!current) throw new Error(`Kartu Kanban tidak ditemukan: ${requestedCode || 'TRACK-E-DEV-ADMIN'}`);
+  const requestedStatus = input.card.columnStatus;
+  if (requestedStatus && !KANBAN_STATUSES.has(requestedStatus)) {
+    throw new Error(`Status Kanban tidak valid: ${requestedStatus}`);
+  }
+  const nextStatus = requestedStatus || current.columnStatus || 'in_progress';
+  if (current.columnStatus === 'human_gate' && nextStatus !== 'human_gate') {
+    throw new Error(`Kartu ${current.cardCode} berada di human_gate dan tidak dapat dipindahkan oleh laporan otomatis`);
+  }
+  if (current.columnStatus === 'done_live' && nextStatus !== 'done_live') {
+    throw new Error(`Kartu ${current.cardCode} berstatus done_live dan tidak dapat diubah oleh laporan otomatis`);
+  }
+  if (nextStatus === 'done_live' && current.columnStatus !== 'done_live') {
+    throw new Error(`Kartu ${current.cardCode} tidak dapat dipindahkan ke done_live tanpa alur verifikasi produksi`);
+  }
   const card = {
     ...current,
-    cardCode: input.card.cardCode || current.cardCode,
-    columnStatus: input.card.columnStatus || current.columnStatus || 'in_progress',
+    columnStatus: nextStatus,
     assignedTeam: input.team || current.assignedTeam || 'owner',
     assigneeName: input.actor || current.assigneeName || 'Track E Developer Admin',
     title: current.title || 'Track E · Developer Admin Evidence',
@@ -211,11 +227,9 @@ function updateKanban(input, report) {
     updatedAt: report.generatedAt,
     reportPath: REPORT_REL,
   };
-  const cards = [...(snapshot.cards || []).filter((item) => item.id !== current.id), card].sort((a, b) => String(a.cardCode).localeCompare(String(b.cardCode)));
-  snapshot.cards = cards;
+  snapshot.cards = cards.map((item) => (item === current ? card : item)).sort((a, b) => String(a.cardCode).localeCompare(String(b.cardCode)));
   snapshot.updatedAt = report.generatedAt;
-  writeJson(KANBAN_REL, snapshot);
-  return card;
+  return { snapshot, card };
 }
 
 function runGenerators(verifyAuto, results) {
@@ -302,8 +316,14 @@ async function main() {
     verification: { mode: input.verifyAuto ? 'verify-auto' : 'record-only', gates: 'unverified' },
   };
   report.featureIds = validateFeatureIds(input.featureIds || []);
+  const kanbanUpdate = resolveKanbanUpdate(input, report);
   updateLedger(input, report);
-  report.kanban = updateKanban(input, report);
+  if (kanbanUpdate) {
+    writeJson(KANBAN_REL, kanbanUpdate.snapshot);
+    report.kanban = kanbanUpdate.card;
+  } else {
+    report.kanban = null;
+  }
   report.generatorCommands = [];
   persistReport(report);
   try {

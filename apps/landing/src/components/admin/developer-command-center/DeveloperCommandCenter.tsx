@@ -1,273 +1,37 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Lightbulb } from "lucide-react";
-import { mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
-import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
-import { cardUpdate, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
-import { getCanonicalReports } from "../../../../../../packages/dev-os/src/client";
-import TopTelemetryBar, { guides, type ViewId } from "./TopTelemetryBar";
-import AutoReportStream from "./AutoReportStream";
-import FeatureTreeView from "./FeatureTreeView";
-import PipeGraphView from "./PipeGraphView";
-import KanbanBoardView from "./KanbanBoardView";
-import DocsLibraryView from "./DocsLibraryView";
-import InspectorDrawer from "./InspectorDrawer";
-import FixPromptModal from "./FixPromptModal";
-import PriorityAlerts from "./PriorityAlerts";
-import { draftForTarget, promptCard, promptCardCode, type FixPromptDraft, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
-import { buildPriorityAlerts, shouldAutoOpenPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
+"use client";
 
-import { DATA, DOCS_BUNDLE, FEATURE_TREE, INTEGRATION, KANBAN } from "@/lib/readiness/commandCenter";
-import workspace from "@/data/froyek-workspace.generated.json";
-import rawIndex from "@/data/froyek-system-index.generated.json";
-import report from "@/data/dev-admin-report.generated.json";
-import { loadDeveloperActions, loadDeveloperTelemetry, saveDeveloperAction } from "@/lib/readiness/devKanbanClient";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, AlertTriangle, ArrowRight, BookOpen, Check, ChevronDown, ClipboardCopy, FileText, GitBranch, Layers3, Plus, Search, ShieldCheck, Sparkles, Target, X, Bell, ChevronRight } from "lucide-react";
+import { ReadinessDocViewerModal, type BundledDocItem } from "@/components/admin/ReadinessDocViewerModal";
+import { AGENT_BOOTSTRAP_PROMPT, DATA, DOCS_BUNDLE, FEATURE_TREE, INTEGRATION, KANBAN, SYSTEM_INDEX, collectDocs, docFallback, layerForModule, type FeatureNode, type KanbanCard, type KanbanStatus, type LayerId, type Severity } from "@/lib/readiness/commandCenter";
+import { cn } from "@/lib/utils/cn";
+import { authedFetch } from "@/lib/auth/authedFetch";
+import { createReadinessMasterPrompt, readinessScoreTone } from "../../../../../../packages/dev-os/src/readiness";
 
-const ledger = DATA;
-const docs = DOCS_BUNDLE.docs;
-const tree = FEATURE_TREE;
-const snapshot = KANBAN.cards;
-const index = rawIndex;
-const repoPaths = indexedPaths(index);
-const viewBySelection = { feature: "tree", pipe: "graph", card: "kanban", doc: "docs" } as const;
+const layers: LayerId[] = ["L0", "L1", "L2", "L3", "L4"];
+const layerNames: Record<LayerId, string> = { L0: "Domain", L1: "Capability", L2: "Workflow", L3: "Surface", L4: "Verifiable atom" };
+const statusNames: Record<KanbanStatus, string> = { mvp_target: "Target MVP", planned: "Planned", in_progress: "In progress", needs_audit: "Butuh audit", human_gate: "Owner gate", done_live: "Done & live" };
+const severityTone: Record<string, string> = { KRITIS: "bg-rose-600 text-white", P0_BLOCKER: "bg-rose-600 text-white", TINGGI: "bg-amber-500 text-white", P1_MVP: "bg-amber-500 text-white", SEDANG: "bg-slate-200 text-slate-800", RENDAH: "bg-slate-100 text-slate-600" };
 
-export default function DeveloperCommandCenter() {
-  const [view, setView] = useState<ViewId>("tree");
-  const [query, setQuery] = useState("");
-  const [selections, setSelections] = useState<Partial<Record<ViewId, Selection>>>({});
-  const [collapsed, setCollapsed] = useState(false);
-  const [draftTeam, setDraftTeam] = useState<AssignedTeam>("unassigned");
-  const [cards, setCards] = useState(() => mergeKanbanCards(ledger.modules, snapshot as Parameters<typeof mergeKanbanCards>[1], []));
-  const [reports, setReports] = useState(() => getCanonicalReports(report));
-  const [connection, setConnection] = useState("Ledger + snapshot");
-  const [telemetry, setTelemetry] = useState<Awaited<ReturnType<typeof loadDeveloperTelemetry>>>(null);
-  const [toast, setToast] = useState("");
-  const [loadError, setLoadError] = useState("");
-  const [pending, setPending] = useState(false);
-  const [alertsOpen, setAlertsOpen] = useState(false);
-  const [alertsInteracted, setAlertsInteracted] = useState(false);
-  const [location, setLocation] = useState<{ revision: number; selection: Selection }>();
-  const locationRevision = useRef(0);
-  const [fix, setFix] = useState<{ initial: FixPromptDraft; code: string; card?: KanbanCard }>();
-  const pendingRef = useRef(false);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const graphs = useMemo(() => buildPipeGraphs({
-    arrows: workspace.integrationArrows, workflow: workspace.workflowEdges, workflowNodes: workspace.workflowNodes,
-    relations: ledger.relations ?? [], modules: ledger.modules, index,
-  }), [ledger]);
-  const rawSelection = selections[view];
-  const selection = rawSelection?.kind === "card" ?
-    { kind: "card" as const, item: cards.find(card => card.cardCode === rawSelection.item.cardCode) ?? rawSelection.item } :
-    rawSelection ?? null;
-  const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
-  const alerts = useMemo(() => buildPriorityAlerts({ modules: ledger.modules, roots: tree.domains }, graphs, workspace.driftItems), [ledger, graphs]);
+function Panel({ children, className, id }: { children: React.ReactNode; className?: string; id?: string }) { return <section id={id} className={cn("rounded-2xl border border-slate-200 bg-white shadow-sm", className)}>{children}</section>; }
+function Heading({ eyebrow, title, detail, icon: Icon }: { eyebrow: string; title: string; detail: string; icon: typeof Activity }) { return <div className="flex items-start gap-3"><div className="rounded-xl bg-slate-900 p-2 text-emerald-300"><Icon className="h-4 w-4" /></div><div><p className="text-[10px] font-black uppercase tracking-[.18em] text-emerald-700">{eyebrow}</p><h2 className="mt-1 text-lg font-black text-slate-950">{title}</h2><p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">{detail}</p></div></div>; }
+function Metric({ label, value, note, tone, onClick }: { label: string; value: string | number; note: string; tone: string; onClick: () => void }) { return <button type="button" onClick={onClick} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-emerald-300/40 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p><p className={cn("mt-1 text-3xl font-black tabular-nums", tone)}>{value}</p><p className="mt-1 text-[11px] text-slate-300">{note}</p></button>; }
 
-  useEffect(() => {
-    if (shouldAutoOpenPriorityAlerts(alerts, alertsInteracted)) setAlertsOpen(true);
-  }, [alerts, alertsInteracted]);
+function Cockpit({ onFocus, onJump }: { onFocus: (code: string) => void; onJump: (id: string) => void }) { const total = DATA.overall.totalDone + DATA.overall.totalRemaining; const completion = total ? Math.round(DATA.overall.totalDone / total * 100) : 0; return <Panel className="overflow-hidden border-slate-800 bg-slate-950 text-white"><div className="bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-4 sm:p-6"><div className="flex flex-wrap justify-between gap-4"><div><div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300"><Sparkles className="h-3 w-3" /> Developer Command Center</div><h1 className="mt-3 text-2xl font-black sm:text-3xl">{DATA.overall.verdictLabel}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">{DATA.overall.honestSummary}</p></div><div className="flex items-start gap-2"><button type="button" onClick={() => onJump("command-notifications")} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-bold text-white hover:bg-white/10"><Bell className="h-4 w-4 text-emerald-300" /> Notifikasi</button><div className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-right text-[11px] text-emerald-100"><p className="font-black">SOURCE OF TRUTH</p><p className="mt-1 text-emerald-200/70">Readiness ledger + generated graph + Kanban</p></div></div></div><div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4"><Metric onClick={() => onJump("command-heatmap")} label="Skor jujur" value={`${DATA.overall.score}/100`} note={`Raw ${DATA.overall.rawWeightedScore} · target ${DATA.overall.targetScore}`} tone="text-amber-300" /><Metric onClick={() => onJump("command-kanban")} label="Blocker kritis" value={DATA.overall.criticalBlockers} note="item terbuka yang menjaga cap" tone="text-rose-300" /><Metric onClick={() => onJump("command-feature-tree")} label="Modul siap" value={`${DATA.modules.filter((m) => m.score >= 80).length}/${DATA.modules.length}`} note="skor minimal 80" tone="text-emerald-300" /><Metric onClick={() => onJump("command-kanban")} label="Progress bukti" value={`${completion}%`} note={`${DATA.overall.totalDone} selesai · ${DATA.overall.totalRemaining} tersisa`} tone="text-sky-300" /></div><div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3"><div className="flex justify-between text-[11px] font-bold text-slate-300"><span>Kesehatan integrasi</span><span>{INTEGRATION.siap}/{INTEGRATION.total} SIAP · {INTEGRATION.persentaseSiap}%</span></div><div className="mt-2 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-fuchsia-400" style={{ width: `${INTEGRATION.persentaseSiap}%` }} /></div></div></div><div className="grid gap-2 border-t border-slate-800 bg-slate-900 p-4 sm:grid-cols-3">{DATA.modules.slice(0, 3).map((m) => <button key={m.id} type="button" onClick={() => onFocus(m.code)} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:bg-white/10"><div className="flex justify-between"><span className="text-[10px] font-black text-slate-400">Modul {m.code}</span><span className="text-xl font-black">{m.score}</span></div><p className="mt-1 text-xs font-bold">{m.shortName}</p></button>)}</div></Panel>; }
 
-  useEffect(() => {
-    let active = true;
-    loadDeveloperActions().then(result => {
-      if (!active) return;
-      setCards(result.cards);
-      setReports(result.reports);
-      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
-    }).catch(error => { if (active) setLoadError(error instanceof Error ? error.message : "Gagal memuat Kanban."); });
-    loadDeveloperTelemetry().then(result => { if (active && result) setTelemetry(result); }).catch(() => {});
-    return () => { active = false; };
-  }, []);
+function Heatmap() { const values = useMemo(() => new Map(DATA.modules.map((m) => [m.code, (FEATURE_TREE.domains.find((d) => d.moduleCode === m.code)?.children?.[0]?.children?.[0]?.children?.[0]?.children?.[0] as FeatureNode | undefined)?.layerScores ?? {}])), []); return <Panel id="command-heatmap" className="p-4 sm:p-5"><Heading eyebrow="01 · Evidence Heatmap" title="5-layer heatmap × modules" detail="Skor tiap L4 atom dibaca dari feature tree generated. Warna membantu menemukan lapisan terlemah tanpa menaikkan status kesiapan." icon={Layers3} /><div className="mt-4 overflow-x-auto"><div className="min-w-[700px]"><div className="grid grid-cols-[minmax(190px,1.4fr)_repeat(5,minmax(80px,1fr))] gap-1 text-[10px] font-black uppercase tracking-wide text-slate-500"><div className="p-2">Module</div>{layers.map((l) => <div key={l} className="p-2 text-center" title={`${l}: ${layerNames[l]}`}>{l}<span className="block font-normal normal-case">{layerNames[l]}</span></div>)}</div>{DATA.modules.map((m) => <div key={m.id} className="mt-1 grid grid-cols-[minmax(190px,1.4fr)_repeat(5,minmax(80px,1fr))] gap-1"><div className="rounded-lg bg-slate-50 p-2"><span className="text-[10px] font-black text-emerald-700">{m.code}</span><p className="text-xs font-bold text-slate-900">{m.shortName}</p></div>{layers.map((l) => { const score = l === "L0" ? m.score : Number(values.get(m.code)?.[l]?.score ?? m.score); const color = readinessScoreTone(score).className; return <div key={l} className={cn("rounded-lg p-2 text-center text-sm font-black ring-1 ring-inset", color)} title={`${m.name} · ${l} (${layerNames[l]}): ${score}/100`} aria-label={`${m.name}, ${l} ${layerNames[l]}, skor ${score}`}>{score}</div>; })}</div>)}</div></div></Panel>; }
 
-  useEffect(() => {
-    function keyboard(event: KeyboardEvent) {
-      const dialog = document.querySelector("dialog[open], [role='dialog'][aria-modal='true']");
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !dialog) {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-      if (event.key === "Escape" && !dialog && query) {
-        event.preventDefault();
-        setQuery("");
-      }
-    }
-    document.addEventListener("keydown", keyboard);
-    return () => document.removeEventListener("keydown", keyboard);
-  }, [query]);
+function TreeNode({ node, depth = 0 }: { node: FeatureNode; depth?: number }) { const [open, setOpen] = useState(false); const children = node.children ?? []; return <div className={cn("border-l border-slate-200", depth ? "ml-3 pl-3" : "")}>{<button type="button" onClick={() => children.length && setOpen(!open)} aria-expanded={children.length ? open : undefined} className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-50"><span className="w-5 text-[9px] font-black text-emerald-700">{node.level}</span><span className="min-w-0 flex-1 text-xs font-bold text-slate-800">{node.name}</span>{node.score !== undefined && <span className="text-[10px] font-black text-slate-500">{node.score}</span>}{children.length > 0 && <ChevronDown className={cn("h-3.5 w-3.5 text-slate-400 transition-transform", open && "rotate-180")} />}</button>}{open && children.map((child) => <TreeNode key={child.id} node={child} depth={depth + 1} />)}</div>; }
+function FeatureTree() { return <Panel id="command-feature-tree" className="p-4 sm:p-5"><Heading eyebrow="02 · Feature Tree" title="True recursive L0–L4 tree" detail="Struktur dirender langsung dari froyek-feature-tree.generated.json dan dapat dibuka sampai verifiable atom." icon={Layers3} /><div className="mt-4 grid gap-2 lg:grid-cols-2">{FEATURE_TREE.domains.map((node) => <div key={node.id} className="rounded-xl border border-slate-200 p-2"><TreeNode node={node} /></div>)}</div></Panel>; }
 
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(""), 5000);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
+function SystemGraph() { const [query, setQuery] = useState(""); const [onlyGaps, setOnlyGaps] = useState(false); const [selected, setSelected] = useState<string | null>(null); const modules = SYSTEM_INDEX.modules; const edges = SYSTEM_INDEX.relations ?? []; const match = (value: unknown) => String(value ?? "").toLowerCase().includes(query.toLowerCase()); const filtered = edges.filter((e) => (!onlyGaps || e.status?.includes("UNVERIFIED") || (e.missingEndpoints?.length ?? 0) > 0 || (e.missingDeclaredPaths?.length ?? 0) > 0) && (!query || [e.id, e.label, e.from, e.to, e.protocol, e.status].some(match))); return <Panel className="p-4 sm:p-5"><div className="flex flex-wrap justify-between gap-3"><Heading eyebrow="03 · System Graph" title="Routes, edges, and deployment gaps" detail={`${modules.length} module nodes · ${edges.length} generated edges · ${SYSTEM_INDEX.brokenConnections?.length ?? 0} broken connections`} icon={GitBranch} /><div className="flex items-center gap-2"><label className="relative"><Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search graph" className="w-44 rounded-lg border border-slate-300 py-2 pl-8 pr-2 text-xs" /></label><label className="flex items-center gap-1 text-[11px] font-bold"><input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> gaps</label></div></div><div className="mt-4 grid gap-3 xl:grid-cols-[.8fr_1.2fr]"><div className="grid gap-2 sm:grid-cols-2">{modules.map((m) => <div key={m.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="flex justify-between"><span className="text-[10px] font-black text-slate-500">{m.code}</span><span className="text-[10px] text-slate-500">{m.counts?.routes ?? 0} routes</span></div><p className="mt-1 text-xs font-black text-slate-900">{m.name}</p><p className="mt-1 line-clamp-2 text-[10px] text-slate-500">{(m.roots ?? []).join(" · ")}</p></div>)}</div><div className="max-h-96 space-y-2 overflow-auto rounded-xl bg-slate-950 p-3">{filtered.map((edge) => { const active = selected === edge.id; const from = modules.find((m) => m.id === edge.from)?.name ?? edge.from; const to = modules.find((m) => m.id === edge.to)?.name ?? edge.to; const gap = edge.status?.includes("UNVERIFIED") || (edge.missingEndpoints?.length ?? 0) > 0; return <button key={edge.id} type="button" onClick={() => setSelected(active ? null : edge.id)} className={cn("w-full rounded-lg border p-2.5 text-left", active ? "border-emerald-400 bg-emerald-400/10" : gap ? "border-rose-400/40 bg-rose-400/10" : "border-white/10 bg-white/5")}><div className="flex items-center gap-2 text-[10px] font-black text-emerald-300"><span>{edge.id}</span><span className="rounded bg-white/10 px-1.5 py-0.5 text-slate-300">{edge.kind}</span>{gap && <AlertTriangle className="h-3 w-3 text-rose-300" />}<ArrowRight className="h-3 w-3" /></div><p className="mt-1 text-[11px] font-bold text-white">{from} → {to}</p><p className="mt-1 text-[10px] text-slate-400">{edge.label} · {edge.status ?? "declared"}</p>{active && <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-relaxed text-slate-300">{edge.protocol || edge.description || "No protocol detail"}</p>}</button>; })}</div></div></Panel>; }
 
-  function select(next: Selection) {
-    const nextView = viewBySelection[next.kind];
-    setSelections(previous => ({ ...previous, [nextView]: next }));
-    setView(nextView);
-    if (typeof window === "undefined" || window.matchMedia("(min-width: 801px)").matches) setCollapsed(false);
-    setDraftTeam("unassigned");
-  }
+function makeFallbackCards(): KanbanCard[] { return DATA.modules.flatMap((m) => m.remainingItems.map((item) => ({ id: item.id, moduleCode: m.code, layer: layerForModule(m), title: item.title, description: item.impact, acceptanceCriteria: [], targetPaths: m.repoPaths, docPaths: [m.docPath], columnStatus: item.severity === "KRITIS" ? "human_gate" : "planned", assignedTeam: "unassigned", priority: item.severity, agentExecutionPrompt: item.nextAction }))); }
+function Kanban() { const [cards, setCards] = useState<KanbanCard[]>(() => KANBAN.cards.length ? KANBAN.cards : makeFallbackCards()); const [expanded, setExpanded] = useState<string | null>(null); const [query, setQuery] = useState(""); const [team, setTeam] = useState("all"); const [layer, setLayer] = useState("all"); const [editing, setEditing] = useState<KanbanCard | null>(null); const [dragging, setDragging] = useState<string | null>(null); const [saveError, setSaveError] = useState(""); useEffect(() => { authedFetch("/api/admin/dev-kanban").then((r) => r.ok ? r.json() : Promise.reject()).then((data) => { if (Array.isArray(data.cards)) setCards(data.cards.map((row: Record<string, unknown>) => ({ id: String(row.card_code), cardCode: String(row.card_code), moduleCode: String(row.module_code ?? "00"), layer: String(row.layer ?? "L1"), title: String(row.title ?? ""), description: String(row.description ?? ""), acceptanceCriteria: Array.isArray(row.acceptance_criteria) ? row.acceptance_criteria as string[] : [], targetPaths: Array.isArray(row.target_paths) ? row.target_paths as string[] : [], docPaths: Array.isArray(row.doc_paths) ? row.doc_paths as string[] : [], columnStatus: String(row.column_status) as KanbanStatus, assignedTeam: String(row.assigned_team ?? "unassigned"), priority: String(row.priority ?? "P1_MVP"), agentExecutionPrompt: String(row.agent_execution_prompt ?? ""), lastAgentSummary: String(row.last_agent_summary ?? "") }))); }).catch(() => { try { const saved = localStorage.getItem("froyek.command-center.kanban"); if (saved) setCards(JSON.parse(saved) as KanbanCard[]); } catch { /* keep snapshot */ } }); }, []); const persist = async (card: KanbanCard, previous?: KanbanCard) => { try { const response = previous ? await authedFetch("/api/admin/dev-kanban", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cardCode: card.cardCode ?? card.id, updates: { columnStatus: card.columnStatus, layer: card.layer, assignedTeam: card.assignedTeam, title: card.title, description: card.description, priority: card.priority, lastAgentSummary: card.lastAgentSummary } }) }) : await authedFetch("/api/admin/dev-kanban", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ card }) }); if (!response.ok) throw new Error("Simpan Kanban gagal"); setSaveError(""); } catch { if (previous) setCards((current) => current.map((item) => item.id === previous.id ? previous : item)); setSaveError("Perubahan belum tersimpan ke server."); } }; const filtered = cards.filter((c) => (team === "all" || c.assignedTeam === team) && (layer === "all" || c.layer === layer) && `${c.id} ${c.title} ${c.moduleCode} ${c.description}`.toLowerCase().includes(query.toLowerCase())); const teams = [...new Set(cards.map((c) => c.assignedTeam))]; const stages = Object.keys(statusNames) as KanbanStatus[]; const move = (card: KanbanCard, status: KanbanStatus) => { const next = { ...card, columnStatus: status }; setCards((current) => current.map((item) => item.id === card.id ? next : item)); void persist(next, card); }; return <Panel id="command-kanban" className="p-4 sm:p-5"><div className="flex flex-wrap justify-between gap-3"><Heading eyebrow="04 · Execution Board" title="Kanban MVP" detail="Seret kartu antar kolom atau gunakan pemilih status yang mendukung keyboard." icon={Target} /><button type="button" onClick={() => setEditing({ id: `DEV-${Date.now()}`, moduleCode: "01", layer: "L1", title: "", description: "", acceptanceCriteria: [], targetPaths: [], docPaths: [], columnStatus: "mvp_target", assignedTeam: "unassigned", priority: "P1_MVP", agentExecutionPrompt: "" })} className="inline-flex h-fit items-center gap-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white"><Plus className="h-3.5 w-3.5" /> Kartu baru</button></div><div className="mt-4 flex flex-wrap gap-2"><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari kartu" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" /><select value={team} onChange={(e) => setTeam(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-2 text-xs"><option value="all">Semua tim</option>{teams.map((t) => <option key={t}>{t}</option>)}</select><select value={layer} onChange={(e) => setLayer(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-2 text-xs"><option value="all">Semua lapisan</option>{layers.map((l) => <option key={l}>{l}</option>)}</select></div>{saveError && <p role="alert" className="mt-2 text-xs font-bold text-rose-700">{saveError}</p>}<div className="mt-4 overflow-x-auto"><div className="grid min-w-[1100px] grid-cols-6 gap-2">{stages.map((status) => <div key={status} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const card = cards.find((item) => item.id === (event.dataTransfer.getData("text/plain") || dragging)); if (card) move(card, status); setDragging(null); }} className={cn("min-h-52 rounded-xl border p-2 transition-colors", dragging ? "border-dashed border-emerald-400 bg-emerald-50" : "border-slate-200 bg-slate-50")}><div className="flex justify-between px-1"><h3 className="text-[10px] font-black uppercase tracking-wider text-slate-700">{statusNames[status]}</h3><span className="text-[10px] font-black text-slate-500">{filtered.filter((c) => c.columnStatus === status).length}</span></div><div className="mt-2 space-y-2">{filtered.filter((c) => c.columnStatus === status).map((card) => { const open = expanded === card.id; return <article key={card.id} draggable onDragStart={(event) => { setDragging(card.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", card.id); }} onDragEnd={() => setDragging(null)} className={cn("cursor-grab rounded-lg border border-white bg-white p-2.5 shadow-sm active:cursor-grabbing", dragging === card.id && "opacity-50")}><div className="flex items-center justify-between"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-black">{card.moduleCode} · {card.assignedTeam}</span><button type="button" aria-expanded={open} aria-label={`${open ? "Tutup" : "Buka"} detail ${card.title}`} onClick={() => setExpanded(open ? null : card.id)} className="rounded px-1 hover:bg-slate-100">⌄</button></div><h4 className="mt-1 text-xs font-black leading-snug text-slate-900">{card.title || "Kartu tanpa judul"}</h4>{open && <><p className="mt-1 text-[10px] text-slate-600">{card.description}</p>{card.lastAgentSummary && <p className="mt-1 text-[10px] text-slate-500">Bukti agen: {card.lastAgentSummary}</p>}{card.targetPaths.map((path) => <code key={path} className="mt-1 block break-all text-[9px] text-slate-500">{path}</code>)}<div className="mt-2 flex flex-wrap gap-1"><button type="button" onClick={() => setEditing(card)} className="rounded bg-slate-100 px-2 py-1 text-[9px] font-bold">Edit</button><button type="button" onClick={() => { void navigator.clipboard?.writeText(card.agentExecutionPrompt); }} className="rounded bg-slate-100 px-2 py-1 text-[9px] font-bold">🔧 Prompt</button><button type="button" onClick={() => document.dispatchEvent(new CustomEvent("dev-os:open-inspector", { detail: { card } }))} className="rounded bg-slate-100 px-2 py-1 text-[9px] font-bold">Buka Inspector</button></div></>}<select aria-label={`Status ${card.title}`} value={card.columnStatus} onChange={(e) => move(card, e.target.value as KanbanStatus)} className="mt-2 w-full rounded bg-slate-100 px-1 py-1 text-[9px]">{stages.map((s) => <option key={s} value={s}>{statusNames[s]}</option>)}</select></article>; })}</div></div>)}</div></div>{editing && <CardEditor card={editing} onClose={() => setEditing(null)} onSave={(card) => { const old = cards.find((item) => item.id === card.id); setCards(old ? cards.map((item) => item.id === card.id ? card : item) : [...cards, card]); void persist(card, old); setEditing(null); }} />}</Panel>; }
+function CardEditor({ card, onClose, onSave }: { card: KanbanCard; onClose: () => void; onSave: (card: KanbanCard) => void }) { const [draft, setDraft] = useState(card); const update = (key: keyof KanbanCard, value: string) => setDraft((d) => ({ ...d, [key]: value })); return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><div className="w-full max-w-xl rounded-2xl bg-white p-5 shadow-xl"><div className="flex justify-between"><h3 className="text-lg font-black">Edit Kanban card</h3><button type="button" onClick={onClose}><X /></button></div><div className="mt-4 grid gap-3 sm:grid-cols-2">{(["title", "moduleCode", "layer", "assignedTeam", "priority"] as const).map((key) => <label key={key} className="text-[10px] font-black uppercase text-slate-500">{key}<input value={String(draft[key] ?? "")} onChange={(e) => update(key, e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-xs font-normal" /></label>)}<label className="text-[10px] font-black uppercase text-slate-500">status<select value={draft.columnStatus} onChange={(e) => update("columnStatus", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-xs font-normal">{(Object.keys(statusNames) as KanbanStatus[]).map((s) => <option key={s}>{s}</option>)}</select></label><label className="text-[10px] font-black uppercase text-slate-500 sm:col-span-2">description<textarea value={draft.description} onChange={(e) => update("description", e.target.value)} className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 px-2 py-2 text-xs font-normal" /></label><label className="text-[10px] font-black uppercase text-slate-500 sm:col-span-2">agent prompt<textarea value={draft.agentExecutionPrompt} onChange={(e) => update("agentExecutionPrompt", e.target.value)} className="mt-1 min-h-20 w-full rounded-lg border border-slate-300 px-2 py-2 text-xs font-normal" /></label></div><button type="button" onClick={() => onSave(draft)} className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white">Save locally</button></div></div>; }
 
-  function openDoc(doc: DocumentItem) {
-    setQuery("");
-    select({ kind: "doc", item: doc });
-  }
+function Documents({ onOpen }: { onOpen: (doc: BundledDocItem) => void }) { const [query, setQuery] = useState(""); const [module, setModule] = useState("all"); const docs = collectDocs().filter((d) => (module === "all" || d.moduleCodes.includes(module)) && `${d.title} ${d.path} ${d.category}`.toLowerCase().includes(query.toLowerCase())); const bundle = new Map((DOCS_BUNDLE.docs ?? []).map((doc) => [doc.path, doc])); return <Panel className="p-4 sm:p-5"><Heading eyebrow="05 · Document Library" title="Contextual docs reader" detail="Filter dokumen dari globalDocs dan contextualDocs, lalu buka isi bundel di modal reader." icon={BookOpen} /><div className="mt-4 flex flex-wrap gap-2"><div className="relative flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-400" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search title, path, category" className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-xs" /></div><select value={module} onChange={(e) => setModule(e.target.value)} className="rounded-lg border border-slate-300 px-2 text-xs"><option value="all">All modules</option>{DATA.modules.map((m) => <option key={m.code} value={m.code}>Module {m.code}</option>)}</select></div><div className="mt-3 grid gap-2 sm:grid-cols-2">{docs.slice(0, 16).map((doc) => <button key={doc.path} type="button" onClick={() => onOpen(bundle.get(doc.path) ?? docFallback(doc.path, doc.title, doc.category))} className="rounded-xl border border-slate-200 p-3 text-left hover:border-emerald-500"><div className="flex gap-2"><FileText className="h-4 w-4 shrink-0 text-emerald-600" /><span><span className="block text-xs font-black text-slate-900">{doc.title}</span><span className="mt-1 block break-all text-[10px] text-slate-500">{doc.path}</span><span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-black text-slate-600">{doc.category} · {doc.moduleCodes.join(", ") || "global"}</span></span></div></button>)}</div></Panel>; }
 
-  async function copy(value: string, label: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setToast(label + " disalin.");
-    } catch {
-      setToast(label + " gagal disalin.");
-    }
-  }
+function AgentLog() { const [copied, setCopied] = useState(false); const [showPrompt, setShowPrompt] = useState(false); const prompt = createReadinessMasterPrompt({ summary: DATA.overall.honestSummary, allowedAreas: ['apps/landing/src/app/admin/readiness', 'apps/landing/src/components/admin/developer-command-center', 'apps/web/src/components/admin/developer-workspace', 'packages/dev-os/src'], verificationCommands: ['typecheck sesuai aplikasi', 'git diff --check'] }); const entries = [...(DATA.changelog ?? []), ...DATA.modules.flatMap((m) => m.agentHistory?.map((e) => ({ ...e, moduleCode: m.code })) ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10); const copy = async () => { try { await navigator.clipboard.writeText(prompt); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* clipboard can be unavailable */ } }; return <Panel id="command-notifications" className="p-4 sm:p-5"><div className="flex flex-wrap justify-between gap-3"><Heading eyebrow="06 · Agent Ops" title="Report timeline & bootstrap" detail="Gabungan changelog dan agentHistory terbaru, dengan prompt bootstrap yang dapat disalin untuk sesi agen berikutnya." icon={Activity} /><button type="button" onClick={() => setShowPrompt(true)} className="inline-flex h-fit items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white"><ClipboardCopy className="h-3.5 w-3.5" />Master prompt</button></div><div className="mt-4 space-y-2">{entries.map((entry) => <article key={`${entry.date}-${entry.moduleCode}-${entry.summary}`} className="rounded-xl border border-slate-200 p-3"><div className="flex gap-2 text-[10px] font-black text-slate-500"><span>{entry.date}</span><span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800">Module {entry.moduleCode}</span><span className="ml-auto">{entry.scoreAfter}/100</span></div><p className="mt-1 text-xs font-bold text-slate-900">{entry.agent}</p><p className="mt-1 text-[11px] leading-relaxed text-slate-600">{entry.summary}</p></article>)}</div>{showPrompt && <div role="dialog" aria-modal="true" aria-labelledby="master-prompt-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"><div className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl"><div className="flex items-start justify-between gap-3"><div><h3 id="master-prompt-title" className="text-lg font-black text-slate-900">Master prompt developer</h3><p className="mt-1 text-xs text-slate-600">Prompt bootstrap kanonik untuk konteks readiness dan batas kerja agen.</p></div><button type="button" aria-label="Tutup master prompt" onClick={() => setShowPrompt(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button></div><pre className="mt-4 max-h-[55vh] overflow-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-emerald-200">{prompt}</pre><button type="button" onClick={copy} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white"><ClipboardCopy className="h-3.5 w-3.5" />{copied ? "Tersalin" : "Salin master prompt"}</button></div></div>}</Panel>; }
 
-  async function persist(input: KanbanCreate | KanbanPatch, action: string) {
-    if (pendingRef.current) return null;
-    pendingRef.current = true;
-    setPending(true);
-    try {
-      const result = await saveDeveloperAction(input);
-      setCards(previous => [...previous.filter(card => card.cardCode !== result.card.cardCode), result.card]);
-      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
-      setToast((result.created === false ? "Tiket yang sudah ada dibuka" : action) +
-        (result.connection === "local" ? " · lokal." : " · Supabase."));
-      return result.card;
-    } catch (error) {
-      setToast(error instanceof Error ? error.message : "Kartu gagal disimpan.");
-      return null;
-    } finally {
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
-
-  async function create(title: string, acceptanceCriteria: string[], context?: KanbanCreate) {
-    if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
-      setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
-      return false;
-    }
-    const id = context?.cardCode ?? "manual-" + crypto.randomUUID();
-    const existing = cards.find(card => card.cardCode === id);
-    if (existing) {
-      setQuery("");
-      select({ kind: "card", item: existing });
-      setToast("Tiket yang sudah ada dibuka.");
-      return true;
-    }
-    const result = await persist(context ?? {
-      cardCode: id, featureNodeId: id, moduleCode: "custom", layer: "product", title,
-      description: "", acceptanceCriteria, targetPaths: [], docPaths: [],
-      columnStatus: "mvp_target", assignedTeam: "unassigned", priority: "P2_POLISH", agentExecutionPrompt: "",
-    }, "Tiket dibuat");
-    if (result) {
-      setQuery("");
-      select({ kind: "card", item: result });
-    }
-    return Boolean(result);
-  }
-
-  function sendToKanban() {
-    if (!selection || selection.kind === "card" || selection.kind === "doc") return;
-    const target: FixTarget = { selection };
-    const draft = draftForTarget(target, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains);
-    const ticket = promptCard(draft, selection.kind + "-" + draft.id);
-    void create(ticket.title, ticket.acceptanceCriteria, ticket);
-  }
-
-  const docsPaths = useMemo(() => new Set(docs.map(doc => doc.path)), [docs]);
-  function originalCard(item: KanbanCard) {
-    return cards.find(card => card.cardCode === item.cardCode) ??
-      cards.find(card => card.featureNodeId === item.featureNodeId) ?? item;
-  }
-  function openFix(target: FixTarget) {
-    const resolved: FixTarget = target.selection.kind === "card"
-      ? { ...target, selection: { kind: "card", item: originalCard(target.selection.item) } }
-      : target;
-    const code = promptCardCode(resolved);
-    const card = cards.find(item => item.cardCode === code);
-    setFix({ code, card, initial: {
-      ...draftForTarget(resolved, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains),
-      branch: telemetry?.git.branch ?? undefined, sha: telemetry?.git.sha ?? undefined,
-    } });
-  }
-  async function saveFix(draft: FixPromptDraft) {
-    if (!fix || pendingRef.current) throw new Error("Penyimpanan Kanban sedang berlangsung.");
-    pendingRef.current = true;
-    setPending(true);
-    try {
-      const { cardCode, featureNodeId, moduleCode, ...changes } = promptCard(draft, fix.code, fix.card);
-      const input = fix.card?.updatedAt && (fix.card.source === "supabase" || fix.card.source === "local")
-        ? { cardCode, expectedUpdatedAt: fix.card.updatedAt, ...changes }
-        : { cardCode, featureNodeId, moduleCode, ...changes };
-      const result = await saveDeveloperAction(input, { base: fix.card });
-      setCards(previous => [...previous.filter(card => card.cardCode !== result.card.cardCode), result.card]);
-      setConnection(result.connection === "local" ? "Penyimpanan lokal" : "Supabase");
-      setFix(current => current ? { ...current, card: result.card } : current);
-      return result.connection === "local" ? "Prompt tersimpan lokal." : "Prompt tersimpan di Kanban Supabase.";
-    } finally {
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
-  function locate(alert: PriorityAlert) {
-    const item = alert.target.selection;
-    const target = item.kind === "card" ? { kind: "card" as const, item: originalCard(item.item) } : item;
-    setQuery("");
-    setLocation({ revision: ++locationRevision.current, selection: target });
-    select(target);
-  }
-  const reveal = location?.selection;
-  function changeView(next: ViewId) {
-    setLocation(undefined);
-    setDraftTeam("unassigned");
-    setView(next);
-  }
-  function assign(team: AssignedTeam) {
-    if (selection?.kind === "card") void persist(cardUpdate(selection.item, { assignedTeam: team }), "Penanggung jawab disimpan");
-    else setDraftTeam(team);
-  }
-
-  return <section className="dev-os" aria-label="Developer Command Center">
-    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha} report={telemetry?.report}
-      environment={telemetry?.deployment?.environment}
-      view={view} onView={changeView} query={query} onQuery={setQuery} searchRef={searchRef}
-      docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
-       onBlockers={() => { setAlertsInteracted(true); setAlertsOpen(true); }} />
-     <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} onToggle={() => { setAlertsInteracted(true); setAlertsOpen(value => !value); }} />
-    <div className="dev-os-frame" data-collapsed={collapsed}>
-      <main className="dev-os-main">
-        <section className="dev-os-guide"><Lightbulb size={17} />
-          <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><details><summary>Ringkasan KPI dan arti data</summary><small>Kesiapan Sambungan End-to-End {INTEGRATION.siap}/{INTEGRATION.total} ({INTEGRATION.persentaseSiap}%) · Alur terlemah {INTEGRATION.bottleneckFlow} · Blocker {blockerIds.join(" · ")}</small><small>Raw adalah skor sebelum cap; capReason menjelaskan batas yang aktif. Titik bukti mewakili tampilan, server, data/RLS, deploy, dan tes.</small></details></div>
-        </section>
-        {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}
-          revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}
-        {view === "graph" && <PipeGraphView key={location?.revision} graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
-          reveal={reveal?.kind === "pipe"} initialMode={reveal?.kind === "pipe" && !graphs.business.includes(reveal.item) ? "technical" : "business"}
-          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} />}
-        {view === "kanban" && <KanbanBoardView key={location?.revision} cards={cards} query={query} pending={pending} onCreate={create}
-          reveal={reveal?.kind === "card"} onFix={openFix}
-          selectedCode={selection?.kind === "card" ? selection.item.cardCode : undefined}
-          onSelect={item => select({ kind: "card", item })}
-          onMove={(card, columnStatus) => { void persist(cardUpdate(card, { columnStatus }), "Status kartu diperbarui"); }}
-          notice={toast} />}
-        {view === "docs" && <DocsLibraryView docs={docs} query={query}
-          selectedPath={selection?.kind === "doc" ? selection.item.path : undefined}
-          onSelect={item => select({ kind: "doc", item })} onCopy={copy} />}
-        {loadError && view === "kanban" && <p className="dev-os-load-error" role="status">{loadError}</p>}
-        <AutoReportStream reports={reports} onCopy={copy} />
-      </main>
-      <InspectorDrawer selection={selection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} modules={ledger.modules}
-        documents={docs} paths={repoPaths} team={selection?.kind === "card" ? selection.item.assignedTeam : draftTeam} pending={pending}
-        onDoc={openDoc} onCopy={copy} onAssign={assign} onSendToKanban={sendToKanban} onFix={openFix}
-        onCriteria={(card: KanbanCard, acceptanceCriteria) => {
-          if (acceptanceCriteria.length > 48 || acceptanceCriteria.some(item => item.length > 2000)) {
-            setToast("Maksimal 48 kriteria, masing-masing hingga 2.000 karakter.");
-            return;
-          }
-          void persist(cardUpdate(card, { acceptanceCriteria }), "Kriteria kartu disimpan");
-        }} />
-    </div>
-    <div className="dev-os-toast" role="status" hidden={!toast}>{toast}</div>
-    {fix && <FixPromptModal initial={fix.initial} repoPaths={repoPaths} docsPaths={docsPaths} onClose={() => setFix(undefined)} onSave={saveFix} />}
-  </section>;
-}
+export default function DeveloperCommandCenter() { const [activeDoc, setActiveDoc] = useState<BundledDocItem | null>(null); const focus = (code: string) => document.getElementById(`landing-command-module-${code}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); return <div className="mx-auto max-w-[1440px] space-y-4 px-3 pb-16 sm:px-5 lg:px-7"><Cockpit onFocus={focus} onJump={jump} /><Heatmap /><FeatureTree /><SystemGraph /><Kanban /><Documents onOpen={setActiveDoc} /><AgentLog /><Panel className="p-4"><div className="flex items-start gap-3"><ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" /><div><p className="text-xs font-black text-slate-900">Operational note</p><p className="mt-1 text-[11px] leading-relaxed text-slate-600">Command center membaca generated readiness data. Deployment, migrasi, dan perubahan status tetap memerlukan bukti serta sinkronisasi sesuai AGENTS.md.</p></div></div></Panel><ReadinessDocViewerModal doc={activeDoc} moduleNameLookup={Object.fromEntries(DATA.modules.map((m) => [m.id, `${m.code} · ${m.shortName}`]))} onClose={() => setActiveDoc(null)} /></div>; }

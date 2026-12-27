@@ -2,19 +2,19 @@
 
 > **Dihasilkan otomatis oleh** [`scripts/sync-readiness.mjs`](../../scripts/sync-readiness.mjs) dari [`data/readiness/froyek-readiness.json`](../../data/readiness/froyek-readiness.json). Jangan edit file ini secara manual.
 
-- **Pembaruan Terakhir:** 2026-12-27T07:30:40.568Z (Orchestrator — dev-os-reporter)
+- **Pembaruan Terakhir:** 2026-12-27T15:17:58.140Z (Orchestrator — dev-os-reporter)
 - **Skor Keseluruhan Jujur:** **52 / 100** (skor sebelum cap global: 81/100 — Skor ekosistem dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka.)
 - **Verdict:** **BETA TERKENDALI — Layak Uji Internal & Penawaran Terbatas, Belum Layak Otomatisasi Penuh**
-- **Statistik:** 9 modul · 19 relasi · 78 selesai · 26 belum selesai (**2 blocker KRITIS**)
+- **Statistik:** 9 modul · 19 relasi · 78 selesai · 29 belum selesai (**2 blocker KRITIS**)
 
 ## Penilaian per Bagian Alur Kerja
 
 | Kode | Bagian | Bobot | Skor Jujur | Status | Progres Item | Dokumen Detail |
 |---|---|---:|---:|---|---|---|
 | 01 | **Akuisisi & Onboarding** | 10% | **77/100** (raw 77) | `SIAP_TERBATAS` | 4 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/01-akuisisi-onboarding.md) |
-| 02 | **Studio 3D & AI** | 13% | **91/100** (raw 91) | `SIAP_PAKAI` | 15 ✅ / 4 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
-| 03 | **Engine RAB & AHSP** | 17% | **64/100** (raw 64) | `SIAP_TERBATAS` | 9 ✅ / 3 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
-| 04 | **Estimator & Sales** | 13% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 1 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
+| 02 | **Studio 3D & AI** | 13% | **91/100** (raw 91) | `SIAP_PAKAI` | 15 ✅ / 5 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/02-studio-3d-ai.md) |
+| 03 | **Engine RAB & AHSP** | 17% | **64/100** (raw 64) | `SIAP_TERBATAS` | 9 ✅ / 4 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/03-engine-rab-ahsp.md) |
+| 04 | **Estimator & Sales** | 13% | **92/100** (raw 92) | `SIAP_PAKAI` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/04-estimator-penawaran.md) |
 | 05 | **Proyek & SDM Lapangan** | 12% | **80/100** (raw 80) | `SIAP_PAKAI` | 5 ✅ / 2 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/05-eksekusi-proyek-sdm.md) |
 | 06 | **Finance V2 & CFO** | 10% | **93/100** (raw 93) | `SIAP_PAKAI` | 5 ✅ / 3 ⚠️ (0 KRITIS) | [Doc](../../docs/readiness/modules/06-keuangan-cfo.md) |
 | 07 | **Database, RLS & Infra** | 8% | **74/100** (raw 82) | `SIAP_TERBATAS` | 5 ✅ / 1 ⚠️ (1 KRITIS) | [Doc](../../docs/readiness/modules/07-fondasi-data-infrastruktur.md) |
@@ -55,4 +55,4 @@
 - **[TINGGI] 06 · Finance V2 & CFO (06-R5)**: Audit akurasi keuangan: verifikasi pasca-deploy & E2E UI perbaikan pengakuan pendapatan, neraca, pajak, dividen, dan data demo — _Setelah deploy Vercel dari main aktif dan migrasi RLS terpasang, verifikasi UI di lebar ponsel/desktop (termasuk sesi terautentikasi yang sebelumnya gagal memuat), lalu uji alur nyata pengakuan pendapatan akrual (DP + piutang) dan ekspor laporan sebelum memindahkan item ini ke doneItems_
 - **[KRITIS] 07 · Database, RLS & Infra (07-R2)**: Nonaktifkan legacy JWT anon & service_role keys setelah audit log klien pasca-rollout 21196f0a — _Audit log penggunaan API pasca-rollout 21196f0a, lalu nonaktifkan legacy keys lewat Supabase Dashboard / Management API_
 - **[TINGGI] 08 · Agen Manajer Otonom (08-R6)**: Uji Inferensi Live 5 Model OpenRouter :free & Eksekusi Rencana Sesi Pemilik Terautentikasi di Intero — _Pemilik login di froyek.com/app?tab=home&view=chat atau /app/uji-agen lalu memicu chat/uji 5 model & peninjauan rencana pada Intero_
-- **[TINGGI] 09 · Konten Admin & MCP (09-R1)**: Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel — _Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET serta CONTENT_CRON_SECRET terpasang di Vercel; verifikasi HTTP auth dan pg_cron_
+- **[TINGGI] 09 · Konten Admin & MCP (09-R1)**: Deploy apps/landing ke produksi froyek.com & pasang CONTENT_VAULT_SECRET di Vercel — _Gabungkan ke main / jalankan CI planner-lp2-deploy.yml dan pastikan CONTENT_VAULT_SECRET terpasang di Vercel_
