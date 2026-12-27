@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T23:59:41.661Z",
+  "updatedAt": "2026-12-27T00:05:38.997Z",
   "cards": [
     {
       "id": "track-e-dev-admin-governance",
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "ai_agent",
-      "assigneeName": "OpenCode — Konfigurasi output Vercel Estimator",
+      "assigneeName": "OpenCode — Penyelarasan builder Estimator",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
-      "updatedAt": "2026-12-26T23:59:41.661Z",
+      "lastAgentSummary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+      "updatedAt": "2026-12-27T00:05:38.997Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     }
   ]

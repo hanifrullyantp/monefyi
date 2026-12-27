@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-26T23:59:41.661Z",
-  "updatedBy": "OpenCode — Konfigurasi output Vercel Estimator",
+  "updatedAt": "2026-12-27T00:05:38.997Z",
+  "updatedBy": "OpenCode — Penyelarasan builder Estimator",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1710,6 +1710,13 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Penyelarasan builder Estimator",
+          "summary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-268bc9d9aa43b5c7"
+        },
+        {
           "date": "2026-12-26",
           "agent": "OpenCode — Konfigurasi output Vercel Estimator",
           "summary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
@@ -2972,6 +2979,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-27",
+      "moduleCode": "07",
+      "agent": "OpenCode — Penyelarasan builder Estimator",
+      "summary": "[Track E] Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-268bc9d9aa43b5c7"
+    },
     {
       "date": "2026-12-26",
       "moduleCode": "07",

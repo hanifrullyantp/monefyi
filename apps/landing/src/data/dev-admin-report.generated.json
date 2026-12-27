@@ -1,32 +1,31 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-1357192d1f4c29fb",
+  "id": "track-e-268bc9d9aa43b5c7",
   "track": "E",
-  "generatedAt": "2026-12-26T23:59:41.661Z",
-  "actor": "OpenCode — Konfigurasi output Vercel Estimator",
-  "summary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
+  "generatedAt": "2026-12-27T00:05:38.997Z",
+  "actor": "OpenCode — Penyelarasan builder Estimator",
+  "summary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
   "moduleCodes": [
     "07"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    ".github/workflows/estimator-lp-deploy.yml",
-    "apps/landing/vercel.json"
+    ".github/workflows/estimator-lp-deploy.yml"
   ],
   "evidence": [
     {
-      "path": "apps/landing/vercel.json",
-      "claim": "Konfigurasi dan manifest build lokal sesuai; capReason: deploy produksi belum terverifikasi.",
+      "path": ".github/workflows/estimator-lp-deploy.yml",
+      "claim": "Konfigurasi lokal runner; CI perlu mengonfirmasi deploy.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Konfigurasi dan output lokal Estimator",
-      "command": "Validasi YAML dan JSON, periksa apps/landing/.next/routes-manifest.json",
+      "name": "Validasi YAML",
+      "command": "ruby -ryaml -e 'YAML.parse_file(ARGV[0])' .github/workflows/estimator-lp-deploy.yml",
       "status": "passed",
       "exitCode": 0,
-      "output": "YAML valid; manifest berada pada output .next."
+      "output": "YAML valid."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -43,10 +42,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — Konfigurasi output Vercel Estimator",
+    "assigneeName": "OpenCode — Penyelarasan builder Estimator",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Log GitHub Actions membuktikan CLI root checkout mengambil package.json yang bukan aplikasi Next, sedangkan CLI apps/landing berhasil kompilasi tetapi mencari manifest dengan prefiks ganda. Konfigurasi proyek landing kini menunjuk eksplisit ke .next dari direktori aplikasi. Bukti lokal saja sampai CI dan alias produksi terkonfirmasi; skor tetap 52/100.",
-    "updatedAt": "2026-12-26T23:59:41.661Z",
+    "lastAgentSummary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+    "updatedAt": "2026-12-27T00:05:38.997Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -1313,6 +1312,92 @@
         "status": "in_progress",
         "updatedAt": "2026-12-24T14:37:38.269Z",
         "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-268bc9d9aa43b5c7",
+      "track": "E",
+      "generatedAt": "2026-12-27T00:05:38.997Z",
+      "actor": "OpenCode — Penyelarasan builder Estimator",
+      "summary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+      "moduleCodes": [
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".github/workflows/estimator-lp-deploy.yml"
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/estimator-lp-deploy.yml",
+          "claim": "Konfigurasi lokal runner; CI perlu mengonfirmasi deploy.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Validasi YAML",
+          "command": "ruby -ryaml -e 'YAML.parse_file(ARGV[0])' .github/workflows/estimator-lp-deploy.yml",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "YAML valid."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "07.mvp.04"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — Penyelarasan builder Estimator",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Vercel CLI dipatok ke versi yang membaca pengaturan lokal saat build. Workflow mengatur apps/landing pada metadata lokal runner sehingga direktori sumber aplikasi dan root tracing checkout konsisten. capReason: deploy produksi belum terverifikasi; skor tetap 52/100.",
+        "updatedAt": "2026-12-27T00:05:38.997Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
       },
       "supabase": {
         "attempted": false,
