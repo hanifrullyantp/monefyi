@@ -53,6 +53,7 @@ function writeDoc(doc: ProjectDoc, log: CommandLog, pending: boolean) {
     items: projected.cabinets,
     dimensions: Array.isArray(projected.dimensions) ? projected.dimensions : [],
     customComponents: projected.customComponents?.length ? projected.customComponents : s.customComponents,
+    kernelScene: projected.kernelScene ?? null,
     selectedIds: s.selectedIds.filter((id) => projected.cabinets.some((item) => item.id === id)),
   });
 }
@@ -133,9 +134,9 @@ export function canRedo(s: { future: { length: number }; docFuture: { length: nu
   return isProjectDocV1Enabled() ? s.docFuture.length > 0 : s.future.length > 0;
 }
 
-export function captureDoc(): ProjectDoc {
+export function captureDoc({ live = false } = {}): ProjectDoc {
   const s = useStore.getState();
-  if (isProjectDocV1Enabled() && s.projectDoc && !s.docPending) return structuredClone(s.projectDoc);
+  if (!live && isProjectDocV1Enabled() && s.projectDoc && !s.docPending) return structuredClone(s.projectDoc);
   return liveDoc();
 }
 
@@ -182,7 +183,7 @@ export function commitDockCommand(base: ProjectDoc, cmd: Command): string[] {
   const before = toProjectData(base);
   const s = useStore.getState();
   useStore.setState({
-    past: [...s.past.slice(-49), { items: before.cabinets, walls: before.walls, settings: before.settings, dimensions: s.dimensions, projectName: before.projectName }],
+    past: [...s.past.slice(-49), { items: before.cabinets, walls: before.walls, settings: before.settings, dimensions: s.dimensions, projectName: before.projectName, materialCatalog: before.materialCatalog ?? s.materialCatalog, hiddenPeople: before.hiddenPeople ?? s.hiddenPeople, kernelScene: before.kernelScene ?? s.kernelScene }],
     future: [],
   });
   paintDoc(result.doc);

@@ -92,11 +92,11 @@ try {
     }
 
     const bar = await page.evaluate(() => {
-      const pro = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Arsitek Pro');
-      if (!pro) return { found: false };
-      return { found: true, proRight: Math.round(pro.getBoundingClientRect().right), vw: innerWidth };
+      const dock = document.querySelector('[data-testid="unified-tool-dock"]');
+      if (!dock) return { found: false };
+      return { found: true, dockRight: Math.round(dock.getBoundingClientRect().right), vw: innerWidth };
     });
-    if (!bar.found || bar.proRight > bar.vw) failures.push({ viewport: w, check: 'ArchStudioBar Arsitek Pro di luar layar', ...bar });
+    if (!bar.found || bar.dockRight > bar.vw) failures.push({ viewport: w, check: 'Unified tool dock di luar layar', ...bar });
 
     // Escape harus menutup modal kustom (Wizard Rumah)
     await clickCenter(page, page.locator('header button:visible', { hasText: /^File$/ }).first());

@@ -24,7 +24,7 @@ try {
   page.setDefaultTimeout(25000);
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto(`${base}/?bridge=1&e2e-architecture-selection=1`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Arsitek Pro/i }).first().waitFor();
+  await page.getByTestId('unified-tool-dock').waitFor();
   const canvas = page.locator('canvas').first();
   await canvas.waitFor();
   await page.waitForTimeout(1000);

@@ -18,6 +18,14 @@ const WEB_DIAGRAM_TS_PATH = path.join(ROOT, 'apps/web/src/components/admin/workf
 const SUMMARY_MD_PATH = path.join(ROOT, 'docs/readiness/READINESS-SUMMARY.md');
 const WORKSPACE_PATH = path.join(ROOT, 'data/readiness/froyek-workspace.json');
 const LANDING_WORKSPACE_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-workspace.generated.json');
+const SYSTEM_INDEX_PATH = path.join(ROOT, 'data/readiness/froyek-system-index.generated.json');
+const FEATURE_TREE_PATH = path.join(ROOT, 'data/readiness/froyek-feature-tree.json');
+const WEB_SYSTEM_INDEX_PATH = path.join(ROOT, 'apps/web/src/data/froyek-system-index.generated.json');
+const WEB_FEATURE_TREE_PATH = path.join(ROOT, 'apps/web/src/data/froyek-feature-tree.generated.json');
+const LANDING_SYSTEM_INDEX_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-system-index.generated.json');
+const LANDING_FEATURE_TREE_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-feature-tree.generated.json');
+const KANBAN_SNAPSHOT_PATH = path.join(ROOT, 'data/readiness/froyek-kanban-snapshot.json');
+const LANDING_KANBAN_SNAPSHOT_PATH = path.join(ROOT, 'apps/landing/src/data/froyek-kanban-snapshot.generated.json');
 
 const RUBRIC_KEYS = [
   'stabilitas',
@@ -40,6 +48,11 @@ function truncate(str, maxLen) {
   const clean = String(str ?? '').replace(/\s+/g, ' ').trim();
   if (clean.length <= maxLen) return clean;
   return `${clean.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+}
+
+function readJsonIfPresent(filePath) {
+  if (!fs.existsSync(filePath)) return null;
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
 export function computeModuleReadiness(mod, weights) {
@@ -116,7 +129,7 @@ export function computeLedgerReadiness(ledger) {
   }
 
   const rawWeightedScore = Math.round(
-    modules.reduce((acc, m) => acc + m.score * Math.max(0, Number(m.weight) || 0), 0),
+    modules.reduce((acc, m) => acc + m.rawScore * Math.max(0, Number(m.weight) || 0), 0),
   );
 
   const totalDone = modules.reduce((acc, m) => acc + (m.doneItems?.length || 0), 0);
@@ -505,6 +518,12 @@ function main() {
   const formattedJson = `${JSON.stringify(computed, null, 2)}\n`;
   const workspaceJson = fs.readFileSync(WORKSPACE_PATH, 'utf8');
   JSON.parse(workspaceJson);
+  const systemIndexJson = fs.readFileSync(SYSTEM_INDEX_PATH, 'utf8');
+  JSON.parse(systemIndexJson);
+  const featureTreeJson = fs.readFileSync(FEATURE_TREE_PATH, 'utf8');
+  JSON.parse(featureTreeJson);
+  const kanbanSnapshotJson = readJsonIfPresent(KANBAN_SNAPSHOT_PATH);
+  const formattedKanbanSnapshot = kanbanSnapshotJson ? `${JSON.stringify(kanbanSnapshotJson, null, 2)}\n` : null;
 
   const svgContent = generateDynamicSvg(computed);
   const summaryMd = buildSummaryMarkdown(computed);
@@ -540,6 +559,19 @@ function main() {
     if (!fs.existsSync(LANDING_WORKSPACE_PATH) || fs.readFileSync(LANDING_WORKSPACE_PATH, 'utf8') !== workspaceJson) {
       mismatches.push('apps/landing/src/data/froyek-workspace.generated.json');
     }
+    for (const [filePath, expected] of [
+      [WEB_SYSTEM_INDEX_PATH, systemIndexJson],
+      [LANDING_SYSTEM_INDEX_PATH, systemIndexJson],
+      [WEB_FEATURE_TREE_PATH, featureTreeJson],
+      [LANDING_FEATURE_TREE_PATH, featureTreeJson],
+    ]) {
+      if (!fs.existsSync(filePath) || fs.readFileSync(filePath, 'utf8') !== expected) {
+        mismatches.push(path.relative(ROOT, filePath));
+      }
+    }
+    if (formattedKanbanSnapshot && (!fs.existsSync(LANDING_KANBAN_SNAPSHOT_PATH) || fs.readFileSync(LANDING_KANBAN_SNAPSHOT_PATH, 'utf8') !== formattedKanbanSnapshot)) {
+      mismatches.push('apps/landing/src/data/froyek-kanban-snapshot.generated.json');
+    }
     if (!fs.existsSync(SVG_SOURCE_PATH) || fs.readFileSync(SVG_SOURCE_PATH, 'utf8') !== svgContent) {
       mismatches.push('docs/architecture/alur-kerja-froyek.svg');
     }
@@ -570,6 +602,11 @@ function main() {
   fs.writeFileSync(LANDING_JSON_PATH, formattedJson, 'utf8');
   fs.writeFileSync(LANDING_DOCS_BUNDLE_PATH, formattedBundle, 'utf8');
   fs.writeFileSync(LANDING_WORKSPACE_PATH, workspaceJson, 'utf8');
+  fs.writeFileSync(WEB_SYSTEM_INDEX_PATH, systemIndexJson, 'utf8');
+  fs.writeFileSync(LANDING_SYSTEM_INDEX_PATH, systemIndexJson, 'utf8');
+  fs.writeFileSync(WEB_FEATURE_TREE_PATH, featureTreeJson, 'utf8');
+  fs.writeFileSync(LANDING_FEATURE_TREE_PATH, featureTreeJson, 'utf8');
+  if (formattedKanbanSnapshot) fs.writeFileSync(LANDING_KANBAN_SNAPSHOT_PATH, formattedKanbanSnapshot, 'utf8');
   fs.writeFileSync(SVG_SOURCE_PATH, svgContent, 'utf8');
   fs.writeFileSync(LANDING_SVG_PATH, svgContent, 'utf8');
   fs.writeFileSync(WEB_DIAGRAM_TS_PATH, webTsContent, 'utf8');

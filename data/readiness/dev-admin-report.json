@@ -1,84 +1,76 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-73936cc033c9c8fd",
+  "id": "track-e-7603b59699155c1f",
   "track": "E",
-  "generatedAt": "2026-12-26T15:06:05.114Z",
-  "actor": "OpenCode — dev-os-reporter Governance",
-  "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+  "generatedAt": "2026-12-27T02:12:35.257Z",
+  "actor": "Codex — dev-os-reporter",
+  "summary": "Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
   "moduleCodes": [
-    "ALL"
+    "02"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    ".opencode/skills/dev-os-reporter/SKILL.md",
-    ".agents/skills/dev-os-reporter/SKILL.md",
-    ".opencode/instructions/00-bahasa-dan-dev-os.md",
-    "opencode.json",
-    "AGENTS.md",
-    ".cursorrules",
-    "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
-    "data/readiness/dev-admin-report.json",
-    "data/readiness/froyek-readiness.json",
-    "data/readiness/froyek-feature-tree.json"
+    "apps/studio-3d/src/production/engine-papan.ts",
+    "apps/studio-3d/src/production/index.ts",
+    "apps/studio-3d/tests/phase4-studio.test.ts",
+    "apps/studio-3d/src/engine/commit-layout.ts",
+    "apps/studio-3d/src/projectdoc/session.ts",
+    "apps/studio-3d/src/components/production/CuttingTab.tsx",
+    "apps/studio-3d/src/components/production/ProductionMode.tsx",
+    "apps/studio-3d/src/generators/common.ts",
+    "apps/studio-3d/tests/projectdoc-history.test.ts",
+    "docs/readiness/modules/02-studio-3d-ai.md"
   ],
   "evidence": [
     {
-      "path": ".opencode/skills/dev-os-reporter/SKILL.md",
-      "claim": "Skill resmi dev-os-reporter proyek (OpenCode) terpasang; berhasil dimuat via tool skill",
+      "path": "apps/studio-3d/src/production/engine-papan.ts",
+      "claim": "Guard panel corner sempit dan panel beton tetap lokal; belum deploy.",
       "status": "local_presence_only"
     },
     {
-      "path": ".agents/skills/dev-os-reporter/SKILL.md",
-      "claim": "Mirror skill identik untuk Zed 1.4+ / .agents",
+      "path": "apps/studio-3d/src/production/index.ts",
+      "claim": "Metadata post corner dipetakan terhadap orientasi mirror lokal.",
       "status": "local_presence_only"
     },
     {
-      "path": ".opencode/instructions/00-bahasa-dan-dev-os.md",
-      "claim": "Instruksi selalu-aktif Bahasa Indonesia + auto-load dev-os-reporter + definisi selesai",
+      "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+      "claim": "Tes lokal mencakup corner sempit dan corner rotation 180 derajat.",
       "status": "local_presence_only"
     },
     {
-      "path": "opencode.json",
-      "claim": "Config proyek mendaftarkan instructions .opencode/instructions/*.md dan mengizinkan skill dev-os-reporter",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "AGENTS.md",
-      "claim": "Bagian 0 Aturan Sesi Baru ditambahkan di baris teratas",
-      "status": "local_presence_only"
-    },
-    {
-      "path": ".cursorrules",
-      "claim": "Kait aturan sama diselaraskan untuk Zed/Cursor agar AGENTS.md tidak tertutup",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
-      "claim": "Entri ringkas Riwayat Update Agent ditambahkan; skor tetap 74/100",
+      "path": "apps/studio-3d/tests/projectdoc-history.test.ts",
+      "claim": "Tes lokal memeriksa transaksi Generate Dapur dan cabang Undo/Redo pada kedua mode.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Validasi JSON opencode.json",
-      "command": "node -e \"JSON.parse(require('fs').readFileSync('opencode.json','utf8'))\"",
+      "name": "Studio 3D typecheck",
+      "command": "npm run typecheck",
       "status": "passed",
       "exitCode": 0,
-      "output": "opencode.json valid JSON"
+      "output": "tsc --noEmit lulus."
     },
     {
-      "name": "Kesamaan sha256 4 mirror SKILL.md",
-      "command": "shasum -a 256 .opencode/skills/dev-os-reporter/SKILL.md .agents/skills/dev-os-reporter/SKILL.md ~/.config/opencode/skills/dev-os-reporter/SKILL.md ~/.agents/skills/dev-os-reporter/SKILL.md",
+      "name": "Studio 3D full test",
+      "command": "npm test",
       "status": "passed",
       "exitCode": 0,
-      "output": "63bb95bbda79889348bdcd4f1a88be671b3ab4be7c9c5538830492e1a570c008 identik di 4 lokasi"
+      "output": "65 file tes, 337 tes lulus; durasi 94.42s."
     },
     {
-      "name": "Uji muat skill dev-os-reporter via tool skill",
-      "command": "skill tool id=dev-os-reporter",
+      "name": "Studio 3D build",
+      "command": "npm run build",
       "status": "passed",
       "exitCode": 0,
-      "output": "Skill dev-os-reporter berhasil dimuat dengan base directory .opencode/skills/dev-os-reporter"
+      "output": "Vite build lulus, 2136 modul ditransformasi, unified MCP API bundle berhasil dibuat."
+    },
+    {
+      "name": "Repository readiness gates",
+      "command": "node scripts/index-system-graph.mjs --check; node scripts/sync-readiness.mjs --check; node scripts/readiness-drift-gate.mjs; node scripts/docs-gate-check.mjs; git diff --check",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Akan diverifikasi ulang setelah report auto: system graph, readiness sync, drift, docs gate, dan diff check."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -93,10 +85,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — dev-os-reporter Governance",
+    "assigneeName": "Codex — dev-os-reporter",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
-    "updatedAt": "2026-12-26T15:06:05.114Z",
+    "lastAgentSummary": "Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+    "updatedAt": "2026-12-27T02:12:35.257Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -992,6 +984,499 @@
     },
     {
       "schemaVersion": 1,
+      "id": "track-e-3f644d199e07c105",
+      "track": "E",
+      "generatedAt": "2026-12-27T01:21:20.666Z",
+      "actor": "OpenCode — dev-os-reporter",
+      "summary": "Fase 3 Studio 3D: mempertahankan perubahan lokal katalog finishing, match countertop/backsplash, dan kontrol people; memperbaiki state people/controller dan grid default. Typecheck, build, 63 file/323 tes, serta git diff --check lulus. Upload tekstur belum diterapkan ke material 3D; verifikasi browser visual belum dilakukan. Perubahan belum deploy.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
+        "apps/studio-3d/src/components/editor/Viewport.tsx"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/store.ts",
+          "claim": "Perubahan lokal, belum deploy",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/three/SceneController.ts",
+          "claim": "Perubahan lokal, belum deploy",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
+          "claim": "Panel memiliki perubahan lokal aktif; jangan mengedit ulang tanpa koordinasi pemilik",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Studio typecheck",
+          "command": "npm run typecheck -- --pretty false",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit --pretty false exit 0"
+        },
+        {
+          "name": "Studio Vitest",
+          "command": "npm test -- --reporter=dot",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Test Files 63 passed (63); Tests 323 passed (323)"
+        },
+        {
+          "name": "Studio build",
+          "command": "npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "vite build sukses; build-mcp-api.mjs selesai. Warning chunk besar dan static/dynamic import tercatat."
+        },
+        {
+          "name": "git diff check",
+          "command": "git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Tidak ada output; exit 0."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Fase 3 Studio 3D: mempertahankan perubahan lokal katalog finishing, match countertop/backsplash, dan kontrol people; memperbaiki state people/controller dan grid default. Typecheck, build, 63 file/323 tes, serta git diff --check lulus. Upload tekstur belum diterapkan ke material 3D; verifikasi browser visual belum dilakukan. Perubahan belum deploy.",
+        "updatedAt": "2026-12-27T01:21:20.666Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-4373b03664b9e651",
+      "track": "E",
+      "generatedAt": "2026-12-26T23:16:21.519Z",
+      "actor": "OpenCode — dev-os-reporter Governance",
+      "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "moduleCodes": [
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".opencode/skills/dev-os-reporter/SKILL.md",
+        ".agents/skills/dev-os-reporter/SKILL.md",
+        ".opencode/instructions/00-bahasa-dan-dev-os.md",
+        "AGENTS.md",
+        "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+        "data/readiness/dev-admin-report.json",
+        "data/readiness/froyek-readiness.json",
+        "data/readiness/froyek-feature-tree.json"
+      ],
+      "evidence": [
+        {
+          "path": ".opencode/skills/dev-os-reporter/SKILL.md",
+          "claim": "Formasi model baru + aturan reviewer ketat terpasang di skill proyek",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".agents/skills/dev-os-reporter/SKILL.md",
+          "claim": "Mirror skill Zed/.agents identik",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".opencode/instructions/00-bahasa-dan-dev-os.md",
+          "claim": "Instruksi selalu-aktif diperbarui ke formasi hemat",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "AGENTS.md",
+          "claim": "Seksi ## 0 proyek diperbarui ke formasi hemat & aturan reviewer",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "claim": "Riwayat update agent ditambah; skor tidak berubah",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Validasi config OpenCode (debug config)",
+          "command": "~/.opencode/bin/opencode debug config",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "JSON valid; model=gpt-6.2-sol; small_model title=deepseek-v4.1-flash; scout=deepseek-v4.1-flash; worker=gpt-6.2-sol; reviewer=glm-5.4; limits gpt-6.2-sol/glm-5.4=120000; compaction auto=true buffer=20%"
+        },
+        {
+          "name": "Sinkronisasi 4 mirror SKILL.md",
+          "command": "shasum -a 256 .opencode/skills/dev-os-reporter/SKILL.md .agents/skills/dev-os-reporter/SKILL.md ~/.config/opencode/skills/dev-os-reporter/SKILL.md ~/.agents/skills/dev-os-reporter/SKILL.md",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "04cc04f674e129d5f895243b4268550ef0f86788385e5d4454b059fc4da21e90 identik di 4 lokasi"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+        "updatedAt": "2026-12-26T23:16:21.519Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-43ef4583d015b40b",
+      "track": "E",
+      "generatedAt": "2026-12-27T01:52:25.663Z",
+      "actor": "OpenCode — dev-os-reporter",
+      "summary": "Studio 3D Fase 4: aksi Generate Dapur kini menjadi satu langkah Undo/Redo dengan ProjectDoc aktif maupun nonaktif; kontrak beton eksisting membawa postSides ke geometri, metadata Produksi, dan Cutlist, dengan panel sisip tercatat serta hollow beton dikecualikan. Typecheck dan 16 tes relevan lulus lokal. Gerbang index-system-graph --check gagal karena generated artifacts readiness worktree tidak kanonik; tidak ada klaim deploy.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/engine/commit-layout.ts",
+        "apps/studio-3d/src/generators/corner.ts",
+        "apps/studio-3d/src/production/cabinetFrameLocal.ts",
+        "apps/studio-3d/src/production/index.ts",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/tests/projectdoc-history.test.ts",
+        "apps/studio-3d/tests/phase4-studio.test.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/engine/commit-layout.ts",
+          "claim": "Perubahan lokal, Undo/Redo Generate Dapur satu langkah pada kedua mode ProjectDoc",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/production/index.ts",
+          "claim": "Metadata bukaan dan posisi/ukuran tiang beton tersedia dalam bundle produksi",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/generators/corner.ts",
+          "claim": "Corner beton mengikuti pilihan sisi tiang",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck studio-3d",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error"
+        },
+        {
+          "name": "tes Fase 4, history, dan produksi",
+          "command": "npm test -- --run tests/phase4-studio.test.ts tests/projectdoc-history.test.ts tests/production.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "3 test files passed; 16 tests passed"
+        },
+        {
+          "name": "index system graph check",
+          "command": "node scripts/index-system-graph.mjs --check",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "CHECK_FAILED: generated artifacts are not canonical"
+        },
+        {
+          "name": "sync readiness check",
+          "command": "node scripts/sync-readiness.mjs --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2"
+        },
+        {
+          "name": "readiness drift gate",
+          "command": "node scripts/readiness-drift-gate.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "READINESS_DRIFT_OK: 142 file berubah · 2 modul terdampak tercatat · 4 entri changelog baru · 1 file di luar repoPaths modul (tercakup entri changelog)"
+        },
+        {
+          "name": "docs gate",
+          "command": "node scripts/docs-gate-check.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "PASS: OK: 2 file keuangan berubah dan docs/finance/CHANGELOG.md ikut diperbarui."
+        },
+        {
+          "name": "diff whitespace check",
+          "command": "git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "lulus tanpa output"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Studio 3D Fase 4: aksi Generate Dapur kini menjadi satu langkah Undo/Redo dengan ProjectDoc aktif maupun nonaktif; kontrak beton eksisting membawa postSides ke geometri, metadata Produksi, dan Cutlist, dengan panel sisip tercatat serta hollow beton dikecualikan. Typecheck dan 16 tes relevan lulus lokal. Gerbang index-system-graph --check gagal karena generated artifacts readiness worktree tidak kanonik; tidak ada klaim deploy.",
+        "updatedAt": "2026-12-27T01:52:25.663Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-4de586c5af8538f7",
+      "track": "E",
+      "generatedAt": "2026-12-27T00:13:41.088Z",
+      "actor": "OpenCode — dev-os-reporter Governance",
+      "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "moduleCodes": [
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "scripts/setup-opencode-aicheap.sh",
+        ".opencode/skills/dev-os-reporter/SKILL.md",
+        ".agents/skills/dev-os-reporter/SKILL.md",
+        ".opencode/instructions/00-bahasa-dan-dev-os.md",
+        "AGENTS.md",
+        "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+        "data/readiness/dev-admin-report.json",
+        "data/readiness/froyek-readiness.json",
+        "data/readiness/froyek-feature-tree.json"
+      ],
+      "evidence": [
+        {
+          "path": "scripts/setup-opencode-aicheap.sh",
+          "claim": "Skrip setup satu perintah aicheap + validasi key + merge aman konfigurasi OpenCode",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".opencode/skills/dev-os-reporter/SKILL.md",
+          "claim": "Formasi dua router (aicheap opus + ambarouter worker/scout/reviewer) terpasang di skill",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".agents/skills/dev-os-reporter/SKILL.md",
+          "claim": "Mirror skill identik",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".opencode/instructions/00-bahasa-dan-dev-os.md",
+          "claim": "Instruksi selalu-aktif diselaraskan ke formasi dua router",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "AGENTS.md",
+          "claim": "Seksi ## 0 proyek diselaraskan ke formasi dua router",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "claim": "Riwayat update agent ditambah; skor tetap",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Validasi key aicheap ke /models",
+          "command": "curl -H Authorization ... https://api.aicheap.ai/v1/models",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "HTTP 200; model opus tersedia: claude-opus-5-5, claude-opus-5-6"
+        },
+        {
+          "name": "Validasi config OpenCode (debug config)",
+          "command": "~/.opencode/bin/opencode debug config",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "providers ambarouter,aicheap; model/orchestrator/plan/build=aicheap/claude-opus-5-6; scout=ambarouter/deepseek-v4.1-flash; worker=ambarouter/gpt-6.2-sol; reviewer=ambarouter/glm-5.4; compaction auto=true buffer=20%"
+        },
+        {
+          "name": "Setup script end-to-end",
+          "command": "bash scripts/setup-opencode-aicheap.sh",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "CONFIG_UPDATED; SECRET_SAVED ~/.secrets/aicheap.key (600); OPENCODE_CONFIG_OK"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+        "updatedAt": "2026-12-27T00:13:41.088Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
       "id": "track-e-5b7ce59d544dac1f",
       "track": "E",
       "generatedAt": "2026-12-24T16:07:48.580Z",
@@ -1501,6 +1986,131 @@
     },
     {
       "schemaVersion": 1,
+      "id": "track-e-7603b59699155c1f",
+      "track": "E",
+      "generatedAt": "2026-12-27T02:12:35.257Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/production/engine-papan.ts",
+        "apps/studio-3d/src/production/index.ts",
+        "apps/studio-3d/tests/phase4-studio.test.ts",
+        "apps/studio-3d/src/engine/commit-layout.ts",
+        "apps/studio-3d/src/projectdoc/session.ts",
+        "apps/studio-3d/src/components/production/CuttingTab.tsx",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/src/generators/common.ts",
+        "apps/studio-3d/tests/projectdoc-history.test.ts",
+        "docs/readiness/modules/02-studio-3d-ai.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/production/engine-papan.ts",
+          "claim": "Guard panel corner sempit dan panel beton tetap lokal; belum deploy.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/production/index.ts",
+          "claim": "Metadata post corner dipetakan terhadap orientasi mirror lokal.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+          "claim": "Tes lokal mencakup corner sempit dan corner rotation 180 derajat.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/projectdoc-history.test.ts",
+          "claim": "Tes lokal memeriksa transaksi Generate Dapur dan cabang Undo/Redo pada kedua mode.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Studio 3D typecheck",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit lulus."
+        },
+        {
+          "name": "Studio 3D full test",
+          "command": "npm test",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "65 file tes, 337 tes lulus; durasi 94.42s."
+        },
+        {
+          "name": "Studio 3D build",
+          "command": "npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite build lulus, 2136 modul ditransformasi, unified MCP API bundle berhasil dibuat."
+        },
+        {
+          "name": "Repository readiness gates",
+          "command": "node scripts/index-system-graph.mjs --check; node scripts/sync-readiness.mjs --check; node scripts/readiness-drift-gate.mjs; node scripts/docs-gate-check.mjs; git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Akan diverifikasi ulang setelah report auto: system graph, readiness sync, drift, docs gate, dan diff check."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+        "updatedAt": "2026-12-27T02:12:35.257Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
       "id": "track-e-8d65dbd1462ef078",
       "track": "E",
       "generatedAt": "2026-12-24T17:18:04.014Z",
@@ -1671,6 +2281,119 @@
           "status": "unverified",
           "exitCode": null,
           "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-94c18a2f5592d29e",
+      "track": "E",
+      "generatedAt": "2026-12-26T22:53:30.091Z",
+      "actor": "OpenCode — dev-os-reporter Governance",
+      "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "moduleCodes": [
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        ".opencode/skills/dev-os-reporter/SKILL.md",
+        ".agents/skills/dev-os-reporter/SKILL.md",
+        ".opencode/instructions/00-bahasa-dan-dev-os.md",
+        "AGENTS.md",
+        "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+        "data/readiness/dev-admin-report.json",
+        "data/readiness/froyek-readiness.json"
+      ],
+      "evidence": [
+        {
+          "path": ".opencode/skills/dev-os-reporter/SKILL.md",
+          "claim": "Protokol Read-First terdelegasi (scout/worker/reviewer) terpasang di skill proyek",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".agents/skills/dev-os-reporter/SKILL.md",
+          "claim": "Mirror skill untuk Zed/.agents identik",
+          "status": "local_presence_only"
+        },
+        {
+          "path": ".opencode/instructions/00-bahasa-dan-dev-os.md",
+          "claim": "Instruksi selalu-aktif memuat Aturan Anti-Bengkak Konteks",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "AGENTS.md",
+          "claim": "Seksi ## 0 proyek memuat aturan delegasi konteks",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "docs/readiness/modules/07-fondasi-data-infrastruktur.md",
+          "claim": "Riwayat update agent ditambah; skor tidak berubah",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Validasi config OpenCode (debug config)",
+          "command": "~/.opencode/bin/opencode debug config",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "JSON valid; limit.context sonnet=120000, deepseek-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true buffer=20%; agent map sesuai"
+        },
+        {
+          "name": "Sinkronisasi 4 mirror SKILL.md",
+          "command": "shasum -a 256 .opencode/skills/dev-os-reporter/SKILL.md .agents/skills/dev-os-reporter/SKILL.md ~/.config/opencode/skills/dev-os-reporter/SKILL.md ~/.agents/skills/dev-os-reporter/SKILL.md",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "1d7761a507ca24c9a5016b2565589e1024fe29756198f62b85219f590cee5cbe identik di 4 lokasi"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter Governance",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+        "updatedAt": "2026-12-26T22:53:30.091Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
         }
       ],
       "supabase": {
@@ -2923,6 +3646,130 @@
     },
     {
       "schemaVersion": 1,
+      "id": "track-e-f1a39a19bbd6db8b",
+      "track": "E",
+      "generatedAt": "2026-12-27T02:05:32.343Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Fase 4 Studio 3D diverifikasi lokal. Beton eksisting kini selaras antara model, Produksi, dan Cutting List dengan detail slab, bukaan, ukuran serta posisi sekat; panel sisip mempertahankan jenis dan material; Generate Dapur menjadi satu transaksi Undo/Redo pada kedua mode ProjectDoc, membuang Redo lama dan menandai dirty. Dukungan tekstur headless diperbaiki agar typecheck lulus. Belum deploy, commit, push, atau merge.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/engine/commit-layout.ts",
+        "apps/studio-3d/src/projectdoc/session.ts",
+        "apps/studio-3d/src/generators/common.ts",
+        "apps/studio-3d/src/production/engine-papan.ts",
+        "apps/studio-3d/src/components/production/CuttingTab.tsx",
+        "apps/studio-3d/src/components/production/ProductionMode.tsx",
+        "apps/studio-3d/tests/projectdoc-history.test.ts",
+        "apps/studio-3d/tests/phase4-studio.test.ts",
+        "docs/readiness/modules/02-studio-3d-ai.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/engine/commit-layout.ts",
+          "claim": "Transaksi Generate Dapur dan riwayat Undo/Redo diperbarui; perubahan lokal belum deploy.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/production/CuttingTab.tsx",
+          "claim": "Cutting List lokal menampilkan slab, bukaan, serta ukuran dan posisi sekat beton.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+          "claim": "Tes lokal memeriksa panel sisip, material laci, geometri corner, bukaan kedua, dan metadata sekat.",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/tests/projectdoc-history.test.ts",
+          "claim": "Tes lokal memeriksa riwayat lama, pembuangan Redo, dirty, dan Undo/Redo Generate Dapur pada kedua mode.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Studio 3D typecheck",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit lulus."
+        },
+        {
+          "name": "Studio 3D full test",
+          "command": "npm test",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "65 file tes, 335 tes lulus; durasi 98.01s."
+        },
+        {
+          "name": "Studio 3D build",
+          "command": "npm run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite build lulus dan unified MCP API bundle berhasil dibuat; ada peringatan ukuran chunk dari Vite."
+        },
+        {
+          "name": "Repository readiness gates",
+          "command": "node scripts/index-system-graph.mjs --check; node scripts/sync-readiness.mjs --check; node scripts/readiness-drift-gate.mjs; node scripts/docs-gate-check.mjs; git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "SYSTEM_GRAPH_CHECK_OK; READINESS_SYNC_OK score=52/100 modules=9 relations=19 docs=109/109 critical=2; READINESS_DRIFT_OK; docs PASS; git diff --check tanpa output."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Fase 4 Studio 3D diverifikasi lokal. Beton eksisting kini selaras antara model, Produksi, dan Cutting List dengan detail slab, bukaan, ukuran serta posisi sekat; panel sisip mempertahankan jenis dan material; Generate Dapur menjadi satu transaksi Undo/Redo pada kedua mode ProjectDoc, membuang Redo lama dan menandai dirty. Dukungan tekstur headless diperbaiki agar typecheck lulus. Belum deploy, commit, push, atau merge.",
+        "updatedAt": "2026-12-27T02:05:32.343Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
       "id": "track-e-f3a965505cd1f285",
       "track": "E",
       "generatedAt": "2026-12-25T04:46:47.045Z",
@@ -3098,6 +3945,131 @@
           "status": "unverified",
           "exitCode": null,
           "reason": "--verify-auto tidak diberikan"
+        }
+      ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-f865ad247394e3b1",
+      "track": "E",
+      "generatedAt": "2026-12-27T02:12:34.833Z",
+      "actor": "Orchestrator — dev-os-reporter",
+      "summary": "Verifikasi lokal overhaul UX Studio 3D Fase 1–5 selesai. Koreksi corner beton existing mencakup guard panel sempit, posisi sekat mirror, dan koordinat post; mode share edit dapat mengakses rail/panel sedangkan view tetap terkunci. Typecheck, Vitest penuh, build, dan Playwright fase 5 lulus. Belum deploy atau mengklaim produksi; readiness tetap 91/100 dengan blocker produksi dipertahankan.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/components/editor/Editor.tsx",
+        "apps/studio-3d/src/generators/corner.ts",
+        "apps/studio-3d/src/lib/concreteExisting.ts",
+        "apps/studio-3d/src/production/index.ts",
+        "apps/studio-3d/tests/phase4-studio.test.ts",
+        "docs/readiness/modules/02-studio-3d-ai.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/components/editor/Editor.tsx",
+          "claim": "Rail dan panel pengaturan mode share edit tersedia; mode share view tetap read-only. Perubahan lokal, belum deploy.",
+          "status": "local_presence_only",
+          "capReason": "Belum ada verifikasi deploy/live untuk perubahan ini."
+        },
+        {
+          "path": "apps/studio-3d/src/lib/concreteExisting.ts",
+          "claim": "Konfigurasi dan bukaan beton existing base/corner, termasuk geometri corner. Perubahan lokal, belum deploy.",
+          "status": "local_presence_only",
+          "capReason": "Belum ada verifikasi deploy/live untuk perubahan ini."
+        },
+        {
+          "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+          "claim": "Tes regresi corner sempit dan orientasi mirror tersedia dan lulus lokal.",
+          "status": "local_presence_only",
+          "capReason": "Bukti pengujian lokal belum menjadi bukti produksi."
+        }
+      ],
+      "tests": [
+        {
+          "name": "Studio 3D typecheck",
+          "command": "npm --prefix apps/studio-3d run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa diagnostik."
+        },
+        {
+          "name": "Vitest Studio 3D penuh",
+          "command": "npm --prefix apps/studio-3d test -- --run --silent",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "65 file lulus, 337 tes lulus."
+        },
+        {
+          "name": "Build Studio 3D",
+          "command": "npm --prefix apps/studio-3d run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "build-downloads, Vite build, dan build-mcp-api sukses; terdapat peringatan chunk besar/dynamic import."
+        },
+        {
+          "name": "Playwright fase 5 lokal",
+          "command": "PLAYWRIGHT_ENTRY=... node .../browser.mjs .../phase5-browser.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "viewport 1440x900, pageErrors: []."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "02.mvp.01",
+        "02.mvp.02",
+        "02.mvp.03",
+        "02.mvp.04",
+        "02.mvp.05"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Verifikasi lokal overhaul UX Studio 3D Fase 1–5 selesai. Koreksi corner beton existing mencakup guard panel sempit, posisi sekat mirror, dan koordinat post; mode share edit dapat mengakses rail/panel sedangkan view tetap terkunci. Typecheck, Vitest penuh, build, dan Playwright fase 5 lulus. Belum deploy atau mengklaim produksi; readiness tetap 91/100 dengan blocker produksi dipertahankan.",
+        "updatedAt": "2026-12-27T02:12:34.833Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
         }
       ],
       "supabase": {

@@ -19,8 +19,8 @@ async function loadPlaywright() {
   }
 }
 
-const HUD_IDS = ['compass-btn', 'unified-tool-dock', 'contextual-selection-pill', 'froyek-notices-banner', 'rab-live-hud', 'view-controls-capsule'];
-const CHROME_SELECTORS = [...HUD_IDS.map((id) => `[data-testid="${id}"]`), 'header', 'aside', '[data-testid="tray-collapse-btn"]'];
+const HUD_IDS = ['compass-btn', 'unified-tool-dock', 'contextual-selection-pill', 'froyek-notices-banner', 'rab-live-hud'];
+const CHROME_SELECTORS = [...HUD_IDS.map((id) => `[data-testid="${id}"]`), 'header', 'aside', '[data-testid="right-rail"]'];
 
 async function measure(page) {
   return page.evaluate(({ hudIds, chromeSelectors }) => {
@@ -126,7 +126,15 @@ try {
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
-    await page.goto(`${BASE}/?sync=froyek`, { waitUntil: 'networkidle' });
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Buka Studio|^Buka$/ }).first().click();
+    const startup = page.getByRole('heading', { name: 'Mulai desain dengan AI' });
+    await startup.waitFor();
+    for (const name of ['Rumah Baru', 'Kitchen Set Baru', 'Kabinet / Furnitur Baru']) {
+      await page.getByRole('button', { name }).waitFor();
+    }
+    await page.getByRole('button', { name: 'Tutup', exact: true }).first().click();
+    await startup.waitFor({ state: 'hidden' });
     await waitForBoot(page);
     await settle(page);
     await page.waitForTimeout(1400);
@@ -141,23 +149,19 @@ try {
       continue;
     }
 
-    // Ensure inspector is collapsed, then measure; reopen and measure again.
-    const collapseBtn = page.locator('[data-testid="tray-collapse-btn"]').first();
-    const before = await measure(page);
-    let openState = before;
-    let collapsedState = before;
-    if (before.trayVisible && await collapseBtn.count()) {
-      await clickCenter(page, collapseBtn);
-      await page.waitForTimeout(350);
-      collapsedState = await measure(page);
-      await clickCenter(page, collapseBtn);
-      await page.waitForTimeout(350);
-      openState = await measure(page);
-    } else if (!before.trayVisible && await collapseBtn.count()) {
-      await clickCenter(page, collapseBtn);
-      await page.waitForTimeout(350);
-      openState = await measure(page);
-    }
+    const category = page.getByTestId('right-rail').getByRole('button', { name: 'Ringkasan Proyek' });
+    const collapsedState = await measure(page);
+    if (collapsedState.trayVisible) failures.push({ viewport: `${w}x${h}`, check: 'tray collapsed on boot' });
+    await clickCenter(page, category);
+    await page.getByTestId('right-studio-tray').waitFor();
+    await page.waitForTimeout(350);
+    const openState = await measure(page);
+    if (!openState.trayVisible) failures.push({ viewport: `${w}x${h}`, check: 'tray opens from rail' });
+    const tray = page.getByTestId('right-studio-tray');
+    const curve = await tray.evaluate((el) => getComputedStyle(el.closest('aside')).transitionTimingFunction);
+    if (!curve.includes('cubic-bezier(0.16, 1, 0.3, 1)')) failures.push({ viewport: `${w}x${h}`, check: 'rail animation curve', curve });
+    await page.locator('canvas').first().click({ position: { x: 150, y: 150 } });
+    if (await tray.evaluate((el) => el.closest('aside').getAttribute('aria-hidden')) !== 'false') failures.push({ viewport: `${w}x${h}`, check: 'tray stays open after canvas click' });
 
     for (const state of [collapsedState, openState]) {
       if (state.overlaps.length) failures.push({ viewport: `${w}x${h}`, check: 'HUD overlap', overlaps: state.overlaps });

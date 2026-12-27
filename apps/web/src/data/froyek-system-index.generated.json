@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4768,
+    "files": 4779,
     "documents": 288,
-    "tests": 374,
+    "tests": 377,
     "migrations": 319,
     "edgeFunctions": 215
   },
@@ -367,6 +367,7 @@
       "apps/studio-3d/tests/kernel.test.ts",
       "apps/studio-3d/tests/kitchen-production-parity.test.ts",
       "apps/studio-3d/tests/kitchen-v3-remediation.test.ts",
+      "apps/studio-3d/tests/material-textures.test.ts",
       "apps/studio-3d/tests/mcp-stdio-skill.test.ts",
       "apps/studio-3d/tests/mep-effluent-rab.test.ts",
       "apps/studio-3d/tests/mep-meshes-3d.test.ts",
@@ -375,6 +376,7 @@
       "apps/studio-3d/tests/phase1-regressions.test.ts",
       "apps/studio-3d/tests/phase2-floorplan-wizard.test.ts",
       "apps/studio-3d/tests/phase3-3d-geometry-perf.test.ts",
+      "apps/studio-3d/tests/phase4-studio.test.ts",
       "apps/studio-3d/tests/phase5-mcp.test.ts",
       "apps/studio-3d/tests/production.test.ts",
       "apps/studio-3d/tests/projectdoc-history.test.ts",
@@ -382,6 +384,7 @@
       "apps/studio-3d/tests/render-ai.test.ts",
       "apps/studio-3d/tests/roof-geometry.test.ts",
       "apps/studio-3d/tests/room-brief.test.ts",
+      "apps/studio-3d/tests/setting-registry.test.ts",
       "apps/studio-3d/tests/share-doc.test.ts",
       "apps/studio-3d/tests/share-view-doors.test.ts",
       "apps/studio-3d/tests/simple-shell.test.ts",
@@ -5326,6 +5329,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/material-textures.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/mcp-stdio-skill.test.ts",
         "kind": "test"
       },
@@ -5358,6 +5365,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/phase5-mcp.test.ts",
         "kind": "test"
       },
@@ -5383,6 +5394,10 @@
       },
       {
         "path": "apps/studio-3d/tests/room-brief.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/setting-registry.test.ts",
         "kind": "test"
       },
       {
@@ -13855,8 +13870,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 216,
-        "source": 214,
+        "files": 222,
+        "source": 220,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -13924,6 +13939,7 @@
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+          "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
           "apps/studio-3d/src/components/editor/ComponentBuilder.tsx",
           "apps/studio-3d/src/components/editor/ComponentLibrary.tsx",
           "apps/studio-3d/src/components/editor/Editor.tsx",
@@ -13936,6 +13952,7 @@
           "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
           "apps/studio-3d/src/components/editor/RenderAi.tsx",
           "apps/studio-3d/src/components/editor/StartChat.tsx",
+          "apps/studio-3d/src/components/editor/StartupModal.tsx",
           "apps/studio-3d/src/components/editor/StructureOutliner.tsx",
           "apps/studio-3d/src/components/editor/TeamCollaborationDialog.tsx",
           "apps/studio-3d/src/components/editor/TopToolbar.tsx",
@@ -14005,16 +14022,20 @@
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
           "apps/studio-3d/src/lib/cloud-projects.ts",
+          "apps/studio-3d/src/lib/concreteExisting.ts",
           "apps/studio-3d/src/lib/constants.ts",
+          "apps/studio-3d/src/lib/designPreset.ts",
           "apps/studio-3d/src/lib/estimator-launch.ts",
           "apps/studio-3d/src/lib/features.ts",
           "apps/studio-3d/src/lib/froyekBrand.ts",
           "apps/studio-3d/src/lib/materialZones.ts",
           "apps/studio-3d/src/lib/mobile-ux-flag.ts",
           "apps/studio-3d/src/lib/persistence.ts",
+          "apps/studio-3d/src/lib/settingRegistry.ts",
           "apps/studio-3d/src/lib/share-doc.ts",
           "apps/studio-3d/src/lib/share-link.ts",
           "apps/studio-3d/src/lib/simple-shell-flag.ts",
+          "apps/studio-3d/src/lib/startupPrompt.ts",
           "apps/studio-3d/src/lib/team-session.ts",
           "apps/studio-3d/src/lib/toolCatalog.ts",
           "apps/studio-3d/src/lib/utils.ts",
@@ -14141,6 +14162,7 @@
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+          "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
           "apps/studio-3d/src/components/editor/ComponentBuilder.tsx",
           "apps/studio-3d/src/components/editor/ComponentLibrary.tsx",
           "apps/studio-3d/src/components/editor/Editor.tsx",
@@ -14153,6 +14175,7 @@
           "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
           "apps/studio-3d/src/components/editor/RenderAi.tsx",
           "apps/studio-3d/src/components/editor/StartChat.tsx",
+          "apps/studio-3d/src/components/editor/StartupModal.tsx",
           "apps/studio-3d/src/components/editor/StructureOutliner.tsx",
           "apps/studio-3d/src/components/editor/TeamCollaborationDialog.tsx",
           "apps/studio-3d/src/components/editor/TopToolbar.tsx",
@@ -14221,16 +14244,20 @@
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
           "apps/studio-3d/src/lib/cloud-projects.ts",
+          "apps/studio-3d/src/lib/concreteExisting.ts",
           "apps/studio-3d/src/lib/constants.ts",
+          "apps/studio-3d/src/lib/designPreset.ts",
           "apps/studio-3d/src/lib/estimator-launch.ts",
           "apps/studio-3d/src/lib/features.ts",
           "apps/studio-3d/src/lib/froyekBrand.ts",
           "apps/studio-3d/src/lib/materialZones.ts",
           "apps/studio-3d/src/lib/mobile-ux-flag.ts",
           "apps/studio-3d/src/lib/persistence.ts",
+          "apps/studio-3d/src/lib/settingRegistry.ts",
           "apps/studio-3d/src/lib/share-doc.ts",
           "apps/studio-3d/src/lib/share-link.ts",
           "apps/studio-3d/src/lib/simple-shell-flag.ts",
+          "apps/studio-3d/src/lib/startupPrompt.ts",
           "apps/studio-3d/src/lib/team-session.ts",
           "apps/studio-3d/src/lib/toolCatalog.ts",
           "apps/studio-3d/src/lib/utils.ts",

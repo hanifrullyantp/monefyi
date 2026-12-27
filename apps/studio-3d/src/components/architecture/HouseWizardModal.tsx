@@ -33,6 +33,7 @@ import {
 } from '../../architecture/floorPlanSolver';
 import { renderConceptCardPlanSvg } from '../../architecture/sectionAndExport';
 import { scopedStudioStorageKey } from '../../lib/froyekBrand';
+import { promptDimensions } from '../../lib/startupPrompt';
 import { toast, useEscapeToClose } from '../ui';
 
 const LOT_PRESETS: { label: string; w: number; d: number; shape: LotShape }[] = [
@@ -103,7 +104,7 @@ function saveHistoryList(entries: PlanVersionEntry[]) {
   }
 }
 
-export function HouseWizardModal() {
+export function HouseWizardModal({ prompt = '' }: { prompt?: string } = {}) {
   const s = useStore();
 
   // Stage: 'brief' (langkah input 1..3) -> 'plans' (3 rekomendasi denah 2D berdimensi, belum 3D)
@@ -111,21 +112,25 @@ export function HouseWizardModal() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   // Input Wizard Lengkap (Fase 2)
-  const [projectName, setProjectName] = useState(s.houseScene?.meta.projectName?.split(' — ')[0] || 'Rumah Keluarga Tropis');
-  const [landWidthM, setLandWidthM] = useState(s.houseScene?.site.landWidthM || 8);
-  const [landDepthM, setLandDepthM] = useState(s.houseScene?.site.landDepthM || 15);
+  const [projectName, setProjectName] = useState(() => {
+    const namedProject = prompt.match(/\bnama(?:nya)?\s+([^,.\n]{2,40})/iu)?.[1]?.trim();
+    return namedProject || s.houseScene?.meta.projectName?.split(' — ')[0] || 'Rumah Keluarga Tropis';
+  });
+  const [widthMm, depthMm] = promptDimensions(prompt, 'm');
+  const [landWidthM, setLandWidthM] = useState(widthMm / 1000 || s.houseScene?.site.landWidthM || 8);
+  const [landDepthM, setLandDepthM] = useState(depthMm / 1000 || s.houseScene?.site.landDepthM || 15);
   const [lotShape, setLotShape] = useState<LotShape>('persegi_panjang');
   const [compassDirection, setCompassDirection] = useState<CompassDirection>('U');
   const [roadPosition, setRoadPosition] = useState<RoadPosition>('depan');
-  const [floors, setFloors] = useState<number>(s.houseScene?.levels.length || 2);
+  const [floors, setFloors] = useState<number>(Number(prompt.match(/\b([1-3])\s*(?:lantai|lt)\b/i)?.[1]) || s.houseScene?.levels.length || 2);
   const [kdbPct, setKdbPct] = useState<number>(Math.round((s.houseScene?.site.kdbLimit ?? 0.6) * 100));
   const [gsbFrontM, setGsbFrontM] = useState<number>(s.houseScene?.site.setbackFrontM ?? 3.0);
   const [gsbSideM, setGsbSideM] = useState<number>(0);
   const [gsbBackM, setGsbBackM] = useState<number>(1.5);
 
   const [occupants, setOccupants] = useState<number>(4);
-  const [bedrooms, setBedrooms] = useState<number>(3);
-  const [bathrooms, setBathrooms] = useState<number>(2);
+  const [bedrooms, setBedrooms] = useState<number>(Number(prompt.match(/\b([1-7])\s*kamar\s+tidur\b/i)?.[1]) || 3);
+  const [bathrooms, setBathrooms] = useState<number>(Number(prompt.match(/\b([1-5])\s*kamar\s+mandi\b/i)?.[1]) || 2);
   const [hasLiving, setHasLiving] = useState<boolean>(true);
   const [hasFamily, setHasFamily] = useState<boolean>(true);
   const [hasDining, setHasDining] = useState<boolean>(true);
@@ -144,7 +149,7 @@ export function HouseWizardModal() {
   const [palette, setPalette] = useState<string>(s.houseScene?.facade.palette || 'putih-kayu');
   const [roofType, setRoofType] = useState<ArchRoofType>(s.houseScene?.roof.type || 'limasan');
   const [finishing, setFinishing] = useState<'standar' | 'menengah' | 'premium'>(s.houseScene?.spec.finishing || 'menengah');
-  const [notes, setNotes] = useState<string>('');
+  const [notes, setNotes] = useState(prompt);
 
   // State Hasil 3 Rekomendasi Denah 2D & Riwayat Versi
   const [cards, setCards] = useState<PlanRecommendationCard[]>([]);
@@ -234,7 +239,8 @@ export function HouseWizardModal() {
     notes,
   ]);
 
-  useEscapeToClose(s.showHouseWizard, () => useStore.getState().ui({ showHouseWizard: false }));
+  const close = () => s.ui({ showHouseWizard: false, startupPrompt: '' });
+  useEscapeToClose(s.showHouseWizard, close);
 
   if (!s.showHouseWizard) return null;
 
@@ -355,7 +361,7 @@ export function HouseWizardModal() {
     if (s.houseScene?.meta.plannerProjectId) chosen.meta.plannerProjectId = s.houseScene.meta.plannerProjectId;
     if (s.houseScene?.meta.estimationId) chosen.meta.estimationId = s.houseScene.meta.estimationId;
     s.loadHouseScene(chosen, { pushHistory: true, resetCamera: true });
-    s.ui({ showHouseWizard: false, activeLevel: 0 });
+    s.ui({ showHouseWizard: false, startupPrompt: '', activeLevel: 0 });
     toast(`Model 3D "${card.concept.conceptName}" dibangun presisi dari denah terpilih`, 'success');
   };
 
@@ -391,7 +397,7 @@ export function HouseWizardModal() {
                 type="button"
                 className="btn btn-sm btn-secondary"
                 onClick={() => {
-                  s.ui({ showHouseWizard: false, showImportJson: true });
+                  s.ui({ showHouseWizard: false, startupPrompt: '', showImportJson: true });
                 }}
               >
                 <FileCode2 size={13} /> Impor JSON AI
@@ -419,7 +425,7 @@ export function HouseWizardModal() {
               type="button"
               className="btn btn-icon-sm btn-ghost"
               aria-label="Tutup Wizard Rumah"
-              onClick={() => s.ui({ showHouseWizard: false })}
+              onClick={close}
             >
               <X size={16} />
             </button>
@@ -756,7 +762,7 @@ export function HouseWizardModal() {
                     <ArrowLeft size={14} /> Sebelumnya
                   </button>
                 ) : (
-                  <button type="button" className="btn btn-ghost" onClick={() => s.ui({ showHouseWizard: false })}>
+                  <button type="button" className="btn btn-ghost" onClick={close}>
                     Batal
                   </button>
                 )}

@@ -23,10 +23,35 @@ import {
   CustomerHilangVideo,
   CUSTOMER_HILANG_DURATION,
 } from "./CustomerHilangVideo";
+import { FroyekSwissParallax } from "./froyek/SwissParallax";
+import { loadEpisodeProps } from "./froyek/load-episode";
+import type { FroyekSwissParallaxProps } from "./froyek/types";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* Froyek 150 — Swiss 2D Parallax v3 (1080x1920, 30fps, VO word-aligned) */}
+      <Folder name="Froyek-150-Swiss-Parallax">
+        <Composition
+          id="FroyekSwissParallax"
+          component={FroyekSwissParallax}
+          durationInFrames={34 * 30}
+          fps={30}
+          width={1080}
+          height={1920}
+          defaultProps={{ episodeId: "V001" } as FroyekSwissParallaxProps}
+          calculateMetadata={async ({ props }) => {
+            const loaded = await loadEpisodeProps(props.episodeId || "V001");
+            return {
+              durationInFrames: loaded.timing ? loaded.timing.durationInFrames : 34 * 30,
+              fps: 30,
+              width: 1080,
+              height: 1920,
+              props: loaded,
+            };
+          }}
+        />
+      </Folder>
       {/* Customer Tiba-Tiba Hilang (Hot-Cold Empathy Gap) Video */}
       <Folder name="Customer-Hilang-HotColdGap">
         <Composition

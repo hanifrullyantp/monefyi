@@ -4,6 +4,15 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [TRACK-E-READINESS-SYNC-2026-12-25] 2026-12-25 — Regenerasi basis pengetahuan setelah pencatatan paket Studio/RAB/Estimator
+- **Branch:** lokal, belum di-commit/push
+- **Perubahan & Alasan:** Menyegarkan artefak basis pengetahuan agent melalui `build-ai-knowledge.mjs`, `sync-app-knowledge.mjs`, dan `sync-agent-shared.mjs` setelah readiness Modul 02, 03, dan 04 mencatat bukti lokal. Tidak ada perubahan akun, jurnal, migrasi, atau klaim deploy.
+- **Akun / Template Jurnal Tersentuh:** Tidak ada.
+- **Migrasi SQL:** Tidak ada.
+- **Tes Ditambah:** Tidak ada; hasil generator dan mode `--check` dicatat pada laporan Track E.
+- **Dampak ke Tool Agent:** Basis pengetahuan agent mencerminkan readiness lokal terbaru; skor tetap dan bukti produksi belum diklaim.
+- **Cara Rollback:** Hapus entri changelog ini dan jalankan ulang generator terhadap ledger sebelumnya.
+
 ## [AUD-7D-04A-04B-05-2026-12-22] 2026-12-22 — Dependency orgId, klasifikasi skema opsional, as-of neraca, & pengerasan RLS keuangan
 - **Branch:** lokal (`apps/web/src/pages/keuangan-bisnis`)
 - **Perubahan & Alasan:**
@@ -1281,4 +1290,3 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 - **Tes Ditambah:** `apps/web/src/lib/docsGateCheck.test.ts`.
 - **Dampak ke Tool Agent:** Tidak ada perubahan runtime tool; mendefinisikan kontrak di `docs/finance/AGENT-GUIDE.md`.
 - **Cara Rollback:** `git revert` commit merge PR ini.
-

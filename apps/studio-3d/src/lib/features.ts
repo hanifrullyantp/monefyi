@@ -66,6 +66,9 @@ export const FEATURES: FeatureDef[] = [
 
 // Aksi cepat global — muncul di Spotlight (Ctrl+K / /) tanpa mengarahkan sorotan
 const ACTION_FEATURES: FeatureDef[] = [
+  { id: 'act-ai-edit', label: 'AI Edit', hint: 'Edit desain melalui percakapan dan buka riwayat.', keywords: 'ai edit prompt chat riwayat asisten', target: '', run: () => st().ui({ showAiChat: true }) },
+  { id: 'act-ai-render', label: 'Render AI', hint: 'Susun prompt dan buat render desain.', keywords: 'render ai gambar prompt enhance generate', target: '', run: () => st().ui({ showRenderAi: true }) },
+  { id: 'act-canvas-preferences', label: 'Pengaturan Kanvas & AI', hint: 'Buka preferensi Studio.', keywords: 'pengaturan preferensi kanvas ai zoom orbit autosave shortcut', target: '', run: () => st().ui({ showPrefs: true }) },
   { id: 'act-import-json', label: 'Impor JSON desain', hint: 'Buka modal impor JSON scene arsitektur / FroyekFurnitureV1.', keywords: 'import impor json buka file scene froyek furniture', target: '', run: () => { st().ui({ showImportJson: true }); } },
   { id: 'act-wizard-rumah', label: 'Wizard Rumah', hint: 'Buat rumah 3D lengkap dari wizard.', keywords: 'wizard rumah arsitektur baru buat', target: '', run: () => { st().setDesignDomain('architecture'); st().ui({ showHouseWizard: true }); } },
   { id: 'act-blueprint-2d', label: 'Gambar Kerja 2D', hint: 'Buka gambar kerja denah 2D.', keywords: 'gambar kerja 2d blueprint denah arsitek', target: '', run: () => { st().ui({ showBlueprint2D: true }); } },

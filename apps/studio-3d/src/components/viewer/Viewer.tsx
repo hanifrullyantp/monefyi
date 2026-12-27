@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, DoorOpen, Download, FileUp, Glasses, Moon, Ruler, Smartphone, Sun } from 'lucide-react';
 import { useStore } from '../../store';
 import { Viewport } from '../editor/Viewport';
-import { ViewControls } from '../editor/ViewControls';
+import { ViewMenuActions } from '../editor/ViewControls';
+import { UnifiedToolDock } from '../editor/UnifiedToolDock';
+import { Menu } from '../editor/TopToolbar';
 import { DimensionPanel } from '../dimensions/DimensionPanel';
 import { ArDialog, PinPickBanner } from '../xr/ArDialog';
 import { PhotoOverlay } from '../xr/PhotoOverlay';
@@ -53,6 +55,7 @@ export function Viewer({ onBack }: { onBack: () => void }) {
         <button className="flex items-center gap-2 min-w-0" onClick={onBack} title="Kembali"><span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={17} /></span><span className="font-bold text-[14px] hidden sm:inline" style={{ fontFamily: 'var(--font-heading)' }}>{APP_NAME}</span></button>
         <div className="flex-1 min-w-0 text-center"><div className="text-[13px] font-semibold truncate">{s.projectName}</div><div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Mode lihat saja</div></div>
         <button className="icon-btn" data-tip="Dimensi" onClick={() => { s.setDim({ showDimensions: true }); s.ui({ showDimPanel: !s.showDimPanel }); }}><Ruler size={17} /></button>
+        <Menu label="Lihat">{(close) => <ViewMenuActions close={close} />}</Menu>
         <button className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-secondary'}`} data-testid="viewer-open-btn" disabled={empty} onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={14} /><span>{s.openIds.length ? 'Tutup Pintu' : 'Buka Pintu'}</span></button>
         <button className="btn btn-primary btn-sm" onClick={() => s.ui({ showAr: true })}><Smartphone size={14} /><span className="hidden sm:inline">AR Preview</span></button>
         {caps.vr && <button className="btn btn-secondary btn-sm" onClick={() => launchVR()}><Glasses size={14} /><span className="hidden sm:inline">VR</span></button>}
@@ -61,7 +64,7 @@ export function Viewer({ onBack }: { onBack: () => void }) {
       </header>
       <div className="flex-1 relative min-h-0">
         <Viewport />
-        <ViewControls />
+        <UnifiedToolDock viewOnly />
         <DimensionPanel />
         {empty && (
           <div className="absolute inset-0 flex items-center justify-center p-6 z-20" style={{ background: drag ? 'rgba(27,157,107,0.18)' : 'transparent', pointerEvents: 'none' }}>

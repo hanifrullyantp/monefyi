@@ -25,7 +25,7 @@ function constructionOf(item: Item, settings: ProjectSettings, opts: CabinetFram
 
 function addPart(out: ProductionPart[], item: Item, tag: string, n: { value: number }, code: string, kind: ProductionPart['kind'], material: ProductionPartMaterial, b: { cx: number; cy: number; cz: number; sx: number; sy: number; sz: number }, role?: string, cut?: { w: number; h: number; d: number }) {
   n.value += 1;
-  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role });
+  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role, concrete_existing: !!item.config.concrete_existing });
 }
 
 function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, acp = false) {
@@ -127,6 +127,10 @@ export function buildCabinetFrameLocal(items: Item[], settings: ProjectSettings,
   for (const item of items) {
     const tag = tags?.[item.id] ?? item.id;
     const panels = buildPapanPanels(item, settings, tag);
+    if (item.config.concrete_existing) {
+      panelParts(out, item, tag, panels, n);
+      continue;
+    }
     const hollow = constructionOf(item, settings, options) === 'hollow_acp';
     panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, hollow);
     if (hollow) hollowParts(out, item, tag, settings, n, seen, options.profileMm ?? settings.production.hollowProfileMm ?? PROFILE_DEFAULT);

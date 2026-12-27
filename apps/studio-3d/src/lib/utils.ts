@@ -10,6 +10,11 @@ export function uid(prefix = 'ID'): string {
 }
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+export function commitNumberText(text: string, previous: number, min: number, max: number, scale = 1): number {
+  const parsed = text.trim() ? Number(text.replace(',', '.')) * scale : NaN;
+  return clamp(Number.isFinite(parsed) ? parsed : previous, min, max);
+}
 export const round = (v: number, step = 1) => Math.round(v / step) * step;
 export const degToRad = (d: number) => (d * Math.PI) / 180;
 export const radToDeg = (r: number) => (r * 180) / Math.PI;

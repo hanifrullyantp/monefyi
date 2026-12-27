@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
   const { url, anonKey } = resolveSupabaseFromProcess(env);
 
   return {
+    root: __dirname,
     plugins: [react(), tailwindcss()],
     // Vercel Supabase integration exposes NEXT_PUBLIC_*; map all safe client vars into VITE_* at build.
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
@@ -50,7 +51,9 @@ export default defineConfig(({ mode }) => {
         "@rab-repo-harga": path.resolve(__dirname, "../../data/harga/2026-Q4/referensi-draft.json"),
         "@froyek-readiness": path.resolve(__dirname, "../../data/readiness/froyek-readiness.json"),
         "@froyek-docs-bundle": path.resolve(__dirname, "../../data/readiness/froyek-docs-bundle.generated.json"),
-        "@froyek-workspace": path.resolve(__dirname, "../../data/readiness/froyek-workspace.json"),
+         "@froyek-workspace": path.resolve(__dirname, "../../data/readiness/froyek-workspace.json"),
+         "@froyek-feature-tree": path.resolve(__dirname, "../../data/readiness/froyek-feature-tree.json"),
+         "@froyek-system-index": path.resolve(__dirname, "../../data/readiness/froyek-system-index.generated.json"),
         "react": path.resolve(__dirname, "node_modules/react"),
         "react-dom": path.resolve(__dirname, "node_modules/react-dom"),
         "lucide-react": path.resolve(__dirname, "node_modules/lucide-react"),
@@ -64,9 +67,11 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
+      root: __dirname,
       globals: false,
       environment: 'node',
-      include: ['src/**/*.test.ts'],
+      include: [path.resolve(__dirname, 'src/**/*.test.{ts,tsx}')],
+      exclude: [path.resolve(__dirname, '../../.kilo/**'), '**/node_modules/**'],
     },
   };
 });

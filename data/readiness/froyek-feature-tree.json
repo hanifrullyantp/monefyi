@@ -2,14 +2,12 @@
   "schemaVersion": 1,
   "title": "Froyek Feature Tree Track A",
   "lastLocalEvidence": {
-    "date": "2026-12-25",
-    "reportId": "track-e-20d05dc4136b68cf",
+    "date": "2026-12-27",
+    "reportId": "track-e-4de586c5af8538f7",
     "modules": [
-      "02",
-      "03",
-      "04"
+      "ALL"
     ],
-    "summary": "Paket lokal rumah, kitchen set, toolbar, engineering, AI, DED, DXF, MEP, dan titik luar dicatat sebagai bukti source lokal. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
+    "summary": "Pasang provider aicheap: claude-opus-5-6 orchestrator/plan/build (limit 120000), ambarouter/deepseek-v4.1-flash small_model & scout, ambarouter/gpt-6.2-sol worker, ambarouter/glm-5.4 reviewer, script setup-opencode-aicheap.sh, skill & instruksi diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau skor.",
     "scoresUnchanged": true
   },
   "scoring": {

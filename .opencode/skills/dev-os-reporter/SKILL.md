@@ -10,15 +10,22 @@ description: "Wajib dimuat otomatis pada setiap pekerjaan di repositori Froyek (
 - Berlaku untuk semua pekerjaan di repositori `monefyi` (termasuk sub-modul `intero/3d-intero-app`, `apps/web`, `apps/landing`, `apps/studio-3d`, `modul-rab-arena`, `packages/domain`, `my-supabase-project/supabase`, `agent-core`) dan seluruh worktree.
 - Jangan pernah mengklaim fitur "live", "terverifikasi produksi", atau "siap produksi" tanpa bukti nyata yang terlihat di terminal atau dashboard.
 
-## 2. Protokol Read-First & Proteksi File
-Sebelum mengubah 1 baris kode pun:
-1. Jalankan `git status --short` dan `git branch --show-current`. Jangan menimpa perubahan pengguna yang belum di-commit.
-2. Baca berkas kanonik:
+## 2. Protokol Read-First Terdelegasi & Proteksi File — Anti-Bengkak Konteks
+**Formasi dua router: Orchestrator/plan/build `claude-opus-5-6` (aicheap) · small_model & scout `deepseek-v4.1-flash` (ambarouter) · worker `gpt-6.2-sol` (ambarouter) · reviewer `glm-5.4` (ambarouter).** Orchestrator hanya memegang rencana, keputusan, dan edit kecil kritis.
+- **LARANGAN KERAS bagi Orchestrator:** JANGAN membaca file JSON besar (`data/readiness/froyek-readiness.json`, `data/readiness/froyek-feature-tree.json`, `data/readiness/froyek-workspace.json`, atau file `*.generated.json`) secara penuh langsung di thread utama.
+- **WAJIB DELEGASI:** Untuk inspeksi readiness, pemetaan kode, pembacaan lebih dari 2 file, atau audit multi-modul, Orchestrator **WAJIB** memanggil sub-agen **`scout`** (`deepseek-v4.1-flash`, read-only) atau menjalankan query filter ringkas (`rg` / `node -e` / `jq`) lalu hanya menerima **ringkasan padat maksimal 25–30 baris** (hanya modul/node/blocker yang relevan).
+- **Eksekusi paralel (`worker` / `gpt-6.2-sol`):** Refactor multi-file, boilerplate, dan penulisan unit test didelegasikan ke sub-agen **`worker`** (`gpt-6.2-sol`), bukan ditulis massal di thread utama.
+- **Audit diff terbatas (`reviewer` / `glm-5.4`, read-only):** Panggil `reviewer` hanya di tahap akhir dengan input `git diff` yang terfokus (file relevan saja). Aturan ketat reviewer: audit langsung ke **bug, regresi, tipe, dan keamanan** secara ringkas; **dilarang overthinking panjang atau membuat sub-agen baru** agar tidak kena timeout 125 detik.
+- Sub-agen mengembalikan ringkasan padat (≤30 baris); jangan menempel output tool mentah/berukuran besar ke thread utama.
+
+Langkah minimal sebelum mengubah 1 baris kode pun:
+1. Jalankan `git status --short` dan `git branch --show-current` (output pendek, boleh langsung). Jangan menimpa perubahan pengguna yang belum di-commit.
+2. Delegasikan/filter berkas kanonik berikut — jangan dump penuh:
    - `data/readiness/froyek-readiness.json` (skor jujur, `rubricWeights`, `stageGroups`, `relations[]`, `remainingItems`, `changelog`)
    - `data/readiness/froyek-feature-tree.json` (pohon fitur L0–L4, `layerScores`, `mvpReady`, `blockers`)
    - `data/readiness/froyek-workspace.json` bila menyentuh koneksi antar-fitur (`integrationArrows[]`, `driftItems[]`, `backlogItems[]`)
    - `data/readiness/froyek-system-index.generated.json` dan `data/readiness/froyek-kanban-snapshot.json`
-3. Baca `docs/readiness/modules/<kode>-*.md` yang relevan beserta `contextualDocs[]`-nya (docs/readiness/modules/01-… s.d. 09-…).
+3. Baca `docs/readiness/modules/<kode>-*.md` yang relevan beserta `contextualDocs[]`-nya (docs/readiness/modules/01-… s.d. 09-…) — cukup bagian yang terkait.
 
 Larangan keras:
 - **Dilarang menyentuh Landing Page publik** `apps/landing/public/froyek-home.html`, `apps/landing/public/vendor/froyek-landing-app.js`, dan `apps/landing/public/images/hero-stage/*` kecuali diminta eksplisit oleh pemilik.

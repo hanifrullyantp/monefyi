@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-26T15:06:05.114Z",
-  "updatedBy": "OpenCode — dev-os-reporter Governance",
+  "updatedAt": "2026-12-27T02:12:35.257Z",
+  "updatedBy": "Codex — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -405,6 +405,27 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
@@ -634,6 +655,62 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+          "scoreAfter": null,
+          "reportId": "track-e-7603b59699155c1f"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Verifikasi lokal overhaul UX Studio 3D Fase 1–5 selesai. Koreksi corner beton existing mencakup guard panel sempit, posisi sekat mirror, dan koordinat post; mode share edit dapat mengakses rail/panel sedangkan view tetap terkunci. Typecheck, Vitest penuh, build, dan Playwright fase 5 lulus. Belum deploy atau mengklaim produksi; readiness tetap 91/100 dengan blocker produksi dipertahankan.",
+          "scoreAfter": null,
+          "reportId": "track-e-f865ad247394e3b1"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Fase 4 Studio 3D diverifikasi lokal. Beton eksisting kini selaras antara model, Produksi, dan Cutting List dengan detail slab, bukaan, ukuran serta posisi sekat; panel sisip mempertahankan jenis dan material; Generate Dapur menjadi satu transaksi Undo/Redo pada kedua mode ProjectDoc, membuang Redo lama dan menandai dirty. Dukungan tekstur headless diperbaiki agar typecheck lulus. Belum deploy, commit, push, atau merge.",
+          "scoreAfter": null,
+          "reportId": "track-e-f1a39a19bbd6db8b"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Studio 3D Fase 4: aksi Generate Dapur kini menjadi satu langkah Undo/Redo dengan ProjectDoc aktif maupun nonaktif; kontrak beton eksisting membawa postSides ke geometri, metadata Produksi, dan Cutlist, dengan panel sisip tercatat serta hollow beton dikecualikan. Typecheck dan 16 tes relevan lulus lokal. Gerbang index-system-graph --check gagal karena generated artifacts readiness worktree tidak kanonik; tidak ada klaim deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-43ef4583d015b40b"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Fase 3 Studio 3D: mempertahankan perubahan lokal katalog finishing, match countertop/backsplash, dan kontrol people; memperbaiki state people/controller dan grid default. Typecheck, build, 63 file/323 tes, serta git diff --check lulus. Upload tekstur belum diterapkan ke material 3D; verifikasi browser visual belum dilakukan. Perubahan belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-3f644d199e07c105"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
         {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
@@ -1045,6 +1122,27 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
@@ -1248,6 +1346,27 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
@@ -1382,6 +1501,27 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
         {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
@@ -1557,6 +1697,27 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
@@ -1693,6 +1854,27 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
         {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
@@ -2076,6 +2258,27 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
         {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
@@ -2813,6 +3016,27 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
           "date": "2026-12-26",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
@@ -2844,6 +3068,78 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-7603b59699155c1f"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] Verifikasi lokal overhaul UX Studio 3D Fase 1–5 selesai. Koreksi corner beton existing mencakup guard panel sempit, posisi sekat mirror, dan koordinat post; mode share edit dapat mengakses rail/panel sedangkan view tetap terkunci. Typecheck, Vitest penuh, build, dan Playwright fase 5 lulus. Belum deploy atau mengklaim produksi; readiness tetap 91/100 dengan blocker produksi dipertahankan.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f865ad247394e3b1"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Fase 4 Studio 3D diverifikasi lokal. Beton eksisting kini selaras antara model, Produksi, dan Cutting List dengan detail slab, bukaan, ukuran serta posisi sekat; panel sisip mempertahankan jenis dan material; Generate Dapur menjadi satu transaksi Undo/Redo pada kedua mode ProjectDoc, membuang Redo lama dan menandai dirty. Dukungan tekstur headless diperbaiki agar typecheck lulus. Belum deploy, commit, push, atau merge.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f1a39a19bbd6db8b"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "[Track E] Studio 3D Fase 4: aksi Generate Dapur kini menjadi satu langkah Undo/Redo dengan ProjectDoc aktif maupun nonaktif; kontrak beton eksisting membawa postSides ke geometri, metadata Produksi, dan Cutlist, dengan panel sisip tercatat serta hollow beton dikecualikan. Typecheck dan 16 tes relevan lulus lokal. Gerbang index-system-graph --check gagal karena generated artifacts readiness worktree tidak kanonik; tidak ada klaim deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-43ef4583d015b40b"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "[Track E] Fase 3 Studio 3D: mempertahankan perubahan lokal katalog finishing, match countertop/backsplash, dan kontrol people; memperbaiki state people/controller dan grid default. Typecheck, build, 63 file/323 tes, serta git diff --check lulus. Upload tekstur belum diterapkan ke material 3D; verifikasi browser visual belum dilakukan. Perubahan belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-3f644d199e07c105"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "ALL",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-4de586c5af8538f7"
+    },
+    {
+      "date": "2026-12-26",
+      "moduleCode": "ALL",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-4373b03664b9e651"
+    },
+    {
+      "date": "2026-12-26",
+      "moduleCode": "ALL",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-94c18a2f5592d29e"
+    },
     {
       "date": "2026-12-26",
       "moduleCode": "ALL",

@@ -27,6 +27,7 @@ export type FridgeType = 'single' | 'french' | 'sbs';
 export type CountertopType =
   | 'granit_hitam' | 'granit_putih' | 'granit_grey' | 'marble_putih' | 'marble_hitam' | 'carrara' | 'calacatta'
   | 'quartz_white' | 'quartz_grey' | 'quartz_black' | 'solid_surface' | 'butcher_block' | 'hpl' | 'marble_grey';
+export type FinishType = 'plain' | 'marble_granite' | 'ceramic';
 export type ToolId = 'select' | 'hand' | 'orbit' | 'zoom' | 'move' | 'rotate' | 'scale' | 'tape' | 'dimension' | 'protractor' | 'paint' | 'eyedropper';
 export type ViewMode = 'perspective' | 'top' | 'front' | 'back' | 'left' | 'right' | 'iso';
 export type TopSubMode = 'all' | 'base' | 'wall' | 'split';
@@ -39,8 +40,10 @@ export type LayerGrouping = 'wall' | 'type' | 'material';
 export interface Materials {
   doorMaterial: DoorMaterial;
   doorColor: string;
+  doorTextureDataUrl?: string;
   bodyFollowsDoor: boolean;
   bodyColor: string;
+  bodyTextureDataUrl?: string;
   sidesFollowDoor: boolean;
   toeKickFollowsDoor: boolean;
   toeKickColor?: string;
@@ -103,6 +106,9 @@ export interface FurnitureWindowZone {
 }
 
 export interface ItemConfig {
+  concrete_existing?: ConcreteExistingConfig;
+  countertopAppliance?: 'magiccom' | 'air_fryer';
+  upperAppliance?: 'oven' | 'microwave';
   doorCount?: 0 | 1 | 2;
   hingeSide?: 'left' | 'right';
   drawerCount?: number;
@@ -191,6 +197,13 @@ export interface ItemConfig {
   kindLabel?: string;
 }
 
+export type ConcretePostSide = 'left' | 'right';
+export interface ConcreteExistingConfig {
+  slabMm: number;
+  postMm: number;
+  postSides: ConcretePostSide[];
+}
+
 export interface Item {
   id: string;
   name: string;
@@ -211,14 +224,21 @@ export interface Item {
 
 export interface CountertopSettings {
   type: CountertopType;
+  finishType?: FinishType;
   /** Warna permukaan. Kosong = warna bawaan jenis (granit, marmer, dll). */
   color?: string | null;
+  textureDataUrl?: string;
   thickness: number;
   overhang: number;
   backsplash: boolean;
   backsplashAuto: boolean; // mengikuti dasar kabinet atas (wallGap)
   backsplashHeight: number; // dipakai saat backsplashAuto = false
   backsplashColor: string;
+  backsplashTextureDataUrl?: string;
+  backsplashType?: FinishType;
+  matchBacksplashToCountertop?: boolean;
+  /** Legacy synchronization flag retained for old project files. */
+  countertopMatchesBacksplash?: boolean;
 }
 
 /** Cakupan properti global: kabinet atas (wall), kabinet bawah (base), atau semua. */
@@ -271,11 +291,20 @@ export interface ProjectData {
   cabinets: Item[];
   dimensions: DimensionLine[];
   customComponents: CustomComponent[];
+  materialCatalog?: VisualMaterial[];
+  hiddenPeople?: string[];
   notices?: FroyekNotice[];
   froyekSourceIdeal?: { notices?: FroyekNotice[] };
   windowZones?: FurnitureWindowZone[];
   /** Adegan kernel 3D V2 (FroyekSceneV2) yang disimpan bersama proyek. */
   kernelScene?: FroyekSceneV2 | null;
+}
+
+export interface VisualMaterial {
+  id: string;
+  name: string;
+  color: string;
+  imageDataUrl?: string;
 }
 
 export interface LibraryEntry {
@@ -308,6 +337,7 @@ export interface WizardInput {
   electronic: WizardAppliance;
   options: {
     magiccom: boolean; dispenser: boolean; microwave: boolean;
+    airFryer?: boolean; oven?: boolean;
     bar: boolean; dishRack: boolean; spiceRack: boolean; gasRack: boolean;
     /** false = estimasi tidak memuat kabinet atas, jadi baris atas tidak digambar. */
     wallCabinets?: boolean;
@@ -315,6 +345,8 @@ export interface WizardInput {
     hood?: boolean;
   };
   style: string | null;
+  modelPreset?: import('./lib/designPreset').ModelPreset;
+  concreteExisting?: ConcreteExistingConfig;
   material: {
     doorMaterial: DoorMaterial; doorColor: string; bodyFollowsDoor: boolean; bodyColor: string;
     countertop: CountertopType; handleType: HandleType; handleColor: string; led: boolean;

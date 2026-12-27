@@ -6,6 +6,10 @@ import { commitGeneratedLayout } from '../../engine/commit-layout';
 import { islandCenter } from '../../engine/layout-generator';
 import { makeRoomWalls, nearestWall, offsetOnWall, wallVec } from '../../engine/walls';
 import { ColorPicker, Field, Modal, Select, Toggle, toast } from '../ui';
+import { promptDimensions } from '../../lib/startupPrompt';
+import { parseModelPreset, requestModelPreset, type ModelPreset } from '../../lib/designPreset';
+import { commitNumberText } from '../../lib/utils';
+import { DEFAULT_CONCRETE_EXISTING } from '../../lib/concreteExisting';
 
 const SHAPES: { id: KitchenShape; name: string; desc: string; path: string }[] = [
   { id: 'I', name: 'Lurus (I)', desc: 'Satu dinding', path: 'M10 20 H90 V34 H10 Z' },
@@ -15,15 +19,23 @@ const SHAPES: { id: KitchenShape; name: string; desc: string; path: string }[] =
 ];
 const defaultApp = (wallId: string, from: number, enabled = true): WizardAppliance => ({ enabled, wallId, fromCorner: from });
 
-export function Wizard({ onClose }: { onClose: () => void }) {
+export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?: string }) {
   const [step, setStep] = useState(1);
+  const [back, side] = promptDimensions(prompt, 'm').map((mm) => Math.round(mm / 10));
+  const shape = prompt.match(/\bbentuk\s+([ILU])\b|\b([ILU])[- ]shape\b/i);
   const [inp, setInp] = useState<WizardInput>({
-    shape: 'L', lengths: { left: 240, back: 360, right: 240, front: 360 }, island: false, islandDims: { w: 150, d: 90 }, islandPos: null,
+    shape: (shape?.[1] || shape?.[2] || 'L').toUpperCase() as WizardInput['shape'],
+    lengths: { left: side || 240, back: back || 360, right: side || 240, front: back || 360 }, island: /\bisland\b/i.test(prompt), islandDims: { w: 150, d: 90 }, islandPos: null,
     sink: defaultApp('back', 120), cooktop: defaultApp('back', 250), fridge: defaultApp('left', 20), electronic: defaultApp('back', 300, false),
     options: { magiccom: true, dispenser: false, microwave: true, bar: false, dishRack: true, spiceRack: true, gasRack: true },
     style: 'scandi', material: { doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'granit_hitam', handleType: 'bar', handleColor: '#1A1A1A', led: true },
   });
   const [manual, setManual] = useState(false);
+  const [presetPrompt, setPresetPrompt] = useState('');
+  const [presetBusy, setPresetBusy] = useState(false);
+  const [presetError, setPresetError] = useState('');
+  const [slabText, setSlabText] = useState('175');
+  const [postText, setPostText] = useState('100');
   const planDrag = useRef<'island' | 'sink' | 'cooktop' | 'fridge' | 'electronic' | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [progress, setProgress] = useState<{ pct: number; msg: string } | null>(null);
@@ -34,6 +46,41 @@ export function Wizard({ onClose }: { onClose: () => void }) {
     setInp((p) => { const fix = (a: WizardAppliance) => (ids.includes(a.wallId) ? a : { ...a, wallId: ids[0] }); return { ...p, sink: fix(p.sink), cooktop: fix(p.cooktop), fridge: fix(p.fridge), electronic: fix(p.electronic) }; });
   }, [walls]);
   const set = (patch: Partial<WizardInput>) => setInp((p) => ({ ...p, ...patch }));
+
+  const applyPreset = (preset: ModelPreset) => {
+    const matchingStyle = STYLE_PRESETS.find((style) => style.id === preset.name.toLowerCase() || (
+      style.doorMaterial === preset.doorMaterial && style.doorColor === preset.doorColor && style.countertop === preset.countertop
+    ));
+    set({ modelPreset: preset, style: matchingStyle?.id ?? null, material: {
+      doorMaterial: preset.doorMaterial,
+      doorColor: preset.doorColor,
+      bodyFollowsDoor: preset.bodyFollowsDoor,
+      bodyColor: preset.bodyColor,
+      countertop: preset.countertop,
+      handleType: preset.handleType,
+      handleColor: preset.handleColor,
+      led: preset.led,
+    } });
+    setManual(!matchingStyle);
+    setPresetError('');
+  };
+
+  const loadPresetFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { applyPreset(parseModelPreset(JSON.parse(String(reader.result)))); }
+      catch (error) { setPresetError(error instanceof Error ? error.message : 'JSON preset tidak valid.'); }
+    };
+    reader.readAsText(file);
+  };
+
+  const createPresetWithAi = async () => {
+    if (!presetPrompt.trim()) return;
+    setPresetBusy(true);
+    try { applyPreset(await requestModelPreset(presetPrompt)); }
+    catch (error) { setPresetError(error instanceof Error ? error.message : 'Preset AI gagal dibuat.'); }
+    finally { setPresetBusy(false); }
+  };
 
   const generate = async () => {
     setStep(4);
@@ -190,12 +237,29 @@ export function Wizard({ onClose }: { onClose: () => void }) {
                   <label key={k} className="flex items-center gap-2 text-[12.5px] cursor-pointer"><input type="checkbox" className="accent-[var(--brand-primary)]" checked={inp.options[k]} disabled={(k === 'bar' && !inp.island) || ((k === 'magiccom' || k === 'dispenser' || k === 'microwave') && !inp.electronic.enabled)} onChange={(e) => set({ options: { ...inp.options, [k]: e.target.checked } })} />{l}</label>
                 ))}
               </div>
+              <div className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
+                <Toggle label="Dapur Beton Eksisting" hint="Gunakan slab dan tiang beton sebagai struktur yang sudah ada" checked={!!inp.concreteExisting} onChange={(checked) => set({ concreteExisting: checked ? { ...DEFAULT_CONCRETE_EXISTING, slabMm: commitNumberText(slabText, 175, 150, 200), postMm: commitNumberText(postText, 100, 50, 250) } : undefined })} />
+                {inp.concreteExisting && <div className="grid grid-cols-2 gap-3">
+                  <Field label="Tebal slab (mm)"><input type="number" className="input mono" min={150} max={200} value={slabText} onFocus={() => setSlabText(String(inp.concreteExisting?.slabMm ?? 175))} onChange={(e) => setSlabText(e.target.value)} onBlur={() => { const value = commitNumberText(slabText, inp.concreteExisting?.slabMm ?? 175, 150, 200); setSlabText(String(value)); set({ concreteExisting: { ...(inp.concreteExisting ?? DEFAULT_CONCRETE_EXISTING), slabMm: value } }); }} /></Field>
+                  <Field label="Tebal tiang (mm)"><input type="number" className="input mono" min={50} max={250} value={postText} onFocus={() => setPostText(String(inp.concreteExisting?.postMm ?? 100))} onChange={(e) => setPostText(e.target.value)} onBlur={() => { const value = commitNumberText(postText, inp.concreteExisting?.postMm ?? 100, 50, 250); setPostText(String(value)); set({ concreteExisting: { ...(inp.concreteExisting ?? DEFAULT_CONCRETE_EXISTING), postMm: value } }); }} /></Field>
+                </div>}
+              </div>
             </div>
             <div className="flex flex-col gap-2">{diagram()}<p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Seret kotak appliance atau island langsung di diagram: pindah ke dinding lain atau ubah jaraknya dari sudut kiri (cm).</p></div>
           </div>
         )}
         {step === 3 && (
           <div className="flex flex-col gap-4">
+            <div className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
+              <div className="flex items-center gap-2"><Sparkles size={16} style={{ color: 'var(--brand-primary)' }} /><span className="text-[13px] font-bold">Model Desain</span></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="btn btn-secondary cursor-pointer"><input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) loadPresetFile(file); e.currentTarget.value = ''; }} />Upload JSON Preset</label>
+                <input className="input flex-1 min-w-[180px]" placeholder="Contoh: dapur japandi kayu hangat..." value={presetPrompt} onChange={(e) => setPresetPrompt(e.target.value)} />
+                <button type="button" className="btn btn-secondary" disabled={presetBusy || !presetPrompt.trim()} onClick={createPresetWithAi}>{presetBusy ? 'Membuat…' : 'Buat Preset Baru dengan AI'}</button>
+              </div>
+              {inp.modelPreset && <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Aktif: <b>{inp.modelPreset.name}</b> — {inp.modelPreset.desc}</p>}
+              {presetError && <p className="text-[11px]" style={{ color: 'var(--danger, #dc2626)' }}>{presetError}</p>}
+            </div>
             <div className="seg self-start"><button className={!manual ? 'active' : ''} onClick={() => setManual(false)}>Preset Style</button><button className={manual ? 'active' : ''} onClick={() => setManual(true)}>Manual</button></div>
             {!manual ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Image as ImageIcon, Info, MoveHorizontal, Palette, Pipette, X } from 'lucide-react';
 import { COLOR_PRESETS } from '../lib/constants';
-import { clamp, hexToHsl, hexToRgb, hslToHex, isValidHex, normalizeHex, parsePaletteFile, pickColorFromImage, pickFile, rgbToHex, type PaletteColor } from '../lib/utils';
+import { clamp, commitNumberText, hexToHsl, hexToRgb, hslToHex, isValidHex, normalizeHex, parsePaletteFile, pickColorFromImage, pickFile, rgbToHex, type PaletteColor } from '../lib/utils';
 
 // ─── Toast ───
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
@@ -45,24 +46,37 @@ export function Toggle({ checked, onChange, label, hint, tour }: { checked: bool
   return (
     <label className="flex items-center justify-between gap-3 cursor-pointer select-none" data-tour={tour}>
       <span className="flex flex-col"><span className="text-[13px]" style={{ color: 'var(--text-primary)' }}>{label}</span>{hint && <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{hint}</span>}</span>
-      <button type="button" role="switch" aria-checked={checked} className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)} />
+      <button type="button" role="switch" aria-label={label} aria-checked={checked} className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)} />
     </label>
   );
 }
-export function Field({ label, children, inline, tour }: { label: string; children: ReactNode; inline?: boolean; tour?: string }) {
+export function Field({ label, children, inline, tour, info, setting }: { label: string; children: ReactNode; inline?: boolean; tour?: string; info?: string; setting?: string }) {
+  const labelNode = <span className="label">{label}{info && <InfoTip text={info} />}</span>;
   return inline
-    ? <div className="grid items-center gap-2" data-tour={tour} style={{ gridTemplateColumns: '92px 1fr' }}><span className="label">{label}</span>{children}</div>
-    : <div className="flex flex-col gap-1.5" data-tour={tour}><span className="label">{label}</span>{children}</div>;
+    ? <div className="grid items-center gap-2" data-tour={tour} data-setting={setting} style={{ gridTemplateColumns: '92px 1fr' }}>{labelNode}{children}</div>
+    : <div className="flex flex-col gap-1.5" data-tour={tour} data-setting={setting}>{labelNode}{children}</div>;
+}
+
+export function InfoTip({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ left: 0, top: 0 });
+  const ref = useRef<HTMLButtonElement>(null);
+  const show = () => {
+    const rect = ref.current?.getBoundingClientRect();
+    if (rect) setPos({ left: Math.max(12, Math.min(window.innerWidth - 292, rect.left)), top: Math.max(12, Math.min(window.innerHeight - 100, rect.bottom + 6)) });
+    setOpen(true);
+  };
+  return <><button ref={ref} type="button" aria-label={`Info: ${text}`} className="inline-flex align-middle ml-1" onMouseEnter={show} onMouseLeave={() => setOpen(false)} onFocus={show} onBlur={() => setOpen(false)} onClick={() => setOpen((v) => !v)}><Info size={12} /></button>{open && createPortal(<div role="tooltip" className="fixed z-[1500] max-w-[280px] rounded-lg p-2 text-[11px] shadow-lg" style={{ left: pos.left, top: pos.top, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>{text}</div>, document.body)}</>;
 }
 export function Select<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; className?: string }) {
   return <select className={`input ${className ?? ''}`} value={value} onChange={(e) => onChange(e.target.value as T)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
 }
 export const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export function Section({ title, children, defaultOpen = true, right }: { title: string; children: ReactNode; defaultOpen?: boolean; right?: ReactNode }) {
+export function Section({ title, children, defaultOpen = true, right, setting }: { title: string; children: ReactNode; defaultOpen?: boolean; right?: ReactNode; setting?: string }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="section" data-section={slug(title)}>
-      <button type="button" className="section-head" onClick={() => setOpen(!open)}>
+    <div className="section" data-section={slug(title)} data-setting={setting}>
+      <button type="button" className="section-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<span className="flex-1">{title}</span>{right}
       </button>
       {open && <div className="section-body">{children}</div>}
@@ -94,24 +108,23 @@ export function useEscapeToClose(active: boolean, onClose: () => void) {
 }
 
 // ─── DragNumber (After Effects style) ───
-interface DragNumberProps { value: number; onChange: (v: number, commit: boolean) => void; onDragStart?: () => void; min?: number; max?: number; step?: number; unit?: string; disabled?: boolean; precision?: number; snapOptions?: number[] }
-export function DragNumber({ value, onChange, onDragStart, min = -Infinity, max = Infinity, step = 1, unit = 'cm', disabled, precision = 0, snapOptions }: DragNumberProps) {
+interface DragNumberProps { value: number; onChange: (v: number, commit: boolean) => void; onDragStart?: () => void; min?: number; max?: number; step?: number; unit?: string; disabled?: boolean; precision?: number; snapOptions?: number[]; label?: string }
+export function DragNumber({ value, onChange, onDragStart, min = -Infinity, max = Infinity, step = 1, unit = 'cm', disabled, precision = 0, snapOptions, label }: DragNumberProps) {
   const [text, setText] = useState<string | null>(null);
+  const cancelText = useRef(false);
   const [dragging, setDragging] = useState(false);
   const handleRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ start: 0, acc: 0, lastX: 0, locked: false });
   const scale = unit === 'cm' ? 10 : 1; // internal mm, tampilan cm
   const toDisp = (v: number) => v / scale;
-  const fromDisp = (v: number) => v * scale;
   const fmt = (v: number) => {
     const d = toDisp(v);
     if (unit === 'cm') { const r = Math.round(d * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); }
     return precision ? d.toFixed(precision) : String(Math.round(d));
   };
   const commitText = () => {
-    if (text === null) return;
-    const v = parseFloat(text.replace(',', '.'));
-    if (!Number.isNaN(v)) onChange(clamp(fromDisp(v), min, max), true);
+    if (text !== null && !cancelText.current) onChange(commitNumberText(text, value, min, max, scale), true);
+    cancelText.current = false;
     setText(null);
   };
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -141,8 +154,11 @@ export function DragNumber({ value, onChange, onDragStart, min = -Infinity, max 
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') { commitText(); (e.target as HTMLInputElement).blur(); }
-    else if (e.key === 'Escape') { setText(null); (e.target as HTMLInputElement).blur(); }
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      cancelText.current = e.key === 'Escape';
+      e.currentTarget.blur();
+    }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const d = (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? step * 10 : step);
@@ -152,7 +168,7 @@ export function DragNumber({ value, onChange, onDragStart, min = -Infinity, max 
   return (
     <div className={`dragnum ${dragging ? 'dragging' : ''} ${disabled ? 'opacity-50' : ''}`}>
       <div ref={handleRef} className="dragnum-handle" onPointerDown={onPointerDown} title="Drag: 1px = 1cm · Shift = 10cm · Alt = 0.1cm"><MoveHorizontal size={13} /></div>
-      <input type="text" inputMode="decimal" value={text ?? fmt(value)} disabled={disabled} onChange={(e) => setText(e.target.value)} onFocus={(e) => { setText(fmt(value)); e.target.select(); }} onBlur={commitText} onKeyDown={onKey} />
+      <input type="text" aria-label={label} inputMode="decimal" value={text ?? fmt(value)} disabled={disabled} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} onBlur={commitText} onKeyDown={onKey} />
       {unit && <span className="dragnum-unit">{unit}</span>}
     </div>
   );

@@ -17,7 +17,9 @@ import {
   saveInteroFile,
   saveLocalProject,
 } from '../../lib/persistence';
-import { forgetShareUrl, getOpenShare, updateProjectShare } from '../../lib/share-link';
+import { forgetShareUrl, getOpenShare, setOpenShare, updateProjectShare } from '../../lib/share-link';
+import { downloadBlob, sanitizeFilename } from '../../lib/utils';
+import { exportBlueprintSvg } from '../../architecture/sectionAndExport';
 import { useStore } from '../../store';
 import type { ProjectData } from '../../types';
 import { toast } from '../ui';
@@ -39,6 +41,22 @@ export async function preserveActiveHouse(): Promise<boolean> {
     return true;
   } catch (error) {
     toast(`Proyek baru dibatalkan. Rumah aktif belum berhasil disimpan: ${(error as Error).message}`, 'error');
+    return false;
+  }
+}
+
+export async function preserveActiveProject(): Promise<boolean> {
+  const st = useStore.getState();
+  if (st.shareMode === 'view' || st.froyekSession.readOnly) return true;
+  if (st.designDomain === 'architecture' && st.houseScene) return preserveActiveHouse();
+  if (!st.items.length && !st.walls.length && !st.kernelScene) return true;
+  const { localId } = getActiveProject();
+  if (localId && !st.dirty) return true;
+  try {
+    await saveLocalProject(localId, st.toProjectData());
+    return true;
+  } catch {
+    toast('Proyek aktif belum berhasil disimpan.', 'error');
     return false;
   }
 }
@@ -120,15 +138,17 @@ async function persist(as: boolean) {
 
 export const fileActions = {
   save(as = false) { void persist(as); },
-  download() {
+  download(format?: 'froyek3d') {
     const s = useStore.getState();
-    if (s.designDomain === 'architecture' && s.houseScene) {
-      saveFroyek3dFile(s.houseScene, s.houseScene.meta.projectName);
+    if (s.designDomain === 'architecture' && (format === 'froyek3d' || s.houseScene)) {
+      if (!s.houseScene) { toast('Belum ada proyek rumah untuk diunduh.', 'warning'); return; }
+      saveFroyek3dFile(s.houseScene);
       toast(`File "${s.houseScene.meta.projectName}.froyek3d.json" diunduh`, 'success');
       return;
     }
-    saveInteroFile(s.toProjectData(), s.projectName);
-    toast(`File "${s.projectName}.intero" diunduh`, 'success');
+    const extension = format === 'froyek3d' ? '.froyek3d.json' : '.intero';
+    saveInteroFile(s.toProjectData(), s.projectName, extension);
+    toast(`File "${s.projectName}${extension}" diunduh`, 'success');
   },
   async openFile() {
     try {
@@ -175,24 +195,35 @@ export const fileActions = {
   },
   browse() { window.dispatchEvent(new Event('intero:openProjects')); },
   open() { this.browse(); },
-  newProject(name = 'Proyek Dapur Baru') {
+  newProject(name = 'Proyek Dapur Baru', options?: { tool: 'house' | 'kitchen' | 'furniture'; prompt: string }) {
     const s = useStore.getState();
     const go = async () => {
-      if (!await preserveActiveHouse()) return;
+      if (!await preserveActiveProject()) return;
       clearActiveProject();
+      forgetShareUrl();
+      setOpenShare(null);
       const current = useStore.getState();
       current.newProject(name);
-      current.ui({ showWizard: true, showHouseWizard: false });
+      const tool = options?.tool ?? 'kitchen';
+      if (tool === 'house') current.setDesignDomain('architecture');
+      current.ui({ showStartupModal: false, showWizard: tool === 'kitchen', showHouseWizard: tool === 'house', showBuilder: tool === 'furniture', startupPrompt: options?.prompt ?? '', shareMode: null, viewMode: 'perspective', appMode: 'design', walkthroughMode: false });
     };
-    const hasUnsavedInterior = s.items.length > 0 && s.dirty;
-    const hasActiveHouse = s.designDomain === 'architecture' && s.houseScene !== null;
-    if (hasUnsavedInterior) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan aktif akan disimpan sebagai proyek tersendiri.', onConfirm: () => { void go(); } } });
-    else if (hasActiveHouse) void go();
-    else void go();
+    const hasUnsavedInterior = s.designDomain === 'interior' && s.dirty && Boolean(s.items.length || s.walls.length || s.kernelScene);
+    if (hasUnsavedInterior && !options) s.ui({ dialog: { kind: 'confirm', title: 'Buat proyek baru?', message: 'Perubahan aktif akan disimpan sebagai proyek tersendiri.', onConfirm: () => { void go(); } } });
+    else return go();
   },
-  async export(kind: 'png' | 'png_hd' | 'jpg' | 'obj' | 'skp' | 'glb') {
-    const ctl = sceneRef.current;
+  async export(kind: 'png' | 'png_hd' | 'jpg' | 'svg' | 'obj' | 'skp' | 'glb') {
     const s = useStore.getState();
+    if (kind === 'svg') {
+      if (!s.houseScene?.levels.length) { toast('Denah rumah belum tersedia.', 'warning'); return; }
+      const level = s.houseScene.levels.find((entry) => entry.index === s.activeLevel) ?? s.houseScene.levels[0];
+      const svg = exportBlueprintSvg(s.houseScene, level.index);
+      const filename = `${sanitizeFilename(s.houseScene.meta.projectName)}_denah_L${level.index + 1}.svg`;
+      downloadBlob(filename, new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      toast(`File "${filename}" diunduh`, 'success');
+      return;
+    }
+    const ctl = sceneRef.current;
     if (!ctl) { toast('Viewport 3D belum siap.', 'warning'); return; }
     const activeName = s.designDomain === 'architecture' && s.houseScene
       ? s.houseScene.meta.projectName

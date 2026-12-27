@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Check, Mic, MicOff, RotateCcw, Send, Sparkles, Wand2, X } from 'lucide-react';
+import { Bot, Check, History, Mic, MicOff, RotateCcw, Send, Sparkles, Wand2, X } from 'lucide-react';
 import { applyArchGatewayCommands, applyGatewayCommands, requestArchAiGateway } from '../../ai/client';
 import { contextChips } from '../../ai/context';
 import { executeAiWithLlmFallback } from '../../engine/ai-assistant';
@@ -43,30 +43,46 @@ const QUICK_PROMPTS = [
   { label: 'Top Table Marmer Putih', prompt: 'Ganti countertop jadi marmer putih carrara' },
 ];
 
+const WELCOME: ChatMsg = {
+  id: 'welcome',
+  role: 'assistant',
+  text: 'Halo! Pilih elemen atau ruang di kanvas untuk memberi konteks kepada Asisten AI.',
+};
+
+const READ_ONLY_PROMPTS = [{ label: 'Ringkasan proyek', prompt: 'Ringkas proyek ini' }];
+
+function requestId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
 export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => void }) {
   const s = useStore();
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [applied, setApplied] = useState<string[]>([]);
-  const [messages, setMessages] = useState<ChatMsg[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      text: 'Halo! Saya Asisten AI Desain Studio 3D. Klik elemen atau ruang di kanvas agar menjadi konteks, lalu ketik atau ucapkan perintah desain Anda.',
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMsg[]>([WELCOME]);
   const listRef = useRef<HTMLDivElement>(null);
+  const pending = useRef(false);
+  const mobileDock = 'max-md:bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-11';
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages, open]);
 
-  if (!open) return null;
+  if (!open) return (
+    <button type="button" className={`btn btn-primary fixed right-4 z-[41] shadow-lg ${mobileDock}`}
+      onClick={() => s.ui({ showAiChat: true })} aria-label="Buka Asisten AI">
+      <Sparkles size={16} /> Asisten AI {messages.length > 1 && <History size={14} aria-label="Ada riwayat chat" />}
+    </button>
+  );
 
   const isArch = s.designDomain === 'architecture' && Boolean(s.houseScene);
   const chips = isArch ? archContextChips(s.houseScene, s.selectedArchIds) : contextChips(s.items, s.selectedIds);
-  const activeQuickPrompts = isArch ? ARCH_QUICK_PROMPTS : QUICK_PROMPTS;
+  const readOnly = s.shareMode === 'view' || s.froyekSession.readOnly;
+  const activeQuickPrompts = readOnly ? READ_ONLY_PROMPTS : isArch ? ARCH_QUICK_PROMPTS : QUICK_PROMPTS;
 
   const startVoice = () => {
     const w = window as unknown as {
@@ -93,17 +109,30 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
 
   const sendPrompt = async (promptText: string) => {
     const q = promptText.trim();
-    if (!q || busy) return;
+    if (!q || pending.current) return;
     const st = useStore.getState();
     const inArch = st.designDomain === 'architecture' && Boolean(st.houseScene);
     const sent = inArch ? archContextChips(st.houseScene, st.selectedArchIds) : contextChips(st.items, st.selectedIds);
-    const userMsg: ChatMsg = { id: `u-${Date.now()}`, role: 'user', text: q, chips: sent.map((chip) => chip.label) };
+    const id = requestId();
+    const userMsg: ChatMsg = { id: `u-${id}`, role: 'user', text: q, chips: sent.map((chip) => chip.label) };
+    const addReply = (reply: Omit<ChatMsg, 'id' | 'role'>) => {
+      setMessages((prev) => [...prev, { id: `a-${id}`, role: 'assistant', ...reply }]);
+    };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    pending.current = true;
     setBusy(true);
     try {
+      if (st.shareMode === 'view' || st.froyekSession.readOnly) {
+        const house = inArch ? st.houseScene : null;
+        const summary = house
+          ? `Proyek "${house.meta.projectName}": ${house.levels.length} lantai, ${house.rooms.length} ruang, atap ${house.roof.type}.`
+          : `Proyek "${st.projectName}": ${st.items.length} komponen dan ${st.walls.length} dinding.`;
+        addReply({ text: `${summary}${sent.length ? `\nPilihan: ${sent.map((chip) => chip.label).join(', ')}.` : ''}\nMode lihat: ringkasan lokal saja; desain tidak dapat diubah.` });
+        return;
+      }
       if (inArch && st.houseScene) {
-        const local = executeLocalArchAiCommand(q, st.houseScene, st.selectedArchIds);
+        const local = executeLocalArchAiCommand(q, st.houseScene, st.selectedArchIds, st.activeLevel);
         let res: typeof local & { baseRevision?: number; baseGeometryHash?: string };
         if (local.commands.length) {
           res = { ...local, baseRevision: st.houseScene.meta.revision, baseGeometryHash: st.houseScene.meta.geometryHash };
@@ -121,12 +150,16 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
               baseGeometryHash: gateway.archPreview?.baseGeometryHash,
             };
           } catch (error) {
-            res = { ...local, reply: error instanceof Error ? `Gateway AI arsitektur tidak tersedia: ${error.message}` : 'Gateway AI arsitektur tidak tersedia.', baseRevision: st.houseScene.meta.revision, baseGeometryHash: st.houseScene.meta.geometryHash };
+            const reason = error instanceof Error ? ` (${error.message})` : '';
+            res = {
+              ...local,
+              reply: `Gateway AI arsitektur tidak tersedia${reason}.\n${local.reply}`,
+              baseRevision: st.houseScene.meta.revision,
+              baseGeometryHash: st.houseScene.meta.geometryHash,
+            };
           }
         }
-        const botMsg: ChatMsg = {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
+        addReply({
           text: res.reply,
           tier: 'AI Arsitek',
           lines: res.lines,
@@ -134,34 +167,35 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
           archCommands: res.commands,
           archBaseRevision: res.baseRevision,
           archBaseGeometryHash: res.baseGeometryHash,
-        };
-        setMessages((prev) => [...prev, botMsg]);
+        });
         saveActiveDealDecision({ key: 'studio_ai_decision', value: `${q} -> ${res.reply}`.slice(0, 240), source: 'studio', at: new Date().toISOString() });
         return;
       }
       const res = await executeAiWithLlmFallback(q);
-      const botMsg: ChatMsg = {
-        id: `a-${Date.now()}`,
-        role: 'assistant',
+      addReply({
         text: res.reply,
         actions: res.actionsTaken,
         tier: res.gateway?.tier,
         lines: res.gateway?.preview.lines,
         violations: res.gateway?.preview.violations,
         commands: res.gateway?.commands,
-      };
-      setMessages((prev) => [...prev, botMsg]);
+      });
       saveActiveDealDecision({ key: 'studio_ai_decision', value: `${q} -> ${res.reply}`.slice(0, 240), source: 'studio', at: new Date().toISOString() });
       if (res.changed) {
         toast(`AI: ${res.actionsTaken[0]}`, 'success');
       }
+    } catch {
+      addReply({ text: 'Permintaan tidak dapat diproses. Coba pilih elemen di kanvas dan kirim ulang dengan instruksi yang lebih spesifik.' });
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   };
 
   const applyPreview = (msg: ChatMsg) => {
-    if (s.shareMode === 'view' || s.froyekSession.readOnly || applied.includes(msg.id)) return;
+    const current = useStore.getState();
+    if (current.shareMode === 'view' || current.froyekSession.readOnly || applied.includes(msg.id)) return;
+    if (Boolean(msg.archCommands?.length) !== (current.designDomain === 'architecture' && Boolean(current.houseScene))) return;
     if (msg.archCommands?.length) {
       const result = applyArchGatewayCommands(msg.archCommands, msg.archBaseRevision ?? -1, msg.archBaseGeometryHash ?? '');
       if (!result.ok) {
@@ -180,12 +214,10 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <div
-      className="fixed z-50 flex flex-col rounded-2xl overflow-hidden theme-transition"
+      className={`fixed right-4 z-50 flex flex-col rounded-2xl overflow-hidden theme-transition ${mobileDock}`}
       style={{
-        right: 16,
-        bottom: 44,
         width: 'min(390px, calc(100vw - 24px))',
-        height: 'min(540px, calc(100vh - 110px))',
+        height: 'min(540px, calc(100dvh - 150px - env(safe-area-inset-bottom)))',
         background: 'var(--bg-panel)',
         border: '1px solid var(--border)',
         boxShadow: 'var(--shadow-lg)',
@@ -205,19 +237,25 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
         <div className="min-w-0 flex-1">
           <div className="text-[13.5px] font-bold flex items-center gap-1.5" style={{ fontFamily: 'var(--font-heading)' }}>
             {isArch ? 'AI Co-pilot Arsitek' : 'AI Design Assistant'}
-            <span className="badge badge-ok" style={{ fontSize: 9.5, padding: '1px 6px' }}>LIVE</span>
+            {readOnly && <span className="badge" style={{ fontSize: 9.5, padding: '1px 6px' }}>Mode lihat</span>}
           </div>
           <div className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>
-            {isArch ? 'Edit denah, ruang, atap & optimasi RAB via AI' : 'Edit desain 3D & material lewat perintah chat'}
+            {readOnly ? 'Ringkasan proyek dan pilihan' : isArch ? 'Pratinjau perubahan denah, ruang dan atap' : 'Edit desain 3D dan material lewat chat'}
           </div>
         </div>
-        {(canUndo(s) || (isArch && s.archPast.length > 0)) && (
+        {messages.length > 1 && <button type="button" className="icon-btn" aria-label="Hapus riwayat chat" disabled={busy} onClick={() => { setMessages([WELCOME]); setApplied([]); }}><History size={14} /></button>}
+        {!readOnly && (canUndo(s) || (isArch && s.archPast.length > 0)) && (
           <button
             type="button"
             className="icon-btn"
             style={{ width: 28, height: 28 }}
             data-tip="Undo perubahan terakhir"
-            onClick={() => { s.undo(); toast('Undo perubahan terakhir', 'info'); }}
+            onClick={() => {
+              const current = useStore.getState();
+              if (current.shareMode === 'view' || current.froyekSession.readOnly) return;
+              current.undo();
+              toast('Undo perubahan terakhir', 'info');
+            }}
           >
             <RotateCcw size={14} />
           </button>
@@ -237,6 +275,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
             className="badge shrink-0 hover:opacity-85 transition-opacity"
             style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: 11, padding: '3px 8px' }}
             onClick={() => void sendPrompt(qp.prompt)}
+            disabled={busy}
           >
             {qp.label}
           </button>
@@ -244,7 +283,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
       </div>
 
       {/* Chat Messages */}
-      <div ref={listRef} className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 text-[12.5px]">
+      <div ref={listRef} role="log" aria-label="Riwayat percakapan" className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 text-[12.5px]">
         {messages.map((m) => (
           <div key={m.id} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
             <div
@@ -279,7 +318,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
                   {m.violations?.map((line) => (
                     <div key={line} className="text-[11px]" style={{ color: 'var(--danger, #b42318)' }}>{line}</div>
                   ))}
-                   {s.shareMode === 'view' || s.froyekSession.readOnly ? (
+                    {readOnly ? (
                      <div className="text-[11px]">Mode lihat tidak menerapkan perubahan.</div>
                    ) : (
                      <div className="flex gap-1.5">
@@ -306,7 +345,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
           <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
             {isArch ? 'Klik ruang/dinding/pintu/atap di 3D untuk konteks.' : 'Klik kabinet di kanvas untuk menjadikannya konteks.'}
           </span>
-        ) : chips.map((chip) => (
+        ) : chips.map((chip) => readOnly ? <span key={chip.id} className="badge">{chip.label}</span> : (
           <button
             key={chip.id}
             type="button"
@@ -334,11 +373,12 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
         <input
           className="input flex-1 text-[12.5px]"
           style={{ height: 36 }}
-          placeholder={isArch ? 'Perintah arsitek (mis: tambah lantai 2, ubah atap pelana)...' : 'Ketik perintah desain (mis: pasang cornice semua)...'}
+          aria-label="Pesan untuk Asisten AI"
+          placeholder={readOnly ? 'Minta ringkasan proyek…' : isArch ? 'Mis.: tambah lantai 2, ubah atap pelana…' : 'Mis.: pasang cornice semua…'}
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
-        {isArch && (
+        {isArch && !readOnly && (
           <button
             type="button"
             className={`btn btn-sm shrink-0 ${listening ? 'btn-primary' : 'btn-secondary'}`}
@@ -352,6 +392,7 @@ export function AiAssistant({ open, onClose }: { open: boolean; onClose: () => v
         <button
           type="submit"
           className="btn btn-primary btn-sm shrink-0"
+          aria-label="Kirim pesan"
           style={{ height: 36, padding: '0 12px' }}
           disabled={!input.trim() || busy}
         >

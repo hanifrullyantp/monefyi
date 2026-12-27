@@ -8,6 +8,18 @@ export const OVEN = { w: 440, h: 290, d: 320 };
 export const MICROWAVE = { w: 500, h: 300, d: 400 };
 export const MAGICCOM = { w: 300, h: 250, d: 320 };
 
+export function genAirFryer(m: MatSet): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'Air Fryer';
+  group.add(box(280, 320, 320, m.black, 0, 160, 0));
+  group.add(box(250, 200, 12, m.steel, 0, 111, 160));
+  group.add(box(30, 95, 30, m.chrome, 0, 114, 180));
+  const dial = cyl(22, 22, 12, m.chrome, 0, 266, 165, 20);
+  dial.rotation.x = Math.PI / 2;
+  group.add(dial);
+  return group;
+}
+
 /** Origin appliance: tengah-x, y bawah, z = bidang depan (body ke -z). */
 export function genOven(cache: MatCache, m: MatSet, w = OVEN.w, h = OVEN.h, d = OVEN.d): { group: THREE.Group; anim: Animatable | null } {
   const g = new THREE.Group();

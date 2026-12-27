@@ -166,9 +166,9 @@ export function saveFroyek3dFile(scene: HouseSceneV1, name?: string) {
   downloadBlob(`${sanitizeFilename(name ?? ensured.meta.projectName)}.froyek3d.json`, new Blob([json], { type: 'application/json' }));
 }
 
-export function saveInteroFile(data: ProjectData, name?: string) {
+export function saveInteroFile(data: ProjectData, name?: string, extension = '.intero') {
   const json = JSON.stringify(data, null, 2);
-  downloadBlob(`${sanitizeFilename(name ?? data.projectName)}.intero`, new Blob([json], { type: 'application/json' }));
+  downloadBlob(`${sanitizeFilename(name ?? data.projectName)}${extension}`, new Blob([json], { type: 'application/json' }));
 }
 
 export function normalizeProjectData(raw: unknown): ProjectData | null {
@@ -224,6 +224,9 @@ export function normalizeProjectData(raw: unknown): ProjectData | null {
     appearance: { ...DEFAULT_SETTINGS.appearance, ...((rawSettings.appearance as object) || {}) },
     production: { ...DEFAULT_SETTINGS.production, ...((rawSettings.production as object) || {}) },
   };
+  if (settings.countertop.finishType === undefined) settings.countertop.finishType = 'marble_granite';
+  if (settings.countertop.backsplashType === undefined) settings.countertop.backsplashType = 'ceramic';
+  if (settings.countertop.matchBacksplashToCountertop === undefined) settings.countertop.matchBacksplashToCountertop = false;
 
   const walls: Wall[] = rawWalls.map((w, idx) => {
     const wallObj = (w && typeof w === 'object') ? (w as Record<string, unknown>) : {};
@@ -302,6 +305,7 @@ export function normalizeProjectData(raw: unknown): ProjectData | null {
     cabinets,
     dimensions: Array.isArray(rec.dimensions) ? (rec.dimensions as ProjectData['dimensions']) : [],
     customComponents: Array.isArray(rec.customComponents) ? (rec.customComponents as ProjectData['customComponents']) : [],
+    materialCatalog: Array.isArray(rec.materialCatalog) ? (rec.materialCatalog as ProjectData['materialCatalog']) : [],
   };
 }
 
@@ -360,7 +364,7 @@ export function parseStudioDocument(raw: unknown, filename?: string): OpenedInte
   if (design.valid && design.compiledScene) {
     return { kind: 'house_scene', scene: design.compiledScene };
   }
-  if (looksFroyek3dName || isHouseSceneCandidate(unwrappedScene)) return null;
+  if (isHouseSceneCandidate(unwrappedScene) || (looksFroyek3dName && !Array.isArray(rec.cabinets))) return null;
 
   if (rec.kind === 'wizard') {
     const launch = parseEstimatorWizard(parsed);

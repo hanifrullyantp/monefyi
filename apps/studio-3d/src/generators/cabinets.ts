@@ -11,6 +11,8 @@ import {
   type CabinetMaterialProvider, type ParametricCabinetInput,
 } from './parametricCabinet';
 import type { CabinetDoorType } from '../architecture/contract';
+import { concreteOpening, concretePostX, upperNicheHeight } from '../lib/concreteExisting';
+import { genAirFryer, genMagicComTray, genMicrowave, genOven } from './appliances';
 
 export interface GenCtx { cache: MatCache; settings: ProjectSettings; items: Item[]; walls: Wall[] }
 
@@ -145,7 +147,7 @@ function buildAccessory(kind: Accessory, o: { w: number; h: number; d: number; m
 }
 
 /** Area pintu/laci di depan carcass. frontY0 = y bawah area depan, frontH = tinggi area. */
-function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, ctx: GenCtx, frontY0: number, frontH: number, opts: { drawers: number; doors: number; openShelf: boolean; accessories: boolean }) {
+function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, ctx: GenCtx, frontY0: number, frontH: number, opts: { drawers: number; doors: number; openShelf: boolean; accessories: boolean; inset?: boolean }) {
   const { w, d } = item.dims;
   const cfg = item.config;
   const hs = handleSpecFrom(item.materials, m.handle);
@@ -194,7 +196,7 @@ function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, 
     door.pivot.position.set(hingeX, frontY0 + GAP, zFront + T / 2);
     g.add(door.pivot); anims.push(door.anim);
   });
-  if (shelfNeeded && intH > 300) g.add(boxMin(w - 2 * T, T, d - 40, m.body, -w / 2 + T, frontY0 + intH / 2, -d / 2 + 10));
+  if (!opts.inset && shelfNeeded && intH > 300) g.add(boxMin(w - 2 * T, T, d - 40, m.body, -w / 2 + T, frontY0 + intH / 2, -d / 2 + 10));
 }
 
 export function genBase(item: Item, ctx: GenCtx): Built {
@@ -209,11 +211,34 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   const g = new THREE.Group();
   const anims: Animatable[] = [];
   const tk = cfg.toeKickHeight ?? ctx.settings.toeKick;
-  const ct = ctx.settings.countertop.thickness;
-  g.add(makeToeKick(w, d, tk, m.toe));
+  const ct = cfg.concrete_existing ? 0 : ctx.settings.countertop.thickness;
+  if (!cfg.concrete_existing) g.add(makeToeKick(w, d, tk, m.toe));
   const bodyH = h - tk;
 
-  if (item.type === 'dishwasher') {
+  if (cfg.concrete_existing) {
+    const opening = concreteOpening(item);
+    const concrete = ctx.cache.get('#A5A29B', { roughness: 0.86 });
+    const slabY = h - opening.slabMm;
+    if (item.type === 'sink_base') {
+      const holeW = Math.min(w - 160, 760), holeD = d - 240;
+      const edgeW = (w - holeW) / 2;
+      const front = (d - holeD) / 2 + 20, back = (d - holeD) / 2 - 20;
+      g.add(boxMin(edgeW, opening.slabMm, d, concrete, -w / 2, slabY, -d / 2));
+      g.add(boxMin(edgeW, opening.slabMm, d, concrete, holeW / 2, slabY, -d / 2));
+      g.add(boxMin(holeW, opening.slabMm, front, concrete, -holeW / 2, slabY, d / 2 - front));
+      g.add(boxMin(holeW, opening.slabMm, back, concrete, -holeW / 2, slabY, -d / 2));
+    } else g.add(boxMin(w, opening.slabMm, d, concrete, -w / 2, slabY, -d / 2));
+    for (const side of opening.postSides) {
+      if (opening.post > 0) g.add(boxMin(opening.post, opening.height, d, concrete, concretePostX(item, side, opening.post) - opening.post / 2, 0, -d / 2));
+    }
+    const inset = { ...item, dims: { w: opening.width, h: opening.height, d: opening.depth } };
+    const doors = cfg.doorCount ?? (item.type === 'drawer_base' ? 0 : opening.width > 500 ? 2 : 1);
+    const drawers = cfg.drawerCount ?? (item.type === 'drawer_base' ? 3 : item.type === 'cooktop_base' ? 1 : 0);
+    const insetGroup = new THREE.Group();
+    insetGroup.position.x = opening.offsetX;
+    g.add(insetGroup);
+    buildFront(insetGroup, anims, inset, m, ctx, 0, opening.height, { drawers: item.type === 'sink_base' ? 0 : drawers, doors, openShelf: false, accessories: false, inset: true });
+  } else if (item.type === 'dishwasher') {
     g.add(makeCarcass({ w, h: bodyH, d, body: m.steel, side: m.side, y: tk }));
     const pivot = new THREE.Group(); pivot.position.set(0, tk + GAP, d / 2 + T / 2);
     const panel = box(w - 2 * GAP, bodyH - 60, T, m.door, 0, (bodyH - 60) / 2, 0); panel.userData.isDoor = true; pivot.add(panel);
@@ -264,6 +289,17 @@ export function genBase(item: Item, ctx: GenCtx): Built {
     for (let i = 0; i < 4; i++) g.add(cyl(14, 14, 14, m.steel, -pw / 2 + 60 + i * 44, py + 11, pd / 2 - 35, 16));
   }
   // LED
+  if (cfg.countertopAppliance === 'magiccom') {
+    const appliance = genMagicComTray(ctx.cache, m, w - 20, d);
+    appliance.group.name = 'Magic Com';
+    appliance.group.position.set(0, h + ct, d / 2 - 20);
+    rebaseAnims([appliance.anim], appliance.group);
+    g.add(appliance.group); anims.push(appliance.anim);
+  } else if (cfg.countertopAppliance === 'air_fryer') {
+    const appliance = genAirFryer(m);
+    appliance.position.y = h + ct;
+    g.add(appliance);
+  }
   if (item.led.insideBase) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, h - T - 8, d / 2 - 60, 'down');
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   return { group: g, animatables: anims };
@@ -324,6 +360,17 @@ export function genWall(item: Item, ctx: GenCtx): Built {
       D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(D.pivot); anims.push(D.anim);
     }
   };
+  if (cfg.upperAppliance && h >= upperNicheHeight + 100) {
+    g.add(makeCarcass({ w, h: upperNicheHeight, d, body: m.body, side: m.side, top: false }));
+    const appliance = cfg.upperAppliance === 'oven' ? genOven(ctx.cache, m, Math.min(w - 2 * T, 440), 290, Math.min(d - 30, 320)) : genMicrowave(ctx.cache, m, Math.min(w - 2 * T, 500), 300, Math.min(d - 30, 400));
+    appliance.group.name = cfg.upperAppliance === 'oven' ? 'Oven' : 'Microwave';
+    appliance.group.position.set(0, T, d / 2 - 15);
+    g.add(appliance.group);
+    if (appliance.anim) anims.push(appliance.anim);
+    tier(upperNicheHeight, h - upperNicheHeight, false);
+    if (item.led.underCabinet) addLed(g, ctx.cache, item, w - 40, 0, -6, d / 2 - 50, 'down');
+    return { group: g, animatables: anims };
+  }
   tier(0, mainH, mainLift, d);
   if (upperH > 0) tier(mainH, bodyH - mainH, true, cfg.wallTier2DepthMm ?? d);
   addCornice(g, item, ctx, m, w, h, d);

@@ -54,7 +54,7 @@ export function genIsland(item: Item, ctx: GenCtx): Built {
   else g.add(boxMin(w - 2 * T, bodyH, T, m.door, -w / 2 + T, tk, -d / 2)); // panel belakang untuk area kaki
   const kneeOver = stools > 0 ? 250 : 0;
   const slabD = d + 2 * ct.overhang + kneeOver;
-  const slab = box(w + 2 * ct.overhang, ct.thickness, slabD, countertopMaterial(ctx.cache, ct.type, ct.color), 0, h + ct.thickness / 2, -kneeOver / 2);
+  const slab = box(w + 2 * ct.overhang, ct.thickness, slabD, countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl), 0, h + ct.thickness / 2, -kneeOver / 2);
   slab.userData.isCountertop = true; g.add(slab);
   for (let i = 0; i < stools; i++) {
     const x = stools === 1 ? 0 : -w / 2 + (w / (stools + 1)) * (i + 1);
@@ -74,7 +74,7 @@ export function genBar(item: Item, ctx: GenCtx): Built {
   const ct = ctx.settings.countertop;
   const supportD = d - overhang;
   const tk = ctx.settings.toeKick;
-  const stone = countertopMaterial(ctx.cache, ct.type, ct.color);
+  const stone = countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl);
   const frontZ = -d / 2 + supportD;
   // Penopang (panel kabinet) + toe kick. Sisi kiri-kanan ditutup granit sampai ujung overhang.
   const tkm = boxMin(w, tk, supportD - 50, m.toe, -w / 2, 0, -d / 2); g.add(tkm);

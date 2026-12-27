@@ -1,24 +1,25 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Box, Check, ChevronDown, ClipboardPaste, Copy, DoorOpen, Download, Eye, FileCode2, FilePlus2, FolderOpen, Grid3X3, HelpCircle, Image as ImageIcon, Keyboard, Layers, Lightbulb, LightbulbOff, Link2, LogOut, Maximize, Moon, Redo2, Save, Scissors, Search, Settings, Share2, Sparkles, SquareCheckBig, Sun, Sunset, Trash2, Undo2, Upload, User, Users, UsersRound, Wand2, BookOpen, Info, Ruler, Smartphone, Glasses, Camera, Factory, Hammer } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Box, Check, ChevronDown, ClipboardPaste, Copy, DoorOpen, Download, Eye, FileCode2, FilePlus2, FolderOpen, HelpCircle, Image as ImageIcon, Keyboard, Layers, Lightbulb, LightbulbOff, Link2, LogOut, Maximize, Moon, Redo2, Save, Scissors, Search, Settings, Share2, Sparkles, SquareCheckBig, Sun, Trash2, Undo2, Upload, User, UsersRound, Wand2, BookOpen, Info, Ruler, Smartphone, Glasses, Camera, Factory, Hammer } from 'lucide-react';
 import { canRedo, canUndo } from '../../projectdoc/session';
-import { useStore, wallHeightOf, backsplashHeightOf } from '../../store';
+import { useStore } from '../../store';
 import { createProjectShare } from '../../lib/share-link';
 import { clearSession, getSession } from '../../lib/account';
 import { SearchPalette } from '../Spotlight';
 import { ArchStudioControls } from '../architecture/ArchStudioBar';
+import { CanvasPreferences } from './CanvasPreferences';
 import { fileActions } from './file-actions';
 import { ProjectsDialog } from './ProjectsDialog';
-import { toast, Modal, Field, DragNumber, Kbd, Select, Toggle, ColorPicker } from '../ui';
-import { COUNTERTOP_TYPES, SHORTCUTS, countertopSwatch } from '../../lib/constants';
+import { ViewMenuActions } from './ViewControls';
+import { toast, Modal, Field, Kbd } from '../ui';
+import { SHORTCUTS } from '../../lib/constants';
 import { getStudioAppName, isFroyekStudioMode } from '../../lib/froyekBrand';
-import type { CountertopType } from '../../types';
 import { TeamCollaborationDialog } from './TeamCollaborationDialog';
 import { useXRCaps } from '../../xr/xr-manager';
 import { launchVR } from '../xr/launch';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
-import { downloadFroyek3dFile, encodeHouseSceneToHash, triggerFroyekSave } from '../../architecture/bridgeRuntime';
+import { encodeHouseSceneToHash, triggerFroyekSave } from '../../architecture/bridgeRuntime';
 
-function Menu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
+export function Menu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -29,23 +30,29 @@ function Menu({ label, children }: { label: string; children: (close: () => void
   return (
     <div ref={ref} className="relative">
       <button type="button" className={`btn btn-ghost btn-sm ${open ? 'active' : ''}`} data-tour={`menu-${label.toLowerCase()}`} style={open ? { background: 'var(--bg-hover)', color: 'var(--text-primary)' } : undefined} onClick={() => setOpen(!open)}>{label}</button>
-      {open && <div className="menu">{children(() => setOpen(false))}</div>}
+      {open && <div className="menu max-h-[70dvh] overflow-y-auto">{children(() => setOpen(false))}</div>}
     </div>
   );
 }
 function MI({ icon, label, kbd, onClick, danger, disabled }: { icon?: ReactNode; label: string; kbd?: string; onClick: () => void; danger?: boolean; disabled?: boolean }) {
-  return <button type="button" className={`menu-item ${danger ? 'danger' : ''}`} onClick={onClick} disabled={disabled} style={disabled ? { opacity: 0.4 } : undefined}>{icon ?? <span style={{ width: 15 }} />}<span>{label}</span>{kbd && <span className="kbd">{kbd}</span>}</button>;
+  return <button type="button" className={`menu-item ${danger ? 'danger' : ''}`} onClick={onClick} disabled={disabled} style={disabled ? { opacity: 0.4 } : undefined}>{icon ?? <span style={{ width: 15 }} />}<span>{label}</span>{kbd && <span className={`kbd${kbd === 'Shift+D' ? ' dimension-shortcut' : ''}`}>{kbd}</span>}</button>;
 }
 
 export { fileActions } from './file-actions';
 
-export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () => void; headless?: boolean }) {
+export function TopToolbar({ onBackToLanding, headless, layersOpen, onToggleLayers, onOpenTransform }: {
+  onBackToLanding: () => void;
+  headless?: boolean;
+  layersOpen: boolean;
+  onToggleLayers: () => void;
+  onOpenTransform: () => void;
+}) {
   const s = useStore();
   const [editingName, setEditingName] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
-  const readOnly = s.shareMode === 'view';
+  const readOnly = s.shareMode === 'view' || s.froyekSession.readOnly;
   const archDoorIds = s.designDomain === 'architecture' ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
   const archCabinetIds = s.designDomain === 'architecture' ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
   const anyDoorOpen = archDoorIds.some((id) => s.openArchIds.includes(id)) || archCabinetIds.some((id) => s.openCabinetIds.includes(id)) || (s.designDomain !== 'architecture' && s.openIds.length > 0);
@@ -76,6 +83,12 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
   const shell = isSimpleShellActive(s.uiMode);
   const caps = useXRCaps();
   const archFileRef = useRef<HTMLInputElement>(null);
+  const openTeam = useCallback(() => {
+    const { designDomain, houseScene } = useStore.getState();
+    if (designDomain !== 'architecture') setTeamOpen(true);
+    else if (houseScene) setShareOpen(true);
+    else toast('Belum ada proyek rumah untuk dibagikan.', 'info');
+  }, []);
 
   const onArchFileSelected = async (ev: React.ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0];
@@ -90,10 +103,10 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
   };
 
   useEffect(() => {
-    const open = () => setTeamOpen(true); const share = () => setShareOpen(true); const projects = () => setProjectsOpen(true);
-    window.addEventListener('intero:openTeam', open); window.addEventListener('intero:openShare', share); window.addEventListener('intero:openProjects', projects);
-    return () => { window.removeEventListener('intero:openTeam', open); window.removeEventListener('intero:openShare', share); window.removeEventListener('intero:openProjects', projects); };
-  }, []);
+    const share = () => setShareOpen(true); const projects = () => setProjectsOpen(true);
+    window.addEventListener('intero:openTeam', openTeam); window.addEventListener('intero:openShare', share); window.addEventListener('intero:openProjects', projects);
+    return () => { window.removeEventListener('intero:openTeam', openTeam); window.removeEventListener('intero:openShare', share); window.removeEventListener('intero:openProjects', projects); };
+  }, [openTeam]);
 
   return (
     <>
@@ -102,7 +115,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
         <span className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={16} /></span>
         <span className="font-bold text-[14px] hidden 2xl:inline whitespace-nowrap" style={{ fontFamily: 'var(--font-heading)' }}>{brandTitle}</span>
       </button>
-      {!shell && <div className="hidden md:flex items-center shrink-0">
+      <div className="hidden md:flex items-center shrink-0">
         <Menu label="File">{(close) => (<>
           <MI icon={<FilePlus2 size={15} />} label="Baru (Magic Generator)" kbd="Ctrl+N" disabled={readOnly} onClick={() => { close(); fileActions.newProject(); }} />
           <MI icon={<Wand2 size={15} />} label="Wizard Rumah 3D Arsitek…" disabled={readOnly} onClick={() => { close(); s.ui({ showHouseWizard: true }); }} />
@@ -112,18 +125,26 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Download size={15} />} label="Pasang MCP & Skill (Claude / Gemini)…" onClick={() => { close(); s.ui({ showMcpInstall: true }); }} />
           <MI icon={<Save size={15} />} label={froyekMode ? 'Simpan di perangkat' : 'Simpan ke akun & perangkat'} kbd="Ctrl+S" disabled={readOnly} onClick={() => { close(); fileActions.save(); }} />
           <MI icon={<Save size={15} />} label="Simpan sebagai…" kbd="Ctrl+Shift+S" disabled={readOnly} onClick={() => { close(); fileActions.save(true); }} />
-          {(s.designDomain !== 'architecture' || !froyekMode) && (
+          {(!isArch || (!froyekMode && !s.houseScene)) && (
             <MI icon={<Download size={15} />} label="Unduh file .intero" onClick={() => { close(); fileActions.download(); }} />
           )}
-          {s.houseScene && <MI icon={<FileCode2 size={15} />} label="Unduh file .froyek3d.json" onClick={() => { close(); if (s.houseScene) { downloadFroyek3dFile(s.houseScene); toast('File .froyek3d.json diunduh', 'success'); } }} />}
+          {(!isArch || s.houseScene) && <MI icon={<FileCode2 size={15} />} label="Unduh file .froyek3d.json" onClick={() => { close(); fileActions.download('froyek3d'); }} />}
           <MI icon={<Share2 size={15} />} label="Bagikan tautan" onClick={() => { close(); setShareOpen(true); }} />
+          <MI icon={<UsersRound size={15} />} label={isArch ? 'Kolaborasi Tim · Bagikan salinan' : 'Kolaborasi Tim · Sinkronisasi langsung'} disabled={isArch && !s.houseScene} onClick={() => { close(); openTeam(); }} />
           <div className="menu-sep" />
-          <MI icon={<ImageIcon size={15} />} label="Export PNG Resolusi Tinggi (HD)" onClick={() => { close(); void fileActions.export('png_hd'); }} />
-          <MI icon={<ImageIcon size={15} />} label="Export PNG" onClick={() => { close(); void fileActions.export('png'); }} />
-          <MI icon={<ImageIcon size={15} />} label="Export JPG" onClick={() => { close(); void fileActions.export('jpg'); }} />
-          <MI icon={<Box size={15} />} label="Export glTF (.glb)" onClick={() => { close(); void fileActions.export('glb'); }} />
-          <MI icon={<Download size={15} />} label="Export OBJ" onClick={() => { close(); fileActions.export('obj'); }} />
-          <MI icon={<Download size={15} />} label="Export ke SketchUp (OBJ)" onClick={() => { close(); fileActions.export('skp'); }} />
+          <details>
+            <summary className="menu-item cursor-pointer"><Download size={15} />Ekspor<ChevronDown size={14} className="ml-auto" /></summary>
+            <div className="pl-4">
+              <MI icon={<ImageIcon size={15} />} label="Export PNG Resolusi Tinggi (HD)" onClick={() => { close(); void fileActions.export('png_hd'); }} />
+              <MI icon={<ImageIcon size={15} />} label="Export PNG" onClick={() => { close(); void fileActions.export('png'); }} />
+              <MI icon={<ImageIcon size={15} />} label="Export JPG" onClick={() => { close(); void fileActions.export('jpg'); }} />
+              {!!s.houseScene?.levels.length && <MI icon={<FileCode2 size={15} />} label="Export SVG Blueprint" onClick={() => { close(); void fileActions.export('svg'); }} />}
+              <MI icon={<Box size={15} />} label="Export glTF (.glb)" onClick={() => { close(); void fileActions.export('glb'); }} />
+              <MI icon={<Download size={15} />} label="Export OBJ" onClick={() => { close(); void fileActions.export('obj'); }} />
+              <MI icon={<Download size={15} />} label="Export ke SketchUp (impor OBJ)" onClick={() => { close(); void fileActions.export('skp'); }} />
+            </div>
+          </details>
+          <MI icon={<Settings size={15} />} label="Pengaturan Kanvas & AI…" onClick={() => { close(); s.ui({ showPrefs: true }); }} />
         </>)}</Menu>
         <Menu label="Edit">{(close) => (<>
           <MI icon={<Undo2 size={15} />} label="Undo" kbd="Ctrl+Z" onClick={() => { close(); s.undo(); }} disabled={readOnly || !canUndo(s)} />
@@ -134,17 +155,12 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<ClipboardPaste size={15} />} label="Paste" kbd="Ctrl+V" onClick={() => { close(); s.paste(); }} disabled={readOnly || !s.clipboard.length} />
           <MI icon={<Trash2 size={15} />} label="Delete" kbd="Del" onClick={() => { close(); s.removeItems(s.selectedIds); }} disabled={readOnly || !hasSel} />
           <MI icon={<SquareCheckBig size={15} />} label="Select All" kbd="Ctrl+A" disabled={readOnly} onClick={() => { close(); s.selectAll(); }} />
-          <div className="menu-sep" />
-          <MI icon={<Settings size={15} />} label="Preferences…" onClick={() => { close(); s.ui({ showPrefs: true }); }} />
         </>)}</Menu>
         <Menu label="Lihat">{(close) => (<>
-          <MI icon={<Layers size={15} />} label={`${s.showLayers ? 'Sembunyikan' : 'Tampilkan'} Layers Panel`} kbd="L" onClick={() => { close(); s.ui({ showLayers: !s.showLayers }); }} />
-          <MI icon={<Grid3X3 size={15} />} label={`${s.showGrid ? 'Sembunyikan' : 'Tampilkan'} Grid`} onClick={() => { close(); s.ui({ showGrid: !s.showGrid }); }} />
-          <MI icon={<Sunset size={15} />} label={`${s.showShadows ? 'Matikan' : 'Nyalakan'} Shadows`} onClick={() => { close(); s.ui({ showShadows: !s.showShadows }); }} />
-          <MI icon={<Eye size={15} />} label={`X-Ray ${s.xray ? 'Off' : 'On'}`} onClick={() => { close(); s.ui({ xray: !s.xray }); }} />
-          <MI icon={<Box size={15} />} label={`Explode View ${s.explode ? 'Off' : 'On'}`} onClick={() => { close(); s.ui({ explode: !s.explode }); }} />
+          <ViewMenuActions close={close} />
           <div className="menu-sep" />
-          <MI icon={<Users size={15} />} label={`${s.showPeople ? 'Sembunyikan' : 'Tampilkan'} Orang (animasi)`} onClick={() => { close(); s.setShowPeople(!s.showPeople); }} />
+          <MI icon={<Layers size={15} />} label="Panel Ukuran & Posisi" kbd="I" disabled={readOnly} onClick={() => { close(); onOpenTransform(); }} />
+          <MI icon={<Layers size={15} />} label={`${layersOpen ? 'Sembunyikan' : 'Tampilkan'} Layers Panel`} kbd="L" disabled={readOnly} onClick={() => { close(); onToggleLayers(); }} />
           <div className="menu-sep" />
           <MI icon={<Maximize size={15} />} label="Fullscreen" onClick={() => { close(); fullscreen(); }} />
         </>)}</Menu>
@@ -153,7 +169,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Camera size={15} />} label="Foto Ruangan + Furnitur" onClick={() => { close(); s.ui({ showPhoto: true }); }} />
           <MI icon={<Glasses size={15} />} label="VR Mode" kbd="Ctrl+Shift+V" disabled={!caps.vr} onClick={() => { close(); void launchVR(); }} />
           <div className="menu-sep" />
-          <MI icon={<Ruler size={15} />} label="Panel Dimensi" kbd="Shift+D" onClick={() => { close(); s.setDim({ showDimensions: true }); s.ui({ showDimPanel: !s.showDimPanel }); }} />
+          <MI icon={<Ruler size={15} />} label="Panel Dimensi" kbd={isArch ? undefined : 'Shift+D'} onClick={() => { close(); s.setDim({ showDimensions: true }); s.ui({ showDimPanel: !s.showDimPanel }); }} />
           <MI icon={<Hammer size={15} />} label="Mode Desain" onClick={() => { close(); s.setAppMode('design'); }} />
           <MI icon={<Factory size={15} />} label="Mode Produksi + HPP" kbd="Ctrl+Shift+P" onClick={() => { close(); s.setAppMode('production'); }} />
           <MI icon={<Settings size={15} />} label="Daftar Harga Material" onClick={() => { close(); s.ui({ showPriceList: true }); }} />
@@ -164,7 +180,7 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
           <MI icon={<Wand2 size={15} />} label="Magic Layout Wizard" disabled={readOnly} onClick={() => { close(); s.ui({ showWizard: true }); }} />
           <MI icon={<Info size={15} />} label={`Tentang ${brandTitle}`} onClick={() => { close(); s.ui({ showAbout: true }); }} />
         </>)}</Menu>
-      </div>}
+      </div>
       {!shell && <div className="hidden min-[1360px]:flex items-center gap-1 pl-1 shrink-0" data-testid="arch-contextual-group"><ArchStudioControls /></div>}
       <div className="flex-1 min-w-0" />
       <div className={`${isArch ? 'hidden lg:flex' : 'hidden 2xl:flex'} items-center gap-1 min-w-0`}>
@@ -218,18 +234,14 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
             {anyDoorOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </span>
         </button>
-        {!shell && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
+        {s.appMode === 'production' && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
         {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'max-2xl:hidden!'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}
         <button type="button" className={`btn btn-sm ${s.showAiChat ? 'pill-active' : 'btn-secondary'}`} data-tip="Edit Desain via AI Chat Assistant" onClick={() => s.ui({ showAiChat: !s.showAiChat })}><Sparkles size={15} /><span className={isArch ? 'hidden min-[1700px]:inline' : 'hidden 2xl:inline'}>AI Edit</span></button>
         <button type="button" className={`btn btn-sm ${s.showRenderAi ? 'pill-active' : 'btn-secondary'}`} data-tip={isArch ? 'Pratinjau Render Arsitektur 3D' : 'Render realistis dari geometri dapur'} onClick={() => s.ui({ showRenderAi: !s.showRenderAi })}><Camera size={15} /><span className={isArch ? 'hidden min-[1700px]:inline' : 'hidden 2xl:inline'}>Render AI</span></button>
-        {!shell && !isArch && <button type="button" className={`icon-btn max-xl:hidden! ${s.showDimensions ? 'active' : ''}`} data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /></button>}
+        {!shell && !isArch && <button type="button" className={`btn btn-sm max-xl:hidden! ${s.showDimensions ? 'pill-active' : 'btn-secondary'}`} aria-label="Dimensi" aria-keyshortcuts="Shift+D" data-tip="Dimensi (Shift+D)" onClick={() => { s.setDim({ showDimensions: !s.showDimensions }); s.ui({ showDimPanel: !s.showDimensions }); }}><Ruler size={17} /><span className="hidden 2xl:inline"><Kbd>Shift+D</Kbd></span></button>}
         {!shell && <button type="button" className="icon-btn max-2xl:hidden!" data-tip="Cari fitur (/)" onClick={() => s.ui({ showSearch: true })}><Search size={17} /></button>}
         {!shell && <button type="button" className="icon-btn" data-tour="share-btn" data-tip="Bagikan tautan desain 3D" onClick={() => setShareOpen(true)}><Share2 size={17} /></button>}
-        {!shell && !isArch && <button type="button" className="icon-btn max-xl:hidden!" data-tip="Kolaborasi tim langsung" onClick={() => setTeamOpen(true)}><UsersRound size={17} /></button>}
-        <div className={`seg ${shell ? 'inline-flex' : 'hidden lg:inline-flex'}`} title="Mode UI (Ctrl+Shift+U)">
-          <button type="button" className={s.uiMode === 'simple' ? 'pill-active' : ''} onClick={() => s.setUiMode('simple')}>{isArch ? 'Mudah' : 'Simple'}</button>
-          <button type="button" className={s.uiMode === 'advanced' ? 'pill-active' : ''} onClick={() => s.setUiMode('advanced')}>{isArch ? 'Arsitek Pro' : 'Advanced'}</button>
-        </div>
+        {!shell && !isArch && <button type="button" className="icon-btn max-xl:hidden!" aria-label="Kolaborasi Tim" data-tip="Kolaborasi Tim · Sinkronisasi langsung" onClick={openTeam}><UsersRound size={17} /></button>}
         <button type="button" className="icon-btn" data-tip={s.theme === 'light' ? 'Dark theme (Ctrl+Shift+T)' : 'Light theme (Ctrl+Shift+T)'} onClick={() => s.setTheme(s.theme === 'light' ? 'dark' : 'light')}>{s.theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}</button>
         <div className="relative">
           <button type="button" className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-full hover:bg-[var(--bg-hover)]" onClick={() => setUserMenu(!userMenu)}>
@@ -257,9 +269,9 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
       </div>
     </header>}
       {s.showSearch && <SearchPalette onClose={() => s.ui({ showSearch: false })} />}
-      {shareOpen && <ShareDialog onClose={() => setShareOpen(false)} onTeam={() => { setShareOpen(false); setTeamOpen(true); }} />}
+      {shareOpen && <ShareDialog isArch={isArch} onClose={() => setShareOpen(false)} onTeam={() => { setShareOpen(false); setTeamOpen(true); }} />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} />}
-      {teamOpen && <TeamCollaborationDialog onClose={() => setTeamOpen(false)} />}
+      {teamOpen && !isArch && <TeamCollaborationDialog onClose={() => setTeamOpen(false)} />}
       {s.showPrefs && <PrefsModal onClose={() => s.ui({ showPrefs: false })} />}
       {s.showShortcuts && <ShortcutsModal onClose={() => s.ui({ showShortcuts: false })} />}
       {s.showAbout && <AboutModal onClose={() => s.ui({ showAbout: false })} />}
@@ -275,37 +287,11 @@ export function TopToolbar({ onBackToLanding, headless }: { onBackToLanding: () 
 }
 
 function PrefsModal({ onClose }: { onClose: () => void }) {
-  const s = useStore();
-  const ct = s.settings.countertop;
   return (
     <Modal onClose={onClose} width={560}>
       <div className="p-6 flex flex-col gap-5">
-        <div className="flex items-center justify-between"><h3 className="text-[18px] font-bold">Preferences</h3><button className="icon-btn" onClick={onClose}><span className="sr-only">Tutup</span>×</button></div>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Tinggi Total Kabinet (global)"><DragNumber value={s.settings.globalCabinetHeight} min={1800} max={3200} step={10} onDragStart={s.pushHistory} onChange={(v, c) => { if (c) s.setGlobalHeight(v); }} /></Field>
-          <Field label="Tinggi wall cabinet (otomatis)"><div className="input flex items-center mono" style={{ opacity: 0.8 }}>{wallHeightOf(s.settings)} mm</div></Field>
-          <Field label="Tinggi base cabinet"><DragNumber value={s.settings.baseHeight} min={700} max={1000} onChange={(v, c) => { if (c) s.setSettings({ baseHeight: v }); }} /></Field>
-          <Field label="Gap base–wall"><DragNumber value={s.settings.wallGap} min={400} max={700} onChange={(v, c) => { if (c) s.setSettings({ wallGap: v }); }} /></Field>
-          <Field label="Toe kick"><DragNumber value={s.settings.toeKick} min={60} max={150} onChange={(v, c) => { if (c) s.setSettings({ toeKick: v }); }} /></Field>
-          <Field label="Kedalaman wall cabinet"><DragNumber value={s.settings.wallDepth} min={280} max={400} onChange={(v, c) => { if (c) s.setSettings({ wallDepth: v }); }} /></Field>
-          <Field label="Snap grid gizmo"><Select value={String(s.snapSize)} onChange={(v) => s.ui({ snapSize: +v })} options={[{ value: '1', label: '1 mm' }, { value: '5', label: '5 mm' }, { value: '10', label: '10 mm' }, { value: '50', label: '50 mm' }]} /></Field>
-        </div>
-        <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Tinggi total mengatur semua kabinet: base tetap 850 mm, wall cabinet menyesuaikan ke atas, tall cabinet = tinggi total, kulkas tetap — filler di atasnya yang berubah.</p>
-        <div className="section" style={{ borderTop: '1px solid var(--border)' }}>
-          <div className="pt-4 flex flex-col gap-3">
-            <span className="panel-title">Countertop Default</span>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Jenis"><Select value={ct.type} onChange={(v) => s.setCountertop({ type: v as CountertopType, color: null })} options={(Object.keys(COUNTERTOP_TYPES) as CountertopType[]).map((k) => ({ value: k, label: COUNTERTOP_TYPES[k].name }))} /></Field>
-              <ColorPicker label="Warna top table" value={countertopSwatch(ct.type, ct.color)} onChange={(hex, c) => { if (c) s.setCountertop({ color: hex }); }} />
-              <Field label="Tebal"><DragNumber value={ct.thickness} min={12} max={60} onChange={(v, c) => { if (c) s.setCountertop({ thickness: v }); }} /></Field>
-              <Field label="Overhang depan"><DragNumber value={ct.overhang} min={0} max={60} onChange={(v, c) => { if (c) s.setCountertop({ overhang: v }); }} /></Field>
-              <Field label="Tinggi backsplash"><DragNumber value={ct.backsplashAuto ? backsplashHeightOf(s.settings) : ct.backsplashHeight} min={0} max={700} disabled={ct.backsplashAuto} onChange={(v, c) => { if (c) s.setCountertop({ backsplashHeight: v }); }} /></Field>
-            </div>
-            <Toggle checked={ct.backsplash} onChange={(v) => s.setCountertop({ backsplash: v })} label="Backsplash subway tile" />
-            <Toggle checked={ct.backsplashAuto} onChange={(v) => s.setCountertop({ backsplashAuto: v })} label="Tinggi backsplash mengikuti dasar kabinet atas" hint={`Otomatis ${backsplashHeightOf(s.settings)} mm`} />
-            <ColorPicker label="Warna backsplash" value={ct.backsplashColor} onChange={(hex, c) => { if (c) s.setCountertop({ backsplashColor: hex }); }} />
-          </div>
-        </div>
+        <div className="flex items-center justify-between"><h3 className="text-[18px] font-bold">Pengaturan Kanvas &amp; AI</h3><button className="icon-btn" onClick={onClose}><span className="sr-only">Tutup</span>×</button></div>
+        <CanvasPreferences onClose={onClose} />
         <div className="flex justify-end"><button className="btn btn-primary" onClick={onClose}>Selesai</button></div>
       </div>
     </Modal>
@@ -333,20 +319,30 @@ function ShortcutsModal({ onClose }: { onClose: () => void }) {
 
 function AboutModal({ onClose }: { onClose: () => void }) {
   const brandTitle = getStudioAppName();
-  const steps = ['Mulai dari Magic Generator (File > Baru): pilih bentuk dapur, posisi sink/kompor/kulkas (cm dari sudut), lalu material.', 'Tambah komponen dari Panel Komponen (ikon kotak di toolbar kiri) — cukup klik, komponen menempel otomatis ke dinding terdekat.', 'Pilih objek lalu atur di Properties: dimensi, posisi (drag angka seperti After Effects), material & warna, aksesoris per pintu, LED.', 'Tool Move (M) menampilkan gizmo XYZ; drag untuk geser, snap 10 mm (Shift = 1 mm).', 'Layers Panel: drag-drop urutan kabinet → posisi 3D otomatis tersusun ulang tanpa gap.', 'Tombol Open: buka semua pintu, laci, rak tarik & lazy susan sekaligus. Simpan proyek sebagai file .froyek3d.json atau .intero.'];
+  const isArch = useStore((s) => s.designDomain === 'architecture');
+  const steps = isArch ? [
+    'Mulai dari File → Wizard Rumah 3D Arsitek untuk membuat denah, atau buka berkas .froyek3d.json yang ada.',
+    'Gunakan menu Lihat untuk beralih antara orbit 3D, denah, tampak samping, dan Walkthrough. Sembunyikan atap untuk melihat isi rumah.',
+    'Simpan salinan lewat File → Unduh file .froyek3d.json. Gunakan Export → SVG Blueprint untuk denah lantai aktif.',
+  ] : [
+    'Mulai dari File → Baru (Magic Generator). Pilih bentuk dapur, posisi sink, kompor, kulkas, dan material.',
+    'Tambahkan komponen lewat Panel Komponen. Pilih objek untuk mengatur ukuran, posisi, dan material di panel properti.',
+    'Gunakan menu Lihat untuk berpindah kamera dan tombol Buka Pintu untuk memeriksa pintu, laci, serta rak tarik.',
+    'Simpan salinan lewat File → Unduh file .intero, atau gunakan File → Export untuk gambar dan model 3D.',
+  ];
   return (
     <Modal onClose={onClose} width={560}>
       <div className="p-6 flex flex-col gap-4">
         <div className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Box size={20} /></span><div><h3 className="text-[18px] font-bold">{brandTitle}</h3><p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Studio Arsitek Rumah &amp; Kabinet 3D parametrik · versi 1.0 · offline-first PWA</p></div></div>
         <ol className="flex flex-col gap-2 text-[13px]">{steps.map((t, i) => <li key={i} className="flex gap-3"><span className="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold" style={{ background: 'var(--brand-primary-soft)', color: 'var(--brand-primary)' }}>{i + 1}</span><span>{t}</span></li>)}</ol>
-        <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Semua data tersimpan lokal (IndexedDB & file .intero). Tidak ada backend, tidak ada upload.</p>
+        <p className="text-[12px]" style={{ color: 'var(--text-tertiary)' }}>{isArch ? 'Tautan arsitektur membuka salinan proyek. Perubahan penerima tidak tersinkron ke proyek asal.' : 'Proyek interior dapat disimpan di perangkat. Kolaborasi Tim menyinkronkan proyek interior antarbrowser.'}</p>
         <div className="flex justify-end"><button className="btn btn-primary" onClick={onClose}>Mengerti</button></div>
       </div>
     </Modal>
   );
 }
 
-function ShareDialog({ onClose, onTeam }: { onClose: () => void; onTeam: () => void }) {
+function ShareDialog({ isArch, onClose, onTeam }: { isArch: boolean; onClose: () => void; onTeam: () => void }) {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
@@ -357,9 +353,14 @@ function ShareDialog({ onClose, onTeam }: { onClose: () => void; onTeam: () => v
     let cancel = false;
     const st = useStore.getState();
     setBusy(true); setErr(''); setLink(''); setCopied(false);
-    if (st.designDomain === 'architecture' && st.houseScene) {
+    if (isArch) {
+      if (!st.houseScene) {
+        setErr('Belum ada proyek rumah untuk dibagikan.');
+        setBusy(false);
+        return;
+      }
       const hash = encodeHouseSceneToHash(st.houseScene);
-      const url = `${window.location.origin}/?${mode === 'view' ? 'mode=view&' : ''}#arch=${hash}`;
+      const url = `${window.location.origin}/${mode === 'view' ? '?mode=view' : ''}#arch=${hash}`;
       setLink(url);
       setBusy(false);
       return;
@@ -369,7 +370,7 @@ function ShareDialog({ onClose, onTeam }: { onClose: () => void; onTeam: () => v
       .catch((e: Error) => { if (!cancel) setErr(e.message || 'Gagal membuat tautan'); })
       .finally(() => { if (!cancel) setBusy(false); });
     return () => { cancel = true; };
-  }, [mode]);
+  }, [isArch, mode]);
   const copy = async () => {
     if (!link) return;
     try { await navigator.clipboard.writeText(link); }
@@ -385,12 +386,12 @@ function ShareDialog({ onClose, onTeam }: { onClose: () => void; onTeam: () => v
         <h3 className="text-[17px] font-bold flex items-center gap-2"><Share2 size={19} style={{ color: 'var(--brand-primary)' }} />Bagikan Proyek via Tautan</h3>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="tile p-3 flex flex-col gap-1" style={mode === 'view' ? { borderColor: 'var(--brand-primary)', background: 'var(--bg-selected)' } : undefined} onClick={() => setMode('view')}>
-            <span className="flex items-center gap-2 text-[13px] font-bold"><Eye size={15} />Lihat saja</span>
-            <span className="text-[11px] text-left" style={{ color: 'var(--text-secondary)' }}>Penerima hanya bisa melihat & orbit. Tombol edit dinonaktifkan.</span>
+          <span className="flex items-center gap-2 text-[13px] font-bold"><Eye size={15} />{isArch ? 'Lihat salinan' : 'Lihat saja'}</span>
+          <span className="text-[11px] text-left" style={{ color: 'var(--text-secondary)' }}>{isArch ? 'Penerima membuka salinan dalam mode lihat saja.' : 'Penerima hanya bisa melihat & orbit. Tombol edit dinonaktifkan.'}</span>
           </button>
           <button type="button" className="tile p-3 flex flex-col gap-1" style={mode === 'edit' ? { borderColor: 'var(--brand-primary)', background: 'var(--bg-selected)' } : undefined} onClick={() => setMode('edit')}>
-            <span className="flex items-center gap-2 text-[13px] font-bold"><Link2 size={15} />Bisa edit</span>
-            <span className="text-[11px] text-left" style={{ color: 'var(--text-secondary)' }}>Penerima bisa mengedit. Hasilnya tersimpan ke cloud dan terlihat di tautan lihat.</span>
+            <span className="flex items-center gap-2 text-[13px] font-bold"><Link2 size={15} />{isArch ? 'Edit salinan' : 'Bisa edit'}</span>
+            <span className="text-[11px] text-left" style={{ color: 'var(--text-secondary)' }}>{isArch ? 'Penerima bisa mengedit salinan di perangkatnya.' : 'Penerima bisa mengedit. Hasilnya tersimpan ke cloud dan terlihat di tautan lihat.'}</span>
           </button>
         </div>
         <Field label="Tautan berbagi">
@@ -399,8 +400,8 @@ function ShareDialog({ onClose, onTeam }: { onClose: () => void; onTeam: () => v
             <button className="btn btn-primary btn-sm shrink-0" style={{ height: 32 }} disabled={!link || busy} onClick={copy}>{copied ? <Check size={14} /> : null}{copied ? 'Disalin' : 'Salin Link'}</button>
           </div>
         </Field>
-        {err ? <p className="text-[12px]" style={{ color: 'var(--danger)' }}>{err}</p> : <p className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>Tautan lihat dan tautan edit memakai dokumen yang sama. Kalau Anda masuk, simpanan ikut ke akun dan bisa dibuka di perangkat lain.</p>}
-        <div className="flex items-center gap-2"><button className="btn btn-secondary" onClick={onTeam}><UsersRound size={14} />Kolaborasi tim langsung</button><div className="flex-1" /><button className="btn btn-secondary" onClick={onClose}>Tutup</button></div>
+        {err ? <p className="text-[12px]" style={{ color: 'var(--danger)' }}>{err}</p> : <p className="text-[11.5px]" style={{ color: 'var(--text-tertiary)' }}>{isArch ? 'Tautan berisi salinan kondisi rumah saat tautan dibuat. Perubahan berikutnya tidak tersinkron antarpengguna.' : 'Tautan lihat dan tautan edit memakai dokumen yang sama. Kalau Anda masuk, simpanan ikut ke akun dan bisa dibuka di perangkat lain.'}</p>}
+        <div className="flex items-center gap-2">{!isArch && <button className="btn btn-secondary" onClick={onTeam}><UsersRound size={14} />Kolaborasi Tim · Sinkronisasi langsung</button>}<div className="flex-1" /><button className="btn btn-secondary" onClick={onClose}>Tutup</button></div>
       </div>
     </Modal>
   );

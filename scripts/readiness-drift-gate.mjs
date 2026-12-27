@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LEDGER_REL = 'data/readiness/froyek-readiness.json';
+const REPORT_COMMAND = 'node scripts/dev-admin-report.mjs --stdin';
 
 function git(args) {
   return execFileSync('git', args, {
@@ -81,6 +82,11 @@ const APP_CODE_PREFIXES = [
   'intero/',
   'agent-core/src/',
 ];
+const REQUIRED_TRACK_E_ARTIFACTS = [
+  'data/readiness/froyek-feature-tree.json',
+  'data/readiness/froyek-readiness.json',
+  'data/readiness/dev-admin-report.json',
+];
 
 function isIgnored(file) {
   if (IGNORE_PREFIXES.some((p) => file.startsWith(p))) return true;
@@ -103,7 +109,7 @@ const previousKeys = new Set(
   ((baseLedger && baseLedger.changelog) || []).map((e) => `${e.date}|${e.moduleCode}|${e.summary}`),
 );
 const newEntries = args.files
-  ? (ledger.changelog || []).slice(-5)
+  ? (ledger.changelog || []).slice(0, 5)
   : (ledger.changelog || []).filter((e) => !previousKeys.has(`${e.date}|${e.moduleCode}|${e.summary}`));
 const newEntryModules = new Set(newEntries.map((e) => e.moduleCode));
 
@@ -111,6 +117,15 @@ const changedFiles = collectChangedFiles().filter((f) => !isIgnored(f));
 if (changedFiles.length === 0) {
   console.log('READINESS_DRIFT_OK: tidak ada perubahan kode aplikasi yang perlu dicatat.');
   process.exit(0);
+}
+
+const allChangedFiles = collectChangedFiles();
+const requiredMissing = REQUIRED_TRACK_E_ARTIFACTS.filter((file) => !allChangedFiles.includes(file));
+if (requiredMissing.length > 0) {
+  console.error('READINESS DRIFT GAGAL: perubahan kode aplikasi memerlukan update feature-tree, readiness ledger, dan dev-admin-report.');
+  for (const file of requiredMissing) console.error(`- Artefak wajib belum berubah: ${file}`);
+  console.error(`\nJalankan: ${REPORT_COMMAND}`);
+  process.exit(1);
 }
 
 function modulesForFile(file) {
@@ -149,7 +164,7 @@ if (newEntries.length === 0 || uncovered.length > 0) {
     console.error('- File kode di luar repoPaths modul:');
     for (const f of unmapped.slice(0, 8)) console.error(`    • ${f}`);
   }
-  console.error('\nPerbaiki: tambahkan entri { "date": "YYYY-MM-DD", "moduleCode": "<kode modul>", "agent": "...", "summary": "...", "scoreAfter": N } ke changelog[] lalu jalankan `node scripts/sync-readiness.mjs`.');
+   console.error(`\nPerbaiki dengan: ${REPORT_COMMAND}`);
   process.exit(1);
 }
 

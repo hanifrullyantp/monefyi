@@ -5,6 +5,7 @@ import { allocateItemId, itemKindSchema, projectDocSchema, type ProjectDoc } fro
 import { parseFroyekDesignV3, type FroyekDesignV3 } from '../design/froyekDesignV3';
 import { archCommandSchema, applyArchCommands, type ArchCommand } from '../architecture/commands';
 import { houseSceneV1Schema, type HouseSceneV1 } from '../architecture/contract';
+import { modelPresetSchema, parseModelPreset, type ModelPreset } from '../lib/designPreset';
 
 export type AiTier = 'T0' | 'T1' | 'T2' | 'T3';
 
@@ -417,6 +418,34 @@ export interface AiHttpResult {
   log?: { tier: AiTier; model: string | null; utterance: string; commandCount: number; ok: boolean };
 }
 
+const LOCAL_PRESET: ModelPreset = {
+  name: 'Preset Dapur Froyek', desc: 'Preset lokal tervalidasi', doorMaterial: 'HPL', doorColor: '#C9A97A',
+  bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'quartz_white', handleType: 'bar', handleColor: '#1A1A1A', led: true, arrangement: 'balanced',
+};
+
+function localKitchenPreset(utterance: string): ModelPreset {
+  const text = utterance.toLowerCase();
+  const preset = { ...LOCAL_PRESET };
+  if (/modern|minimal/.test(text)) Object.assign(preset, { name: 'Modern Minimalis', doorMaterial: 'Duco', doorColor: '#F2F2F0', bodyFollowsDoor: true, bodyColor: '#F2F2F0', countertop: 'granit_hitam', handleType: 'gola', arrangement: 'drawers' });
+  else if (/classic|klasik/.test(text)) Object.assign(preset, { name: 'Classic', doorMaterial: 'Solid Wood', doorColor: '#7B5B4A', bodyFollowsDoor: true, bodyColor: '#7B5B4A', countertop: 'marble_putih', handleType: 'knob', handleColor: '#B5A642', led: false, arrangement: 'doors' });
+  else if (/industrial/.test(text)) Object.assign(preset, { name: 'Industrial', doorMaterial: 'ACP', doorColor: '#3B3F45', bodyFollowsDoor: true, bodyColor: '#3B3F45', countertop: 'butcher_block', handleColor: '#BDBDBD' });
+  else if (/japandi/.test(text)) Object.assign(preset, { name: 'Japandi', doorColor: '#B98B5A', bodyColor: '#F3EBDD', countertop: 'solid_surface', handleType: 'push' });
+  return parseModelPreset(preset);
+}
+
+async function kitchenPresetFromGateway(utterance: string, ctx: AiGatewayEnv): Promise<{ preset: ModelPreset; model: string | null }> {
+  if (!ctx.apiKey || ctx.killed) return { preset: localKitchenPreset(utterance), model: null };
+  try {
+    const fetchImpl = ctx.fetchImpl ?? fetch;
+    const response = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${ctx.apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: ctx.models.T1, temperature: 0, max_tokens: ctx.maxTokens ?? 500, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Kembalikan JSON saja yang cocok dengan schema ModelPreset: name, desc, doorMaterial, doorColor, bodyFollowsDoor, bodyColor, countertop, handleType, handleColor, led, arrangement.' }, { role: 'user', content: utterance }] }) });
+    if (!response.ok) throw new Error('model response error');
+    const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
+    const content = payload.choices?.[0]?.message?.content;
+    if (typeof content !== 'string') throw new Error('model content invalid');
+    return { preset: parseModelPreset(JSON.parse(content)), model: ctx.models.T1 };
+  } catch { return { preset: localKitchenPreset(utterance), model: null }; }
+}
+
 export async function handleAiBody(body: unknown, ctx: AiGatewayEnv & { ip: string; now?: number }): Promise<AiHttpResult> {
   const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
   const utterance = typeof record.utterance === 'string' ? record.utterance.trim() : '';
@@ -428,6 +457,10 @@ export async function handleAiBody(body: unknown, ctx: AiGatewayEnv & { ip: stri
     const selectedIds = Array.isArray(record.selectedIds) ? record.selectedIds.filter((id): id is string => typeof id === 'string').slice(0, 50) : [];
     const result = await runArchAiGateway(utterance, scene.data, selectedIds, ctx);
     return { status: 200, body: result, log: { tier: result.tier, model: result.model, utterance: utterance.slice(0, 500), commandCount: result.archCommands?.length ?? 0, ok: result.preview.violations.length === 0 } };
+  }
+  if (record.domain === 'kitchen_preset') {
+    const result = await kitchenPresetFromGateway(utterance, ctx);
+    return { status: 200, body: { preset: modelPresetSchema.parse(result.preset) } as never };
   }
   const parsed = projectDocSchema.safeParse(record.doc);
   if (!parsed.success) return { status: 400, body: { error: 'Dokumen proyek tidak valid.' } };

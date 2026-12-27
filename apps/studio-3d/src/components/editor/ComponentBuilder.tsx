@@ -10,6 +10,7 @@ import { putMyComponent } from '../../lib/persistence';
 import { ColorPicker, DragNumber, Field, Modal, Select, toast } from '../ui';
 import { downloadBlob, uid } from '../../lib/utils';
 import { LIBRARY_CATEGORIES } from '../../lib/constants';
+import { promptDimensions } from '../../lib/startupPrompt';
 
 const TEMPLATES: Record<string, CustomShape[]> = {
   dish_rack: [
@@ -63,16 +64,18 @@ function Preview({ shapes }: { shapes: CustomShape[] }) {
   return <div ref={ref} className="w-full h-full rounded-xl overflow-hidden" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }} />;
 }
 
-export function ComponentBuilder({ onClose }: { onClose: () => void }) {
+export function ComponentBuilder({ onClose, prompt = '' }: { onClose: () => void; prompt?: string }) {
   const s = useStore();
   const [tab, setTab] = useState<'design' | 'params' | 'anim' | 'meta'>('design');
   const [shapes, setShapes] = useState<CustomShape[]>(() => {
     const conv = (window as unknown as { __interoConvert?: Item }).__interoConvert;
     if (conv) { (window as unknown as { __interoConvert?: Item }).__interoConvert = undefined; return [{ ...newShape('box'), w: conv.dims.w, h: conv.dims.h, d: conv.dims.d, color: conv.materials.doorColor }]; }
-    return [newShape('box')];
+    const box = newShape('box');
+    const [w, d, h] = promptDimensions(prompt, 'cm');
+    return [{ ...box, w: w || box.w, d: d || box.d, h: h || box.h }];
   });
   const [sel, setSel] = useState<string | null>(shapes[0]?.id ?? null);
-  const [meta, setMeta] = useState({ name: '', category: 'Aksesoris Internal', tags: '', description: '', visibility: 'private' as 'private' | 'shared' });
+  const [meta, setMeta] = useState({ name: '', category: 'Aksesoris Internal', tags: '', description: prompt, visibility: 'private' as 'private' | 'shared' });
   const [params, setParams] = useState({ w: 0, h: 0, d: 0 });
   const bounds = useMemo(() => {
     let w = 0, h = 0, d = 0;

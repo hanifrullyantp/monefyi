@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Compass, Copy, DoorOpen, Focus, Settings2, Trash2, X } from 'lucide-react';
+import { Compass, Copy, DoorOpen, EyeOff, Focus, Settings2, Trash2, X } from 'lucide-react';
 import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/session';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -11,6 +11,7 @@ import { useStore } from '../../store';
 import type { V3 } from '../../types';
 import { toast } from '../ui';
 import { countertopSwatch } from '../../lib/constants';
+import { SETTING_REGISTRY } from '../../lib/settingRegistry';
 import { computeDimLines } from '../../dimensions/compute';
 import { buildCabinetFrameLocal, buildProductionPartGroup } from '../../production/cabinetFrameLocal';
 import {
@@ -105,7 +106,7 @@ export function Viewport() {
         onTransformLive: (id, pos, rotY) => st().liveTransform(id, pos, rotY),
         onTransformEnd: (id, pos, rotY, scale) => st().commitTransform(id, pos, rotY, scale),
         onFps: (fps) => { liveBus.fps = fps; liveBus.notify(); },
-      });
+      }, { antialias: st().canvasPreferences.antialias });
     } catch {
       setWebglError(true);
       return;
@@ -113,6 +114,7 @@ export function Viewport() {
     sceneRef.current = ctl;
     const s0 = st();
     try {
+    ctl.setNavigationSpeed(s0.canvasPreferences.zoomSpeed, s0.canvasPreferences.orbitSpeed);
     ctl.setBackground(s0.theme, s0.settings.appearance?.canvasColor); ctl.setGrid(s0.showGrid); ctl.setShadows(s0.showShadows);
     ctl.setLightingPreset(s0.lightingPreset, s0.exposure);
     const g0 = sceneSource(s0);
@@ -128,7 +130,7 @@ export function Viewport() {
     };
     syncKernel(s0.kernelScene);
     ctl.setTool(s0.tool);
-    ctl.setManualGizmo(!isSimpleShellActive(s0.uiMode));
+    ctl.setManualGizmo(s0.shareMode !== 'view' && !s0.froyekSession.readOnly && !isSimpleShellActive(s0.uiMode));
     ctl.syncDimensions(s0.dimensions);
      ctl.setSelection(s0.selectedIds);
      ctl.setArchitectureSelection(s0.selectedArchIds);
@@ -137,6 +139,8 @@ export function Viewport() {
       ctl.setBrightness(s0.brightness);
     }
     ctl.setPeopleVisible(s0.showPeople);
+    ctl.setPeopleHidden(s0.hiddenPeople);
+    ctl.setPersonSelection(s0.selectedPersonId);
       ctl.setLightsOn(s0.lightsOn);
       ctl.setLedBrightness(s0.ledBrightness);
     if (s0.openIds.length) ctl.setOpenItems(s0.openIds, true);
@@ -519,7 +523,11 @@ export function Viewport() {
       }
       if (s.kernelScene !== p.kernelScene) syncKernel(s.kernelScene);
       if (s.selectedIds !== p.selectedIds) ctl.setSelection(s.selectedIds);
-      if (s.tool !== p.tool || s.uiMode !== p.uiMode) { ctl.setManualGizmo(!isSimpleShellActive(s.uiMode)); ctl.setTool(s.tool); if (s.tool !== 'tape' && s.tool !== 'dimension' && s.tool !== 'protractor') { measurePts.current = []; ctl.clearPreview(); } }
+      if (s.tool !== p.tool || s.uiMode !== p.uiMode || s.shareMode !== p.shareMode || s.froyekSession.readOnly !== p.froyekSession.readOnly) {
+        ctl.setManualGizmo(s.shareMode !== 'view' && !s.froyekSession.readOnly && !isSimpleShellActive(s.uiMode));
+        ctl.setTool(s.tool);
+        if (s.tool !== 'tape' && s.tool !== 'dimension' && s.tool !== 'protractor') { measurePts.current = []; ctl.clearPreview(); }
+      }
       if (s.viewMode !== p.viewMode) {
         ctl.setViewMode(s.viewMode, s.topSubMode);
         if (s.designDomain === 'architecture' && s.houseScene) {
@@ -564,6 +572,8 @@ export function Viewport() {
         ctl.setLightingPreset(s.lightingPreset, s.exposure);
       }
       if (s.showPeople !== p.showPeople) ctl.setPeopleVisible(s.showPeople);
+      if (s.hiddenPeople !== p.hiddenPeople) ctl.setPeopleHidden(s.hiddenPeople);
+      if (s.selectedPersonId !== p.selectedPersonId) ctl.setPersonSelection(s.selectedPersonId);
       if (s.lightsOn !== p.lightsOn) ctl.setLightsOn(s.lightsOn);
       if (s.ledBrightness !== p.ledBrightness) ctl.setLedBrightness(s.ledBrightness);
       if (s.explodeAmount !== p.explodeAmount || s.explodeSelectedOnly !== p.explodeSelectedOnly || s.selectedIds !== p.selectedIds) ctl.setProductionExplode(s.explodeAmount, s.selectedIds, s.explodeSelectedOnly);
@@ -585,9 +595,10 @@ export function Viewport() {
       if (s.theme !== p.theme || s.settings.appearance?.canvasColor !== p.settings.appearance?.canvasColor) ctl.setBackground(s.theme, s.settings.appearance?.canvasColor);
       if (s.showGrid !== p.showGrid) ctl.setGrid(s.showGrid);
       if (s.showShadows !== p.showShadows) ctl.setShadows(s.showShadows);
+      if (s.canvasPreferences !== p.canvasPreferences) ctl.setNavigationSpeed(s.canvasPreferences.zoomSpeed, s.canvasPreferences.orbitSpeed);
       if (s.dimensions !== p.dimensions) ctl.syncDimensions(s.dimensions);
       if (s.focusRequest !== p.focusRequest) ctl.focus(s.designDomain === 'architecture' ? s.selectedArchIds : s.selectedIds);
-      if (s.zoomRequest !== p.zoomRequest && s.zoomRequest.dir) ctl.zoom(s.zoomRequest.dir > 0 ? 1.25 : 0.8);
+      if (s.zoomRequest !== p.zoomRequest && s.zoomRequest.dir) ctl.zoom(1.35 ** s.zoomRequest.dir);
       if (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.showDimensions !== p.showDimensions || s.dimLayers !== p.dimLayers || s.dimUnit !== p.dimUnit || s.dimDecimals !== p.dimDecimals || s.theme !== p.theme) refreshDims();
       if (s.arPins !== p.arPins) ctl.setPinMarkers(s.arPins.a, s.arPins.b);
       if (s.appMode !== p.appMode) {
@@ -666,7 +677,8 @@ export function Viewport() {
     }
     const boxSel = s.tool === 'select' && e.shiftKey;
     down.current = { x: e.clientX, y: e.clientY, t: performance.now(), shift: e.shiftKey, boxSel, pointerType: e.pointerType, gizmo: !!ctl.transform.axis };
-    if (s.designDomain === 'architecture' && s.houseScene && s.archTool === 'move' && s.shareMode !== 'view' && !s.froyekSession.readOnly) {
+    if (s.shareMode === 'view' || s.froyekSession.readOnly) return;
+    if (s.designDomain === 'architecture' && s.houseScene && s.archTool === 'move') {
       const hit = ctl.raycastArch(e.clientX, e.clientY);
       if (hit) {
         archDrag.current = { id: hit.id, start: { x: hit.pointM.x, z: hit.pointM.z }, base: s.houseScene, moved: false };
@@ -813,12 +825,14 @@ export function Viewport() {
             toast(`${furniture.label} diputar 90°`, 'success');
           } else toast('Jenis objek ini tidak mendukung putar.', 'warning');
         }
-        if (readOnlyArch && hitArch?.kind === 'opening') {
-          const op = s.houseScene.openings.find((o) => o.id === hitArch.id);
-          if (op && op.kind.startsWith('pintu')) {
-            const wasOpen = s.openArchIds.includes(op.id);
-            s.toggleArchDoor(op.id);
-            toast(wasOpen ? 'Pintu ditutup' : 'Pintu dibuka', 'info');
+        if (readOnlyArch && hitArch) {
+          const opening = s.houseScene.openings.find((entry) => entry.id === hitArch.id);
+          if (opening?.kind.startsWith('pintu')) s.toggleArchDoor(opening.id);
+          const cabinet = s.houseScene.furniture.find((entry) => entry.id === hitArch.id);
+          if (cabinet && (cabinet.cabinetSpec || ['lemari_pakaian', 'kitchen_set_i', 'kitchen_set_l'].includes(cabinet.kind))) {
+            s.ui({ openCabinetIds: s.openCabinetIds.includes(cabinet.id)
+              ? s.openCabinetIds.filter((id) => id !== cabinet.id)
+              : [...s.openCabinetIds, cabinet.id] });
           }
         }
         return;
@@ -893,14 +907,27 @@ export function Viewport() {
       }
       return;
     }
+      const personHit = ctl.raycastPerson(e.clientX, e.clientY);
+      if (personHit && s.shareMode !== 'view' && !s.froyekSession.readOnly && ['select', 'orbit', 'move'].includes(s.tool)) {
+        s.selectPerson(personHit.id);
+        return;
+      }
+      if (!personHit && s.selectedPersonId) s.selectPerson(null);
     const hit = ctl.raycastItem(e.clientX, e.clientY);
     const item = hit ? s.items.find((i) => i.id === hit.id) : undefined;
+    if (s.shareMode === 'view' || s.froyekSession.readOnly) {
+      if (s.tool === 'zoom') ctl.zoom(e.altKey ? 0.75 : 1.35);
+      else if (s.tool === 'select' && item) {
+        s.setSelection([item.id]);
+        s.toggleItemDoor(item.id);
+      }
+      return;
+    }
     if (s.pickingPin) {
       const pp = hit?.point ?? ctl.raycastPoint(e.clientX, e.clientY);
       if (pp) { s.ui({ arPins: { ...s.arPins, [s.pickingPin]: { x: pp.x, y: pp.y, z: pp.z } }, pickingPin: null, showAr: true }); toast(`Titik ${s.pickingPin.toUpperCase()} ditetapkan`, 'success'); }
       return;
     }
-    const readOnly = s.shareMode === 'view';
     if (isSimpleShellActive(s.uiMode)) {
       if (item && !item.locked) {
         if (e.shiftKey || e.ctrlKey || e.metaKey) s.toggleSelect(item.id);
@@ -926,10 +953,14 @@ export function Viewport() {
       }
       case 'zoom': ctl.zoom(e.altKey ? 0.75 : 1.35); break;
       case 'paint': {
-        if (readOnly) return;
         if (ctl.hitsCountertop(e.clientX, e.clientY)) {
           s.setCountertop({ color: s.paintColor });
           toast(`Warna top table diubah ke ${s.paintColor}`, 'success');
+          break;
+        }
+        if (ctl.hitsBacksplash(e.clientX, e.clientY)) {
+          s.setCountertop({ backsplashColor: s.paintColor });
+          toast(`Warna backsplash diubah ke ${s.paintColor}`, 'success');
           break;
         }
         if (!item) return;
@@ -938,11 +969,16 @@ export function Viewport() {
         break;
       }
       case 'eyedropper': {
-        if (readOnly) return;
         if (ctl.hitsCountertop(e.clientX, e.clientY)) {
           const hex = countertopSwatch(s.settings.countertop.type, s.settings.countertop.color);
           s.ui({ paintColor: hex, tool: 'paint' });
           toast(`Warna top table ${hex} diambil — tool Paint aktif`, 'success');
+          break;
+        }
+        if (ctl.hitsBacksplash(e.clientX, e.clientY)) {
+          const hex = s.settings.countertop.backsplashColor;
+          s.ui({ paintColor: hex, tool: 'paint' });
+          toast(`Warna backsplash ${hex} diambil — tool Paint aktif`, 'success');
           break;
         }
         if (!item) return;
@@ -958,7 +994,7 @@ export function Viewport() {
         if (measurePts.current.length >= need) {
           const [a, b, c] = measurePts.current;
           if (s.tool === 'tape') { ctl.addMeasure(a, b); toast(`Jarak: ${Math.round(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 10)} cm`, 'info'); }
-          else if (s.tool === 'dimension') { if (readOnly) { measurePts.current = []; ctl.clearPreview(); return; } s.addDimension(a, b); toast('Dimension line ditambahkan (ikut tersimpan & export)', 'success'); }
+          else if (s.tool === 'dimension') { s.addDimension(a, b); toast('Dimension line ditambahkan (ikut tersimpan & export)', 'success'); }
           else ctl.addAngle(a, b, c);
           measurePts.current = []; ctl.clearPreview();
         } else ctl.setPreview(measurePts.current, null);
@@ -969,6 +1005,7 @@ export function Viewport() {
   const onDoubleClick = (e: React.MouseEvent) => {
     const ctl = sceneRef.current; if (!ctl) return;
     const st = useStore.getState();
+    if (st.shareMode === 'view' || st.froyekSession.readOnly) return;
     if (st.designDomain === 'architecture' && st.houseScene) {
       const hitArch = ctl.raycastArch(e.clientX, e.clientY);
       if (hitArch) {
@@ -991,11 +1028,7 @@ export function Viewport() {
       useStore.getState().setSelection([hit.id]);
       ctl.focus([hit.id]);
       // Klik ganda item interior: toggle pintu/laci item (openIds)
-      useStore.setState({
-        openIds: st.openIds.includes(hit.id)
-          ? st.openIds.filter((x) => x !== hit.id)
-          : [...st.openIds, hit.id],
-      });
+      st.toggleItemDoor(hit.id);
     }
   };
   const onContextMenu = (e: React.MouseEvent) => {
@@ -1024,9 +1057,12 @@ export function Viewport() {
     : null;
   const noticesVisible = froyekNotices.length > 0 && !noticesDismissed;
   const selectedIds = useStore((s) => s.selectedIds);
+  const selectedPersonId = useStore((s) => s.selectedPersonId);
   const items = useStore((s) => s.items);
   const openCabinetIds = useStore((s) => s.openCabinetIds);
   const openItemIds = useStore((s) => s.openIds);
+  const showCabinetInfo = useStore((s) => s.showCabinetInfo);
+  const canEdit = useStore((s) => s.shareMode !== 'view' && !s.froyekSession.readOnly);
   // HUD pintu: id kabinet/furnitur arsitektur atau item interior yang sedang terpilih
   const hudDoorIds = archActive && archScene
     ? archScene.furniture.filter((f) => selectedArchIds.includes(f.id)).map((f) => f.id)
@@ -1220,7 +1256,7 @@ export function Viewport() {
           <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan kabinet" onClick={() => useStore.getState().setArchSelection([])}><X size={13} /></button>
         </div>
       )}
-      {!walkthroughMode && hudDoorIds.length > 0 && !selectedArchFurniture && useStore.getState().shareMode !== 'view' && (
+      {!walkthroughMode && hudDoorIds.length > 0 && !selectedArchFurniture && (!showCabinetInfo || selectedIds.length !== 1 || archActive) && (
         <div
           data-testid="contextual-selection-pill"
           className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
@@ -1237,6 +1273,28 @@ export function Viewport() {
           <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan" onClick={() => useStore.getState().clearSelection()}><X size={13} /></button>
         </div>
       )}
+
+      {!walkthroughMode && canEdit && selectedPersonId && (
+        <div className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md" style={{ top: noticesVisible ? 172 : 12, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="person-selection-pill">
+          <span className="font-bold">{selectedPersonId === 'person:walk' ? 'Orang berjalan' : selectedPersonId.startsWith('person:cook:') ? 'Orang memasak' : 'Orang mencuci'}</span>
+          <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="Sembunyikan orang" title="Sembunyikan" onClick={() => useStore.getState().setPersonHidden(selectedPersonId, true)}><EyeOff size={13} /></button>
+          <button className="icon-btn" style={{ width: 26, height: 26 }} aria-label="Hapus orang" title="Hapus (dapat dibatalkan dengan Undo)" onClick={() => useStore.getState().removePerson(selectedPersonId)}><Trash2 size={13} /></button>
+          <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan orang" onClick={() => useStore.getState().selectPerson(null)}><X size={13} /></button>
+        </div>
+      )}
+      {!walkthroughMode && !archActive && showCabinetInfo && selectedIds.length === 1 && (() => {
+        const item = items.find((entry) => entry.id === selectedIds[0]);
+        if (!item) return null;
+        return <div className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md" style={{ top: noticesVisible ? 172 : 12, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="cabinet-selection-popup">
+          <div className="min-w-0"><div className="font-extrabold truncate">{item.name}</div><div className="mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>P {Math.round(item.dims.w)} × L {Math.round(item.dims.d)} × T {Math.round(item.dims.h)} mm</div></div>
+          {hudDoorIds.length > 0 && <button type="button" className="btn btn-sm btn-secondary" data-testid="hud-toggle-cabinet-door" onClick={toggleHudDoors}><DoorOpen size={13} /> {hudAllOpen ? 'Tutup Pintu' : 'Buka Pintu'}</button>}
+          {canEdit && <button type="button" className="btn btn-sm btn-secondary" style={{ height: 28 }} onClick={() => {
+            if (window.innerWidth < 768) useStore.getState().ui({ showProps: true, mobileSheet: 'props' });
+            else window.dispatchEvent(new CustomEvent('studio:open-setting', { detail: SETTING_REGISTRY.find((setting) => setting.id === 'object-dimensions') }));
+          }}><Settings2 size={13} /> Pengaturan</button>}
+          <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan kabinet" onClick={() => useStore.getState().clearSelection()}><X size={13} /></button>
+        </div>;
+      })()}
 
       {/* Contextual Selection Pill — ruang terpilih: Ukuran Nyata & Ganti Material 1-Klik */}
       {archActive && !walkthroughMode && selectedArchRoom && archScene && (

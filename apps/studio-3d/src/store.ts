@@ -3,10 +3,10 @@ import { parseSceneV2, type FroyekSceneV2 } from './kernel/scene';
 import type {
   CustomComponent, DimensionLine, DoorMaterial, Item, ItemConfig, ItemType, LedConfig, Materials, ProjectData,
   ProjectSettings, Theme, ToolId, TopSubMode, UiMode, V3, ViewMode, Wall, CountertopSettings, ItemScope, ScopeDefault,
-  AppMode, ProdView, PriceItem, DimLayers, DimUnit, ProductionSettings, ProdTab, CatalogItem, FroyekNotice,
+  AppMode, ProdView, PriceItem, DimLayers, DimUnit, ProductionSettings, ProdTab, CatalogItem, FroyekNotice, VisualMaterial,
 } from './types';
 import { APP_VERSION, DEFAULT_LED, DEFAULT_MATERIALS, DEFAULT_SETTINGS, FORMAT_VERSION, TYPE_LABELS } from './lib/constants';
-import { isMobileViewport, storage, uid } from './lib/utils';
+import { storage, uid } from './lib/utils';
 import { DEFAULT_PRICES } from './production/prices';
 import { applyWallOrder, distanceToWall, nearestWall, offsetOnWall, repackAll, resortWallByPosition, roomCenter, rowOf, wallVec } from './engine/walls';
 import { fromProjectData, toProjectData } from './projectdoc/adapter';
@@ -18,7 +18,7 @@ import { armDocHistory, cancelDocArm, redoDocHistory, undoDocHistory } from './p
 import { ensureHouseSceneV1, type HouseSceneV1, type RabSnapshot } from './architecture/contract';
 import { applyArchCommands, type ArchCommand } from './architecture/commands';
 import { getLightingPreset, type LightingPresetId } from './three/lightingPresets';
-import { relayoutWallItems, resolveLayoutSettings, wallBottomOf, wallHeightOf } from './lib/cabinetLayout';
+import { relayoutWallItems, resolveLayoutSettings, settingsForCabinetParts, settingsForCabinetTotal, wallBottomOf, wallHeightOf } from './lib/cabinetLayout';
 
 export type DesignDomain = 'interior' | 'architecture';
 export type ArchToolId = 'select' | 'draw_wall' | 'draw_room' | 'place_door' | 'place_window' | 'move' | 'rotate' | 'tape' | 'paint';
@@ -31,7 +31,7 @@ export interface FroyekSessionState {
   lastSyncedAt: number | null;
 }
 
-export interface Snapshot { items: Item[]; walls: Wall[]; settings: ProjectSettings; dimensions: DimensionLine[]; projectName: string }
+export interface Snapshot { items: Item[]; walls: Wall[]; settings: ProjectSettings; dimensions: DimensionLine[]; projectName: string; materialCatalog: VisualMaterial[]; hiddenPeople: string[]; kernelScene: FroyekSceneV2 | null }
 
 export interface ItemPatch {
   name?: string; type?: ItemType; wallId?: string | null; rotationY?: number; visible?: boolean; locked?: boolean; colorLabel?: string | null;
@@ -49,6 +49,7 @@ export interface ArrayOptions { mode: 'linear' | 'grid' | 'circular'; count: num
 
 interface UIState {
   selectedIds: string[]; hoverId: string | null;
+  selectedPersonId: string | null;
   tool: ToolId; viewMode: ViewMode; topSubMode: TopSubMode;
   openIds: string[]; xray: boolean; explode: boolean;
   explodeAmount: number; explodeHouseAmount: number; explodeSelectedOnly: boolean;
@@ -58,6 +59,7 @@ interface UIState {
   brightness: number; ledBrightness: number; showPeople: boolean; lightsOn: boolean;
   appMode: AppMode; prodView: ProdView; prodTab: ProdTab; prices: PriceItem[]; catalog: CatalogItem[]; designThumb: string | null;
   showDimensions: boolean; showDimPanel: boolean; dimLayers: DimLayers; dimUnit: DimUnit; dimDecimals: 0 | 1 | 2;
+  showCabinetInfo: boolean;
   arPins: { a: V3 | null; b: V3 | null }; pickingPin: 'a' | 'b' | null;
   showAr: boolean; showPhoto: boolean; showPriceList: boolean; xrMode: 'none' | 'ar' | 'vr'; pinTools: boolean;
   showArFallback: boolean; showCameraAr: boolean;
@@ -71,6 +73,7 @@ interface UIState {
   showRenderAi: boolean;
   uiMode: UiMode; theme: Theme;
   showGrid: boolean; showShadows: boolean; showLayers: boolean; showLibrary: boolean; showProps: boolean;
+  canvasPreferences: { zoomSpeed: number; orbitSpeed: number; autosave: boolean; antialias: boolean };
   showWizard: boolean; showBuilder: boolean; showShortcuts: boolean; showAbout: boolean; showPrefs: boolean;
   layersDocked: boolean;
   paintColor: string; paintMaterial: DoorMaterial;
@@ -109,6 +112,8 @@ interface UIState {
   showBlueprint2D: boolean;
   showKernelModeler: boolean;
   showHouseWizard: boolean;
+  showStartupModal: boolean;
+  startupPrompt: string;
   showImportJson: boolean;
   showMcpInstall: boolean;
   embedMode: boolean;
@@ -151,12 +156,14 @@ export interface EditorStore extends Snapshot, UIState {
   setGlobalHeight: (h: number) => void;
   setSettings: (patch: Partial<ProjectSettings>) => void;
   setCountertop: (patch: Partial<CountertopSettings>) => void;
+  setMaterialCatalog: (catalog: VisualMaterial[]) => void;
   setWalls: (walls: Wall[]) => void;
   addDimension: (a: V3, b: V3) => void;
   removeDimension: (id: string) => void;
   clearDimensions: () => void;
 
   setSelection: (ids: string[]) => void; toggleSelect: (id: string) => void; selectAll: () => void; clearSelection: () => void;
+  selectPerson: (id: string | null) => void; setPersonHidden: (id: string, hidden: boolean) => void; removePerson: (id: string) => void;
   setTool: (t: ToolId) => void; setViewMode: (v: ViewMode) => void; setTopSubMode: (s: TopSubMode) => void;
   setTheme: (t: Theme) => void; setUiMode: (m: UiMode) => void; toggleOpenMode: () => void; setOpenMode: (o: boolean) => void;
   setBrightness: (v: number) => void; setLedBrightness: (v: number) => void; setShowPeople: (v: boolean) => void; setLightsOn: (v: boolean) => void; toggleLights: () => void;
@@ -164,6 +171,9 @@ export interface EditorStore extends Snapshot, UIState {
   setExposure: (v: number) => void;
   setAppMode: (m: AppMode) => void;
   setDim: (p: Partial<{ showDimensions: boolean; dimLayers: DimLayers; dimUnit: DimUnit; dimDecimals: 0 | 1 | 2 }>) => void;
+  setShowCabinetInfo: (value: boolean) => void;
+  setCanvasPreferences: (patch: Partial<UIState['canvasPreferences']>) => void;
+  setShowShadows: (value: boolean) => void;
   setProduction: (p: Partial<ProductionSettings>) => void;
   setProdTab: (t: ProdTab) => void;
   setFrame: (p: Partial<Pick<ProductionSettings, 'frameMaterial' | 'frameView' | 'frameLabels' | 'frameWelds' | 'frameExplode' | 'frameColorBy' | 'frameConstruction'>>) => void;
@@ -189,6 +199,7 @@ export interface EditorStore extends Snapshot, UIState {
   toggleAllCabinetDoors: () => void;
   /** Satu tombol terpadu: buka/tutup semua pintu scene aktif (pintu rumah, kabinet arsitektur, item interior). */
   toggleAllDoors: () => void;
+  toggleItemDoor: (id: string) => void;
   receiveRabSnapshot: (snap: RabSnapshot) => void;
 }
 
@@ -221,7 +232,7 @@ function defaultName(type: ItemType, w: number, config?: ItemConfig) {
 }
 
 function snapshotOf(s: Snapshot): Snapshot {
-  return { items: s.items, walls: s.walls, settings: s.settings, dimensions: s.dimensions, projectName: s.projectName };
+  return { items: s.items, walls: s.walls, settings: s.settings, dimensions: s.dimensions, projectName: s.projectName, materialCatalog: s.materialCatalog, hiddenPeople: s.hiddenPeople, kernelScene: s.kernelScene };
 }
 
 function heightsForType(type: ItemType, dims: { w: number; h: number; d: number }, s: ProjectSettings) {
@@ -234,7 +245,7 @@ function heightsForType(type: ItemType, dims: { w: number; h: number; d: number 
 }
 
 const initialUI: UIState = {
-  selectedIds: [], hoverId: null,
+  selectedIds: [], selectedPersonId: null, hoverId: null,
   tool: 'select', viewMode: 'perspective', topSubMode: storage.get<TopSubMode>('intero_topSubMode', 'all'),
   openIds: [], xray: false, explode: false,
   explodeAmount: 0, explodeHouseAmount: 0, explodeSelectedOnly: true,
@@ -246,15 +257,20 @@ const initialUI: UIState = {
   lightsOn: storage.get<boolean>('intero_lightsOn', true),
   appMode: 'design', prodView: '3d', prodTab: 'rangka', prices: DEFAULT_PRICES, catalog: [], designThumb: null,
   showDimensions: storage.get<boolean>('intero_showDims', false), showDimPanel: false,
+  showCabinetInfo: storage.get<boolean>('intero_showCabinetInfo', true),
   dimLayers: storage.get<DimLayers>('intero_dimLayers', { overall: true, wall: true, cabinet: true, internal: false, vertical: false, doors: false }),
   dimUnit: storage.get<DimUnit>('intero_dimUnit', 'cm'), dimDecimals: storage.get<0 | 1 | 2>('intero_dimDec', 1),
   arPins: { a: null, b: null }, pickingPin: null,
   showAr: false, showPhoto: false, showPriceList: false, xrMode: 'none', pinTools: false, showArFallback: false, showCameraAr: false,
   frameLabelMode: 'block', frameLabelScale: 1, frameHideBlocks: [], frameHideDoors: false,
   spotlight: null, showSearch: false, showAiChat: false, showRenderAi: false,
-  uiMode: storage.get<UiMode>('intero_uiMode', isMobileViewport() ? 'simple' : 'advanced'),
+  uiMode: 'advanced',
   theme: storage.get<Theme>('intero_theme', 'light'),
-  showGrid: true, showShadows: true, showLayers: !isMobileViewport(), showLibrary: false, showProps: !isMobileViewport(),
+  showGrid: false, showShadows: storage.get('intero_showShadows', true), showLayers: false, showLibrary: false, showProps: false,
+  canvasPreferences: {
+    zoomSpeed: 1.35, orbitSpeed: 1.25, autosave: true, antialias: true,
+    ...storage.get<Partial<UIState['canvasPreferences']>>('intero_canvasPreferences', {}),
+  },
   showWizard: false, showBuilder: false, showShortcuts: false, showAbout: false, showPrefs: false,
   layersDocked: false,
   paintColor: '#C9A97A', paintMaterial: 'HPL',
@@ -284,10 +300,12 @@ const initialUI: UIState = {
   lightingPreset: storage.get<LightingPresetId>('froyek_lightingPreset', 'siang'),
   exposure: storage.get<number>('froyek_exposure', getLightingPreset('siang').defaultExposure),
   walkthroughMode: false,
-  archInspectorCollapsed: false,
+  archInspectorCollapsed: true,
   showBlueprint2D: false,
   showKernelModeler: false,
   showHouseWizard: false,
+  showStartupModal: false,
+  startupPrompt: '',
   showImportJson: false,
   showMcpInstall: false,
   embedMode: false,
@@ -303,6 +321,8 @@ export const useStore = create<EditorStore>()((set, get) => ({
   walls: [],
   items: [],
   dimensions: [],
+  materialCatalog: [],
+  hiddenPeople: [],
   customComponents: [],
   past: [], future: [],
   projectDoc: null,
@@ -318,6 +338,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
     set((s) => ({ past: [...s.past.slice(-49), snapshotOf(s)], future: [], dirty: true }));
   },
   undo: () => {
+    if (get().shareMode === 'view' || get().froyekSession.readOnly) return;
     const st = get();
     if (st.designDomain === 'architecture') {
       const prev = st.archPast[st.archPast.length - 1];
@@ -335,10 +356,11 @@ export const useStore = create<EditorStore>()((set, get) => ({
     set((s) => {
       const prev = s.past[s.past.length - 1];
       if (!prev) return {};
-      return { ...prev, past: s.past.slice(0, -1), future: [snapshotOf(s), ...s.future].slice(0, 50), dirty: true, selectedIds: s.selectedIds.filter((id) => prev.items.some((i) => i.id === id)) };
+      return { ...prev, past: s.past.slice(0, -1), future: [snapshotOf(s), ...s.future].slice(0, 50), dirty: true, selectedPersonId: null, selectedIds: s.selectedIds.filter((id) => prev.items.some((i) => i.id === id)) };
     });
   },
   redo: () => {
+    if (get().shareMode === 'view' || get().froyekSession.readOnly) return;
     const st = get();
     if (st.designDomain === 'architecture') {
       const next = st.archFuture[0];
@@ -365,7 +387,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
     cancelDocArm();
     set({
       projectName: name, createdAt: new Date().toISOString(), settings: DEFAULT_SETTINGS, walls: [], items: [], dimensions: [],
-      past: [], future: [], selectedIds: [], dirty: false, openIds: [],
+      past: [], future: [], selectedIds: [], selectedPersonId: null, hiddenPeople: [], dirty: false, openIds: [],
       projectDoc: null, docPast: [], docFuture: [], docPending: false, importedSessionLock: false, froyekNotices: [],
       kernelScene: null, kernelPast: [], kernelFuture: [],
       designDomain: 'interior', houseScene: null, archPast: [], archFuture: [], selectedArchIds: [], openArchIds: [], openCabinetIds: [],
@@ -432,13 +454,13 @@ export const useStore = create<EditorStore>()((set, get) => ({
     const kernelScene: FroyekSceneV2 | null = parsedKernel?.scene ?? null;
     const cleared = { past: [] as Snapshot[], future: [] as Snapshot[], selectedIds: [] as string[], dirty: false, openIds: [] as string[], docPast: [] as HistoryEntry[], docFuture: [] as HistoryEntry[], docPending: false, importedSessionLock: true, froyekNotices: notices, kernelScene, kernelPast: [] as (FroyekSceneV2 | null)[], kernelFuture: [] as (FroyekSceneV2 | null)[] };
     if (!isProjectDocV1Enabled()) {
-      set({ projectName, createdAt, settings, walls, items, dimensions, customComponents, projectDoc: null, ...cleared });
+      set({ projectName, createdAt, settings, walls, items, dimensions, customComponents, materialCatalog: data.materialCatalog ?? [], hiddenPeople: data.hiddenPeople ?? [], projectDoc: null, ...cleared });
       return;
     }
     try {
       const doc = fromProjectData({
         formatVersion: data.formatVersion, appVersion: data.appVersion, projectName, createdAt, modifiedAt: data.modifiedAt || createdAt,
-        settings, walls, cabinets: items, dimensions, customComponents, kernelScene: kernelScene ?? undefined,
+        settings, walls, cabinets: items, dimensions, customComponents, materialCatalog: data.materialCatalog ?? [], hiddenPeople: data.hiddenPeople ?? [], kernelScene: kernelScene ?? undefined,
       }, { snapGizmoCm: Math.max(0.1, get().snapSize / 10) });
       const projected = toProjectData(doc);
       set({
@@ -449,20 +471,22 @@ export const useStore = create<EditorStore>()((set, get) => ({
         items: projected.cabinets,
         dimensions: Array.isArray(projected.dimensions) ? projected.dimensions : [],
         customComponents: projected.customComponents?.length ? projected.customComponents : customComponents,
+        materialCatalog: data.materialCatalog ?? [],
+        hiddenPeople: data.hiddenPeople ?? [],
         projectDoc: doc,
         ...cleared,
         kernelScene: projected.kernelScene ?? null,
       });
     } catch (e) {
       console.warn('ProjectDoc sync fallback during loadProject:', e);
-      set({ projectName, createdAt, settings, walls, items, dimensions, customComponents, projectDoc: null, ...cleared });
+      set({ projectName, createdAt, settings, walls, items, dimensions, customComponents, materialCatalog: data.materialCatalog ?? [], hiddenPeople: data.hiddenPeople ?? [], projectDoc: null, ...cleared });
     }
   },
   toProjectData: () => {
     const s = get();
     return {
       formatVersion: FORMAT_VERSION, appVersion: APP_VERSION, projectName: s.projectName, createdAt: s.createdAt, modifiedAt: new Date().toISOString(),
-      settings: s.settings, walls: s.walls, cabinets: s.items, dimensions: s.dimensions, customComponents: s.customComponents,
+      settings: s.settings, walls: s.walls, cabinets: s.items, dimensions: s.dimensions, customComponents: s.customComponents, materialCatalog: s.materialCatalog, hiddenPeople: s.hiddenPeople,
       ...(s.kernelScene ? { kernelScene: s.kernelScene } : {}),
     };
   },
@@ -525,6 +549,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
 
   patchItem: (id, patch, history = true) => get().patchItems([id], patch, history),
   patchItems: (ids, patch, history = true) => {
+    if (get().shareMode === 'view' || get().froyekSession.readOnly) return;
     const s = get();
     if (history) s.pushHistory();
     const st = get();
@@ -566,6 +591,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   },
 
   removeItems: (ids) => {
+    if (get().shareMode === 'view' || get().froyekSession.readOnly) return;
     const s = get();
     s.pushHistory();
     const all = new Set(ids);
@@ -591,6 +617,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   },
 
   liveTransform: (id, pos, rotY) => {
+    if (get().shareMode === 'view' || get().froyekSession.readOnly) return;
     beginDocPreview();
     try {
       set((s) => ({ items: s.items.map((i) => (i.id === id ? { ...i, position: pos, rotationY: rotY } : i)) }));
@@ -600,6 +627,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   },
 
   commitTransform: (id, pos, rotY, scale) => {
+    if (get().shareMode === 'view' || get().froyekSession.readOnly) return;
     const s = get();
     s.pushHistory();
     const st = get();
@@ -651,7 +679,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setGlobalHeight: (h) => {
     const s = get();
     s.pushHistory();
-    const settings = { ...s.settings, globalCabinetHeight: h };
+    const settings = settingsForCabinetTotal(s.settings, h);
     const wh = wallHeightOf(settings), wb = wallBottomOf(settings);
     const items = s.items.map((i) => {
       if (i.type === 'wall' || i.type === 'corner_wall' || i.type === 'hood') return { ...i, dims: { ...i.dims, h: wh }, position: { ...i.position, y: wb } };
@@ -661,29 +689,58 @@ export const useStore = create<EditorStore>()((set, get) => ({
     set({ settings, items: repackAll(items, s.walls, settings), dirty: true });
   },
   setSettings: (patch) => {
-    get().pushHistory();
+    const current = get();
+    current.pushHistory();
     set((s) => {
-      const settings = resolveLayoutSettings(s.settings, patch);
+      let settings = resolveLayoutSettings(s.settings, patch);
+      if (patch.baseHeight !== undefined || patch.wallGap !== undefined) {
+        const parts = { baseHeight: patch.baseHeight ?? settings.baseHeight, wallGap: patch.wallGap ?? settings.wallGap };
+        settings = { ...settingsForCabinetParts(settings, parts), globalCabinetHeight: parts.baseHeight + parts.wallGap + wallHeightOf(s.settings) };
+      }
       return { settings, items: repackAll(relayoutWallItems(s.items, settings), s.walls, settings), dirty: true };
     });
   },
   setCountertop: (patch) => {
     get().pushHistory();
     set((s) => {
-      const settings = resolveLayoutSettings(s.settings, { countertop: patch } as Partial<ProjectSettings>);
+      const current = s.settings.countertop;
+      const changesBacksplash = patch.backsplashColor !== undefined || patch.backsplashTextureDataUrl !== undefined || patch.backsplashType !== undefined;
+      const matchBacksplash = patch.matchBacksplashToCountertop ?? (changesBacksplash ? false : current.matchBacksplashToCountertop ?? false);
+      const countertopPatch = {
+        ...patch,
+        matchBacksplashToCountertop: matchBacksplash,
+        ...(matchBacksplash && (patch.matchBacksplashToCountertop === true || patch.color !== undefined || patch.textureDataUrl !== undefined || patch.type !== undefined || patch.finishType !== undefined) ? {
+          backsplashColor: patch.color ?? current.color ?? current.backsplashColor,
+          backsplashTextureDataUrl: patch.textureDataUrl ?? current.textureDataUrl,
+          backsplashType: patch.finishType ?? current.finishType ?? current.backsplashType,
+        } : {}),
+      };
+      const settings = resolveLayoutSettings(s.settings, { countertop: countertopPatch } as Partial<ProjectSettings>);
       return { settings, items: repackAll(relayoutWallItems(s.items, settings), s.walls, settings), dirty: true };
     });
   },
+  setMaterialCatalog: (catalog) => { get().pushHistory(); set({ materialCatalog: catalog, dirty: true }); },
   setWalls: (walls) => { get().pushHistory(); set((s) => ({ walls, items: repackAll(s.items, walls, s.settings), dirty: true })); },
 
   addDimension: (a, b) => { get().pushHistory(); set((s) => ({ dimensions: [...s.dimensions, { id: uid('DIM'), a, b }], dirty: true })); },
   removeDimension: (id) => { get().pushHistory(); set((s) => ({ dimensions: s.dimensions.filter((d) => d.id !== id), dirty: true })); },
   clearDimensions: () => { get().pushHistory(); set({ dimensions: [], dirty: true }); },
 
-  setSelection: (ids) => set({ selectedIds: ids }),
+  setSelection: (ids) => set({ selectedIds: ids, selectedPersonId: null }),
   toggleSelect: (id) => set((s) => ({ selectedIds: s.selectedIds.includes(id) ? s.selectedIds.filter((i) => i !== id) : [...s.selectedIds, id] })),
   selectAll: () => set((s) => ({ selectedIds: s.items.filter((i) => !i.locked && i.visible).map((i) => i.id) })),
-  clearSelection: () => set({ selectedIds: [] }),
+  clearSelection: () => set({ selectedIds: [], selectedPersonId: null }),
+  selectPerson: (id) => set({ selectedPersonId: id, selectedIds: [] }),
+  setPersonHidden: (id, hidden) => {
+    const state = get();
+    state.pushHistory();
+    set((current) => ({ hiddenPeople: hidden ? [...new Set([...current.hiddenPeople, id])] : current.hiddenPeople.filter((personId) => personId !== id), dirty: true }));
+  },
+  removePerson: (id) => {
+    const state = get();
+    state.pushHistory();
+    set((current) => ({ hiddenPeople: [...new Set([...current.hiddenPeople, id])], selectedPersonId: null, dirty: true }));
+  },
   setTool: (t) => set({ tool: t }),
   setViewMode: (v) => set({ viewMode: v }),
   setTopSubMode: (m) => { storage.set('intero_topSubMode', m); set({ topSubMode: m }); },
@@ -715,6 +772,19 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setShowPeople: (v) => { storage.set('intero_showPeople', v); set({ showPeople: v }); },
   setLightsOn: (v) => { storage.set('intero_lightsOn', v); set({ lightsOn: v }); },
   setAppMode: (m) => set({ appMode: m, explodeAmount: m === 'production' ? get().explodeAmount : 0, explodeHouseAmount: m === 'production' ? get().explodeHouseAmount : 0, selectedIds: get().selectedIds }),
+  setShowCabinetInfo: (value) => {
+    storage.set('intero_showCabinetInfo', value);
+    set({ showCabinetInfo: value });
+  },
+  setCanvasPreferences: (patch) => {
+    const canvasPreferences = { ...get().canvasPreferences, ...patch };
+    storage.set('intero_canvasPreferences', canvasPreferences);
+    set({ canvasPreferences });
+  },
+  setShowShadows: (value) => {
+    storage.set('intero_showShadows', value);
+    set({ showShadows: value });
+  },
   setDim: (p) => {
     if (p.showDimensions !== undefined) storage.set('intero_showDims', p.showDimensions);
     if (p.dimLayers) storage.set('intero_dimLayers', p.dimLayers);
@@ -731,7 +801,7 @@ export const useStore = create<EditorStore>()((set, get) => ({
   setBacksplashHeight: (h) => {
     const s = get();
     s.pushHistory();
-    const settings = resolveLayoutSettings(s.settings, { countertop: { backsplashHeight: h, backsplash: true } } as Partial<ProjectSettings>);
+    const settings = settingsForCabinetTotal(resolveLayoutSettings(s.settings, { countertop: { backsplashHeight: h, backsplash: true } } as Partial<ProjectSettings>), s.settings.globalCabinetHeight);
     const items = relayoutWallItems(s.items, settings);
     set({ settings, items: repackAll(items, s.walls, settings), dirty: true });
   },
@@ -933,6 +1003,10 @@ export const useStore = create<EditorStore>()((set, get) => ({
     if (!cabinetIds.length) return {};
     const allOpen = cabinetIds.every((id) => s.openCabinetIds.includes(id));
     return { openCabinetIds: allOpen ? s.openCabinetIds.filter((id) => !cabinetIds.includes(id)) : [...new Set([...s.openCabinetIds, ...cabinetIds])] };
+  }),
+  toggleItemDoor: (id) => set((s) => {
+    if (!s.items.some((item) => item.id === id)) return s;
+    return { openIds: s.openIds.includes(id) ? s.openIds.filter((openId) => openId !== id) : [...s.openIds, id] };
   }),
   toggleAllDoors: () => set((s) => {
     const archDoorIds = s.designDomain === 'architecture'

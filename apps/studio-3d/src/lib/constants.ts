@@ -109,8 +109,8 @@ export const DEFAULT_LED: LedConfig = {
 };
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
-  globalCabinetHeight: 2400, baseHeight: 850, wallGap: 620, wallDepth: 330, toeKick: 100, unit: 'mm',
-  countertop: { type: 'granit_hitam', thickness: 20, overhang: 20, backsplash: true, backsplashAuto: true, backsplashHeight: 600, backsplashColor: '#ECE4D8' },
+  globalCabinetHeight: 2350, baseHeight: 850, wallGap: 600, wallDepth: 330, toeKick: 100, unit: 'mm',
+  countertop: { type: 'granit_hitam', finishType: 'marble_granite', thickness: 20, overhang: 20, backsplash: true, backsplashAuto: true, backsplashHeight: 600, backsplashColor: '#ECE4D8', backsplashType: 'ceramic', matchBacksplashToCountertop: false },
   appearance: { canvasColor: '#E4E7EB', wallColor: '#D2D3D1', floorColor: '#D9D2C7' },
   production: {
     sheet: '1220x2440', clientName: '', notes: '', terms: DEFAULT_TERMS, timeline: '', logo: null, customItems: [],
@@ -189,7 +189,7 @@ export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   { group: 'Tools', items: [['V', 'Select'], ['H', 'Hand/Pan'], ['O', 'Orbit'], ['M', 'Move'], ['R', 'Rotate'], ['S', 'Scale'], ['T', 'Tape'], ['D', 'Dimension'], ['B', 'Paint'], ['I', 'Eyedropper'], ['Esc', 'Deselect']] },
   { group: 'Edit', items: [['Ctrl+Z', 'Undo'], ['Ctrl+Y', 'Redo'], ['Ctrl+C', 'Copy'], ['Ctrl+V', 'Paste'], ['Ctrl+X', 'Cut'], ['Ctrl+D', 'Duplicate'], ['Del', 'Hapus'], ['Ctrl+A', 'Pilih Semua'], ['Shift+M', 'Mirror'], ['Shift+A', 'Array']] },
   { group: 'File', items: [['Ctrl+N', 'Baru'], ['Ctrl+O', 'Buka .intero'], ['Ctrl+S', 'Simpan .intero'], ['Ctrl+Shift+S', 'Simpan Sebagai']] },
-  { group: 'View', items: [['1', 'Perspective'], ['2', 'Top'], ['3', 'Front'], ['4', 'Right'], ['5', 'Isometric'], ['F', 'Focus Selected'], ['Space', 'Pan sementara'], ['Ctrl+Shift+T', 'Theme'], ['Ctrl+Shift+U', 'Mode Simple/Advanced']] },
+  { group: 'View', items: [['1', 'Perspective'], ['2', 'Top'], ['3', 'Front'], ['4', 'Right'], ['5', 'Isometric'], ['F', 'Focus Selected'], ['Space', 'Pan sementara'], ['Ctrl+Shift+T', 'Theme']] },
   { group: 'Animasi & Panel', items: [['Shift+O', 'Buka Semua'], ['Shift+C', 'Tutup Semua'], ['L', 'Layers'], ['P', 'Properties'], ['K', 'Komponen'], ['Ctrl+Shift+K', 'Component Builder'], ['Shift+D', 'Panel Dimensi'], ['Ctrl+Shift+P', 'Mode Desain / Produksi'], ['Ctrl+Shift+V', 'VR Mode']] },
 ];
 

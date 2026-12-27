@@ -56,6 +56,7 @@ export default function App() {
 
   const applyHandoffDesign = (design: HandoffDesign) => {
     const st = useStore.getState();
+    st.ui({ showStartupModal: false });
     if (design.kind === 'house_scene') st.loadHouseScene(design.value, { pushHistory: false, resetCamera: true });
     else if (design.kind === 'froyek_design_v3') { st.setDesignDomain('interior'); st.loadProject(compileFroyekDesignV3(design.value)); }
     else { st.setDesignDomain('interior'); st.loadProject(design.value); }
@@ -63,7 +64,7 @@ export default function App() {
   };
 
   useFroyekBridgeRuntime({
-    onEnterEditor: () => setView('editor'),
+    onEnterEditor: () => { useStore.getState().ui({ showStartupModal: false }); setView('editor'); },
     managerSession: handoff,
     onManagerDesign: (design) => applyHandoffDesign({ kind: 'froyek_design_v3', value: design }),
   });
@@ -71,6 +72,7 @@ export default function App() {
   useEffect(() => {
     void consumeHandoffFromHash().then((session) => {
       if (!session) return;
+      useStore.getState().ui({ showStartupModal: false });
       setHandoff(session);
       if (session.design) applyHandoffDesign(session.design);
       else setView('editor');
@@ -93,6 +95,7 @@ export default function App() {
       if (!opened) throw new Error('Payload auto-import bukan dokumen Froyek 3D yang valid');
       clearActiveProject();
       setOpenShare(null);
+      useStore.getState().ui({ showStartupModal: false });
       useStore.getState().setImportedSessionLock(true);
       await fileActions.applyOpenedDocument(opened, { pushHistory: false });
       useStore.getState().setImportedSessionLock(true);
@@ -221,10 +224,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const start = () => setView('editor');
+    const start = () => {
+      useStore.getState().ui({ showStartupModal: true, showLibrary: false, showLayers: false, showProps: false, archInspectorCollapsed: true, mobileSheet: null, mobileDrawer: null });
+      setView('editor');
+    };
     const openAuth = () => {
       if (isFroyekStudioMode()) {
-        setView('editor');
+        start();
         return;
       }
       setAuthOpen(true);
@@ -241,6 +247,7 @@ export default function App() {
   }, []);
 
   const backToLanding = () => {
+    useStore.getState().ui({ showStartupModal: false });
     if (useStore.getState().shareMode) {
       forgetShareUrl();
       useStore.getState().ui({ shareMode: null });

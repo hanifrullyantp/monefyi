@@ -1,7 +1,19 @@
 import type { Item, ProjectSettings } from '../types';
+import { cabinetHeightParts, cabinetUpperHeight } from './settingRegistry';
 
 export function wallHeightOf(settings: ProjectSettings): number {
-  return Math.max(300, settings.globalCabinetHeight - settings.baseHeight - settings.wallGap);
+  return cabinetUpperHeight(settings.globalCabinetHeight, settings.baseHeight, settings.wallGap);
+}
+
+export function settingsForCabinetTotal(settings: ProjectSettings, total: number): ProjectSettings {
+  const parts = cabinetHeightParts(total, settings.baseHeight, settings.wallGap);
+  return { ...settings, globalCabinetHeight: parts.total };
+}
+
+export function settingsForCabinetParts(settings: ProjectSettings, patch: Partial<Pick<ProjectSettings, 'baseHeight' | 'wallGap'>>): ProjectSettings {
+  const next = { ...settings, ...patch };
+  const height = Math.max(300, wallHeightOf(settings));
+  return { ...next, globalCabinetHeight: next.baseHeight + next.wallGap + height };
 }
 
 export function wallBottomOf(settings: ProjectSettings): number {
@@ -10,7 +22,7 @@ export function wallBottomOf(settings: ProjectSettings): number {
 
 export function backsplashHeightOf(settings: ProjectSettings): number {
   return settings.countertop.backsplashAuto
-    ? Math.max(100, wallBottomOf(settings) - settings.baseHeight - settings.countertop.thickness)
+    ? settings.wallGap
     : settings.countertop.backsplashHeight;
 }
 
@@ -20,12 +32,10 @@ export function resolveLayoutSettings(prev: ProjectSettings, patch: Partial<Proj
   const next: ProjectSettings = { ...prev, ...patch, countertop };
 
   if (patch.wallGap !== undefined && countertop.backsplashAuto) {
-    next.countertop = { ...countertop, backsplashHeight: Math.max(100, next.wallGap - countertop.thickness) };
+    next.countertop = { ...countertop, backsplashHeight: next.wallGap };
   } else if (patch.countertop?.backsplashHeight !== undefined) {
-    next.wallGap = Math.max(200, countertop.thickness + countertop.backsplashHeight);
+    next.wallGap = Math.max(200, countertop.backsplashHeight);
     next.countertop = { ...countertop, backsplashAuto: false };
-  } else if (patch.countertop?.thickness !== undefined) {
-    next.wallGap = Math.max(200, countertop.thickness + backsplashHeightOf(prev));
   }
 
   return next;

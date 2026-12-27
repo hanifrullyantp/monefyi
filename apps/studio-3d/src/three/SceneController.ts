@@ -35,9 +35,9 @@ interface BuiltEntry { item: Item; group: THREE.Group; sig: string; cache: MatCa
 const S = 0.001; // mm → m
 
 /** Konteks WebGL di ponsel sering menolak opsi "high-performance". Coba ulang dengan opsi yang lebih ringan. */
-function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+function createRenderer(canvas: HTMLCanvasElement, antialias: boolean): THREE.WebGLRenderer {
   const attempts: THREE.WebGLRendererParameters[] = [
-    { canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false },
+    { canvas, antialias, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false },
     { canvas, antialias: false, alpha: true, powerPreference: 'default', failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false },
   ];
   let last: unknown = new Error('WebGL tidak tersedia');
@@ -132,6 +132,8 @@ export class SceneController {
   private personUpdates: ((t: number) => void)[] = [];
   private peopleKey = '';
   private showPeople = true;
+  private selectedPersonId: string | null = null;
+  private personObjects = new Map<string, THREE.Group>();
   private readonly isLanding: boolean;
   private clock = new THREE.Clock();
   private raycaster = new THREE.Raycaster();
@@ -148,6 +150,8 @@ export class SceneController {
   private fpsReportedIdle = false;
   private lightingPreset: LightingPresetId = 'siang';
   private exposureVal = 0.92;
+  private hiddenPersonIds: string[] = [];
+  private cabinetsHidden = false;
   private envRT: THREE.WebGLRenderTarget | null = null;
   private archBaseKey = '';
   environmentReady = false;
@@ -201,11 +205,11 @@ export class SceneController {
   private idleBase = new THREE.Vector3();
 
 
-  constructor(canvas: HTMLCanvasElement, cb: SceneCallbacks = {}, opts: { landing?: boolean } = {}) {
+  constructor(canvas: HTMLCanvasElement, cb: SceneCallbacks = {}, opts: { landing?: boolean; antialias?: boolean } = {}) {
     this.cb = cb;
     this.isLanding = !!opts.landing;
     this.isMobile = window.innerWidth < 768;
-    this.renderer = createRenderer(canvas);
+    this.renderer = createRenderer(canvas, opts.antialias ?? true);
     this.maxDpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.currentDpr = this.maxDpr;
     this.renderer.setPixelRatio(this.currentDpr);
@@ -261,7 +265,14 @@ export class SceneController {
       this.controls.autoRotate = true; this.controls.autoRotateSpeed = 0.35; this.controls.enablePan = false; this.controls.enableZoom = false;
       this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.autoRotatePaused = performance.now(); this.invalidate(6); });
     } else {
-      this.controls.addEventListener('start', () => this.markInteract());
+      this.controls.dampingFactor = 0.13;
+      this.controls.rotateSpeed = 1.25;
+      this.controls.zoomSpeed = 1.35;
+      this.controls.addEventListener('start', () => {
+        gsap.killTweensOf(this.camP.position);
+        gsap.killTweensOf(this.camO, 'zoom');
+        this.markInteract();
+      });
       this.controls.addEventListener('end', () => this.markInteract());
     }
 
@@ -618,6 +629,11 @@ export class SceneController {
     this.fill.intensity = 0.42 * v;
     this.requestShadowUpdate();
   }
+  setNavigationSpeed(zoomSpeed: number, orbitSpeed: number) {
+    this.controls.zoomSpeed = zoomSpeed;
+    this.controls.rotateSpeed = orbitSpeed;
+  }
+
   setShadows(v: boolean) {
     this.renderer.shadowMap.enabled = v;
     this.dirLight.castShadow = v;
@@ -731,14 +747,16 @@ export class SceneController {
   // ─── Orang animasi ───
   setPeopleVisible(v: boolean) {
     this.showPeople = v;
-    this.peopleGroup.visible = v && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    this.peopleGroup.visible = v && !this.cabinetsHidden && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    this.setPeopleHidden(this.hiddenPersonIds);
   }
   private syncPeople() {
-    const key = JSON.stringify(this.items.filter((i) => (i.type === 'cooktop_base' || i.type === 'sink_base') && i.visible && !i.locked).map((i) => [i.type, Math.round(i.position.x), Math.round(i.position.z), Math.round(i.rotationY), i.dims.d])) + '|' + this.walls.length;
+    const key = JSON.stringify(this.items.filter((i) => (i.type === 'cooktop_base' || i.type === 'sink_base') && i.visible).map((i) => [i.id, i.type, Math.round(i.position.x), Math.round(i.position.z), Math.round(i.rotationY), i.dims.d])) + '|' + this.walls.length;
     if (key === this.peopleKey) return;
     this.peopleKey = key;
     for (const c of [...this.peopleGroup.children]) { this.peopleGroup.remove(c); this.disposeObject(c); }
     this.personUpdates = [];
+    this.personObjects.clear();
     const styles: PersonStyle[] = [
       { shirt: '#3E6FB0', pants: '#2E333B', skin: '#E8B98F', hair: '#26221F', apron: true },
       { shirt: '#B03E5A', pants: '#33415C', skin: '#D9A06F', hair: '#17130F' },
@@ -755,26 +773,64 @@ export class SceneController {
       const p = placeFacing(cook, 430);
       const { joints, group } = buildPerson(this.sharedCache, styles[0], 'stir');
       group.position.set(p.x, 0, p.z); group.rotation.y = (p.rot * Math.PI) / 180;
-      this.peopleGroup.add(group); this.personUpdates.push(animateStir(joints, 0));
+      group.name = `person:cook:${cook.id}`; group.userData.personId = group.name; group.userData.personLabel = 'Memasak';
+      this.peopleGroup.add(group); this.personObjects.set(group.name, group); this.personUpdates.push(animateStir(joints, 0));
     }
     if (sink && (!cook || sink.id !== cook.id)) {
       const p = placeFacing(sink, 430);
       const { joints, group } = buildPerson(this.sharedCache, styles[1], 'wash');
       group.position.set(p.x, 0, p.z); group.rotation.y = (p.rot * Math.PI) / 180;
-      this.peopleGroup.add(group); this.personUpdates.push(animateWash(joints, 1.4));
+      group.name = `person:wash:${sink.id}`; group.userData.personId = group.name; group.userData.personLabel = 'Mencuci';
+      this.peopleGroup.add(group); this.personObjects.set(group.name, group); this.personUpdates.push(animateWash(joints, 1.4));
     }
     const b = roomBounds(this.walls);
     const spanX = b.maxX - b.minX;
     if (spanX > 3600 && this.walls.length) {
       const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2 + 500;
       const { joints, group } = buildPerson(this.sharedCache, styles[2], 'walk');
+      group.name = 'person:walk'; group.userData.personId = group.name; group.userData.personLabel = 'Berjalan';
       this.peopleGroup.add(group);
+      this.personObjects.set(group.name, group);
       this.personUpdates.push(animateWalk(joints, { x: cx - spanX / 2 + 1300, z: cz }, { x: cx + spanX / 2 - 1300, z: cz }, 0.22, 0.8));
     }
     this.setPeopleVisible(this.showPeople);
+    this.setPersonSelection(this.selectedPersonId);
   }
 
-  private cabinetsHidden = false;
+  setPeopleHidden(ids: string[]) {
+    this.hiddenPersonIds = ids;
+    for (const [id, group] of this.personObjects) {
+      group.visible = !ids.includes(id) && this.showPeople && !this.cabinetsHidden && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    }
+  }
+  setPersonSelection(id: string | null) {
+    this.selectedPersonId = id;
+    for (const [personId, group] of this.personObjects) {
+      const existing = group.getObjectByName('__personSelection') as THREE.BoxHelper | undefined;
+      if (personId === id && !existing) {
+        const helper = new THREE.BoxHelper(group, 0x1B9D6B);
+        helper.name = '__personSelection';
+        (helper.material as THREE.LineBasicMaterial).depthTest = false;
+        helper.renderOrder = 998;
+        group.add(helper);
+      } else if (personId !== id && existing) {
+        group.remove(existing); existing.dispose();
+      }
+    }
+  }
+  raycastPerson(clientX: number, clientY: number): { id: string; point: V3 } | null {
+    return this.withPickCamera(() => {
+      this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
+      const hits = this.raycaster.intersectObjects([...this.personObjects.values()].filter((group) => group.visible), true);
+      for (const hit of hits) {
+        let current: THREE.Object3D | null = hit.object;
+        while (current && !current.userData.personId) current = current.parent;
+        if (current?.userData.personId) return { id: current.userData.personId as string, point: { x: hit.point.x / S, y: hit.point.y / S, z: hit.point.z / S } };
+      }
+      return null;
+    });
+  }
+
   // ─── Visibilitas 2D (base/wall separation) ───
   private applyRowVisibility(mode: RowKind | 'all') {
     if (this.cabinetsHidden) {
@@ -1234,11 +1290,15 @@ export class SceneController {
   }
   zoom(factor: number) {
     if (this.camera === this.camP) {
+      gsap.killTweensOf(this.camP.position);
       const dir = this.camP.position.clone().sub(this.controls.target);
       const len = THREE.MathUtils.clamp(dir.length() / factor, this.controls.minDistance, this.controls.maxDistance);
       const target = this.controls.target.clone().add(dir.normalize().multiplyScalar(len));
-      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.3, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
-    } else gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.3, onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } });
+      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.16, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
+    } else {
+      gsap.killTweensOf(this.camO, 'zoom');
+      gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.16, ease: 'power2.out', onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } });
+    }
   }
   zoomPercent(): number {
     if (this.camera === this.camP) return Math.round((6 / Math.max(0.1, this.camP.position.distanceTo(this.controls.target))) * 100);
@@ -1278,6 +1338,20 @@ export class SceneController {
       const targets: THREE.Object3D[] = [this.ctGroup, ...[...this.built.values()].filter((e) => e.group.visible).map((e) => e.group)];
       const hits = this.raycaster.intersectObjects(targets, true);
       return hits.length > 0 && !!hits[0].object.userData.isCountertop;
+    });
+  }
+  hitsBacksplash(clientX: number, clientY: number): boolean {
+    return this.withPickCamera(() => {
+      this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
+      const hits = this.raycaster.intersectObjects([this.ctGroup], true);
+      return hits.some(({ object }) => {
+        let current: THREE.Object3D | null = object;
+        while (current) {
+          if (current.userData.isBacksplash) return true;
+          current = current.parent;
+        }
+        return false;
+      });
     });
   }
   raycastPoint(clientX: number, clientY: number): V3 | null { return this.withPickCamera(() => this.raycastPointInner(clientX, clientY)); }
@@ -1554,9 +1628,8 @@ export class SceneController {
       for (const e of this.built.values()) e.group.visible = false;
       this.ctGroup.visible = false;
     }
-    this.peopleGroup.visible = v && this.showPeople && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    this.peopleGroup.visible = v && this.showPeople && !this.cabinetsHidden && (this.viewMode === 'perspective' || this.viewMode === 'iso');
   }
-  setPeopleHidden(h: boolean) { this.peopleGroup.visible = !h && this.showPeople; }
   setManualCamera(pos: THREE.Vector3, quat: THREE.Quaternion, fovDeg: number) {
     this.manualCamera = true; this.camera = this.camP;
     this.camP.position.copy(pos); this.camP.quaternion.copy(quat); this.camP.fov = fovDeg; this.camP.updateProjectionMatrix(); this.camP.updateMatrixWorld(true);

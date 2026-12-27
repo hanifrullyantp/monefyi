@@ -1,11 +1,12 @@
 // 3D Intero — Corner Cabinet V2: footprint TRUE L-SHAPE, pintu bi-fold 168°, handle di KEDUA sub-pintu, auto-orientation
 import * as THREE from 'three';
 import type { Item } from '../types';
-import { type Animatable, type Built, BACK_T, GAP, T, boxMin, handleSpecFrom, makeHandle, matsFor, mesh } from './common';
+import { type Animatable, type Built, BACK_T, GAP, T, boxMin, handleSpecFrom, makeDoor, makeHandle, matsFor, mesh } from './common';
 import { type GenCtx, addLed } from './cabinets';
 import { genLazySusan } from './accessories';
 import { backsplashMaterial, countertopMaterial } from './countertop';
 import { detectCornerOrientation } from '../engine/walls';
+import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings } from '../lib/concreteExisting';
 
 /** Shape L (bidang x,z): legA sepanjang +x, legB sepanjang +z, kedalaman D; inset = pengurangan di sisi depan. */
 export function lShape(legA: number, legB: number, D: number, inset = 0): THREE.Shape {
@@ -24,7 +25,7 @@ export function lPlate(shape: THREE.Shape, t: number, y0: number, mat: THREE.Mat
 export function genCorner(item: Item, ctx: GenCtx): Built {
   const isWall = item.type === 'corner_wall';
   const legA = item.dims.w, legB = item.dims.d, H = item.dims.h;
-  const D = isWall ? ctx.settings.wallDepth : 600;
+  const D = isWall ? ctx.settings.wallDepth : CONCRETE_CORNER_DEPTH;
   const baseMats = matsFor(ctx.cache, item.materials);
   const m = item.materials.toeKickFollowsDoor || !item.materials.toeKickColor
     ? baseMats
@@ -37,6 +38,31 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
   c.position.set(orientation === 'left' ? -legA / 2 : legA / 2, 0, -legB / 2);
   if (orientation === 'right') c.scale.x = -1;
   g.add(c);
+  if (!isWall && cfg.concrete_existing) {
+    const { slabMm, height: openingH, a, b } = concreteCornerOpenings(item);
+    const concrete = ctx.cache.get('#A5A29B', { roughness: 0.86 });
+    c.add(lPlate(lShape(legA, legB, D), slabMm, openingH, concrete));
+    if (a.post > 0) c.add(boxMin(a.post, openingH, D, concrete, a.end, 0, 0));
+    if (b.post > 0) c.add(boxMin(D, openingH, b.post, concrete, 0, 0, b.end));
+    const handle = handleSpecFrom(item.materials, m.handle);
+    const doorH = openingH - 2 * GAP;
+    if (doorH > 0 && a.width > 2 * GAP) {
+      const door = makeDoor({ w: a.width - 2 * GAP, h: doorH, mat: m.door, hinge: 'right', handle });
+      door.pivot.position.set(a.end - GAP, GAP, D - T / 2);
+      c.add(door.pivot);
+      anims.push(door.anim);
+    }
+    if (doorH > 0 && b.width > 2 * GAP) {
+      const door = makeDoor({ w: b.width - 2 * GAP, h: doorH, mat: m.door, hinge: 'left', handle });
+      const side = new THREE.Group();
+      side.rotation.y = Math.PI / 2;
+      side.position.set(D - T / 2, GAP, b.end - GAP);
+      side.add(door.pivot);
+      c.add(side);
+      anims.push(door.anim);
+    }
+    return { group: g, animatables: anims };
+  }
 
   const tk = isWall ? 0 : (cfg.toeKickHeight ?? ctx.settings.toeKick);
   const corniceH = isWall && cfg.cornice ? (cfg.corniceHeight ?? 50) : 0;
@@ -136,11 +162,11 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
   // Countertop L flat + backsplash (corner base)
   if (!isWall) {
     const ct = ctx.settings.countertop;
-    const slab = lPlate(lShape(legA, legB, D + ct.overhang), ct.thickness, H, countertopMaterial(ctx.cache, ct.type, ct.color));
+    const slab = lPlate(lShape(legA, legB, D + ct.overhang), ct.thickness, H, countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl));
     slab.userData.isCountertop = true; c.add(slab);
     const bsH = !ct.backsplash ? 0 : ct.backsplashAuto ? Math.max(100, ctx.settings.baseHeight + ctx.settings.wallGap - H - ct.thickness) : ct.backsplashHeight;
     if (bsH > 0) {
-      const bm = backsplashMaterial(ctx.cache, ct.backsplashColor);
+      const bm = backsplashMaterial(ctx.cache, ct.backsplashColor, ct.backsplashTextureDataUrl);
       c.add(boxMin(legA, bsH, 10, bm, 0, H + ct.thickness, 0));
       c.add(boxMin(10, bsH, legB, bm, 0, H + ct.thickness, 0));
     }

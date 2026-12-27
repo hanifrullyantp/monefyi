@@ -70,10 +70,23 @@ export function torus(r: number, tube: number, mat: THREE.Material, x = 0, y = 0
 export function group(x = 0, y = 0, z = 0) { const g = new THREE.Group(); g.position.set(x, y, z); return g; }
 
 // ─── Tekstur prosedural (canvas) ───
-const texCache = new Map<string, THREE.CanvasTexture>();
-function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repeat = 1): THREE.CanvasTexture {
+const texCache = new Map<string, THREE.Texture>();
+function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, repeat = 1): THREE.Texture {
   let t = texCache.get(key);
   if (t) return t;
+  if (typeof document === 'undefined') {
+    // Headless callers still need a valid material map; a 1x1 data texture avoids
+    // requiring DOM/canvas while browser rendering keeps the procedural texture.
+    const pixel = new Uint8Array([255, 255, 255, 255]);
+    const fallback = new THREE.DataTexture(pixel, 1, 1, THREE.RGBAFormat);
+    fallback.needsUpdate = true;
+    fallback.wrapS = fallback.wrapT = THREE.RepeatWrapping;
+    fallback.repeat.set(repeat, repeat);
+    fallback.colorSpace = THREE.SRGBColorSpace;
+    fallback.userData.sharedStatic = true;
+    texCache.set(key, fallback);
+    return fallback;
+  }
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d')!;
   draw(ctx);
@@ -84,7 +97,7 @@ function canvasTex(key: string, w: number, h: number, draw: (ctx: CanvasRenderin
   texCache.set(key, t);
   return t;
 }
-export function grainTexture(): THREE.CanvasTexture {
+export function grainTexture(): THREE.Texture {
   return canvasTex('grain', 256, 512, (ctx) => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 512);
     for (let i = 0; i < 140; i++) {
@@ -95,7 +108,7 @@ export function grainTexture(): THREE.CanvasTexture {
     }
   });
 }
-export function marbleTexture(base: string, vein: string): THREE.CanvasTexture {
+export function marbleTexture(base: string, vein: string): THREE.Texture {
   return canvasTex(`marble${base}${vein}`, 512, 512, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
     const rng = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
@@ -108,7 +121,7 @@ export function marbleTexture(base: string, vein: string): THREE.CanvasTexture {
     ctx.globalAlpha = 1;
   }, 2);
 }
-export function speckleTexture(base: string): THREE.CanvasTexture {
+export function speckleTexture(base: string): THREE.Texture {
   return canvasTex(`speckle${base}`, 256, 256, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 256, 256);
     const dark = isDark(base);
@@ -119,21 +132,21 @@ export function speckleTexture(base: string): THREE.CanvasTexture {
     }
   }, 4);
 }
-export function woodTexture(base: string): THREE.CanvasTexture {
+export function woodTexture(base: string): THREE.Texture {
   return canvasTex(`wood${base}`, 512, 256, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 9; i++) { ctx.fillStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.08})`; ctx.fillRect(0, i * 28 + Math.random() * 6, 512, 2); }
     for (let i = 0; i < 90; i++) { ctx.strokeStyle = `rgba(40,20,0,${0.05 + Math.random() * 0.1})`; ctx.lineWidth = 0.5 + Math.random(); ctx.beginPath(); const y = Math.random() * 256; ctx.moveTo(0, y); ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 8, 340, y + (Math.random() - 0.5) * 8, 512, y); ctx.stroke(); }
   }, 2);
 }
-export function tileTexture(color: string): THREE.CanvasTexture {
+export function tileTexture(color: string): THREE.Texture {
   return canvasTex(`tile${color}`, 512, 256, (ctx) => {
     ctx.fillStyle = '#C9C2B8'; ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = color;
     for (let r = 0; r < 4; r++) for (let c = -1; c < 5; c++) { const off = r % 2 ? 64 : 0; ctx.fillRect(c * 128 + off + 3, r * 64 + 3, 122, 58); }
   }, 1);
 }
-export function floorTexture(base = '#D9D2C7'): THREE.CanvasTexture {
+export function floorTexture(base = '#D9D2C7'): THREE.Texture {
   return canvasTex(`floor:${base}`, 512, 512, (ctx) => {
     ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
     ctx.strokeStyle = 'rgba(86,82,76,0.2)'; ctx.lineWidth = 2;
@@ -146,9 +159,11 @@ export function floorTexture(base = '#D9D2C7'): THREE.CanvasTexture {
 export interface MatSet { door: THREE.MeshStandardMaterial; body: THREE.MeshStandardMaterial; side: THREE.MeshStandardMaterial; toe: THREE.MeshStandardMaterial; handle: THREE.MeshStandardMaterial; interior: THREE.MeshStandardMaterial; glass: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial; steel: THREE.MeshStandardMaterial; black: THREE.MeshStandardMaterial; chrome: THREE.MeshStandardMaterial }
 export function matsFor(cache: MatCache, m: Materials): MatSet {
   const spec = DOOR_MATERIALS[m.doorMaterial] ?? DOOR_MATERIALS.HPL;
-  const door = cache.get(m.doorColor, { roughness: spec.roughness, metalness: spec.metalness, map: spec.grain ? grainTexture() : null });
+  const doorMap = m.doorTextureDataUrl ? imageTexture(m.doorTextureDataUrl) : spec.grain ? grainTexture() : null;
+  const door = cache.get(m.doorTextureDataUrl ? '#FFFFFF' : m.doorColor, { roughness: spec.roughness, metalness: spec.metalness, map: doorMap });
   const bodyColor = m.bodyFollowsDoor ? m.doorColor : m.bodyColor;
-  const body = cache.get(bodyColor, { roughness: 0.6, metalness: 0.02 });
+  const bodyTexture = m.bodyFollowsDoor ? m.doorTextureDataUrl : m.bodyTextureDataUrl;
+  const body = cache.get(bodyTexture ? '#FFFFFF' : bodyColor, { roughness: 0.6, metalness: 0.02, map: bodyTexture ? imageTexture(bodyTexture) : null });
   const side = m.sidesFollowDoor ? door : body;
   const toe = m.toeKickFollowsDoor ? door : body;
   const handleDark = isDark(m.handleColor);
@@ -162,6 +177,22 @@ export function matsFor(cache: MatCache, m: Materials): MatSet {
     black: cache.get('#1A1A1A', { roughness: 0.4, metalness: 0.3 }),
     chrome: cache.get('#E2E5E9', { roughness: 0.15, metalness: 1.0 }),
   };
+}
+
+const imageTextures = new Map<string, THREE.Texture>();
+function imageTexture(dataUrl: string): THREE.Texture {
+  let texture = imageTextures.get(dataUrl);
+  if (!texture) {
+    texture = typeof document === 'undefined'
+      ? new THREE.Texture()
+      : new THREE.TextureLoader().load(dataUrl);
+    if (typeof document === 'undefined') texture.userData.dataUrl = dataUrl;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2, 2);
+    imageTextures.set(dataUrl, texture);
+  }
+  return texture;
 }
 
 // ─── Handle ───

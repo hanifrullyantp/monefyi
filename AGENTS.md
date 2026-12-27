@@ -2,8 +2,9 @@
 
 - Semua agen (OpenCode, Zed Native Agent, maupun sub-agen pekerja) **WAJIB berkomunikasi dalam Bahasa Indonesia** yang jelas dan lugas sejak pesan pertama.
 - Pada setiap sesi yang membaca/mengubah kode, mengaudit fitur, memperbaiki bug, atau men-deploy di repositori ini, agen **WAJIB memanggil tool `skill` untuk memuat `dev-os-reporter`** sebelum mengubah kode (protokol Read-First) dan sebelum menyelesaikan tugas (penilaian jujur & pelaporan `dev-admin-report.mjs --verify-auto`). Skill: `.opencode/skills/dev-os-reporter/SKILL.md` / `.agents/skills/dev-os-reporter/SKILL.md`.
+- **Aturan Anti-Bengkak Konteks:** Formasi dua router: Orchestrator/plan/build `claude-opus-5-6` (aicheap), small_model & scout `deepseek-v4.1-flash` (ambarouter), worker `gpt-6.2-sol` (ambarouter), reviewer `glm-5.4` (ambarouter). Orchestrator hanya memegang rencana, keputusan, dan edit kecil kritis. Pembacaan file besar (`data/readiness/*.json`, `*.generated.json`) dan eksplorasi repo **WAJIB lewat sub-agen `scout`** (`deepseek-v4.1-flash`, read-only) atau filter CLI ringkas (`rg`/`node -e`) dengan ringkasan ≤25–30 baris; refactor multi-file/boilerplate/unit test lewat **`worker`** (`gpt-6.2-sol`); audit diff akhir lewat **`reviewer`** (`glm-5.4`, read-only) hanya di tahap akhir dengan `git diff` terfokus — langsung audit bug, regresi, tipe, keamanan secara ringkas; dilarang overthinking panjang atau membuat sub-agen baru.
 - Pekerjaan dilarang dinyatakan selesai sebelum laporan masuk ke `froyek // dev-os` dan seluruh gerbang (`index-system-graph --check`, `sync-readiness --check`, `readiness-drift-gate`, `docs-gate-check`, `git diff --check`) lulus `exit 0`.
-- Kait yang sama juga tertulis di `.opencode/instructions/00-bahasa-dan-dev-os.md` (dimuat via `opencode.json`) dan `.cursorrules` (Zed).
+- Kait yang sama juga tertulis di `.opencode/instructions/00-bahasa-dan-dev-os.md` (dimuat via `opencode.json`), `~/.config/opencode/AGENTS.md` (global), dan `.cursorrules`/`.rules` (Zed).
 
 ---
 

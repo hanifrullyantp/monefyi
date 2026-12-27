@@ -28,7 +28,8 @@ function fillWidths(gap: number): number[] {
 export function generateLayout(input: WizardInput, settings: ProjectSettings): { walls: Wall[]; items: NewItemInput[]; countertop: ProjectSettings['countertop']['type'] } {
   const lens = { left: input.lengths.left * 10, back: input.lengths.back * 10, right: input.lengths.right * 10, front: input.lengths.front * 10 };
   const walls = makeRoomWalls(input.shape, lens);
-  const style = input.style ? STYLE_PRESETS.find((s) => s.id === input.style) : null;
+  const style = input.modelPreset ?? STYLE_PRESETS.find((s) => s.id === input.style);
+  const arrangement = input.modelPreset?.arrangement ?? (input.style === 'modern' || input.style === 'japandi' ? 'drawers' : input.style === 'classic' ? 'doors' : 'balanced');
   const mat: Partial<Materials> = style
     ? { doorMaterial: style.doorMaterial, doorColor: style.doorColor, bodyFollowsDoor: style.bodyFollowsDoor, bodyColor: style.bodyColor, handleType: style.handleType, handleColor: style.handleColor }
     : { doorMaterial: input.material.doorMaterial, doorColor: input.material.doorColor, bodyFollowsDoor: input.material.bodyFollowsDoor, bodyColor: input.material.bodyColor, handleType: input.material.handleType, handleColor: input.material.handleColor };
@@ -38,6 +39,33 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
   const opt = input.options;
   const wantWall = opt.wallCabinets !== false;
   const wantHood = opt.hood !== false;
+  const cooktopWidth = opt.gasRack ? 800 : 600;
+  const fridgeWidth = 940;
+  const electronic = opt.dispenser && !input.electronic.enabled ? { ...input.electronic, enabled: true } : input.electronic;
+  let { sink, cooktop, fridge } = input;
+  if (input.shape === 'L' && sink.enabled && cooktop.enabled && sink.wallId === cooktop.wallId) {
+    const other = walls.find((wall) => wall.id !== sink.wallId);
+    const current = walls.find((wall) => wall.id === sink.wallId);
+    if (other && current) {
+      const capacity = (wall: Wall) => wallVec(wall).length - CORNER_BASE_LEG - (electronic.enabled && electronic.wallId === wall.id ? 600 : 0);
+      // Utamakan memindahkan sink; pindahkan kulkas hanya bila perlu untuk memisahkan zona basah dan masak.
+      if (capacity(other) >= 800 && capacity(current) >= cooktopWidth) {
+        const spare = (wall: Wall) => capacity(wall) - (wall.id === other.id ? 800 : cooktopWidth);
+        const fridgeWall = walls.find((wall) => wall.id === fridge.wallId);
+        const alternate = walls.find((wall) => wall.id !== fridge.wallId && spare(wall) >= fridgeWidth);
+        if (!fridge.enabled || (fridgeWall && spare(fridgeWall) >= fridgeWidth) || alternate) {
+          sink = { ...sink, wallId: other.id };
+          if (fridge.enabled && fridgeWall && spare(fridgeWall) < fridgeWidth && alternate) fridge = { ...fridge, wallId: alternate.id };
+        }
+      }
+    }
+  }
+  const countertopAppliances: NonNullable<ItemConfig['countertopAppliance']>[] = [];
+  if (opt.magiccom && !input.electronic.enabled) countertopAppliances.push('magiccom');
+  if (opt.airFryer) countertopAppliances.push('air_fryer');
+  const upperAppliances: NonNullable<ItemConfig['upperAppliance']>[] = [];
+  if (opt.oven) upperAppliances.push('oven');
+  if (opt.microwave && !input.electronic.enabled) upperAppliances.push('microwave');
 
   for (const wall of walls) {
     const v = wallVec(wall);
@@ -52,11 +80,18 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
       if (!a.enabled || a.wallId !== wall.id) return;
       fixed.push({ ...f, pos: a.fromCorner * 10 });
     };
-    push(input.sink, { type: 'sink_base', w: 800, config: { doorCount: 2, leftAccessory: opt.dishRack ? 'dish_rack' : 'shelf', rightAccessory: 'trash_bin' }, name: 'Sink Cabinet 80cm' });
-    push(input.cooktop, { type: 'cooktop_base', w: opt.gasRack ? 800 : 600, config: { doorCount: 2, drawerCount: 1, rightAccessory: opt.gasRack ? 'gas_rack' : 'shelf', gasType: '12kg' }, name: 'Cooktop Cabinet' });
-    push(input.fridge, { type: 'fridge', w: 940, config: { fridgeType: 'sbs', fridgeW: 900, fridgeH: 1750, fridgeD: 650 }, name: 'Kulkas Side-by-Side' });
-    push(input.electronic, { type: 'electronic', w: 600, config: { slot1: opt.dispenser ? 'dispenser' : opt.magiccom ? 'magiccom' : 'oven', slot2: opt.microwave ? 'microwave' : 'oven', electronicPreset: 'custom' }, name: 'Electronic Cabinet' });
+    push(sink, { type: 'sink_base', w: 800, config: { doorCount: 2, leftAccessory: opt.dishRack ? 'dish_rack' : 'shelf', rightAccessory: 'trash_bin' }, name: 'Sink Cabinet 80cm' });
+    push(cooktop, { type: 'cooktop_base', w: cooktopWidth, config: { doorCount: 2, drawerCount: 1, rightAccessory: opt.gasRack ? 'gas_rack' : 'shelf', gasType: '12kg' }, name: 'Cooktop Cabinet' });
+    const fridgeAtStart = !j.atStart && (j.atEnd || fridge.fromCorner * 20 + fridgeWidth < v.length);
+    push({ ...fridge, fromCorner: (fridgeAtStart ? startReserve : usableEnd - fridgeWidth) / 10 }, { type: 'fridge', w: fridgeWidth, config: { fridgeType: 'sbs', fridgeW: 900, fridgeH: 1750, fridgeD: 650 }, name: 'Kulkas Side-by-Side' });
+    push(electronic, { type: 'electronic', w: 600, config: { slot1: opt.dispenser ? 'dispenser' : opt.magiccom ? 'magiccom' : 'shelf', slot2: input.electronic.enabled && opt.microwave ? 'microwave' : 'shelf', electronicPreset: 'custom' }, name: opt.dispenser ? 'Kabinet Dispenser' : 'Electronic Cabinet' });
     fixed.sort((a, b) => a.pos - b.pos);
+    const fridgeIndex = fixed.findIndex((f) => f.type === 'fridge');
+    if (fridgeIndex >= 0) {
+      const [endFridge] = fixed.splice(fridgeIndex, 1);
+      if (fridgeAtStart) fixed.unshift(endFridge);
+      else fixed.push(endFridge);
+    }
     // Clamp & resolve overlap
     let limit = usableEnd;
     for (let i = fixed.length - 1; i >= 0; i--) { fixed[i].pos = Math.min(fixed[i].pos, limit - fixed[i].w); limit = fixed[i].pos; }
@@ -68,14 +103,18 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
     let spiceDone = !opt.spiceRack;
     const addFill = (gap: number, nearCooktop: boolean) => {
       for (const w of fillWidths(gap)) {
-        const cfg: ItemConfig = { doorCount: w <= 450 ? 1 : 2, drawerCount: 0 };
+        const drawers = arrangement === 'drawers' && w >= 400;
+        const cfg: ItemConfig = { doorCount: drawers ? 0 : w <= 450 ? 1 : 2, drawerCount: drawers ? 3 : 0 };
         if (!spiceDone && nearCooktop) { cfg.leftAccessory = 'spice_rack'; cfg.spiceWidth = w <= 450 ? 150 : 200; spiceDone = true; }
-        seq.push({ type: w <= 450 && Math.random() > 0.5 ? 'base' : 'base', w, config: cfg });
+        seq.push({ type: drawers ? 'drawer_base' : 'base', w, config: cfg });
       }
     };
     fixed.forEach((f, i) => {
-      if (f.pos - at >= 150) addFill(f.pos - at, f.type === 'cooktop_base' || fixed[i - 1]?.type === 'cooktop_base');
-      seq.push({ type: f.type, w: f.w, config: f.config, name: f.name });
+      const gap = f.pos - at;
+      const keepFlush = fridgeIndex >= 0 && !fridgeAtStart;
+      if (keepFlush && gap > 0 && gap < 150 && f.type === 'fridge' && seq.length) seq[seq.length - 1].w += gap;
+      else addFill(gap, f.type === 'cooktop_base' || fixed[i - 1]?.type === 'cooktop_base');
+      seq.push({ type: f.type, w: f.w + (keepFlush && gap > 0 && gap < 150 && f.type !== 'fridge' ? gap : 0), config: f.config, name: f.name });
       at = f.pos + f.w;
     });
     if (usableEnd - at >= 150) addFill(usableEnd - at, fixed[fixed.length - 1]?.type === 'cooktop_base');
@@ -86,14 +125,18 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
     const ledCfg = ledOn ? { underCabinet: true } : {};
     if (j.atStart) {
       const cid = uid('CB');
-      items.push({ id: cid, type: 'corner_base', dims: { w: CORNER_BASE_LEG, h: settings.baseHeight, d: CORNER_BASE_LEG }, name: 'Corner Base L', wallId: wall.id, orderIndex: order++, materials: mat, config: { cornerDoorStyle: 'bifold', lazySusan: true, cornerOrientation: 'auto' } });
+      items.push({ id: cid, type: 'corner_base', dims: { w: CORNER_BASE_LEG, h: settings.baseHeight, d: CORNER_BASE_LEG }, name: 'Corner Base L', wallId: wall.id, orderIndex: order++, materials: mat, config: { cornerDoorStyle: 'bifold', lazySusan: true, cornerOrientation: 'auto', concrete_existing: input.concreteExisting } });
       if (wantWall) items.push({ id: uid('CW'), type: 'corner_wall', dims: { w: CORNER_WALL_LEG, h: 700, d: CORNER_WALL_LEG }, name: 'Corner Wall L', wallId: wall.id, orderIndex: order++, materials: mat, config: { cornerDoorStyle: 'bifold', cornerOrientation: 'auto', parentId: cid }, led: ledCfg });
     }
     seq.forEach((s, idx) => {
       const id = uid('BC');
       const isTall = s.type === 'fridge' || s.type === 'electronic' || s.type === 'tall';
+      if (s.type === 'base' || s.type === 'drawer_base') {
+        if (s.w >= 400 && countertopAppliances.length) s.config.countertopAppliance = countertopAppliances.shift();
+      }
+      if (!isTall && s.type !== 'custom') s.config.concrete_existing = input.concreteExisting;
       items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? settings.globalCabinetHeight : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, materials: mat, config: s.config });
-      if (isTall) return;
+      if (isTall || s.type === 'custom') return;
       let ww = s.w;
       if (j.atStart && idx === 0) ww += CORNER_BASE_LEG - CORNER_WALL_LEG;
       if (j.atEnd && idx === seq.length - 1) ww += CORNER_BASE_LEG - CORNER_WALL_LEG;
@@ -101,8 +144,9 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
         if (wantHood) items.push({ id: uid('HD'), type: 'hood', dims: { w: ww, h: 1050, d: settings.wallDepth }, name: `Cooker Hood ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: { hoodHeight: 70, parentId: id }, led: { underCabinet: true } });
       } else if (wantWall) {
         const cfg: ItemConfig = { doorCount: ww > 600 ? 2 : 1, parentId: id };
-        if (s.type === 'sink_base') cfg.glassDoor = true;
-        items.push({ id: uid('WC'), type: 'wall', dims: { w: ww, h: 700, d: settings.wallDepth }, name: `Wall Cabinet ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: cfg, led: ledCfg });
+        if (ww >= 560 && s.type !== 'sink_base' && upperAppliances.length) cfg.upperAppliance = upperAppliances.shift();
+        if (s.type === 'sink_base') cfg.glassDoor = arrangement !== 'doors';
+        items.push({ id: uid('WC'), type: 'wall', dims: { w: ww, h: 700, d: cfg.upperAppliance ? Math.max(450, settings.wallDepth) : settings.wallDepth }, name: cfg.upperAppliance === 'oven' ? 'Kabinet Atas Oven' : cfg.upperAppliance === 'microwave' ? 'Kabinet Atas Microwave' : `Wall Cabinet ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: cfg, led: ledCfg });
       }
     });
   }

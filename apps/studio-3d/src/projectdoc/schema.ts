@@ -75,6 +75,7 @@ export const partSchema = z.object({
   materialId: z.string().min(1).optional(),
   tipe: z.string().optional(),
   warna: z.string().optional(),
+  teksturDataUrl: z.string().optional(),
   ikutPintu: z.boolean().optional(),
   jenis: z.string().optional(),
   panjangCm: z.number().nonnegative().optional(),
@@ -99,6 +100,13 @@ export const customShapeSchema = z.object({
 });
 
 export const itemConfigSchema = z.object({
+  concrete_existing: z.object({
+    slabMm: z.number().min(150).max(200),
+    postMm: z.number().min(50).max(250),
+    postSides: z.array(z.enum(['left', 'right'])).max(2).default(['left', 'right']),
+  }).optional(),
+  countertopAppliance: z.enum(['magiccom', 'air_fryer']).optional(),
+  upperAppliance: z.enum(['oven', 'microwave']).optional(),
   doorCount: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
   hingeSide: z.enum(['left', 'right']).optional(),
   drawerCount: z.number().optional(),
@@ -190,12 +198,17 @@ export type ProjectItem = z.infer<typeof projectItemSchema>;
 
 export const countertopSchema = z.object({
   tipe: z.string().min(1),
+  jenisFinishing: z.enum(['plain', 'marble_granite', 'ceramic']).optional(),
+  jenisBacksplash: z.enum(['plain', 'marble_granite', 'ceramic']).optional(),
+  samakanBacksplashDenganTopTable: z.boolean().optional(),
   tebalCm: z.number().positive(),
   overhangCm: z.number().nonnegative(),
   backsplash: z.boolean(),
   backsplashOtomatis: z.boolean(),
   tinggiBacksplashCm: z.number().nonnegative(),
   warnaBacksplash: z.string().min(1),
+  teksturBacksplashDataUrl: z.string().optional(),
+  teksturDataUrl: z.string().optional(),
   warna: z.string().min(1).nullable().optional(),
 });
 

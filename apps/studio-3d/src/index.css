@@ -233,6 +233,8 @@ select.input { appearance: none; padding-right: 26px; background-image: url("dat
 .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; border: 0; background: transparent; color: var(--text-primary); font-size: 13px; text-align: left; white-space: nowrap; }
 .menu-item:hover { background: var(--bg-hover); }
 .menu-item .kbd { margin-left: auto; flex-shrink: 0; }
+.menu-item .dimension-shortcut { color: #fff; background: #4f46e5; border-color: #4f46e5; font-weight: 700; transition: transform 160ms ease; }
+.menu-item:is(:hover, :focus-visible) .dimension-shortcut { transform: scale(1.12); }
 .menu-item.danger { color: var(--danger); }
 .menu-sep { height: 1px; background: var(--border); margin: 4px 2px; }
 @keyframes menuIn { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
