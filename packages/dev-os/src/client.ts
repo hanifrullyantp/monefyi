@@ -1,5 +1,5 @@
 import {
-  assignedTeams, kanbanLayers, kanbanPriorities, kanbanStatuses, mergeKanbanCards,
+  assignedTeams, cardCreate, kanbanLayers, kanbanPriorities, kanbanStatuses, mergeKanbanCards,
   type KanbanCard, type KanbanCreate, type KanbanPatch,
 } from "./kanban";
 
@@ -159,13 +159,15 @@ export function createDevOsClient(options: ClientOptions) {
     if (!session) throw new Error("Login Super Admin diperlukan.");
     const isPatch = "expectedUpdatedAt" in input;
     const base = repair?.base;
+    if (input.columnStatus && input.columnStatus !== base?.columnStatus &&
+        (input.columnStatus === "done_live" || base?.columnStatus === "done_live")) {
+      throw new Error("Status Selesai & tayang hanya dapat diubah lewat verifikasi produksi.");
+    }
     const { expectedUpdatedAt: _expectedUpdatedAt, ...fields } = input as KanbanCreate & { expectedUpdatedAt?: string };
     const remoteInput = isPatch && base?.source === "local"
       ? base.remoteUpdatedAt
         ? { ...input, expectedUpdatedAt: base.remoteUpdatedAt }
-        : {
-          ...fields, featureNodeId: base.featureNodeId, moduleCode: base.moduleCode,
-        }
+        : cardCreate(base, fields)
       : input;
     const remotePatch = "expectedUpdatedAt" in remoteInput;
     const result = await request(session, remotePatch ? "PATCH" : "POST", remoteInput);

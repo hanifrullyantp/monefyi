@@ -23,6 +23,7 @@ import { MarketingConfigModal } from "@/components/admin/marketing/MarketingConf
 import { cn } from "@/lib/utils/cn";
 import { setAccessTokenProvider } from "@/lib/auth/authedFetch";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { ReadinessSidebarContext } from "./ReadinessSidebarContext";
 
 setAccessTokenProvider(async () => {
   const client = getSupabaseClient();
@@ -79,7 +80,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       <div
         className={cn(
           "bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col relative transition-colors duration-200",
-          isReadinessRoute ? "h-screen overflow-hidden" : "min-h-screen overflow-x-clip",
+          isReadinessRoute ? "h-dvh overflow-hidden" : "min-h-screen overflow-x-clip",
           adminTheme === "dark" && "dark"
         )}
       >
@@ -125,19 +126,21 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
             )}
           >
             {/* Top Bar Terpadu: Nama Halaman, Status Koneksi API (Mayar, Meta, WA, AI), Test Koneksi */}
-            <div className={isReadinessRoute ? "shrink-0 lg:hidden" : undefined}>
-              <AdminTopBar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
-            </div>
+            {!isReadinessRoute && <AdminTopBar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />}
             {/* Mayar Payment Gateway Status & Alert Banner */}
             {!isReadinessRoute && <MayarStatusBanner />}
 
-            <main className={cn("min-h-0", isReadinessRoute && "flex-1 overflow-hidden")}>{children}</main>
+            <main className={cn("min-h-0", isReadinessRoute && "flex-1 overflow-hidden")}>
+              <ReadinessSidebarContext.Provider value={() => setMobileSidebarOpen(true)}>
+                {children}
+              </ReadinessSidebarContext.Provider>
+            </main>
           </div>
         </div>
 
         {/* Mobile Bottom Navigation Bar (5 Tab Utama Sesuai Urutan Baru) */}
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-lg">
-          <div className="grid grid-cols-5 gap-1 text-center">
+          <div className={cn("grid gap-1 text-center", isReadinessRoute ? "grid-cols-4 text-xs" : "grid-cols-5")}>
             <Link
               href="/admin"
               className={cn(
@@ -148,7 +151,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               )}
             >
               <LayoutDashboard className="w-4 h-4 mb-0.5" />
-              <span>Dash</span>
+              <span className={isReadinessRoute ? "text-xs" : undefined}>{isReadinessRoute ? "Dasbor" : "Dash"}</span>
             </Link>
 
             <Link
@@ -161,7 +164,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               )}
             >
               <Megaphone className="w-4 h-4 mb-0.5" />
-              <span>Ads</span>
+              <span className={isReadinessRoute ? "text-xs" : undefined}>{isReadinessRoute ? "Iklan" : "Ads"}</span>
             </Link>
 
             {!isReadinessRoute && <Link
@@ -187,7 +190,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               )}
             >
               <BarChart3 className="w-4 h-4 mb-0.5" />
-              <span>Analytic</span>
+              <span className={isReadinessRoute ? "text-xs" : undefined}>{isReadinessRoute ? "Analitik" : "Analytic"}</span>
             </Link>
 
             <Link
@@ -200,7 +203,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               )}
             >
               <Settings className="w-4 h-4 mb-0.5" />
-              <span>Setup</span>
+              <span className={isReadinessRoute ? "text-xs" : undefined}>{isReadinessRoute ? "Pengaturan" : "Setup"}</span>
             </Link>
           </div>
         </div>

@@ -52,11 +52,11 @@ export default function PriorityAlerts({ alerts, onLocate, onFix, onKanban = () 
         </button>)}
       </div>
       {visible.length ? <ul>{visible.map(alert => <li key={alert.id} data-tone={alert.critical ? "rose" : "amber"}>
-        <small>{alert.label} · <code>{alert.id}</code></small><strong>{alert.title}</strong><p>{alert.impact}</p>
+      <small>{alert.critical ? "Kritis" : "Perlu perhatian"} · <code>{alert.id}</code></small><strong>{alert.title}</strong><p>{alert.impact}</p>
         <div className="dev-os-toolbar">
-          <button type="button" onClick={() => onLocate(alert)}>Lihat Lokasi</button>
-          <button type="button" onClick={() => onFix(alert.target)}>🔧 Perbaiki Sekarang</button>
-          <button type="button" disabled={pending} onClick={() => onKanban(alert)}>Ke Kanban</button>
+          <button type="button" onClick={() => onLocate(alert)}>Lihat lokasi</button>
+          <button type="button" onClick={() => onFix(alert.target)}>Perbaiki</button>
+          <button type="button" disabled={pending} onClick={() => onKanban(alert)}>Jadikan tugas</button>
         </div>
       </li>)}</ul> : <p>Tidak ada peringatan pada filter ini.</p>}
   </section>;

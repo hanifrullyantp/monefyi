@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { assignedTeams, isWritablePath, kanbanLayers } from "../../../../../../packages/dev-os/src/kanban";
 import { buildFixPrompt, cleanLines, commandsForDraft, fixModes, teamLabels, type FixPromptDraft } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { taskLayerLabels } from "./labels";
 
 function Attachments({ label, options, value, onChange }: {
   label: string;
@@ -18,14 +19,14 @@ function Attachments({ label, options, value, onChange }: {
         onChange={event => onChange(event.target.checked ? [...value, item] : value.filter(path => path !== item))} />
       <code>{item}</code>
     </label>)}</div>
-    <label>Path dari indeks<input value={path} onChange={event => setPath(event.target.value)} /></label>
+    <label>Lokasi berkas dalam indeks<input value={path} onChange={event => setPath(event.target.value)} /></label>
     <button type="button" disabled={!valid || value.includes(path.trim()) || value.length >= 48} onClick={() => {
       const item = path.trim();
       setCandidates(previous => [...new Set([...previous, item])]);
       onChange([...value, item]);
       setPath("");
-    }}>Tambahkan path</button>
-    {path && !valid && <small>Gunakan path lengkap yang ada di indeks.</small>}
+    }}>Tambahkan berkas</button>
+    {path && !valid && <small>Gunakan lokasi lengkap yang ada di indeks.</small>}
   </fieldset>;
 }
 
@@ -42,9 +43,11 @@ export default function FixPromptModal({ initial, repoPaths, docsPaths, onClose,
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleField = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
+    titleField.current?.focus();
     return () => element?.close();
   }, []);
   const draft = { ...fields, title: fields.title.trim(), acceptanceCriteria: cleanLines(criteria) };
@@ -87,13 +90,13 @@ export default function FixPromptModal({ initial, repoPaths, docsPaths, onClose,
     <div className="dev-os-fix-grid">
       <fieldset disabled={pending}>
         <legend>Target dan bukti</legend>
-        <label>Judul<input value={fields.title} maxLength={300} onChange={event => setFields({ ...fields, title: event.target.value })} /></label>
-        <label>Layer<select value={fields.layer} onChange={event => setFields({ ...fields, layer: event.target.value as FixPromptDraft["layer"] })}>
-          {kanbanLayers.map(layer => <option key={layer}>{layer}</option>)}
+        <label>Judul<input ref={titleField} value={fields.title} maxLength={300} onChange={event => setFields({ ...fields, title: event.target.value })} /></label>
+        <label>Lapisan<select value={fields.layer} onChange={event => setFields({ ...fields, layer: event.target.value as FixPromptDraft["layer"] })}>
+          {kanbanLayers.map(layer => <option key={layer} value={layer}>{taskLayerLabels[layer]}</option>)}
         </select></label>
         <Attachments label="File terkait" options={repoPaths} value={fields.targetPaths} onChange={targetPaths => setFields({ ...fields, targetPaths })} />
         <Attachments label="Dokumen terkait" options={docsPaths} value={fields.docPaths} onChange={docPaths => setFields({ ...fields, docPaths })} />
-        <label>Acceptance criteria<textarea rows={5} value={criteria} onChange={event => setCriteria(event.target.value)} /></label>
+        <label>Kriteria penerimaan<textarea rows={5} value={criteria} onChange={event => setCriteria(event.target.value)} /></label>
         <label>Mode IDE<select value={fields.mode} onChange={event => setFields({ ...fields, mode: event.target.value as FixPromptDraft["mode"] })}>
           {fixModes.map(mode => <option key={mode}>{mode}</option>)}
         </select></label>
@@ -102,13 +105,13 @@ export default function FixPromptModal({ initial, repoPaths, docsPaths, onClose,
         </select></label>
         <label>Catatan pemilik<textarea rows={3} value={fields.notes} onChange={event => setFields({ ...fields, notes: event.target.value })} /></label>
       </fieldset>
-      <label>Preview prompt<textarea className="dev-os-fix-preview" readOnly value={prompt} /></label>
+      <label>Pratinjau instruksi<textarea className="dev-os-fix-preview" readOnly value={prompt} /></label>
     </div>
     {invalid && <p role="status">Isi judul dan batasi prompt hingga 32.000 karakter, dengan maksimal 48 kriteria sepanjang 2.000 karakter per baris.</p>}
     <p role="status" aria-live="polite">{pending ? "Memproses tindakan…" : notice}</p>
     <footer className="dev-os-toolbar">
       <button type="button" disabled={pending} onClick={() => void act(prompt, "Prompt", false)}>📋 Salin Prompt untuk IDE</button>
-      <button type="button" className="dev-os-primary" disabled={pending || invalid} onClick={() => void act(prompt, "Prompt", true)}>💾 Simpan ke Kanban &amp; Salin Prompt</button>
+      <button type="button" className="dev-os-primary" disabled={pending || invalid} onClick={() => void act(prompt, "Prompt", true)}>Simpan sebagai tugas dan salin</button>
       <button type="button" disabled={pending} onClick={() => void act(commandsForDraft(draft), "Perintah CLI", false)}>⚡ Salin Perintah CLI</button>
     </footer>
   </dialog>;

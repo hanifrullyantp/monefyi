@@ -141,6 +141,9 @@
 
 ## Riwayat Update Agent
 
+- **2026-12-29 — Perpindahan kartu Kanban (skor tetap):** jalur direktori dari kartu kanonik dinormalisasi saat penyimpanan pertama. Uji Chrome dengan API simulasi mencakup pemilih status, seret kanan/kiri, muat ulang, dan konflik simpan. Penyimpanan dengan akun Super Admin di produksi belum diuji.
+- **2026-12-28 — Perombakan UI /admin/readiness (skor tetap):** data dipindah ke API khusus Super Admin, tab Ringkasan baru, kanvas Alur React Flow, perbaikan tampilan ponsel. Lokal: tsc, 29 tes, next build lulus. Belum diuji dengan login/Supabase nyata, perangkat fisik, atau deploy.
+
 - **2026-12-28 — Peta Koneksi Kanvas (skor ekosistem tetap 52/100):** Kanvas menampilkan 9 artboard dan 11 konektor, dengan inspeksi serta akses Kanban dan prompt. Tes Dev OS Web (16), SSR dan API Landing (5), serta mesin readiness (6) lulus. Migrasi Dev OS `20261224120000` dan kedua tabelnya terverifikasi di Supabase produksi. Batas bukti UI: `local_presence_only` karena antarmuka produksi belum diverifikasi.
 - **2026-12-28 — Koreksi filter pipeline master prompt (skor tetap 82/100):** Edge pipeline kini mengikuti modul pemilik dan kedua endpoint pada filter master prompt; edge `BELUM DICEK` ikut dicantumkan untuk pemeriksaan. Tes prompt 2/2, typecheck Landing/Web, dan gerbang readiness lulus. Belum deploy.
 - **2026-12-28 — Readiness Dev OS UI lokal (skor tetap):** Pipeline agen mencakup Proyek, Finance, Purchasing dan API Kanban; jalur WA/Telegram sampai perubahan kartu tetap berstatus belum diverifikasi. Perubahan lokal, belum deploy.

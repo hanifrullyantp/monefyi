@@ -2,6 +2,9 @@
 @import "tailwindcss";
 @import "../../../../packages/dev-os/src/devOs.css";
 @import "../../../../packages/dev-os/src/devOsViews.css";
+@import "@xyflow/react/style.css";
+@import "../components/admin/developer-command-center/pipeCanvas.css";
+@import "../components/admin/developer-command-center/readiness.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

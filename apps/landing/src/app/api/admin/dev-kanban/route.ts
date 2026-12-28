@@ -71,8 +71,7 @@ export async function PATCH(req: NextRequest) {
   let update = auth.client.from(cardsTable).update(toRow(changes))
     .eq("card_code", cardCode).eq("updated_at", expectedUpdatedAt);
   if (changes.columnStatus === "done_live") update = update.eq("column_status", "done_live");
-  else if (changes.columnStatus === "human_gate") update = update.neq("column_status", "done_live");
-  else if (changes.columnStatus) update = update.not("column_status", "in", "(human_gate,done_live)");
+  else if (changes.columnStatus) update = update.neq("column_status", "done_live");
   const { data, error } = await update.select("*").maybeSingle();
   if (error) return devOsUnavailable(req);
   if (!data) return devOsJson(req, { ok: false, error: "Kartu berubah. Muat ulang papan." }, 409);

@@ -1,49 +1,81 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-20261228-peta-koneksi-kanvas-main",
+  "id": "track-e-c6c29e073f338f26",
   "track": "E",
-  "generatedAt": "2026-12-28T14:17:35.726Z",
-  "actor": "OpenCode — Dev OS",
-  "summary": "Gabungkan Peta Koneksi Web dan Landing: 9 artboard, 11 konektor, inspeksi, Kanban, dan prompt. Jalur tanpa bukti langsung tetap BELUM DICEK. Readiness ekosistem 52/100 dengan dua blocker kritis. Migrasi Dev OS 20261224120000 dan kedua tabel terverifikasi di Supabase produksi; UI produksi belum diverifikasi.",
+  "generatedAt": "2026-12-28T16:44:32.867Z",
+  "actor": "Orchestrator — dev-os-reporter",
+  "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
   "moduleCodes": [
+    "01",
     "08"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "packages/dev-os/src/pipeGraph.ts",
-    "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
+    "apps/landing/package-lock.json",
+    "apps/landing/package.json",
+    "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+    "apps/landing/src/app/admin/readiness/page.tsx",
+    "apps/landing/src/app/globals.css",
+    "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+    "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
+    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+    "apps/landing/src/components/admin/developer-command-center/DocsLibraryView.tsx",
+    "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+    "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
+    "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
+    "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
     "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
-    "docs/readiness/modules/08-agen-manajer-otonom.md"
+    "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+    "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
+    "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+    "apps/landing/src/lib/readiness/commandCenter.ts",
+    "apps/landing/src/lib/readiness/devKanbanClient.ts",
+    "docs/readiness/modules/01-akuisisi-onboarding.md",
+    "docs/readiness/modules/08-agen-manajer-otonom.md",
+    "apps/landing/src/app/admin/readiness/client-data-boundary.test.ts",
+    "apps/landing/src/app/api/admin/dev-data/route.test.ts",
+    "apps/landing/src/app/api/admin/dev-data/route.ts",
+    "apps/landing/src/components/admin/ReadinessSidebarContext.ts",
+    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenterLoader.tsx",
+    "apps/landing/src/components/admin/developer-command-center/PipeContractDialog.tsx",
+    "apps/landing/src/components/admin/developer-command-center/PipeFlowCanvas.tsx",
+    "apps/landing/src/components/admin/developer-command-center/SidebarButton.tsx",
+    "apps/landing/src/components/admin/developer-command-center/SummaryView.tsx",
+    "apps/landing/src/components/admin/developer-command-center/labels.ts",
+    "apps/landing/src/components/admin/developer-command-center/pipeCanvas.css",
+    "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.test.tsx",
+    "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.ts",
+    "apps/landing/src/components/admin/developer-command-center/readiness.css",
+    "apps/landing/src/lib/readiness/devDataClient.ts"
   ],
   "evidence": [
     {
-      "path": "packages/dev-os/src/pipeGraph.ts",
-      "claim": "Model kanvas dan pemetaan bukti per koneksi",
-      "capReason": "Verifikasi kode dan tes lokal; antarmuka produksi belum diverifikasi.",
+      "path": "apps/landing/src/app/api/admin/dev-data/route.ts",
+      "claim": "Perubahan lokal, belum deploy",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Dev OS Web",
-      "command": "npm --prefix apps/web run test -- src/components/admin/developer-workspace/devOsViews.test.tsx",
+      "name": "typecheck landing",
+      "command": "npx tsc --noEmit",
       "status": "passed",
       "exitCode": 0,
-      "output": "16 tes lulus"
+      "output": "exit 0"
     },
     {
-      "name": "SSR dan API Kanban Landing",
-      "command": "cd apps/landing && ./node_modules/.bin/tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts",
+      "name": "tes readiness landing",
+      "command": "npx tsx --test",
       "status": "passed",
       "exitCode": 0,
-      "output": "5 tes lulus"
+      "output": "tests 29 pass 29 fail 0"
     },
     {
-      "name": "Mesin readiness",
-      "command": "node --test scripts/readinessTreeEngine.test.mjs",
+      "name": "build landing (tanpa prebuild)",
+      "command": "npx next build",
       "status": "passed",
       "exitCode": 0,
-      "output": "6 tes lulus"
+      "output": "Compiled successfully"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -53,7 +85,17 @@
     "gates": "verified_by_command_results"
   },
   "featureIds": [],
-  "kanban": null,
+  "kanban": {
+    "id": "track-e-dev-admin-governance",
+    "cardCode": "TRACK-E-DEV-ADMIN",
+    "columnStatus": "in_progress",
+    "assignedTeam": "ai_agent",
+    "assigneeName": "Orchestrator — dev-os-reporter",
+    "title": "Track E · Developer Admin Evidence",
+    "lastAgentSummary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+    "updatedAt": "2026-12-28T16:44:32.867Z",
+    "reportPath": "data/readiness/dev-admin-report.json"
+  },
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -82,9 +124,8 @@
     }
   ],
   "appendOnlySupabase": {
-    "attempted": true,
-    "table": "admin_dev_agent_reports",
-    "status": 201
+    "attempted": false,
+    "reason": "complete service/admin credentials unavailable"
   },
   "supabase": {
     "attempted": false,
@@ -5014,6 +5055,140 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-c6c29e073f338f26",
+      "track": "E",
+      "generatedAt": "2026-12-28T16:44:32.867Z",
+      "actor": "Orchestrator — dev-os-reporter",
+      "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+      "moduleCodes": [
+        "01",
+        "08"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/package-lock.json",
+        "apps/landing/package.json",
+        "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+        "apps/landing/src/app/admin/readiness/page.tsx",
+        "apps/landing/src/app/globals.css",
+        "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+        "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/components/admin/developer-command-center/DocsLibraryView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
+        "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
+        "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+        "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
+        "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+        "apps/landing/src/lib/readiness/commandCenter.ts",
+        "apps/landing/src/lib/readiness/devKanbanClient.ts",
+        "docs/readiness/modules/01-akuisisi-onboarding.md",
+        "docs/readiness/modules/08-agen-manajer-otonom.md",
+        "apps/landing/src/app/admin/readiness/client-data-boundary.test.ts",
+        "apps/landing/src/app/api/admin/dev-data/route.test.ts",
+        "apps/landing/src/app/api/admin/dev-data/route.ts",
+        "apps/landing/src/components/admin/ReadinessSidebarContext.ts",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenterLoader.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PipeContractDialog.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PipeFlowCanvas.tsx",
+        "apps/landing/src/components/admin/developer-command-center/SidebarButton.tsx",
+        "apps/landing/src/components/admin/developer-command-center/SummaryView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/labels.ts",
+        "apps/landing/src/components/admin/developer-command-center/pipeCanvas.css",
+        "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.test.tsx",
+        "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.ts",
+        "apps/landing/src/components/admin/developer-command-center/readiness.css",
+        "apps/landing/src/lib/readiness/devDataClient.ts"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/app/api/admin/dev-data/route.ts",
+          "claim": "Perubahan lokal, belum deploy",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "typecheck landing",
+          "command": "npx tsc --noEmit",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "exit 0"
+        },
+        {
+          "name": "tes readiness landing",
+          "command": "npx tsx --test",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tests 29 pass 29 fail 0"
+        },
+        {
+          "name": "build landing (tanpa prebuild)",
+          "command": "npx next build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Compiled successfully"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+        "updatedAt": "2026-12-28T16:44:32.867Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

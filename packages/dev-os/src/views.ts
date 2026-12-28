@@ -1,4 +1,4 @@
-import type { KanbanCard, KanbanChanges, KanbanCreate, KanbanPatch } from "./kanban";
+import { cardCreate, type KanbanCard, type KanbanChanges, type KanbanCreate, type KanbanPatch } from "./kanban";
 
 export const evidenceLayers = [
   ["frontend", "FE"], ["backend", "BE"], ["database", "DB/RLS"],
@@ -221,10 +221,5 @@ export function cardUpdate(card: KanbanCard, changes: KanbanChanges): KanbanCrea
   if (card.updatedAt && (card.source === "supabase" || card.source === "local")) {
     return { cardCode: card.cardCode, expectedUpdatedAt: card.updatedAt, ...changes };
   }
-  const { source: _source, updatedAt: _updatedAt, lastAgentSummary: _summary, ...fields } = card;
-  // Snapshot records may carry canonical metadata outside the API's strict create schema.
-  const { cardCode, featureNodeId, layer, title, description, acceptanceCriteria, targetPaths, docPaths,
-    columnStatus, assignedTeam, priority, agentExecutionPrompt } = fields;
-  return { cardCode, featureNodeId, moduleCode: fields.moduleCode || "custom", layer, title, description,
-    acceptanceCriteria, targetPaths, docPaths, columnStatus, assignedTeam, priority, agentExecutionPrompt, ...changes };
+  return cardCreate(card, changes);
 }

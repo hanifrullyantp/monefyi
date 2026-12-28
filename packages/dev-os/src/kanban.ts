@@ -115,3 +115,13 @@ export function isWritablePath(path: string): boolean {
   return path.length <= 500 && /^[\w.@()[\] /-]+$/.test(path) &&
     path.split("/").every(segment => segment && segment === segment.trim() && segment !== "." && segment !== "..");
 }
+
+export function cardCreate(card: KanbanCard, changes: KanbanChanges): KanbanCreate {
+  const { cardCode, featureNodeId, layer, title, description, acceptanceCriteria, targetPaths, docPaths,
+    columnStatus, assignedTeam, priority, agentExecutionPrompt } = card;
+  // Canonical directory references sometimes carry a trailing slash.
+  const writablePaths = (paths: string[]) => paths.map(path => path.replace(/\/$/, "")).filter(isWritablePath);
+  return { cardCode, featureNodeId, moduleCode: card.moduleCode || "custom", layer, title, description,
+    acceptanceCriteria, targetPaths: writablePaths(targetPaths), docPaths: writablePaths(docPaths),
+    columnStatus, assignedTeam, priority, agentExecutionPrompt, ...changes };
+}

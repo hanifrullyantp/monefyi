@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-28T14:17:35.726Z",
-  "updatedBy": "OpenCode — Dev OS",
+  "updatedAt": "2026-12-28T16:44:32.867Z",
+  "updatedBy": "Orchestrator — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -404,6 +404,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+          "scoreAfter": null,
+          "reportId": "track-e-c6c29e073f338f26"
+        },
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
@@ -2529,6 +2536,13 @@
       "agentHistory": [
         {
           "date": "2026-12-28",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+          "scoreAfter": null,
+          "reportId": "track-e-c6c29e073f338f26"
+        },
+        {
+          "date": "2026-12-28",
           "agent": "OpenCode — Dev OS",
           "summary": "Gabungkan Peta Koneksi Web dan Landing: 9 artboard, 11 konektor, inspeksi, Kanban, dan prompt. Jalur tanpa bukti langsung tetap BELUM DICEK. Readiness ekosistem 52/100 dengan dua blocker kritis. Migrasi Dev OS 20261224120000 dan kedua tabel terverifikasi di Supabase produksi; UI produksi belum diverifikasi.",
           "scoreAfter": null,
@@ -3400,6 +3414,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-c6c29e073f338f26"
+    },
     {
       "date": "2026-12-28",
       "moduleCode": "08",

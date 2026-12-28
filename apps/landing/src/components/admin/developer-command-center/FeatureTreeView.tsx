@@ -11,6 +11,8 @@ const layerTitles = {
   testing: "Pengujian dan hasil verifikasi",
 };
 const scoreLegend = "85–100: hijau; 60–84: kuning; di bawah 60: merah; tanpa skor: abu-abu. Blocker kritis: merah.";
+const layerNames = { frontend: "Tampilan", backend: "Layanan", database: "Basis data", systemInfra: "Infrastruktur", testing: "Pengujian" };
+const stageNames: Record<string, string> = { plan: "Rencana", local_tested: "Teruji lokal", staging: "Lingkungan uji", mvp_ready: "MVP siap", live: "Tayang" };
 
 export default function FeatureTreeView({ roots, query, selection, onSelect, onFix, revealId }: {
   roots: readonly FeatureNode[];
@@ -36,7 +38,7 @@ export default function FeatureTreeView({ roots, query, selection, onSelect, onF
     else next.add(id);
     return next;
   });
-  return <section className="dev-os-view" aria-label="Pohon Fitur & Matriks">
+  return <section className="dev-os-view readiness-features" aria-label="Pohon fitur dan matriks kesiapan">
     <div className="dev-os-viewbar dev-os-toolbar dev-os-view-toolbar">
       <div className="dev-os-toolbar-zone dev-os-toolbar-zone-primary">
       <label className="dev-os-search"><Search size={15} />
@@ -45,9 +47,8 @@ export default function FeatureTreeView({ roots, query, selection, onSelect, onF
       </div>
       <div className="dev-os-toolbar-zone dev-os-toolbar-zone-filters">
       <select aria-label="Filter bukti fitur" value={status} onChange={event => setStatus(event.target.value as typeof status)}>
-        <option value="">Semua status</option><option value="capped">Cap aktif</option><option value="ready">MVP siap</option>
+        <option value="">Semua status</option><option value="capped">Skor dibatasi</option><option value="ready">MVP siap</option>
       </select>
-      <span className="dev-os-pill" data-tone={status ? "amber" : "muted"}>{status === "capped" ? "Tertahan lokal" : status === "ready" ? "MVP siap" : "Semua node"}</span>
       </div>
       <div className="dev-os-toolbar-zone dev-os-toolbar-zone-actions">
       <button type="button" disabled={filtering} onClick={() => setExpanded(new Set(allIds))}>Buka cabang utama</button>
@@ -57,7 +58,7 @@ export default function FeatureTreeView({ roots, query, selection, onSelect, onF
     <div className="dev-os-scroll">
       <table className="dev-os-matrix dev-os-fixed-matrix">
         <thead><tr><th scope="col" title="Hierarki fitur dari domain (L0) hingga pekerjaan yang dapat diverifikasi (L4)">Struktur fitur / modul</th>
-          {evidenceLayers.map(([key, label]) => <th scope="col" key={key} title={`${layerTitles[key]}. ${scoreLegend}`}><abbr title={layerTitles[key]}>{label}</abbr></th>)}
+          {evidenceLayers.map(([key]) => <th scope="col" key={key} title={`${layerTitles[key]}. ${scoreLegend}`}>{layerNames[key]}</th>)}
           <th scope="col" title="Status MVP dan batas skor aktif">Status</th><th scope="col" title="Skor setelah batas tahap dan blocker">Skor Jujur</th></tr></thead>
         <tbody>{rows.map(({ node, depth, moduleCode, expanded: open }) => {
           const selected = selection?.kind === "feature" && selection.item.id === node.id;
@@ -76,12 +77,14 @@ export default function FeatureTreeView({ roots, query, selection, onSelect, onF
               const tone = evidence?.criticalBlocker ? "rose" : score == null ? "muted" : score >= 85 ? "emerald" : score >= 60 ? "amber" : "rose";
               const detail = [layerTitles[key], score == null ? "Skor belum tersedia" : `${score}/100`,
                 evidence?.criticalBlocker && "Blocker kritis", evidence?.capReason].filter(Boolean).join(" · ");
-              return <td key={key}><span className="dev-os-dot" data-tone={tone} role="img" aria-label={detail} title={detail} /></td>;
+              return <td key={key}><span className="readiness-mobile-layer" aria-hidden="true">{layerNames[key]}</span>
+                <span className="readiness-layer-score" data-tone={tone} title={detail} aria-label={detail}><span className="dev-os-dot" />{score ?? "—"}</span>
+              </td>;
             })}
             <td><span className="dev-os-pill" data-tone={node.capReason ? "amber" : node.mvpReady ? "emerald" : undefined} title={node.capReason ?? undefined}>
-              {node.capReason ? "CAP AKTIF" : node.mvpStatus ?? node.stage ?? (node.mvpReady ? "MVP siap" : "—")}
+              {node.capReason ? "Skor dibatasi" : stageNames[node.mvpStatus ?? node.stage ?? ""] ?? (node.mvpReady ? "MVP siap" : "—")}
             </span></td>
-            <td className="dev-os-mono">{node.score == null ? "—" : node.score + "/100"}
+            <td className="dev-os-mono"><span className="readiness-mobile-layer">Skor jujur</span>{node.score == null ? "—" : node.score + "/100"}
                 {onFix && node.score != null && node.score < 85 && <button className="dev-os-fix-trigger" type="button" title={fixLabel} aria-label={fixLabel}
                  onClick={() => onFix({ selection: { kind: "feature", item: node, moduleCode } })}><Wrench size={13} aria-hidden="true" /> Perbaiki</button>}
             </td>
