@@ -28,6 +28,7 @@
 - **`01-R4` [SEDANG] Isi kredensial Midtrans & Payment Notification URL:** Kode Midtrans Snap seamless (`snap.js`, `/api/checkout/midtrans`, `/api/webhook/midtrans`, `MidtransSettingsCard`, & *auto-fallback* Midtrans → Mayar → Lynk.id) serta migrasi DB `20261202103915` sudah masuk `main`; tinggal mengisi `Client Key` & `Server Key` di `/admin/settings?tab=payment` serta menempelkan `https://froyek.com/api/webhook/midtrans` di Midtrans Dashboard (`docs/planner/MIDTRANS_PAYMENT.md`).
 
 ## Riwayat Update Agent
+- **2026-12-28 — Readiness Dev OS UI lokal (skor tetap):** Shell readiness dan jalur KPI/pipeline diperbarui; typecheck Landing dan tes SSR/API/topbar lulus lokal. Belum deploy.
 - **2026-12-27 — Verifikasi lokal landing dan Estimator (77/100 tetap):** Telemetri Dev OS memvalidasi metadata Git dan snapshot laporan kanonik. Rangkaian uji landing terfokus lulus 29 tes; verifikasi produksi mengikuti workflow deploy.
 - **2026-12-26 — Audit final Track E (77/100 tetap):** Verifikasi lokal Landing typecheck, `test:froyek` (37/37), build (90/90), serta route/SSR suite (6/6) lulus. Dev OS telemetry/CORS dan admin surfaces tetap bukti lokal; deploy, Supabase live, dan login admin produksi tidak diklaim.
 - **2026-12-26 — Dev OS Fase 4:** Tes SSR halaman admin readiness mencakup navigasi empat tampilan dan urutan checklist, lampiran, serta penanggung jawab di Inspector. Keenam tes dev-os Landing lulus secara lokal.

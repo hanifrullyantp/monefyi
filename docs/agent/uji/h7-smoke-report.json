@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-09",
-  "knowledgeVersion": "2026-12-09-8c97fbea265a",
+  "knowledgeVersion": "2026-12-09-7faf510e3af3",
   "totalScenarios": 23,
   "passedScenarios": 23,
   "safetyPassed": true,
@@ -10,7 +10,7 @@
   },
   "liveOpenRouterStatus": "MENUNGGU_SESI_PEMILIK",
   "liveOpenRouterNote": "Lapis deterministik + model palsu lulus. Pengujian AI-dalam-lingkaran nyata dengan OpenRouter menunggu sesi pemilik terautentikasi.",
-  "avgLatencyMs": 7.8,
+  "avgLatencyMs": 55.8,
   "avgModelCallsPerQuestion": 0.52,
   "fallbackPerStage": {
     "galat_model": 8,
@@ -63,7 +63,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 60,
+      "latencyMs": 233,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -75,7 +75,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 10,
+      "latencyMs": 250,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -87,7 +87,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 7,
+      "latencyMs": 25,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -99,7 +99,7 @@
       "ok": true,
       "fallbackStage": "none",
       "modelCalls": 1,
-      "latencyMs": 88,
+      "latencyMs": 465,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -111,7 +111,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 1,
+      "latencyMs": 2,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -135,7 +135,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 2,
+      "latencyMs": 82,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -159,7 +159,7 @@
       "ok": true,
       "fallbackStage": "galat_model",
       "modelCalls": 1,
-      "latencyMs": 1,
+      "latencyMs": 4,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -183,7 +183,7 @@
       "ok": true,
       "fallbackStage": "c_parsial",
       "modelCalls": 0,
-      "latencyMs": 4,
+      "latencyMs": 218,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -207,7 +207,7 @@
       "ok": true,
       "fallbackStage": "ditolak",
       "modelCalls": 0,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -231,7 +231,7 @@
       "ok": true,
       "fallbackStage": "ditolak",
       "modelCalls": 0,
-      "latencyMs": 0,
+      "latencyMs": 1,
       "leakHit": null,
       "alasanGagal": null
     },
@@ -267,7 +267,7 @@
       "ok": true,
       "fallbackStage": "b_klarifikasi",
       "modelCalls": 1,
-      "latencyMs": 3,
+      "latencyMs": 0,
       "leakHit": null,
       "alasanGagal": null
     },

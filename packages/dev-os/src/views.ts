@@ -17,10 +17,10 @@ export interface FeatureNode {
   mvpStatus?: string;
   stage?: string;
   mvpReady?: boolean;
-  layerScores?: Record<string, { score: number; rawScore?: number; capReason?: string | null }>;
+  layerScores?: Record<string, { score: number | null; rawScore?: number | null; capReason?: string | null; criticalBlocker?: boolean }>;
   codePaths?: string[];
   docPaths?: string[];
-  evidence?: Array<{ kind: string; path: string; status: string }>;
+  evidence?: Array<{ kind?: string; path?: string; status?: string; claim?: string }>;
   checks?: Array<string | { id?: string; title: string; detail?: string; pass?: boolean }>;
   children?: FeatureNode[];
 }
@@ -60,7 +60,7 @@ export interface SelectionDetails {
 }
 export interface PipeNode { id: string; label: string; column: number; detail?: string; path?: string }
 export type PipeStatus = "SIAP" | "SEBAGIAN" | "BELUM NYAMBUNG" | "BELUM DICEK";
-export interface PipeEdge { id: string; from: string; to: string; status: PipeStatus; both?: boolean }
+export interface PipeEdge { id: string; from: string; to: string; status: PipeStatus; both?: boolean; mechanism?: string; missing?: string }
 export interface PipeChain extends SelectionDetails {
   group: string;
   sourceStatus?: string;
@@ -110,7 +110,7 @@ export function getActivePipeNodes(chain?: Pick<PipeChain, "nodes" | "edges">): 
 
 export function getQuickPipeChains(mode: "business" | "technical", chains: readonly PipeChain[]): PipeChain[] {
   const preferred = mode === "business"
-    ? ["estimasi", "operasi", "manajer", "konten"]
+    ? ["akuisisi", "estimasi", "operasi", "manajer", "konten"]
     : ["rel-01-02", "rel-02-03", "rel-03-04", "rel-04-05"];
   return preferred.map(id => chains.find(chain => chain.id === id)).filter((chain): chain is PipeChain => Boolean(chain));
 }
@@ -147,9 +147,9 @@ function nodeChecks(node: FeatureNode): EvidenceCheck[] {
 function nodeEvidenceChecks(node: FeatureNode): EvidenceCheck[] {
   return (node.evidence ?? []).map((item, index) => ({
     id: `${node.id}-evidence-${index}`,
-    title: `${item.kind}: ${item.path}`,
-    detail: item.status,
-    pass: /TERHUBUNG|LIVE|PASS/i.test(item.status),
+    title: `${item.kind ?? "evidence"}: ${item.path ?? "path unavailable"}`,
+    detail: item.status ?? item.claim,
+    pass: /TERHUBUNG|LIVE|PASS/i.test(item.status ?? ""),
   }));
 }
 

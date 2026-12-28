@@ -65,7 +65,7 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
       nodes: [relation.from, relation.to].map((id, i) => ({
         id, label: endpoints[i]?.shortName ?? id, column: i ? 3 : 0,
       })),
-      edges: [{ id: relation.id, from: relation.from, to: relation.to, status,
+      edges: [{ id: relation.id, from: relation.from, to: relation.to, status, mechanism: relation.protocol ?? relation.description, missing: missing.join(", ") || undefined,
         both: relation.kind === "sync_2way" }],
     };
   });
@@ -82,7 +82,7 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
         ...(arrow.kekurangan && status !== "SIAP" ? [{ id: `${arrow.id}-gap`, title: arrow.kekurangan, pass: false }] : []),
       ],
       nodes: [{ id: id(arrow.dari), label: arrow.dari, column: 0 }, { id: id(arrow.ke), label: arrow.ke, column: 3 }],
-      edges: [{ id: arrow.id, from: id(arrow.dari), to: id(arrow.ke), status }],
+      edges: [{ id: arrow.id, from: id(arrow.dari), to: id(arrow.ke), status, mechanism: arrow.ringkas, missing: arrow.kekurangan }],
     };
   });
   const evidenceById = new Map([...fromLedger, ...fromWorkspace].map(chain => [chain.id, chain]));
@@ -106,7 +106,7 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
   }
   function businessFlow(
     id: string, title: string, nodes: ViewPipeNode[],
-    links: Array<[string, string, string, boolean?]>,
+    links: Array<[string, string, string, boolean?, string?, string?]>,
     moduleCode: string, note: string,
   ): PipeChain {
     const module = modules.find(module => module.code === moduleCode);
@@ -115,10 +115,15 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
       return evidence ? [evidence] : [];
     });
     const ledgerEvidence = (id: string) => modules.flatMap(module => module.doneItems).find(item => item.id === id);
-    const edges = links.flatMap(([from, to, source, both]): ViewPipeEdge[] => {
+    const edges = links.map(([from, to, source, both, mechanism, missing]): ViewPipeEdge => {
       const evidence = evidenceById.get(source);
-      if (!evidence && !ledgerEvidence(source)) return [];
-      return [{ id: `${id}-${source}`, from, to, status: evidence?.status ?? "SEBAGIAN", both }];
+      const item = ledgerEvidence(source);
+      return {
+        id: `${id}-${from}-${to}`, from, to, both,
+        status: evidence?.status ?? (item ? "SEBAGIAN" : missing ? "BELUM NYAMBUNG" : "BELUM DICEK"),
+        mechanism: mechanism ?? evidence?.description ?? item?.evidence,
+        missing: missing ?? evidence?.impact ?? evidence?.edges[0]?.missing,
+      };
     });
     const checks = new Map([...used.flatMap(chain => chain.checks), ...moduleChecks(module)].map(check => [check.id, check]));
     return {
@@ -134,28 +139,43 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
   }
   const node = (id: string, label: string, column: number): ViewPipeNode => ({ id, label, column });
   const business = [
-    businessFlow("estimasi", "Pekerjaan baru → Penawaran → Proyek", [
-      node("dashboard", "Dashboard", 0), node("estimator", "Estimator", 1), node("rab", "Engine RAB", 1),
-      node("studio", "3D Froyek", 2), node("quote", "Penawaran PDF / WA", 2), node("closing", "Closing Proyek (RAP)", 3),
+    businessFlow("akuisisi", "Akuisisi → Onboarding → Estimator", [
+      node("lead", "Akuisisi · Landing & CRM", 0), node("onboard", "OwnerWizard · 01-R1", 1),
+      node("dashboard", "Dashboard", 2), node("estimator", "Estimator", 3),
     ], [
-      ["estimator", "studio", "C1"], ["studio", "rab", "rel-02-03", true], ["rab", "estimator", "rel-03-04"],
-      ["studio", "quote", "rel-02-04"], ["estimator", "quote", "04-D5"], ["quote", "closing", "A3"],
-    ], "04", "Penawaran bisa menjadi proyek dan RAP. Konversi DP dan item kerja masih perlu penguatan. Sambungan langsung Dashboard → Estimator belum memiliki bukti koneksi di sumber pipa."),
+      ["lead", "onboard", "wf-e4", false, "Aktivasi akun diteruskan ke OwnerWizard.", "Langkah 2–3 OwnerWizard masih terbuka (01-R1)."],
+      ["onboard", "dashboard", "wf-e5", false, "Workspace pemilik dan proyek pertama.", "Penyelesaian wizard sampai dashboard belum terverifikasi."],
+      ["dashboard", "estimator", "dashboard-estimator", false, "Navigasi ke penawaran proyek."],
+    ], "01", "Alur calon klien hingga penawaran pertama."),
+    businessFlow("estimasi", "Desain & Hitung Biaya", [
+      node("estimator", "Estimator", 0), node("rab", "Engine RAB · Denah 2D & Auto-MEP", 0),
+      node("studio", "3D Froyek", 1), node("kitchen", "Kitchen Set", 2), node("interior", "Interior / Built-in", 2),
+      node("house", "Rumah · HouseSceneV1", 2), node("share", "ARsitek / Share 3D", 3), node("render", "AI Render", 3),
+      node("rab-back", "Engine RAB · hasil desain", 4), node("estimate-back", "Estimator · penawaran", 5), node("quote", "Penawaran PDF / WA", 6),
+    ], [
+      ["estimator", "studio", "C1"], ["rab", "studio", "A1"],
+      ["studio", "kitchen", "C1"], ["studio", "interior", "interior", false, "Cabang proyek Interior / Built-in."], ["studio", "house", "A1"],
+      ["kitchen", "share", "share-kitchen"], ["interior", "share", "share-interior"], ["house", "share", "rel-02-04"],
+      ["kitchen", "render", "render-kitchen"], ["interior", "render", "render-interior"], ["house", "render", "render-house"],
+      ["share", "rab-back", "B1", false, "Kontrak hasil desain 3D ke Auto RAB; berbagi desain tidak membuktikan kalkulasi balik."],
+      ["render", "rab-back", "render-rab", false, "Lampiran hasil AI Render ke estimasi.", "Belum ada bukti kalkulasi balik terhubung ke render."],
+      ["rab-back", "estimate-back", "rel-03-04"], ["estimate-back", "quote", "E5"],
+    ], "04", "Desain dan kalkulasi dapat ditelusuri per mode. Garis tanpa bukti ditandai belum dicek."),
     businessFlow("operasi", "Proyek aktif → SDM → Finance V2", [
-      node("closing", "Closing (RAP)", 0), node("project", "Proyek Aktif", 1), node("lapangan", "Pelaporan Lapangan", 1),
-      node("attendance", "Absensi", 1), node("payroll", "HR & Payroll", 2),
-      node("finance", "Finance V2", 3), node("dashboard", "Dashboard", 3),
+      node("closing", "Closing Penawaran", 0), node("project", "Proyek & RAP", 1), node("lapangan", "Pelaporan Lapangan", 2),
+      node("attendance", "SDM & Absensi", 3), node("payroll", "Payroll", 4),
+      node("finance", "Finance V2", 5), node("calibration", "Kalibrasi Harga RAB", 6),
     ], [
       ["closing", "project", "rel-04-05"], ["project", "lapangan", "wf-e12"], ["lapangan", "attendance", "wf-e13"], ["attendance", "payroll", "E2"],
-      ["payroll", "finance", "D5"], ["project", "finance", "rel-05-06"],
-    ], "05", "Absensi dapat masuk ke payroll. Posting payroll ke jurnal masih bermasalah. Sambungan Finance V2 → Dashboard belum tercatat sebagai sambungan terverifikasi."),
+      ["payroll", "finance", "D5"], ["project", "finance", "rel-05-06"], ["finance", "calibration", "rel-06-03"],
+    ], "05", "Posting payroll ke jurnal masih bermasalah. Kalibrasi memerlukan realisasi yang sudah divalidasi."),
     businessFlow("manajer", "Satu Manajer AI ↔ Modul inti", [
-      node("manager", "Satu Manajer AI", 0), node("project", "Proyek & SDM", 1),
-      node("finance", "Finance V2", 2), node("purchasing", "Purchasing", 3),
+      node("manager", "WA / Telegram / Agen AI", 0), node("project", "Proyek & SDM", 1),
+      node("finance", "Finance V2", 1), node("kanban", "Dev Kanban", 1), node("purchasing", "Purchasing", 1),
     ], [
       ["manager", "project", "rel-08-05"], ["project", "manager", "rel-05-08"],
       ["manager", "finance", "rel-08-06"], ["finance", "manager", "rel-06-08"],
-      ["manager", "purchasing", "E1"],
+      ["manager", "purchasing", "E1"], ["manager", "kanban", "agent-kanban", true, "API Kanban dengan sesi Super Admin dan pemeriksaan versi kartu.", "Jalur WA/Telegram sampai perubahan kartu belum terverifikasi."],
     ], "08", "Workspace mencatat akses agen ke domain inti. Bukti koneksi per domain perlu dibaca sebelum mendelegasikan pekerjaan bisnis."),
     businessFlow("konten", "Drive → Konten Admin → Cron Sosmed", [
       node("drive", "Google Drive", 0), node("content", "Konten Admin", 1), node("cron", "Cron Sosmed", 3),
@@ -214,67 +234,4 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
     };
   });
   return { business, technical };
-}
-
-export type PipeStatus = "NYAMBUNG" | "SEBAGIAN" | "BELUM NYAMBUNG";
-
-export interface PipeNode {
-  id: string;
-  label: string;
-  area: string;
-  evidence: string[];
-}
-
-export interface PipeEdge {
-  id: string;
-  from: string;
-  to: string;
-  status: PipeStatus;
-  mechanism: string;
-  missing: string;
-}
-
-const nodes: PipeNode[] = [
-  { id: "content", label: "Konten Multi-Platform & Landing", area: "Akuisisi", evidence: ["apps/landing/src"] },
-  { id: "crm", label: "CRM Leads / WA", area: "Akuisisi", evidence: ["apps/landing/src/components/admin/crm"] },
-  { id: "onboarding", label: "OwnerWizard Onboarding", area: "Akuisisi", evidence: ["apps/web/src/pages/onboarding/OwnerWizard.tsx"] },
-  { id: "dashboard", label: "Dashboard Proyek", area: "Proyek", evidence: ["apps/web/src/pages/Projects.tsx"] },
-  { id: "estimator", label: "Estimator Penawaran", area: "Estimasi", evidence: ["apps/web/src/pages/estimator", "apps/web/src/services/rabService.ts"] },
-  { id: "rab", label: "Engine RAB & AHSP · Denah 2D & Auto-MEP", area: "Estimasi", evidence: ["modul-rab-arena/src/integration/houseScene.ts", "data/katalog"] },
-  { id: "3d-kitchen", label: "3D Froyek · Kitchen Set", area: "Desain", evidence: ["HouseSceneV1 RAB bridge"] },
-  { id: "3d-interior", label: "3D Froyek · Interior / Built-in", area: "Desain", evidence: ["HouseSceneV1 RAB bridge"] },
-  { id: "3d-house", label: "3D Froyek · Rumah Tinggal (HouseSceneV1)", area: "Desain", evidence: ["modul-rab-arena/src/integration/houseScene.ts"] },
-  { id: "share-render", label: "ARsitek / Share 3D View & AI Render Visual", area: "Desain", evidence: ["apps/web/src/services/froyek3dBridge.ts"] },
-  { id: "offer", label: "Penawaran PDF / WA", area: "Sales", evidence: ["apps/web/src/pages/estimator"] },
-  { id: "active-project", label: "Closing → Proyek Aktif & Pagu RAP", area: "Eksekusi", evidence: ["apps/web/src/pages/Projects.tsx"] },
-  { id: "people", label: "SDM & Absensi → Payroll", area: "Eksekusi", evidence: ["apps/web/src/pages/HrEmployees.tsx", "apps/web/src/pages/WorkerDashboard.tsx"] },
-  { id: "finance", label: "Finance V2 Ledger & Laba Rugi", area: "Keuangan", evidence: ["apps/web/src/pages/finance-v2", "packages/domain/src"] },
-  { id: "kanban", label: "Dev Kanban", area: "Otomasi", evidence: ["apps/web/src/services/developerWorkspaceTrackBService.ts"] },
-  { id: "agents", label: "Chat WA / Telegram / Agen Manajer Otonom", area: "Otomasi", evidence: ["packages/domain/src/unifiedAgentGateway.ts", "packages/domain/src/channelGateway.ts"] },
-];
-
-const edges: PipeEdge[] = [
-  { id: "acq-content-crm", from: "content", to: "crm", status: "SEBAGIAN", mechanism: "Form lead dan kanal WhatsApp menuju CRM.", missing: "Pelacakan sumber lead lintas kanal belum seragam." },
-  { id: "acq-crm-onboarding", from: "crm", to: "onboarding", status: "SEBAGIAN", mechanism: "Lead diarahkan ke onboarding akun pemilik.", missing: "OwnerWizard langkah 2–3 masih placeholder." },
-  { id: "acq-onboarding-dashboard", from: "onboarding", to: "dashboard", status: "SEBAGIAN", mechanism: "Workspace pemilik membuka dashboard proyek.", missing: "Pembuatan proyek dan undangan anggota belum lengkap." },
-  { id: "estimate-dashboard-estimator", from: "dashboard", to: "estimator", status: "SEBAGIAN", mechanism: "Navigasi dashboard menuju estimator.", missing: "Validasi akses dan konteks proyek lintas alur." },
-  { id: "estimate-estimator-rab", from: "estimator", to: "rab", status: "SEBAGIAN", mechanism: "rabService dan kontrak kalkulasi RAB.", missing: "03-R1-DB dan gate 03-R4 masih terbuka." },
-  { id: "design-rab-kitchen", from: "rab", to: "3d-kitchen", status: "SEBAGIAN", mechanism: "Ekspor scene proyek melalui kontrak HouseSceneV1.", missing: "Lampiran balik hasil dan biaya ke penawaran belum terverifikasi." },
-  { id: "design-rab-interior", from: "rab", to: "3d-interior", status: "SEBAGIAN", mechanism: "Payload scene dan jembatan estimator.", missing: "Sinkronisasi hasil built-in ke RAB perlu bukti per mode." },
-  { id: "design-rab-house", from: "rab", to: "3d-house", status: "NYAMBUNG", mechanism: "exportHouseScene/applyHouseSceneToProject dengan HouseSceneV1.", missing: "Deploy dan verifikasi produksi tidak dibuktikan di sini." },
-  { id: "design-estimator-house", from: "estimator", to: "3d-house", status: "SEBAGIAN", mechanism: "Estimator meneruskan konteks proyek ke jembatan RAB/3D.", missing: "Round-trip penuh dari penawaran belum terverifikasi." },
-  { id: "design-house-visual", from: "3d-house", to: "share-render", status: "SEBAGIAN", mechanism: "Share view dan layanan visual melalui bridge aplikasi.", missing: "Hasil render belum terbukti terlampir ke RAB dan estimator." },
-  { id: "design-visual-rab", from: "share-render", to: "rab", status: "SEBAGIAN", mechanism: "Hasil visual/volume dapat dipetakan lewat scene contract.", missing: "Lampiran render dan kalkulasi balik belum tersambung end-to-end." },
-  { id: "design-visual-offer", from: "share-render", to: "offer", status: "BELUM NYAMBUNG", mechanism: "Target integrasi hasil visual ke dokumen penawaran.", missing: "Belum ada bukti attachment visual otomatis pada PDF/WA." },
-  { id: "sales-closing-project", from: "offer", to: "active-project", status: "SEBAGIAN", mechanism: "Closing menginisiasi proyek dan RAP.", missing: "Konsistensi data penawaran-ke-RAP perlu tes lintas layanan." },
-  { id: "ops-people-finance", from: "people", to: "finance", status: "SEBAGIAN", mechanism: "Payroll dan layanan jurnal Finance V2.", missing: "Posting jurnal payroll end-to-end belum terverifikasi." },
-  { id: "ops-project-people", from: "active-project", to: "people", status: "SEBAGIAN", mechanism: "Penugasan SDM, absensi, geofence dan SiNERAP.", missing: "Validasi perangkat/absensi belum lengkap di semua kanal." },
-  { id: "finance-rab-feedback", from: "finance", to: "rab", status: "BELUM NYAMBUNG", mechanism: "Feedback realisasi untuk kalibrasi harga.", missing: "Loop kalibrasi terukur belum terbukti." },
-  { id: "agent-project", from: "agents", to: "active-project", status: "SEBAGIAN", mechanism: "Gateway agen dan operasi proyek.", missing: "Cakupan perintah CRUD kanal belum seragam." },
-  { id: "agent-finance", from: "agents", to: "finance", status: "SEBAGIAN", mechanism: "Unified agent gateway menuju domain keuangan.", missing: "Akses dan audit trail tiap intent perlu pemastian." },
-  { id: "agent-kanban", from: "agents", to: "kanban", status: "BELUM NYAMBUNG", mechanism: "Target operasi kartu Kanban dari chat/agen.", missing: "Route API dev-kanban tidak tersedia di checkout ini." },
-];
-
-export function getPipeGraph() {
-  return { nodes, edges };
 }

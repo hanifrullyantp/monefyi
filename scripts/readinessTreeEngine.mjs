@@ -36,7 +36,7 @@ function layerBlockerCap(node, layer) {
   const blockers = node.effectiveBlockers || [];
   const scoped = blockers.filter((item) => {
     const layers = item.layers || item.affectedLayers || item.layerIds;
-    return !Array.isArray(layers) || layers.includes(layer);
+    return !Array.isArray(layers) || layers.length === 0 || layers.includes(layer);
   });
   return scoped.length ? blockerCap(scoped) : { score: 100, reason: null };
 }
@@ -98,29 +98,29 @@ function assignLeafLayers(node, ledgerModule, derivation) {
   node.children.forEach((child) => assignLeafLayers(child, ledgerModule, derivation));
 }
 
-function rollupLayers(node, parentCap = 100, parentStage = null, stageCaps = DEFAULT_STAGE_CAPS) {
-  const blocker = blockerCap(node.effectiveBlockers || []);
+function rollupLayers(node, parentStage = null, stageCaps = DEFAULT_STAGE_CAPS) {
   const stageName = effectiveStage(node, parentStage);
   const stageLimit = stageName ? Number(stageCaps[stageName]) : 100;
-  const cap = Math.min(parentCap, blocker.score, stageLimit);
   if (!node.children?.length) {
     node.layerScores = Object.fromEntries(TECHNICAL_LAYERS.map((layer) => {
       const rawScore = Number.isFinite(node.layerScores?.[layer]) ? clampScore(node.layerScores[layer]) : null;
-      const layerCap = node.layerCaps?.[layer] !== false;
       const scopedBlocker = layerBlockerCap(node, layer);
-       const layerLimit = Math.min(parentCap, layerCap ? stageLimit : 100, scopedBlocker.score);
+      const layerLimit = Math.min(stageLimit, scopedBlocker.score);
       const score = rawScore === null ? null : clampScore(Math.min(rawScore, layerLimit));
-      const reason = scopedBlocker.reason || (layerCap && rawScore > stageLimit ? capReason({ reason: null }, stageLimit, stageName) : null);
-      return [layer, { rawScore, score, capReason: rawScore !== null && rawScore > layerLimit ? reason : null }];
+      const reasons = [scopedBlocker.reason, rawScore !== null && rawScore > stageLimit ? capReason({}, stageLimit, stageName) : null];
+      return [layer, { rawScore, score, capReason: reasons.filter(Boolean).join('; ') || null, criticalBlocker: Boolean(scopedBlocker.reason) }];
     }));
     return node.layerScores;
   }
-  node.children.forEach((child) => rollupLayers(child, cap, stageName, stageCaps));
+  node.children.forEach((child) => rollupLayers(child, stageName, stageCaps));
   node.layerScores = Object.fromEntries(TECHNICAL_LAYERS.map((layer) => {
     const scores = node.children.map((child) => child.layerScores[layer].score).filter(Number.isFinite);
     const rawScores = node.children.map((child) => child.layerScores[layer].rawScore).filter(Number.isFinite);
     const rawScore = rawScores.length ? clampScore(rawScores.reduce((sum, value) => sum + value, 0) / rawScores.length) : null;
-    return [layer, { rawScore, score: scores.length ? clampScore(Math.min(scores.reduce((sum, value) => sum + value, 0) / scores.length, cap)) : null, capReason: rawScore !== null && rawScore > cap ? capReason(blocker, cap, stageName) : null }];
+    const score = scores.length ? clampScore(scores.reduce((sum, value) => sum + value, 0) / scores.length) : null;
+    const children = node.children.map((child) => child.layerScores[layer]);
+    const reasons = [...new Set(children.map((child) => child.capReason).filter(Boolean))];
+    return [layer, { rawScore, score, capReason: reasons.join('; ') || null, criticalBlocker: children.some((child) => child.criticalBlocker) }];
   }));
   return node.layerScores;
 }
@@ -157,7 +157,7 @@ export function computeFeatureTree(tree, ledger) {
     }
     assignLeafLayers(domain, module, tree.scoring.layerDerivation || {});
     scoreNode(domain, [], null, stageCaps);
-    rollupLayers(domain, 100, null, stageCaps);
+    rollupLayers(domain, null, stageCaps);
     domain.moduleCode = module?.code || domain.id.slice(0, 2);
   }
 
@@ -177,14 +177,19 @@ export function computeFeatureTree(tree, ledger) {
     const average = values.length ? denominator ? values.reduce((sum, item) => sum + item.score * (item.weight > 0 ? item.weight : 0), 0) / denominator : values.reduce((sum, item) => sum + item.score, 0) / values.length : null;
     const rawAverage = values.length ? denominator ? values.reduce((sum, item) => sum + item.rawScore * (item.weight > 0 ? item.weight : 0), 0) / denominator : values.reduce((sum, item) => sum + item.rawScore, 0) / values.length : null;
     const rawScore = rawAverage === null ? null : clampScore(rawAverage);
-    const score = average === null ? null : clampScore(Math.min(average, globalCap.score));
+    const applicableBlockers = [...new Map(tree.domains.flatMap((domain) => domain.effectiveBlockers || [])
+      .filter((item) => {
+        const layers = item.layers || item.affectedLayers || item.layerIds;
+        return !Array.isArray(layers) || layers.length === 0 || layers.includes(layer);
+      })
+      .map((item) => [item.id, item])).values()];
+    const cap = blockerCap(applicableBlockers);
+    const score = average === null ? null : clampScore(Math.min(average, cap.score));
     return [layer, {
       rawScore,
       score,
       modulesWithEvidence: values.length,
-      capReason: rawScore !== null && rawScore > globalCap.score
-        ? globalCap.reason
-        : values.find((item) => item.capReason)?.capReason || null,
+      capReason: cap.reason || values.find((item) => item.capReason)?.capReason || null,
     }];
   }));
   tree.mvpReady = tree.domains.every((domain) => domain.mvpReady);

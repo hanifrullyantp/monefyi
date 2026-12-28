@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T22:46:04.017Z",
-  "updatedBy": "OpenCode",
+  "updatedAt": "2026-12-28T04:11:49.674Z",
+  "updatedBy": "Codex — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -405,6 +405,20 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
           "date": "2026-12-27",
           "agent": "OpenCode",
           "summary": "Overhaul dashboard /admin/readiness dan perbaikan kompatibilitas prompt, Kanban, dan indeks sistem sebelum push ke main. Skor dan status kartu tetap; belum ada verifikasi deploy.",
@@ -676,6 +690,20 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
         {
           "date": "2026-12-27",
           "agent": "Codex — dev-os-reporter",
@@ -1220,6 +1248,20 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
           "date": "2026-12-27",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
@@ -1444,6 +1486,20 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
           "date": "2026-12-27",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
@@ -1599,6 +1655,20 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
         {
           "date": "2026-12-27",
           "agent": "OpenCode — dev-os-reporter Governance",
@@ -1795,6 +1865,20 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
           "date": "2026-12-27",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
@@ -1952,6 +2036,20 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
         {
           "date": "2026-12-27",
           "agent": "Orchestrator — dev-os-reporter",
@@ -2377,6 +2475,20 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
         {
           "date": "2026-12-27",
           "agent": "OpenCode — dev-os-reporter Governance",
@@ -3135,6 +3247,20 @@
       ],
       "agentHistory": [
         {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
           "date": "2026-12-27",
           "agent": "OpenCode — dev-os-reporter Governance",
           "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
@@ -3187,6 +3313,32 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-8889c642ec4c5160"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f60cfdb9dece0399"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Remediasi lokal Dev OS readiness: shell modular, KPI/pipeline, bukti layer, prompt master, dan inspector; skor tetap 52/100 dengan dua blocker kritis terbuka. Belum deploy atau diverifikasi produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
     {
       "date": "2026-12-27",
       "moduleCode": "01",

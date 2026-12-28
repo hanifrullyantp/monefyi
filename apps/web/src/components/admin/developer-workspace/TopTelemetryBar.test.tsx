@@ -20,7 +20,7 @@ describe("TopTelemetryBar", () => {
   it("renders a neutral Git tooltip with the branch and abbreviated SHA", () => {
     const html = renderToStaticMarkup(<TopTelemetryBar {...baseProps} branch="main" sha="abcdef123456" report={{ generatedAt: "2026-12-26T12:29:08.525Z", summary: "latest report" }} />);
     expect(html).toContain("main abcdef1");
-    expect(html).toContain('title="Metadata Git tersedia"');
+    expect(html).toContain('title="Metadata Git tersedia · canonical · Bukti deploy API belum tersedia · 2026-12-26"');
     expect(html).not.toContain("snapshot ·");
   });
 });

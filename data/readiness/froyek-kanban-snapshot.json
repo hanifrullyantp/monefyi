@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-27T15:17:58.140Z",
+  "updatedAt": "2026-12-28T04:11:49.674Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -287,10 +287,10 @@
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "ai_agent",
-      "assigneeName": "Orchestrator — dev-os-reporter",
+      "assigneeName": "Codex — dev-os-reporter",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Readiness Command Center MVP digabungkan ke basis main secara lokal: command center landing/web, Kanban admin terautentikasi, status kanonik, shared Dev OS pipeline dan prompt, serta cap readiness blocker. Belum deploy dan belum diverifikasi produksi.",
-      "updatedAt": "2026-12-27T15:17:58.140Z",
+      "lastAgentSummary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+      "updatedAt": "2026-12-28T04:11:49.674Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {

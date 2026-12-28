@@ -1304,3 +1304,6 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 - **Tes Ditambah:** `apps/web/src/lib/docsGateCheck.test.ts`.
 - **Dampak ke Tool Agent:** Tidak ada perubahan runtime tool; mendefinisikan kontrak di `docs/finance/AGENT-GUIDE.md`.
 - **Cara Rollback:** `git revert` commit merge PR ini.
+## 2026-12-28 — Sinkronisasi Knowledge Base Dev OS
+
+- Sinkronisasi artefak knowledge base `agent-core/src/appKnowledgeBase.generated.ts` saat pelaporan Dev OS readiness. Tidak ada perubahan layanan atau migrasi keuangan; skor readiness tetap 52/100 dan perubahan belum deploy.

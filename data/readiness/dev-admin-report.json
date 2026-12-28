@@ -1,50 +1,109 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-be655d1ac5e1ac06",
+  "id": "track-e-8889c642ec4c5160",
   "track": "E",
-  "generatedAt": "2026-12-27T22:46:04.017Z",
-  "actor": "OpenCode",
-  "summary": "Overhaul dashboard /admin/readiness dan perbaikan kompatibilitas prompt, Kanban, dan indeks sistem sebelum push ke main. Skor dan status kartu tetap; belum ada verifikasi deploy.",
+  "generatedAt": "2026-12-28T04:11:49.674Z",
+  "actor": "Codex — dev-os-reporter",
+  "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
   "moduleCodes": [
-    "01"
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "ALL"
   ],
   "team": "ai_agent",
   "changedFiles": [
+    "apps/landing/src/components/admin/AdminLayoutClient.tsx",
     "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-    "apps/landing/src/app/api/admin/dev-kanban/route.ts",
+    "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+    "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+    "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+    "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+    "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+    "apps/web/src/components/admin/developer-workspace/FeatureTreeView.tsx",
+    "packages/dev-os/src/devOsViews.css",
     "packages/dev-os/src/fixPrompt.ts",
     "packages/dev-os/src/pipeGraph.ts",
-    "docs/readiness/modules/01-akuisisi-onboarding.md"
+    "packages/dev-os/src/views.ts",
+    "scripts/readinessTreeEngine.mjs",
+    "scripts/readinessTreeEngine.test.mjs",
+    "data/readiness/froyek-feature-tree.json",
+    "data/readiness/froyek-readiness.json"
   ],
   "evidence": [
     {
       "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-      "claim": "Dashboard overhaul dan penyimpanan Kanban terverifikasi lokal.",
-      "capReason": "Belum ada verifikasi deploy atau Supabase produksi.",
+      "claim": "Perubahan dashboard lokal; belum deploy",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+      "claim": "Perubahan dashboard lokal; belum deploy",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Typecheck Landing",
+      "name": "Landing typecheck",
       "command": "npm --prefix apps/landing run typecheck",
       "status": "passed",
       "exitCode": 0,
-      "output": "tsc --noEmit tanpa galat"
+      "output": "tsc --noEmit selesai tanpa error."
     },
     {
-      "name": "Readiness Landing",
-      "command": "tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/*.test.ts",
+      "name": "Landing test:froyek",
+      "command": "npm --prefix apps/landing run test:froyek",
       "status": "passed",
       "exitCode": 0,
-      "output": "17 lulus, 0 gagal"
+      "output": "Semua tes test:froyek lulus."
     },
     {
-      "name": "Readiness tree",
+      "name": "Landing SSR/API/topbar",
+      "command": "tsx --test page.ssr.test.tsx route.test.ts TopTelemetryBar.test.tsx",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "7 tes lulus; SSR readiness terbaru 2/2 lulus."
+    },
+    {
+      "name": "Web typecheck",
+      "command": "npm --prefix apps/web run typecheck",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "tsc --noEmit selesai tanpa error."
+    },
+    {
+      "name": "Web Dev OS terarah",
+      "command": "vitest run devOsViews.test.tsx TopTelemetryBar.test.tsx developerWorkspaceTrackBService.test.ts",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "3 berkas, 21 tes lulus."
+    },
+    {
+      "name": "Engine readiness",
       "command": "node --test scripts/readinessTreeEngine.test.mjs",
       "status": "passed",
       "exitCode": 0,
-      "output": "5 lulus, 0 gagal"
+      "output": "6 tes lulus."
+    },
+    {
+      "name": "Landing production build",
+      "command": "npm --prefix apps/landing run build",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Next.js compiled successfully; TypeScript selesai; 90 halaman statis dibuat."
+    },
+    {
+      "name": "Web production build",
+      "command": "npm --prefix apps/web run build",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Vite transformed 3925 modules and completed build."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -54,7 +113,17 @@
     "gates": "verified_by_command_results"
   },
   "featureIds": [],
-  "kanban": null,
+  "kanban": {
+    "id": "track-e-dev-admin-governance",
+    "cardCode": "TRACK-E-DEV-ADMIN",
+    "columnStatus": "in_progress",
+    "assignedTeam": "ai_agent",
+    "assigneeName": "Codex — dev-os-reporter",
+    "title": "Track E · Developer Admin Evidence",
+    "lastAgentSummary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+    "updatedAt": "2026-12-28T04:11:49.674Z",
+    "reportPath": "data/readiness/dev-admin-report.json"
+  },
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -2740,6 +2809,168 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-8889c642ec4c5160",
+      "track": "E",
+      "generatedAt": "2026-12-28T04:11:49.674Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+      "moduleCodes": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+        "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+        "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+        "apps/web/src/components/admin/developer-workspace/FeatureTreeView.tsx",
+        "packages/dev-os/src/devOsViews.css",
+        "packages/dev-os/src/fixPrompt.ts",
+        "packages/dev-os/src/pipeGraph.ts",
+        "packages/dev-os/src/views.ts",
+        "scripts/readinessTreeEngine.mjs",
+        "scripts/readinessTreeEngine.test.mjs",
+        "data/readiness/froyek-feature-tree.json",
+        "data/readiness/froyek-readiness.json"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "claim": "Perubahan dashboard lokal; belum deploy",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+          "claim": "Perubahan dashboard lokal; belum deploy",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing typecheck",
+          "command": "npm --prefix apps/landing run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error."
+        },
+        {
+          "name": "Landing test:froyek",
+          "command": "npm --prefix apps/landing run test:froyek",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Semua tes test:froyek lulus."
+        },
+        {
+          "name": "Landing SSR/API/topbar",
+          "command": "tsx --test page.ssr.test.tsx route.test.ts TopTelemetryBar.test.tsx",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "7 tes lulus; SSR readiness terbaru 2/2 lulus."
+        },
+        {
+          "name": "Web typecheck",
+          "command": "npm --prefix apps/web run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error."
+        },
+        {
+          "name": "Web Dev OS terarah",
+          "command": "vitest run devOsViews.test.tsx TopTelemetryBar.test.tsx developerWorkspaceTrackBService.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "3 berkas, 21 tes lulus."
+        },
+        {
+          "name": "Engine readiness",
+          "command": "node --test scripts/readinessTreeEngine.test.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "6 tes lulus."
+        },
+        {
+          "name": "Landing production build",
+          "command": "npm --prefix apps/landing run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Next.js compiled successfully; TypeScript selesai; 90 halaman statis dibuat."
+        },
+        {
+          "name": "Web production build",
+          "command": "npm --prefix apps/web run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite transformed 3925 modules and completed build."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+        "updatedAt": "2026-12-28T04:11:49.674Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
@@ -5714,6 +5945,160 @@
           "reason": "--verify-auto tidak diberikan"
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-f60cfdb9dece0399",
+      "track": "E",
+      "generatedAt": "2026-12-28T01:54:11.842Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+      "moduleCodes": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/components/admin/AdminLayoutClient.tsx",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+        "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+        "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+        "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+        "packages/dev-os/src/devOsViews.css",
+        "packages/dev-os/src/fixPrompt.ts",
+        "packages/dev-os/src/pipeGraph.ts",
+        "packages/dev-os/src/views.ts",
+        "scripts/readinessTreeEngine.mjs",
+        "scripts/readinessTreeEngine.test.mjs",
+        "data/readiness/froyek-feature-tree.json",
+        "data/readiness/froyek-readiness.json"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "claim": "Perubahan shell readiness lokal; belum deploy",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+          "claim": "Perubahan shell readiness lokal; belum deploy",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Landing typecheck",
+          "command": "npm --prefix apps/landing run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error."
+        },
+        {
+          "name": "Landing test:froyek",
+          "command": "npm --prefix apps/landing run test:froyek",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Semua tes test:froyek lulus."
+        },
+        {
+          "name": "Landing SSR/API/topbar",
+          "command": "node_modules/.bin/tsx --tsconfig tsconfig.json --test src/app/admin/readiness/page.ssr.test.tsx src/components/admin/developer-command-center/TopTelemetryBar.test.tsx src/app/api/admin/dev-kanban/route.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "7 tes lulus, 0 gagal."
+        },
+        {
+          "name": "Web typecheck",
+          "command": "npm --prefix apps/web run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error."
+        },
+        {
+          "name": "Web Dev OS terarah",
+          "command": "npx vitest run src/components/admin/developer-workspace/devOsViews.test.tsx src/components/admin/developer-workspace/TopTelemetryBar.test.tsx src/services/developerWorkspaceTrackBService.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "3 berkas tes lulus, 21 tes lulus."
+        },
+        {
+          "name": "Landing production build",
+          "command": "npm --prefix apps/landing run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Next.js compiled successfully; TypeScript selesai; 90/90 static pages generated; /admin/readiness tercantum."
+        },
+        {
+          "name": "Web production build",
+          "command": "npm --prefix apps/web run build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Vite v7.3.2 transformed 3925 modules; built in 4m 42s."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+        "updatedAt": "2026-12-28T01:54:11.842Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

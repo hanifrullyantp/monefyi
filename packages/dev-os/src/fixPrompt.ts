@@ -1,6 +1,5 @@
 import { isWritablePath, type AssignedTeam, type KanbanCard, type KanbanCreate } from "./kanban";
-import { describeSelection, type EvidenceCheck, type FeatureNode, type LedgerModule, type Selection } from "./views";
-import type { PipeEdge, PipeNode } from "./pipeGraph";
+import { describeSelection, type EvidenceCheck, type FeatureNode, type LedgerModule, type PipeEdge, type PipeNode, type Selection } from "./views";
 
 export const fixModes = ["Orchestrator", "Code", "Debug"] as const;
 export const fixLabel = "🔧 Perbaiki / Buat Prompt";
@@ -137,10 +136,10 @@ export type MasterPromptScope = "all" | "broken_pipeline" | "critical_blockers" 
 
 export interface MasterPromptInput {
   scope: MasterPromptScope;
-  modules: Array<{ code: string; name: string; remainingItems: Array<{ id: string; severity: string; title: string; nextAction: string }> }>;
-  nodes: PipeNode[];
-  edges: PipeEdge[];
-  cards: Array<{ cardCode?: string; id: string; title: string; columnStatus: string; targetPaths?: string[]; lastAgentSummary?: string }>;
+  modules: ReadonlyArray<Pick<LedgerModule, "code" | "remainingItems">>;
+  nodes: readonly PipeNode[];
+  edges: readonly (PipeEdge & { moduleCode?: string })[];
+  cards: ReadonlyArray<{ cardCode?: string; id: string; title: string; columnStatus: string; moduleCode?: string; targetPaths?: string[] }>;
   moduleCode?: string;
 }
 
@@ -148,14 +147,19 @@ export function buildMasterMvpOrchestratorPrompt(input: MasterPromptInput): stri
   const modules = input.modules.filter((module) => input.scope !== "module" || module.code === input.moduleCode);
   const moduleBlockers = modules.flatMap((module) => module.remainingItems
     .filter((item) => input.scope !== "critical_blockers" || item.severity === "KRITIS")
-    .map((item) => `- [${module.code} · ${item.id} · ${item.severity}] ${item.title}. Tindakan: ${item.nextAction}`));
-  const edges = input.edges.filter((edge) => input.scope !== "broken_pipeline" || edge.status !== "NYAMBUNG");
+    .map((item) => `- [${module.code} · ${item.id} · ${item.severity}] ${item.title}. Tindakan: ${item.nextAction ?? "Periksa bukti di ledger modul."}`));
+  const edges = input.edges.filter((edge) => {
+    if (input.scope === "critical_blockers") return false;
+    if (input.scope === "module") return edge.moduleCode === input.moduleCode;
+    return input.scope !== "broken_pipeline" || edge.status === "SEBAGIAN" || edge.status === "BELUM NYAMBUNG";
+  });
   const edgeLines = edges.map((edge) => {
     const from = input.nodes.find((node) => node.id === edge.from);
     const to = input.nodes.find((node) => node.id === edge.to);
-    return `- ${from?.label ?? edge.from} → ${to?.label ?? edge.to} [${edge.status}]. Kontrak: ${edge.mechanism} Kekurangan: ${edge.missing}`;
+    return `- ${from?.label ?? edge.from} → ${to?.label ?? edge.to} [${edge.status}]. Kontrak: ${edge.mechanism ?? "Belum tercatat."} Kekurangan: ${edge.missing ?? "Periksa bukti sambungan."}`;
   });
-  const cards = input.cards.map((card) => `- ${card.cardCode ?? card.id} · ${card.columnStatus}: ${card.title}${card.targetPaths?.length ? ` (${card.targetPaths.join(", ")})` : ""}`);
+  const cards = input.cards.filter((card) => input.scope !== "module" || card.moduleCode === input.moduleCode)
+    .map((card) => `- ${card.cardCode ?? card.id} · ${card.columnStatus}: ${card.title}${card.targetPaths?.length ? ` (${card.targetPaths.join(", ")})` : ""}`);
 
   return [
     "# Master Orchestrator Prompt — Froyek menuju MVP",
@@ -163,7 +167,7 @@ export function buildMasterMvpOrchestratorPrompt(input: MasterPromptInput): stri
     "",
     "## Wave 1 — Sambungkan pipeline putus dan blocker kode kritis",
     ...(edgeLines.length ? edgeLines : ["- Tidak ada jalur sesuai cakupan."]),
-    ...moduleBlockers,
+    ...(input.scope === "broken_pipeline" ? [] : moduleBlockers),
     "",
     "## Wave 2 — Selesaikan placeholder UI/fitur target MVP",
     "- Lengkapi OwnerWizard langkah 2–3, posting jurnal payroll ke Finance V2, serta lampiran hasil 3D/Render ke Estimator dan RAB setelah kontraknya diverifikasi.",
