@@ -1,49 +1,79 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-20261228-peta-koneksi-kanvas-main",
+  "id": "track-e-studio-3d-kabinet-pintu-2026-12-28",
   "track": "E",
-  "generatedAt": "2026-12-28T14:17:35.726Z",
-  "actor": "OpenCode — Dev OS",
-  "summary": "Gabungkan Peta Koneksi Web dan Landing: 9 artboard, 11 konektor, inspeksi, Kanban, dan prompt. Jalur tanpa bukti langsung tetap BELUM DICEK. Readiness ekosistem 52/100 dengan dua blocker kritis. Migrasi Dev OS 20261224120000 dan kedua tabel terverifikasi di Supabase produksi; UI produksi belum diverifikasi.",
+  "generatedAt": "2026-12-28T22:02:12.463Z",
+  "actor": "Codex — dev-os-reporter",
+  "summary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
   "moduleCodes": [
-    "08"
+    "02"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "packages/dev-os/src/pipeGraph.ts",
-    "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
-    "docs/readiness/modules/08-agen-manajer-otonom.md"
+    "apps/studio-3d/src/engine/door-motion.ts",
+    "apps/studio-3d/src/engine/animation.ts",
+    "apps/studio-3d/src/components/editor/Viewport.tsx",
+    "apps/studio-3d/src/components/editor/TopToolbar.tsx",
+    "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
+    "apps/studio-3d/src/components/mobile/MobileExtras.tsx",
+    "apps/studio-3d/src/components/mobile/MobileUI.tsx",
+    "apps/studio-3d/src/components/viewer/Viewer.tsx",
+    "apps/studio-3d/src/store.ts",
+    "apps/studio-3d/src/three/SceneController.ts",
+    "apps/studio-3d/tests/door-collision-kinematics.test.ts",
+    "apps/studio-3d/tests/share-view-doors.test.ts",
+    "docs/readiness/modules/02-studio-3d-ai.md"
   ],
   "evidence": [
     {
-      "path": "packages/dev-os/src/pipeGraph.ts",
-      "claim": "Model kanvas dan pemetaan bukti per koneksi",
-      "capReason": "Verifikasi kode dan tes lokal; antarmuka produksi belum diverifikasi.",
+      "path": "apps/studio-3d/src/engine/door-motion.ts",
+      "claim": "Perubahan lokal; tes, build, typecheck dan klik Chrome lokal diverifikasi",
+      "capReason": "Belum dideploy atau diverifikasi di produksi; 02-R12 tetap terbuka.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Dev OS Web",
-      "command": "npm --prefix apps/web run test -- src/components/admin/developer-workspace/devOsViews.test.tsx",
+      "name": "Regresi pintu Studio 3D",
+      "command": "npx vitest run tests/share-view-doors.test.ts tests/door-collision-kinematics.test.ts --maxWorkers=2",
       "status": "passed",
       "exitCode": 0,
-      "output": "16 tes lulus"
+      "output": "33 tes lulus dalam 2 berkas."
     },
     {
-      "name": "SSR dan API Kanban Landing",
-      "command": "cd apps/landing && ./node_modules/.bin/tsx --test src/app/admin/readiness/page.ssr.test.tsx src/app/api/admin/dev-kanban/route.test.ts",
+      "name": "Chrome lokal viewer layout Wizard I/L",
+      "command": null,
       "status": "passed",
       "exitCode": 0,
-      "output": "5 tes lulus"
+      "output": "I: 10/10 bergerak; L: 15/16 bergerak. Klik kedua: store dan scene 0 terbuka, seluruh pose tertutup."
     },
     {
-      "name": "Mesin readiness",
-      "command": "node --test scripts/readinessTreeEngine.test.mjs",
+      "name": "Typecheck Studio 3D",
+      "command": "npm run typecheck",
       "status": "passed",
       "exitCode": 0,
-      "output": "6 tes lulus"
+      "output": "tsc --noEmit selesai tanpa galat."
+    },
+    {
+      "name": "Build Studio 3D",
+      "command": "./node_modules/.bin/vite build",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Build Vite kandidat di atas origin/main lulus dalam 15,36 detik."
+    },
+    {
+      "name": "Suite Studio 3D",
+      "command": "npm test -- --silent --maxWorkers=2 --testTimeout=120000",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Kandidat di atas origin/main: 72 berkas, 400/400 tes lulus."
+    },
+    {
+      "name": "E2E tautan berbagi arsitektur",
+      "command": "node scripts/check-share-view-doors-e2e.mjs",
+      "status": "unverified",
+      "exitCode": 1,
+      "output": "Skrip E2E mencoba klik tombol kabinet terpilih tanpa pilihan; kontrol tersebut nonaktif. Uji klik viewer kabinet I/L lulus terpisah."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -52,8 +82,20 @@
     "mode": "verify-auto",
     "gates": "verified_by_command_results"
   },
-  "featureIds": [],
-  "kanban": null,
+  "featureIds": [
+    "02.mvp.07"
+  ],
+  "kanban": {
+    "id": "track-e-dev-admin-governance",
+    "cardCode": "TRACK-E-DEV-ADMIN",
+    "columnStatus": "in_progress",
+    "assignedTeam": "ai_agent",
+    "assigneeName": "Codex — dev-os-reporter",
+    "title": "Track E · Developer Admin Evidence",
+    "lastAgentSummary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+    "updatedAt": "2026-12-28T22:02:12.463Z",
+    "reportPath": "data/readiness/dev-admin-report.json"
+  },
   "generatorCommands": [
     {
       "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
@@ -82,9 +124,8 @@
     }
   ],
   "appendOnlySupabase": {
-    "attempted": true,
-    "table": "admin_dev_agent_reports",
-    "status": 201
+    "attempted": false,
+    "reason": "complete service/admin credentials unavailable"
   },
   "supabase": {
     "attempted": false,
@@ -6634,6 +6675,140 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-studio-3d-kabinet-pintu-2026-12-28",
+      "track": "E",
+      "generatedAt": "2026-12-28T22:02:12.463Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/engine/door-motion.ts",
+        "apps/studio-3d/src/engine/animation.ts",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/components/editor/TopToolbar.tsx",
+        "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
+        "apps/studio-3d/src/components/mobile/MobileExtras.tsx",
+        "apps/studio-3d/src/components/mobile/MobileUI.tsx",
+        "apps/studio-3d/src/components/viewer/Viewer.tsx",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/tests/door-collision-kinematics.test.ts",
+        "apps/studio-3d/tests/share-view-doors.test.ts",
+        "docs/readiness/modules/02-studio-3d-ai.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/engine/door-motion.ts",
+          "claim": "Perubahan lokal; tes, build, typecheck dan klik Chrome lokal diverifikasi",
+          "capReason": "Belum dideploy atau diverifikasi di produksi; 02-R12 tetap terbuka.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Regresi pintu Studio 3D",
+          "command": "npx vitest run tests/share-view-doors.test.ts tests/door-collision-kinematics.test.ts --maxWorkers=2",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "33 tes lulus dalam 2 berkas."
+        },
+        {
+          "name": "Chrome lokal viewer layout Wizard I/L",
+          "command": null,
+          "status": "passed",
+          "exitCode": 0,
+          "output": "I: 10/10 bergerak; L: 15/16 bergerak. Klik kedua: store dan scene 0 terbuka, seluruh pose tertutup."
+        },
+        {
+          "name": "Typecheck Studio 3D",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa galat."
+        },
+        {
+          "name": "Build Studio 3D",
+          "command": "./node_modules/.bin/vite build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Build Vite kandidat di atas origin/main lulus dalam 15,36 detik."
+        },
+        {
+          "name": "Suite Studio 3D",
+          "command": "npm test -- --silent --maxWorkers=2 --testTimeout=120000",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Kandidat di atas origin/main: 72 berkas, 400/400 tes lulus."
+        },
+        {
+          "name": "E2E tautan berbagi arsitektur",
+          "command": "node scripts/check-share-view-doors-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Skrip E2E mencoba klik tombol kabinet terpilih tanpa pilihan; kontrol tersebut nonaktif. Uji klik viewer kabinet I/L lulus terpisah."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "02.mvp.07"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+        "updatedAt": "2026-12-28T22:02:12.463Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

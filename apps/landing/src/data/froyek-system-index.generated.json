@@ -23,7 +23,7 @@
     ".github"
   ],
   "counts": {
-    "files": 4420,
+    "files": 4418,
     "documents": 290,
     "tests": 397,
     "migrations": 319,
@@ -16030,7 +16030,7 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 502,
+        "files": 501,
         "source": 447,
         "routes": 2,
         "connections": 20,
@@ -16069,7 +16069,6 @@
           "apps/web/src/pages/rab/AhspImport.tsx",
           "my-supabase-project/supabase/.temp/cli-latest",
           "my-supabase-project/supabase/.temp/gotrue-version",
-          "my-supabase-project/supabase/.temp/linked-project.json",
           "my-supabase-project/supabase/.temp/pooler-url",
           "my-supabase-project/supabase/.temp/postgres-version",
           "my-supabase-project/supabase/.temp/project-ref",

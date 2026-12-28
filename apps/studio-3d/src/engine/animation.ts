@@ -2,7 +2,7 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import type { Animatable } from '../generators/common';
-import { computeSafeOpenTargets, planClose, type OpenPlan } from './door-motion';
+import { computeSafeOpenTargets, planClose, targetKey, type OpenPlan } from './door-motion';
 import type { Item, Wall } from '../types';
 
 export class AnimationController {
@@ -10,42 +10,64 @@ export class AnimationController {
   private openSet = new Set<string>();
   private groups = new Map<string, THREE.Object3D>();
   private targets = new Map<string, number>();
+  private solvedOpen = new Set<string>();
   private openSeq = 0;
 
+  constructor(private readonly onUpdate?: () => void) {}
+
   get openCount() { return this.openSet.size; }
+  get openIds(): string[] { return [...this.openSet]; }
   isOpen(id: string) { return this.openSet.has(id); }
 
   register(id: string, list: Animatable[]) {
-    this.unregister(id);
+    this.unregister(id, true);
     // Semua daun harus memiliki kunci yang stabil. Tanpa ini beberapa generator
     // memakai fallback `door` yang sama dan target solver dapat saling menimpa.
     list.forEach((a, index) => { a.leafId ??= `${id}:leaf-${index + 1}`; });
     this.entries.set(id, list);
-    if (this.openSet.has(id)) for (const a of list) this.apply(a, true, 0, true);
+    if (this.openSet.has(id)) {
+      list.forEach((anim, index) => {
+        const key = targetKey(id, anim, index);
+        const target = this.targets.get(key);
+        this.apply(anim, true, 0, true, target ?? (this.solvedOpen.has(id) ? anim.closed : undefined));
+      });
+    }
     this.syncLedTriggers(id);
   }
 
-  unregister(id: string) {
+  unregister(id: string, keepPose = false) {
     const prev = this.entries.get(id);
-    if (prev) for (const a of prev) gsap.killTweensOf(a.obj[a.prop]);
+    prev?.forEach((anim, index) => {
+      gsap.killTweensOf(anim.obj[anim.prop], anim.axis);
+      if (!keepPose) this.targets.delete(targetKey(id, anim, index));
+    });
+    if (!keepPose) {
+      this.openSet.delete(id);
+      this.solvedOpen.delete(id);
+    }
     this.entries.delete(id);
   }
 
-  private apply(a: Animatable, open: boolean, delay: number, instant = false, targetOverride?: number) {
+  private apply(a: Animatable, open: boolean, delay: number, instant = false, targetOverride?: number, phaseDuration?: number) {
     const target = a.obj[a.prop];
-    gsap.killTweensOf(target);
+    gsap.killTweensOf(target, a.axis);
     if (a.spin) {
       if (open) {
-        if (instant) target[a.axis] = a.closed;
-        gsap.to(target, { [a.axis]: '+=6.283185', duration: a.duration, ease: 'none', repeat: -1, delay });
-      } else gsap.to(target, { [a.axis]: a.closed, duration: 0.6, ease: 'power2.out' });
+        if (instant) { target[a.axis] = a.closed; this.onUpdate?.(); }
+        gsap.to(target, { [a.axis]: '+=6.283185', duration: a.duration, ease: 'none', repeat: -1, delay, onUpdate: this.onUpdate });
+      } else if (instant) { target[a.axis] = a.closed; this.onUpdate?.(); }
+      else gsap.to(target, { [a.axis]: a.closed, duration: 0.6, ease: 'power2.out', onUpdate: this.onUpdate });
       return;
     }
     const value = targetOverride ?? (open ? a.open : a.closed);
-    if (instant) { target[a.axis] = value; return; }
+    if (instant) { target[a.axis] = value; this.onUpdate?.(); return; }
     const from = target[a.axis] as number;
-    const duration = instant ? 0 : (open ? a.duration : a.duration * 0.8) * Math.abs(value - from) / Math.max(0.001, Math.abs(a.open - a.closed));
-    gsap.to(target, { [a.axis]: value, duration, delay: delay + (open ? a.delay : 0), ease: open ? 'expo.out' : 'power2.inOut' });
+    if (value === from) return;
+    const phase = a.phase && phaseDuration !== undefined ? a.phase : undefined;
+    const duration = phase && phaseDuration !== undefined ? (phase[1] - phase[0]) * phaseDuration
+      : (open ? a.duration : a.duration * 0.8) * Math.abs(value - from) / Math.max(0.001, Math.abs(a.open - a.closed));
+    const offset = phase && phaseDuration !== undefined ? (open ? phase[0] : 1 - phase[1]) * phaseDuration : open ? a.delay : 0;
+    gsap.to(target, { [a.axis]: value, duration, delay: delay + offset, ease: open ? 'expo.out' : 'power2.inOut', onUpdate: this.onUpdate });
   }
 
   /** Buka/tutup daftar item tertentu. */
@@ -54,13 +76,18 @@ export class AnimationController {
     let i = 0;
     for (const id of ids) {
       const list = this.entries.get(id);
-      if (open) this.openSet.add(id); else this.openSet.delete(id);
+      if (open) this.openSet.add(id); else {
+        this.openSet.delete(id);
+        this.solvedOpen.delete(id);
+      }
       if (list) {
         const stagger = instant ? 0 : Math.min(i * 0.05, 1.2);
-        for (const a of list) {
-          const target = this.targets.get(`${id}:${a.leafId ?? 'door'}`);
-          this.apply(a, open, stagger, instant, open ? target : undefined);
-        }
+        const phaseDuration = aDuration(list, open);
+        list.forEach((anim, index) => {
+          const key = targetKey(id, anim, index);
+          if (!open) this.targets.delete(key);
+          this.apply(anim, open, stagger, instant, this.targets.get(key), phaseDuration);
+        });
         if (!instant) waits.push(new Promise((resolve) => gsap.delayedCall(Math.max(0, aDuration(list, open) + stagger), resolve)));
       }
       this.syncLedTriggers(id);
@@ -69,35 +96,36 @@ export class AnimationController {
     return Promise.all(waits).then(() => undefined);
   }
 
-  /** Kembalikan state animasi ke daftar yang diputuskan solver/store. */
-  reconcileOpenIds(ids: string[]): void {
-    const allowed = new Set(ids);
-    for (const id of [...this.openSet]) {
-      if (allowed.has(id)) continue;
-      this.openSet.delete(id);
-      this.syncLedTriggers(id);
-    }
-  }
-
   /** Buka/tutup SEMUA item terdaftar. */
   setOpenAll(open: boolean, instant = false) { return this.setOpenFor([...this.entries.keys()], open, instant); }
 
   /** Merencanakan dan menjalankan pose pintu. Seq lama menjadi superseded. */
   setOpenItems(items: Item[], walls: Wall[], ids: string[], open: boolean, mode: 'single' | 'all' = 'single', instant = false): Promise<OpenPlan | undefined> {
     const seq = ++this.openSeq;
+    const requests = open && mode === 'all' ? ids.filter((id) => !this.openSet.has(id)) : ids;
+    if (requests.length === 0) return Promise.resolve(planClose([], this.entries));
     const plan = open
-      ? computeSafeOpenTargets({ items, walls, entries: this.entries, openIds: [...this.openSet], requestIds: ids, mode })
-      : planClose(ids, this.entries);
-    const affected = open ? ids : ids;
+      ? computeSafeOpenTargets({ items, walls, entries: this.entries, openIds: this.openIds, requestIds: requests, mode, groups: this.groups, scheduled: this.targets })
+      : planClose(requests, this.entries);
+    if (!open) return this.setOpenFor(requests, false, instant).then(() => seq === this.openSeq ? plan : undefined);
+
     const run = async () => {
       if (plan.closeFirst.length) await this.setOpenFor(plan.closeFirst, false, instant);
       if (seq !== this.openSeq) return undefined;
-      for (const [key, value] of plan.targets) this.targets.set(key, value);
+      const requested = new Set(requests);
       const blocked = new Set(plan.blocked);
-      const accepted = affected.filter((id) => !blocked.has(id));
-      await this.setOpenFor(accepted, open, instant);
-      if (seq !== this.openSeq) return undefined;
-      return plan;
+      const accepted = items.filter(({ id, visible }) => visible && requested.has(id) && !blocked.has(id) &&
+        this.entries.get(id)?.some((anim) => anim.spin || anim.open !== anim.closed)).map(({ id }) => id);
+      for (const id of accepted) {
+        this.solvedOpen.add(id);
+        for (const [index, anim] of (this.entries.get(id) ?? []).entries()) {
+          const key = targetKey(id, anim, index);
+          const value = plan.targets.get(key);
+          if (value !== undefined) this.targets.set(key, value);
+        }
+      }
+      await this.setOpenFor(accepted, true, instant);
+      return seq === this.openSeq ? plan : undefined;
     };
     return run();
   }

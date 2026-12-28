@@ -28,7 +28,7 @@ import { MobileMenuBody, MobileMenuHeader } from './MobileMenu';
 
 function openToggle() {
   const st = useStore.getState();
-  if (st.selectedIds.length) { const all = st.selectedIds.every((id) => st.openIds.includes(id)); st.toggleOpenMode(); toast(all ? `Menutup ${st.selectedIds.length} kabinet terpilih` : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info'); }
+  if (st.selectedIds.length) { const anyOpen = st.selectedIds.some((id) => st.openIds.includes(id)); st.toggleOpenMode(); toast(anyOpen ? 'Menutup kabinet terpilih' : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info'); }
   else toast('Pilih kabinet dahulu', 'info');
 }
 
