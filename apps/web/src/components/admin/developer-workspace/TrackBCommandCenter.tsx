@@ -65,11 +65,10 @@ export default function TrackBCommandCenter({ ledger, docs }: {
   const selection = rawSelection?.kind === "card" ?
     { kind: "card" as const, item: cards.find(card => card.cardCode === rawSelection.item.cardCode) ?? rawSelection.item } :
     rawSelection ?? null;
-  const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
   const alerts = useMemo(() => buildPriorityAlerts({ modules: ledger.modules, roots: tree.domains }, graphs, workspace.driftItems), [ledger, graphs]);
   const promptNodes = graphs.business.flatMap(chain => chain.nodes.map(node => ({ ...node, id: `${chain.id}/${node.id}` })));
   const promptEdges = graphs.business.flatMap(chain => chain.edges.map(edge => ({ ...edge,
-    id: `${chain.id}/${edge.id}`, from: `${chain.id}/${edge.from}`, to: `${chain.id}/${edge.to}`, moduleCode: chain.moduleCode,
+    id: `${chain.id}/${edge.id}`, from: `${chain.id}/${edge.from}`, to: `${chain.id}/${edge.to}`,
   })));
   const masterPrompt = useMemo(() => buildMasterMvpOrchestratorPrompt({
     scope: promptScope, moduleCode: promptModuleCode, modules: ledger.modules, nodes: promptNodes, edges: promptEdges,

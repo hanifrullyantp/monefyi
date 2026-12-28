@@ -106,7 +106,7 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
   }
   function businessFlow(
     id: string, title: string, nodes: ViewPipeNode[],
-    links: Array<[string, string, string, boolean?, string?, string?]>,
+    links: Array<[string, string, string, boolean?, string?, string?, string?]>,
     moduleCode: string, note: string,
   ): PipeChain {
     const module = modules.find(module => module.code === moduleCode);
@@ -115,11 +115,13 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
       return evidence ? [evidence] : [];
     });
     const ledgerEvidence = (id: string) => modules.flatMap(module => module.doneItems).find(item => item.id === id);
-    const edges = links.map(([from, to, source, both, mechanism, missing]): ViewPipeEdge => {
+    const edges = links.map(([from, to, source, both, mechanism, missing, edgeModuleCode]): ViewPipeEdge & { moduleCode?: string; moduleCodes?: string[] } => {
       const evidence = evidenceById.get(source);
       const item = ledgerEvidence(source);
       return {
         id: `${id}-${from}-${to}`, from, to, both,
+        moduleCode: edgeModuleCode ?? moduleCode,
+        moduleCodes: [moduleCode, edgeModuleCode].filter((value): value is string => Boolean(value)),
         status: evidence?.status ?? (item ? "SEBAGIAN" : missing ? "BELUM NYAMBUNG" : "BELUM DICEK"),
         mechanism: mechanism ?? evidence?.description ?? item?.evidence,
         missing: missing ?? evidence?.impact ?? evidence?.edges[0]?.missing,
@@ -127,7 +129,7 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
     });
     const checks = new Map([...used.flatMap(chain => chain.checks), ...moduleChecks(module)].map(check => [check.id, check]));
     return {
-      id, title, group: "Alur utama", status: edges.some(edge => edge.status === "BELUM NYAMBUNG") ? "BELUM NYAMBUNG" : "SEBAGIAN",
+      id, title, group: "Alur utama", status: edges.every(edge => edge.status === "BELUM DICEK") ? "BELUM DICEK" : edges.some(edge => edge.status === "BELUM NYAMBUNG") ? "BELUM NYAMBUNG" : "SEBAGIAN",
       description: note, moduleCode, nodes, edges,
       checks: [...checks.values(), ...links.flatMap(([, , source]) => {
         const item = ledgerEvidence(source);
@@ -143,9 +145,9 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
       node("lead", "Akuisisi · Landing & CRM", 0), node("onboard", "OwnerWizard · 01-R1", 1),
       node("dashboard", "Dashboard", 2), node("estimator", "Estimator", 3),
     ], [
-      ["lead", "onboard", "wf-e4", false, "Aktivasi akun diteruskan ke OwnerWizard.", "Langkah 2–3 OwnerWizard masih terbuka (01-R1)."],
-      ["onboard", "dashboard", "wf-e5", false, "Workspace pemilik dan proyek pertama.", "Penyelesaian wizard sampai dashboard belum terverifikasi."],
-      ["dashboard", "estimator", "dashboard-estimator", false, "Navigasi ke penawaran proyek."],
+      ["lead", "onboard", "wf-e4", false, "Aktivasi akun diteruskan ke OwnerWizard.", "Langkah 2–3 OwnerWizard masih terbuka (01-R1).", "01"],
+      ["onboard", "dashboard", "wf-e5", false, "Workspace pemilik dan proyek pertama.", "Penyelesaian wizard sampai dashboard belum terverifikasi.", "01"],
+      ["dashboard", "estimator", "dashboard-estimator", false, "Navigasi ke penawaran proyek.", undefined, "04"],
     ], "01", "Alur calon klien hingga penawaran pertama."),
     businessFlow("estimasi", "Desain & Hitung Biaya", [
       node("estimator", "Estimator", 0), node("rab", "Engine RAB · Denah 2D & Auto-MEP", 0),
@@ -153,13 +155,13 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
       node("house", "Rumah · HouseSceneV1", 2), node("share", "ARsitek / Share 3D", 3), node("render", "AI Render", 3),
       node("rab-back", "Engine RAB · hasil desain", 4), node("estimate-back", "Estimator · penawaran", 5), node("quote", "Penawaran PDF / WA", 6),
     ], [
-      ["estimator", "studio", "C1"], ["rab", "studio", "A1"],
-      ["studio", "kitchen", "C1"], ["studio", "interior", "interior", false, "Cabang proyek Interior / Built-in."], ["studio", "house", "A1"],
+      ["estimator", "studio", "C1", undefined, undefined, undefined, "04"], ["rab", "studio", "A1", undefined, undefined, undefined, "03"],
+      ["studio", "kitchen", "C1", undefined, undefined, undefined, "02"], ["studio", "interior", "interior", false, "Cabang proyek Interior / Built-in.", undefined, "02"], ["studio", "house", "A1", undefined, undefined, undefined, "02"],
       ["kitchen", "share", "share-kitchen"], ["interior", "share", "share-interior"], ["house", "share", "rel-02-04"],
       ["kitchen", "render", "render-kitchen"], ["interior", "render", "render-interior"], ["house", "render", "render-house"],
       ["share", "rab-back", "B1", false, "Kontrak hasil desain 3D ke Auto RAB; berbagi desain tidak membuktikan kalkulasi balik."],
       ["render", "rab-back", "render-rab", false, "Lampiran hasil AI Render ke estimasi.", "Belum ada bukti kalkulasi balik terhubung ke render."],
-      ["rab-back", "estimate-back", "rel-03-04"], ["estimate-back", "quote", "E5"],
+      ["rab-back", "estimate-back", "rel-03-04", undefined, undefined, undefined, "04"], ["estimate-back", "quote", "E5", undefined, undefined, undefined, "04"],
     ], "04", "Desain dan kalkulasi dapat ditelusuri per mode. Garis tanpa bukti ditandai belum dicek."),
     businessFlow("operasi", "Proyek aktif → SDM → Finance V2", [
       node("closing", "Closing Penawaran", 0), node("project", "Proyek & RAP", 1), node("lapangan", "Pelaporan Lapangan", 2),

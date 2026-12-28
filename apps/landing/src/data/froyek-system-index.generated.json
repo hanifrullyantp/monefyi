@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4395,
+    "files": 4396,
     "documents": 288,
-    "tests": 386,
+    "tests": 387,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -682,6 +682,7 @@
       "my-supabase-project/supabase/functions/monefyi-admin-test-lab/index.ts",
       "my-supabase-project/supabase/migrations/20260810140000_admin_test_lab.sql",
       "my-supabase-project/supabase/migrations/20260810150000_admin_test_runs_and_presets.sql",
+      "packages/dev-os/src/fixPrompt.test.ts",
       "scripts/fixtures/accuracy-test-4month/README.md",
       "scripts/fixtures/accuracy-test-4month/budget-template.json",
       "scripts/fixtures/accuracy-test-4month/budgets-2026-05.json",
@@ -6619,6 +6620,10 @@
       },
       {
         "path": "my-supabase-project/supabase/migrations/20260810150000_admin_test_runs_and_presets.sql",
+        "kind": "test"
+      },
+      {
+        "path": "packages/dev-os/src/fixPrompt.test.ts",
         "kind": "test"
       },
       {

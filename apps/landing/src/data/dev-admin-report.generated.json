@@ -1,74 +1,52 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-8889c642ec4c5160",
+  "id": "track-e-b83573a1a8ab3045",
   "track": "E",
-  "generatedAt": "2026-12-28T04:11:49.674Z",
+  "generatedAt": "2026-12-28T04:42:39.995Z",
   "actor": "Codex — dev-os-reporter",
-  "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+  "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
   "moduleCodes": [
-    "01",
-    "02",
-    "03",
-    "04",
-    "05",
-    "06",
-    "07",
     "08",
     "ALL"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/src/components/admin/AdminLayoutClient.tsx",
-    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-    "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
-    "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
-    "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
-    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
-    "apps/web/src/components/admin/developer-workspace/FeatureTreeView.tsx",
-    "packages/dev-os/src/devOsViews.css",
     "packages/dev-os/src/fixPrompt.ts",
     "packages/dev-os/src/pipeGraph.ts",
-    "packages/dev-os/src/views.ts",
-    "scripts/readinessTreeEngine.mjs",
-    "scripts/readinessTreeEngine.test.mjs",
-    "data/readiness/froyek-feature-tree.json",
-    "data/readiness/froyek-readiness.json"
+    "packages/dev-os/src/fixPrompt.test.ts",
+    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+    "data/readiness/froyek-readiness.json",
+    "docs/readiness/modules/08-agen-manajer-otonom.md"
   ],
   "evidence": [
     {
-      "path": "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-      "claim": "Perubahan dashboard lokal; belum deploy",
-      "status": "local_presence_only"
-    },
-    {
-      "path": "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
-      "claim": "Perubahan dashboard lokal; belum deploy",
+      "path": "packages/dev-os/src/fixPrompt.ts",
+      "claim": "Filter prompt lokal diperbaiki; belum deploy",
       "status": "local_presence_only"
     }
   ],
   "tests": [
+    {
+      "name": "Master prompt scope tests",
+      "command": "npx tsx --test packages/dev-os/src/fixPrompt.test.ts",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "2 tes lulus."
+    },
+    {
+      "name": "Readiness engine tests",
+      "command": "node --test scripts/readinessTreeEngine.test.mjs",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "6 tes lulus."
+    },
     {
       "name": "Landing typecheck",
       "command": "npm --prefix apps/landing run typecheck",
       "status": "passed",
       "exitCode": 0,
       "output": "tsc --noEmit selesai tanpa error."
-    },
-    {
-      "name": "Landing test:froyek",
-      "command": "npm --prefix apps/landing run test:froyek",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Semua tes test:froyek lulus."
-    },
-    {
-      "name": "Landing SSR/API/topbar",
-      "command": "tsx --test page.ssr.test.tsx route.test.ts TopTelemetryBar.test.tsx",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "7 tes lulus; SSR readiness terbaru 2/2 lulus."
     },
     {
       "name": "Web typecheck",
@@ -78,32 +56,11 @@
       "output": "tsc --noEmit selesai tanpa error."
     },
     {
-      "name": "Web Dev OS terarah",
-      "command": "vitest run devOsViews.test.tsx TopTelemetryBar.test.tsx developerWorkspaceTrackBService.test.ts",
+      "name": "Landing readiness SSR",
+      "command": "tsx --tsconfig tsconfig.json --test src/app/admin/readiness/page.ssr.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "output": "3 berkas, 21 tes lulus."
-    },
-    {
-      "name": "Engine readiness",
-      "command": "node --test scripts/readinessTreeEngine.test.mjs",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "6 tes lulus."
-    },
-    {
-      "name": "Landing production build",
-      "command": "npm --prefix apps/landing run build",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Next.js compiled successfully; TypeScript selesai; 90 halaman statis dibuat."
-    },
-    {
-      "name": "Web production build",
-      "command": "npm --prefix apps/web run build",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Vite transformed 3925 modules and completed build."
+      "output": "2 tes lulus."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -120,8 +77,8 @@
     "assignedTeam": "ai_agent",
     "assigneeName": "Codex — dev-os-reporter",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
-    "updatedAt": "2026-12-28T04:11:49.674Z",
+    "lastAgentSummary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+    "updatedAt": "2026-12-28T04:42:39.995Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -4217,6 +4174,125 @@
           "reason": "--verify-auto tidak diberikan"
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-b83573a1a8ab3045",
+      "track": "E",
+      "generatedAt": "2026-12-28T04:42:39.995Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+      "moduleCodes": [
+        "08",
+        "ALL"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "packages/dev-os/src/fixPrompt.ts",
+        "packages/dev-os/src/pipeGraph.ts",
+        "packages/dev-os/src/fixPrompt.test.ts",
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+        "data/readiness/froyek-readiness.json",
+        "docs/readiness/modules/08-agen-manajer-otonom.md"
+      ],
+      "evidence": [
+        {
+          "path": "packages/dev-os/src/fixPrompt.ts",
+          "claim": "Filter prompt lokal diperbaiki; belum deploy",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Master prompt scope tests",
+          "command": "npx tsx --test packages/dev-os/src/fixPrompt.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "2 tes lulus."
+        },
+        {
+          "name": "Readiness engine tests",
+          "command": "node --test scripts/readinessTreeEngine.test.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "6 tes lulus."
+        },
+        {
+          "name": "Landing typecheck",
+          "command": "npm --prefix apps/landing run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error."
+        },
+        {
+          "name": "Web typecheck",
+          "command": "npm --prefix apps/web run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa error."
+        },
+        {
+          "name": "Landing readiness SSR",
+          "command": "tsx --tsconfig tsconfig.json --test src/app/admin/readiness/page.ssr.test.tsx",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "2 tes lulus."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+        "updatedAt": "2026-12-28T04:42:39.995Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

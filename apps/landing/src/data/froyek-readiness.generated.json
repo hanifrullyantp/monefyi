@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-28T04:11:49.674Z",
+  "updatedAt": "2026-12-28T04:42:39.995Z",
   "updatedBy": "Codex — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -407,6 +407,13 @@
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
           "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
           "scoreAfter": null,
           "reportId": "track-e-8889c642ec4c5160"
@@ -690,6 +697,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
@@ -1250,6 +1264,13 @@
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
           "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
           "scoreAfter": null,
           "reportId": "track-e-8889c642ec4c5160"
@@ -1488,6 +1509,13 @@
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
           "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
           "scoreAfter": null,
           "reportId": "track-e-8889c642ec4c5160"
@@ -1655,6 +1683,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
@@ -1867,6 +1902,13 @@
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
           "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
           "scoreAfter": null,
           "reportId": "track-e-8889c642ec4c5160"
@@ -2036,6 +2078,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
@@ -2475,6 +2524,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
@@ -3249,6 +3305,13 @@
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
           "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
           "scoreAfter": null,
           "reportId": "track-e-8889c642ec4c5160"
@@ -3313,6 +3376,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-b83573a1a8ab3045"
+    },
     {
       "date": "2026-12-28",
       "moduleCode": "ALL",
@@ -4167,6 +4239,13 @@
       "moduleCode": "ALL",
       "agent": "Readiness Ledger — Unified Manager local implementation record",
       "summary": "Mencatat implementasi lokal append-only UM-01 sampai UM-12 berdasarkan docs/plans/PROGRESS-UNIFIED-ECOSYSTEM.md: UM-01–UM-03 terverifikasi Studio typecheck exit 0, focused Vitest exit 0, dan independent QA exit 0; UM-04 Studio 43 files/236 tests; UM-05 Studio 44 files/239 tests dan Web isolated 158/1047 setelah timeout awal 5s; UM-06 Web 187/1274 dengan Deno check serta RLS dua organisasi belum selesai; UM-07 Studio 45 files/247 tests; UM-08 Studio 46 files/253 tests dan Web typecheck exit 0; UM-09 Web typecheck exit 0 setelah 235.88s serta focused 2 files/7 tests; UM-10 focused 7 tests dan Web 190 files/1288 tests; UM-11 Studio 47 files/257 tests dengan browser visual belum dilakukan; UM-12 Web 191 files/1296 tests. Tidak ada production deployment; handoff config, Deno, live RLS, browser visual, dan integrasi WPC/kernel tetap terbuka. Skor modul dan keseluruhan tidak dinaikkan; skor keseluruhan tetap 52 karena blocker kritis 03-R4 dan 07-R2 tetap terbuka.",
+      "scoreAfter": 52
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "Koreksi filter cakupan modul pada master prompt agar edge pipeline mengikuti modul pemilik dan kedua endpoint, serta memasukkan edge BELUM DICEK ke cakupan broken pipeline. Status chain yang seluruh edge-nya belum diperiksa kini BELUM DICEK. Tes prompt terarah 2/2, typecheck Landing/Web, tes scoring 6/6, dan SSR Landing 2/2 lulus. Tetap lokal dan belum deploy; skor readiness tidak berubah.",
       "scoreAfter": 52
     }
   ]

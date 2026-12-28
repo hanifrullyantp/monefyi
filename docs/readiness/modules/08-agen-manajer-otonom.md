@@ -140,5 +140,7 @@
 - `07-fondasi-data-infrastruktur` → `08-agen-manajer-otonom` (`rel-07-08`)
 
 ## Riwayat Update Agent
+
+- **2026-12-28 — Koreksi filter pipeline master prompt (skor tetap 82/100):** Edge pipeline kini mengikuti modul pemilik dan kedua endpoint pada filter master prompt; edge `BELUM DICEK` ikut dicantumkan untuk pemeriksaan. Tes prompt 2/2, typecheck Landing/Web, dan gerbang readiness lulus. Belum deploy.
 - **2026-12-28 — Readiness Dev OS UI lokal (skor tetap):** Pipeline agen mencakup Proyek, Finance, Purchasing dan API Kanban; jalur WA/Telegram sampai perubahan kartu tetap berstatus belum diverifikasi. Perubahan lokal, belum deploy.
 - **2026-12-22 — AUD-7D Sinkronisasi Chat Lokal Aman Lintas Organisasi (`82/100`, tetap):** `apps/web/src/services/chatWorkspaceService.ts` kini memakai `onConflict: 'id'` eksplisit pada seluruh upsert sesi/pesan, menyaring pesan fallback berdasarkan `orgId`+`userId` sesi aktif, dan mengembalikan error nyata alih-alih menelan kegagalan. RLS `planner_agent_chat_sessions/messages` mensyaratkan `is_org_member(org_id,'worker')` + `user_id = auth.uid()`, dan migrasi `20261222120000_chat_workspace_scope_guard.sql` menolak perubahan `org_id`/`user_id` saat UPDATE. Uji statis `chatWorkspaceService.test.ts` lulus. Migrasi belum diterapkan ke produksi; skor tetap.

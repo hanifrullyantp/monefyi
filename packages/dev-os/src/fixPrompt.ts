@@ -138,7 +138,7 @@ export interface MasterPromptInput {
   scope: MasterPromptScope;
   modules: ReadonlyArray<Pick<LedgerModule, "code" | "remainingItems">>;
   nodes: readonly PipeNode[];
-  edges: readonly (PipeEdge & { moduleCode?: string })[];
+  edges: readonly (PipeEdge & { moduleCode?: string; moduleCodes?: readonly string[] })[];
   cards: ReadonlyArray<{ cardCode?: string; id: string; title: string; columnStatus: string; moduleCode?: string; targetPaths?: string[] }>;
   moduleCode?: string;
 }
@@ -150,8 +150,8 @@ export function buildMasterMvpOrchestratorPrompt(input: MasterPromptInput): stri
     .map((item) => `- [${module.code} · ${item.id} · ${item.severity}] ${item.title}. Tindakan: ${item.nextAction ?? "Periksa bukti di ledger modul."}`));
   const edges = input.edges.filter((edge) => {
     if (input.scope === "critical_blockers") return false;
-    if (input.scope === "module") return edge.moduleCode === input.moduleCode;
-    return input.scope !== "broken_pipeline" || edge.status === "SEBAGIAN" || edge.status === "BELUM NYAMBUNG";
+    if (input.scope === "module") return edge.moduleCode === input.moduleCode || edge.moduleCodes?.includes(input.moduleCode ?? "");
+    return input.scope !== "broken_pipeline" || edge.status === "SEBAGIAN" || edge.status === "BELUM NYAMBUNG" || edge.status === "BELUM DICEK";
   });
   const edgeLines = edges.map((edge) => {
     const from = input.nodes.find((node) => node.id === edge.from);
