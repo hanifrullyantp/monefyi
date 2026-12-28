@@ -94,6 +94,18 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
   const w1 = legA - D - 2 * GAP;   // pintu di bidang z = D
   const w2 = legB - D - 2 * GAP;   // pintu di bidang x = D
   const hs = handleSpecFrom(item.materials, m.handle);
+  const channel = hs.type === 'gola' || hs.type === 'j';
+  const handleEdge = isWall ? 'bottom' : 'top';
+  const panelH = (width: number) => doorH - (channel && width > 80 ? 34 : 0);
+  const panelY = (width: number) => channel && handleEdge === 'bottom' && width > 80 ? 34 : 0;
+  const addChannel = (pivot: THREE.Group, width: number, x: number, z: number, rotation: number) => {
+    if (!channel || width <= 80) return;
+    const profile = makeHandle({ ...hs, length: width - 4 }, 'h', width - 4);
+    if (!profile) return;
+    profile.position.set(x, handleEdge === 'top' ? doorH - 17 : 17, z);
+    profile.rotation.y = rotation;
+    pivot.add(profile);
+  };
   const handleY = (h: number) => (hs.position === 'top' ? Math.max(hs.length / 2 + 20, h - 110 - hs.length / 2) : hs.position === 'bottom' ? Math.min(h - hs.length / 2 - 20, 110 + hs.length / 2) : h / 2);
   const doorBoxes = (w: number, h: number, axis: 'x' | 'z', direction: 1 | -1 = -1, depth = T): LeafBox[] => axis === 'x'
     ? [{ center: [-w / 2, h / 2, -depth / 2], half: [w / 2, h / 2, depth / 2], role: 'root' }]
@@ -101,10 +113,11 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
 
   const makeDoorA = () => {
     const pivot = new THREE.Group(); pivot.position.set(legA - GAP, y0 + GAP, D + T / 2);
-    const dm = boxMin(w1, doorH, T, m.door, -w1, 0, -T / 2); dm.userData.isDoor = true; pivot.add(dm);
+    const dm = boxMin(w1, panelH(w1), T, m.door, -w1, panelY(w1), -T / 2); dm.userData.isDoor = true; pivot.add(dm);
     return pivot;
   };
   const addHandleTo = (pivot: THREE.Group, x: number, y: number, z: number, rotY: number) => {
+    if (channel) return;
     const hg = makeHandle(hs, 'v', 300);
     if (!hg) return;
     hg.position.set(x, y, z); hg.rotation.y = rotY; pivot.add(hg);
@@ -120,7 +133,9 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     // Pintu A (engsel di ujung legA) + pintu B terlipat via engsel 168° di sudut dalam
     const pivotA = makeDoorA();
     const pivotB = new THREE.Group(); pivotB.position.set(-w1, 0, 0);
-    const dmB = boxMin(T, doorH, w2, m.door, -T / 2, 0, 0); dmB.userData.isDoor = true; pivotB.add(dmB);
+    const dmB = boxMin(T, panelH(w2), w2, m.door, -T / 2, panelY(w2), 0); dmB.userData.isDoor = true; pivotB.add(dmB);
+    addChannel(pivotA, w1, -w1 / 2, 0, 0);
+    addChannel(pivotB, w2, 0, 0, Math.PI / 2);
     // Engsel 168° (visual): 3 knuckle kecil pada garis lipat
     for (let k = 0; k < 3; k++) pivotB.add(boxMin(12, 60, 12, m.steel, -6, 120 + k * ((doorH - 300) / 2), -6));
     pivotA.add(pivotB);
@@ -142,12 +157,13 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     anims.push({ obj: pivotA, prop: 'rotation', axis: 'y', closed: 0, open: 100 * (Math.PI / 180), duration: 0.6, delay: 0, leafId: 'corner-a', boxes: doorBoxes(w1, doorH, 'x') });
     if (style === 'two' && w2 > 80) {
       const pivotB = new THREE.Group(); pivotB.position.set(D + T / 2, y0 + GAP, legB - GAP);
-      const dmB = boxMin(T, doorH, w2, m.door, -T / 2, 0, -w2); dmB.userData.isDoor = true; pivotB.add(dmB);
+      const dmB = boxMin(T, panelH(w2), w2, m.door, -T / 2, panelY(w2), -w2); dmB.userData.isDoor = true; pivotB.add(dmB);
+      addChannel(pivotB, w2, T / 2, 0, Math.PI / 2);
       addHandleTo(pivotB, T / 2, handleY(doorH), -(w2 - 45), Math.PI / 2);
       c.add(pivotB);
       anims.push({ obj: pivotB, prop: 'rotation', axis: 'y', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0.05, leafId: 'corner-b', boxes: doorBoxes(w2, doorH, 'z', -1) });
     } else if (w2 > 0) {
-      const fixed = boxMin(T, doorH, w2, m.door, D - T / 2, y0 + GAP, D + GAP); c.add(fixed);
+      const fixed = boxMin(T, panelH(w2), T, m.door, D - T / 2, y0 + GAP + panelY(w2), D + GAP); c.add(fixed);
     }
     // tiang sudut dalam
     c.add(boxMin(T, bodyH, T, m.side, D - T, y0, D - T));

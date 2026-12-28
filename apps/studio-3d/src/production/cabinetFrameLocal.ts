@@ -107,16 +107,22 @@ function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: P
   const xL = -w / 2 + profile / 2, xR = w / 2 - profile / 2;
   const zF = d / 2 - profile / 2, zB = -d / 2 + profile / 2;
   if (item.type === 'corner_base' || item.type === 'corner_wall') {
-    const leg = Math.min(w, d);
-    const front = d / 2 - profile / 2;
+    const armD = Math.min(w, d, item.type === 'corner_base' ? 600 : settings.wallDepth || 300);
     const side = -w / 2 + profile / 2;
-    for (const x of [side, xR]) frame('P', box(x, (bottom + top) / 2, front, profile, top - bottom, profile), 'post');
-    for (const z of [zB, front]) frame('P', box(side, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
+    const backX = -w / 2 + armD;
+    const backZ = -d / 2 + armD;
+    for (const [x, z] of [[side, zF], [side, zB], [xR, zB], [backX, zF], [xR, backZ]] as const) frame('P', box(x, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
     for (const y of [bottom + profile / 2, top - profile / 2]) {
-      frame('L', box(0, y, front, leg, profile, profile), 'cornerRail');
-      frame('L', box(side, y, 0, profile, profile, leg), 'cornerRail');
-      frame('X', box(xR, y, 0, profile, profile, d - profile), 'cross');
-      frame('X', box(0, y, zB, w - profile, profile, profile), 'cross');
+      // Rel pada sisi luar mengikuti dua kaki penuh; rel tambahan armD menjaga
+      // bukaan sudut tetap bebas dari batang yang melintang di dalam L.
+      frame('L', box(0, y, zF, w, profile, profile), 'cornerRail');
+      frame('L', box(xL, y, 0, profile, profile, d), 'cornerRail');
+      frame('L', box(-w / 2 + armD / 2, y, zF, armD, profile, profile), 'cornerRail');
+      frame('L', box(side, y, -d / 2 + armD / 2, profile, profile, armD), 'cornerRail');
+      frame('X', box(xR, y, -d / 2 + armD / 2, profile, profile, armD), 'cross');
+      frame('X', box(-w / 2 + armD / 2, y, zB, armD, profile, profile), 'cross');
+      frame('X', box(backX, y, -d / 2 + (d + armD) / 2, profile, profile, d - armD), 'cross');
+      frame('X', box(-w / 2 + (w + armD) / 2, y, backZ, profile, profile, w - armD), 'cross');
     }
     return;
   }
@@ -268,7 +274,7 @@ export function applyProductionView(root: THREE.Object3D, view: ProductionView, 
     }
 
     const showAll = view === 'solid' || view === 'exploded';
-    object.visible = object.userData.productionOriginalVisibility && (showAll || layer === 'frame' || (view === 'frame_acp' && object.userData.isAcp === true));
+      object.visible = object.userData.productionOriginalVisibility && (showAll || layer === 'frame' || (view === 'frame_acp' && layer === 'cladding_acp'));
     object.position.copy(object.userData.productionOriginalPosition);
     if (view === 'exploded') {
       const direction = object.userData.acpNormal as THREE.Vector3 | undefined;

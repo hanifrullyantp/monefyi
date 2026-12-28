@@ -191,10 +191,10 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
       const dh = fillerH - 2 * GAP;
       if (w > 650) {
         const dw = (w - 3 * GAP) / 2;
-        const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hsp }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
-        const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hsp }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
+        const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: { ...hsp, position: 'bottom' }, profileEdge: 'bottom' }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
+        const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: { ...hsp, position: 'bottom' }, profileEdge: 'bottom' }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
       } else {
-        const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, hsp); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
+        const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, { ...hsp, position: 'bottom' }); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
       }
     } else g.add(box(w - 2 * GAP, fillerH - 2 * GAP, T, m.door, 0, fillerY + fillerH / 2, d / 2 + T / 2));
   }
@@ -235,11 +235,14 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
     if (dh < 60) return;
     if (w > 650) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
+      const topDoor = y0 + th >= effH - 1;
+      const handle = topDoor ? { ...hs, position: 'bottom' as const } : hs;
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle, profileEdge: topDoor ? 'bottom' : undefined }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle, profileEdge: topDoor ? 'bottom' : undefined }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
-      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
+      const topDoor = y0 + th >= effH - 1;
+      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: topDoor ? { ...hs, position: 'bottom' } : hs, profileEdge: topDoor ? 'bottom' : undefined }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
     }
   };
   if (slot1 !== 'dispenser') doors(tk, s1y - tk); // pintu bawah (dispenser lantai menutupi area ini)

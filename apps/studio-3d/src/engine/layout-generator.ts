@@ -129,7 +129,7 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
     const end = junction.atEnd ? CORNER_BASE_LEG : 0;
     const length = wallVec(wall).length;
     const onWall = appliances.filter(([, appliance]) => appliance.enabled && appliance.wallId === wall.id).map(([key, appliance, type, w]) => {
-      const requested = key === 'fridge' && (junction.atStart || (junction.atEnd && !junction.atStart))
+      const requested = key === 'fridge' && !input.manualAppliancePlacement && (junction.atStart || (junction.atEnd && !junction.atStart))
         ? length - end - w
         : appliance.fromCorner * 10;
       const maxOffset = length - end - w;
@@ -169,12 +169,10 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
             occupied.push({ key: `fill-${wall.id}-${occupied.length}`, type: 'base', wallId: wall.id, row: 'base', offset: cursor, w: width, d: 600 });
             cursor += width;
           }
-        } else if (entry.key === 'fridge') {
-          warnings.push(`Celah ${gap} mm di sisi kulkas diserap dengan menggeser kulkas rapat.`);
-          entry.offset = cursor;
-          offset = cursor;
         } else {
-          warnings.push(`Celah ${gap} mm di ${wall.name} tidak cukup untuk kabinet pengisi.`);
+          occupied.push({ key: `filler-${wall.id}-${occupied.length}`, type: 'base', wallId: wall.id, row: 'base', offset: cursor, w: gap, d: 600 });
+          cursor += gap;
+          offset = cursor;
         }
       }
       occupied.push({ key: entry.key, type: entry.type, wallId: wall.id, row: entry.type === 'fridge' || entry.type === 'electronic' ? 'tall' : 'base', offset, w: entry.w, d: 600 });
@@ -182,7 +180,6 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
     }
     if (cursor < length - end) {
       const gap = length - end - cursor;
-      if (gap > 0 && gap < 250) warnings.push(`Sisa celah ${gap} mm di ujung ${wall.name} tidak cukup untuk kabinet pengisi.`);
       for (const width of fillWidths(gap)) {
         occupied.push({ key: `fill-${wall.id}-${occupied.length}`, type: 'base', wallId: wall.id, row: 'base', offset: cursor, w: width, d: 600 });
         cursor += width;
@@ -198,18 +195,11 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
 }
 
 function fillWidths(gap: number): number[] {
+  if (gap <= 0) return [];
   const out: number[] = [];
-  let rem = gap;
-  const cands = [800, 600, 400];
-  while (rem >= 300) {
-    const c = cands.find((c) => c <= rem && (rem - c === 0 || rem - c >= 300));
-    if (!c) break;
-    out.push(c); rem -= c;
-  }
-  if (rem > 0) {
-    if (out.length) out[out.length - 1] += rem;
-    else if (rem >= 150) out.push(rem);
-  }
+  const count = Math.max(1, Math.ceil(gap / 800));
+  const base = Math.floor(gap / count), extra = gap % count;
+  for (let i = 0; i < count; i++) out.push(base + (i < extra ? 1 : 0));
   return out;
 }
 
