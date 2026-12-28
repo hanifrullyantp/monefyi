@@ -13,6 +13,10 @@ import { makeRoomWalls } from '../src/engine/walls';
 import { OrthographicCamera } from 'three';
 import { SceneController } from '../src/three/SceneController';
 import type { Item, Panel, Scenario } from '../src/types';
+import { genCorner } from '../src/generators/corner';
+import { MatCache } from '../src/generators/common';
+import { wallHeightOf } from '../src/lib/cabinetLayout';
+import * as THREE from 'three';
 
 function asItem(n: NewItemInput, i: number): Item {
   return {
@@ -57,6 +61,52 @@ describe('produksi', () => {
     expect(reversed.items[0].dims.w).toBe(250);
     expect(reversed.items[1].dims.w).toBe(750);
     expect(reversed.items[0].dims.w + reversed.items[1].dims.w).toBe(1000);
+  });
+
+  it('preset gaya mempertahankan tinggi global 600 mm dan kedalaman wall 300 mm', () => {
+    const settings = { ...DEFAULT_SETTINGS, globalCabinetHeight: 2050, wallDepth: 300 };
+    const input = { ...briefToWizardInput(DEFAULT_ROOM_BRIEF), style: 'modern' };
+    const generated = generateLayout(input, settings);
+    const wall = generated.items.find((item) => item.type === 'wall');
+    const hood = generated.items.find((item) => item.type === 'hood');
+    expect(wallHeightOf(settings)).toBe(600);
+    expect(settings.globalCabinetHeight).toBe(2050);
+    expect(settings.baseHeight).toBe(850);
+    expect(settings.wallGap).toBe(600);
+    expect(wall?.dims.d).toBe(300);
+    expect(hood?.dims.d).toBe(300);
+    expect(generated.countertop).toBe(input.material.countertop);
+  });
+
+  it('divider depan dapat mengubah pasangan wall-hood dan base-cooktop_base', () => {
+    const wall = asItem({ id: 'wall', type: 'wall', wallId: 'back', dims: { w: 500, h: 600, d: 300 } }, 0);
+    const hood = asItem({ id: 'hood', type: 'hood', wallId: 'back', dims: { w: 500, h: 600, d: 300 } }, 1);
+    const base = asItem({ id: 'base', type: 'base', wallId: 'back', dims: { w: 500, h: 850, d: 600 } }, 0);
+    const cooktop = asItem({ id: 'cooktop', type: 'cooktop_base', wallId: 'back', dims: { w: 500, h: 850, d: 600 } }, 1);
+    expect(resizeSharedDivider([wall, hood], wall.id, hood.id, 50).appliedDelta).toBe(50);
+    expect(resizeSharedDivider([wall, hood], wall.id, hood.id, -50).appliedDelta).toBe(-50);
+    expect(resizeSharedDivider([base, cooktop], base.id, cooktop.id, 50).appliedDelta).toBe(50);
+    const wallPair = [
+      { ...wall, dims: { ...wall.dims, w: 600 } },
+      { ...hood, dims: { ...hood.dims, w: 400 } },
+    ];
+    const basePair = [
+      { ...base, dims: { ...base.dims, w: 600 } },
+      { ...cooktop, dims: { ...cooktop.dims, w: 400 } },
+    ];
+    expect(resizeSharedDivider(wallPair, wall.id, hood.id, 50).appliedDelta).toBe(50);
+    expect(resizeSharedDivider(basePair, base.id, cooktop.id, 50).appliedDelta).toBe(50);
+  });
+
+  it('warna pintu corner_wall mengikuti perubahan doorColor', () => {
+    const item = asItem({ id: 'corner-wall', type: 'corner_wall', wallId: 'back', dims: { w: 900, h: 600, d: 300 }, materials: { doorColor: '#123456' } }, 0);
+    const built = genCorner(item, { cache: new MatCache(), settings: DEFAULT_SETTINGS, items: [item], walls: [] });
+    const colors: number[] = [];
+    built.group.traverse((object) => {
+      if (object instanceof THREE.Mesh && object.userData.isDoor) colors.push((object.material as THREE.MeshStandardMaterial).color.getHex());
+    });
+    expect(colors.length).toBeGreaterThan(0);
+    expect(colors).toContain(0x123456);
   });
 
   it('panel sebesar lembar utuh tidak muat karena margin tepi', () => {

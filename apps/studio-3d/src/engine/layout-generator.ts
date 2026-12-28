@@ -206,13 +206,16 @@ function fillWidths(gap: number): number[] {
 export function generateLayout(input: WizardInput, settings: ProjectSettings): { walls: Wall[]; items: NewItemInput[]; countertop: ProjectSettings['countertop']['type']; warnings: string[] } {
   const planned = planLayout(input);
   const walls = planned.walls;
-  const style = input.modelPreset ?? STYLE_PRESETS.find((s) => s.id === input.style);
+  const style = STYLE_PRESETS.find((s) => s.id === input.style);
+  const preset = input.modelPreset;
   const structure = STRUCTURE_PRESETS[input.structurePreset as keyof typeof STRUCTURE_PRESETS] ?? STRUCTURE_PRESETS['full-plafon'];
-  const mat: Partial<Materials> = style
+  const mat: Partial<Materials> = preset
+    ? { doorMaterial: preset.doorMaterial, doorColor: preset.doorColor, bodyFollowsDoor: preset.bodyFollowsDoor, bodyColor: preset.bodyColor, handleType: preset.handleType, handleColor: preset.handleColor }
+    : style
     ? { doorMaterial: style.doorMaterial, doorColor: style.doorColor, bodyFollowsDoor: style.bodyFollowsDoor, bodyColor: style.bodyColor, handleType: style.handleType, handleColor: style.handleColor }
     : { doorMaterial: input.material.doorMaterial, doorColor: input.material.doorColor, bodyFollowsDoor: input.material.bodyFollowsDoor, bodyColor: input.material.bodyColor, handleType: input.material.handleType, handleColor: input.material.handleColor };
-  const ledOn = style ? style.led : input.material.led;
-  const countertop = style ? style.countertop : input.material.countertop;
+  const ledOn = input.material.led;
+  const countertop = input.material.countertop;
   const items: NewItemInput[] = [];
   const opt = input.options;
   const wantWall = opt.wallCabinets !== false;

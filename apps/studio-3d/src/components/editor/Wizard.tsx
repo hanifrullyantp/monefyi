@@ -26,9 +26,9 @@ const WALL_FIELDS = {
 } as const;
 
 const DIMENSIONS = {
-  left: { label: 'Dinding kiri', min: 120, max: 1200 },
-  back: { label: 'Dinding belakang', min: 120, max: 1200 },
-  right: { label: 'Dinding kanan', min: 120, max: 1200 },
+  left: { label: 'Dinding Kiri', min: 120, max: 1200 },
+  back: { label: 'Dinding Belakang', min: 120, max: 1200 },
+  right: { label: 'Dinding Kanan', min: 120, max: 1200 },
   front: { label: 'Jarak antardinding', min: 120, max: 1200 },
   height: { label: 'Tinggi total kabinet', min: 180, max: 320 },
   islandW: { label: 'Lebar island', min: 60, max: 1200 },
@@ -380,7 +380,7 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
       <div key={key} className="grid items-center gap-2 rounded-xl p-2" style={{ gridTemplateColumns: '28px 1fr 1fr 1fr', background: a.enabled ? 'var(--bg-secondary)' : 'transparent', border: '1px solid var(--border)' }}>
         <button type="button" role="switch" aria-label={label} aria-checked={a.enabled} className={`switch ${a.enabled ? 'on' : ''}`} style={{ transform: 'scale(0.85)' }} onClick={() => setAppliance(key, { enabled: !a.enabled })} />
         <span className="text-[13px] font-semibold">{label}</span>
-        <select aria-label={`Dinding ${label}`} className="input" style={{ height: 30 }} value={options.some((w) => w.id === a.wallId) ? a.wallId : ''} disabled={!a.enabled || !options.length} onChange={(e) => {
+        <select aria-label={`Dinding ${label}`} className="input" style={{ height: 30, minWidth: 145 }} value={options.some((w) => w.id === a.wallId) ? a.wallId : ''} disabled={!a.enabled || !options.length} onChange={(e) => {
           const wall = options.find((candidate) => candidate.id === e.target.value);
           if (wall) changeWall(wall);
         }}>

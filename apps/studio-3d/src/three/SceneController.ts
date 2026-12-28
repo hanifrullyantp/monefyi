@@ -1758,6 +1758,8 @@ export class SceneController {
     this.keepFixturesInProduction = keepFixturesInProduction;
     this.applyViewVisibility();
     this.peopleGroup.visible = v && this.showPeople && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    for (const entry of this.built.values()) entry.group.visible = v;
+    this.invalidate(2);
   }
   setManualCamera(pos: THREE.Vector3, quat: THREE.Quaternion, fovDeg: number) {
     this.manualCamera = true; this.camera = this.camP;

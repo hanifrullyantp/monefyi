@@ -113,8 +113,8 @@ function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: P
     const backZ = -d / 2 + armD;
     for (const [x, z] of [[side, zF], [side, zB], [xR, zB], [backX, zF], [xR, backZ]] as const) frame('P', box(x, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
     for (const y of [bottom + profile / 2, top - profile / 2]) {
-      // Rel pada sisi luar mengikuti dua kaki penuh; rel tambahan armD menjaga
-      // bukaan sudut tetap bebas dari batang yang melintang di dalam L.
+      // Rel luar mengikuti dua kaki penuh; rel silang tetap dibatasi armD agar
+      // tidak melintasi kuadran depan yang kosong.
       frame('L', box(0, y, zF, w, profile, profile), 'cornerRail');
       frame('L', box(xL, y, 0, profile, profile, d), 'cornerRail');
       frame('L', box(-w / 2 + armD / 2, y, zF, armD, profile, profile), 'cornerRail');

@@ -535,7 +535,8 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
       const clean = inRangka && view !== 'solid';
       // View "Rangka Only" / "Exploded View": sembunyikan dinding, countertop & kabinet solid → hanya rangka.
       ctl.setRoomVisible(!clean);
-      ctl.setCabinetVisible(!inRangka, inRangka && view === 'solid');
+      const showDesignedCabinets = !inRangka || view === 'solid' || view === 'exploded';
+      ctl.setCabinetVisible(showDesignedCabinets, inRangka && view === 'solid');
       if (!inRangka) { ctl.setSkinOpacity(null); return; }
       // Overlay produksi merender layer rangka/ACP sendiri; kabinet solid tidak
       // boleh ikut transparan karena itu mengubah depth buffer di belakang ACP.
@@ -1155,11 +1156,12 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
   const dividerView = useStore((s) => s.viewMode);
   const dividerWalls = useStore((s) => s.walls);
   const dividerPairs = useMemo(() => {
-    if (!canEdit || archActive || (dividerView !== 'top' && dividerView !== 'front')) return [];
+    const isFrontElevation = dividerView === 'front' || dividerView === 'left' || dividerView === 'right' || dividerView === 'back';
+    if (!canEdit || archActive || (dividerView !== 'top' && !isFrontElevation)) return [];
     const rows = dividerView === 'top' && (topSubMode === 'base' || topSubMode === 'wall') ? [topSubMode] : ['base', 'wall'] as const;
-    return dividerWalls.flatMap((wall) => rows.flatMap((row) => {
+    return dividerWalls.filter((wall) => !isFrontElevation || wall.id === dividerView).flatMap((wall) => rows.flatMap((row) => {
       const { dir } = wallVec(wall);
-      const entries = wallItemsSorted(items, wall.id).filter((item) => rowOf(item) === row);
+      const entries = wallItemsSorted(items, wall.id).filter((item) => rowOf(item) === row && item.visible !== false);
       return entries.slice(0, -1).flatMap((left, index) => {
         const right = entries[index + 1];
         const gap = (right.position.x - left.position.x) * dir.x + (right.position.z - left.position.z) * dir.z - (left.dims.w + right.dims.w) / 2;
