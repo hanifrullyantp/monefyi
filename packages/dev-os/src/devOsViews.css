@@ -65,6 +65,7 @@
 
 .dev-os .dev-os-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 44px 54px;
   gap: 6px;
   min-width: 0;
@@ -89,6 +90,9 @@
 .dev-os .dev-os-kpi-button strong { flex: 0 0 auto; }
 .dev-os .dev-os-notifications { position: relative; }
 .dev-os .dev-os-priority { position: absolute; z-index: 40; inset: calc(100% + 8px) 0 auto auto; width: min(620px, calc(100vw - 24px)); max-height: min(72vh, 680px); overflow: auto; }
+.dev-os:not(.landing-readiness) .dev-os-top { position: relative; }
+.dev-os:not(.landing-readiness) .dev-os-notifications { position: static; }
+.dev-os:not(.landing-readiness) .dev-os-priority { inset: calc(100% + 4px) 8px auto auto; width: min(620px, calc(100% - 16px)); }
 .dev-os .dev-os-master-prompt { width: min(820px, calc(100vw - 24px)); max-height: 85vh; overflow: auto; }
 .dev-os .dev-os-master-prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 

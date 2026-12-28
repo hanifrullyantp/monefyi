@@ -267,6 +267,10 @@ export default function DeveloperCommandCenter({ data }: { data: CommandCenterDa
     </div>}
     <div className="dev-os-frame" data-collapsed={collapsed}>
       <div className="dev-os-main" data-view={view}>
+        <details className="dev-os-guide">
+          <summary>Cara baca tampilan ini</summary>
+          <p>Skor jujur memperhitungkan penghambat dan batas tahap. Bukti fitur mencakup tampilan, server, data/RLS, deploy, dan tes.</p>
+        </details>
         {view === "summary" && <SummaryView data={data} cards={cards} reports={reports} alerts={alerts} query={query}
           onLocate={locate} onFix={openFix} onView={changeView} onCopy={copy} />}
         {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}

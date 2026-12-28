@@ -270,7 +270,7 @@ export default function AdminHelicopterReadinessTab({
 
   return (
     <div className="space-y-4">
-      <header className="rounded-2xl border border-slate-300 bg-gradient-to-br from-slate-950 to-slate-800 p-4 text-white shadow-sm sm:p-5">
+      <header hidden={activeTab === 'track_b'} className="rounded-2xl border border-slate-300 bg-gradient-to-br from-slate-950 to-slate-800 p-4 text-white shadow-sm sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-200">
@@ -353,7 +353,7 @@ export default function AdminHelicopterReadinessTab({
         </div>
       </nav>
 
-      <div className="rounded-2xl border border-slate-200 bg-[#F8FAF9] p-3 sm:p-4">
+      <div className={activeTab === 'track_b' ? 'min-w-0' : 'rounded-2xl border border-slate-200 bg-[#F8FAF9] p-3 sm:p-4'}>
         {activeTab === 'cockpit' ? (
           <WorkspaceCockpitTab ledger={ledger} onNavigate={setActiveTab} onOpenModule={focusModuleByCode} />
         ) : null}

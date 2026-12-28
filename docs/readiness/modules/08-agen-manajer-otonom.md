@@ -141,6 +141,8 @@
 
 ## Riwayat Update Agent
 
+- **2026-12-29 — Penyempurnaan workspace Dev OS (modul 82/100, ekosistem 52/100):** Panduan dan riwayat laporan terlipat saat awal. Web memakai header dua baris, drawer peringatan yang tetap di dalam workspace, dan area Dev OS tanpa bingkai tambahan. Tes lokal Web Dev OS (19) dan Landing SSR, batas data klien, API, serta telemetri (11) lulus. Playwright untuk kedua portal pada 1440×900 dan 1280×800 lulus tanpa `pageErrors` atau overlap. Google Fonts diblokir oleh isolasi jaringan; Web mencatat peringatan React tentang key Kanban. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi; blocker `03-R4` dan `07-R2` tetap terbuka.
+
 - **2026-12-29 — Perpindahan kartu Kanban (skor tetap):** jalur direktori dari kartu kanonik dinormalisasi saat penyimpanan pertama. Uji Chrome dengan API simulasi mencakup pemilih status, seret kanan/kiri, muat ulang, dan konflik simpan. Penyimpanan dengan akun Super Admin di produksi belum diuji.
 - **2026-12-28 — Perombakan UI /admin/readiness (skor tetap):** data dipindah ke API khusus Super Admin, tab Ringkasan baru, kanvas Alur React Flow, perbaikan tampilan ponsel. Lokal: tsc, 29 tes, next build lulus. Belum diuji dengan login/Supabase nyata, perangkat fisik, atau deploy.
 

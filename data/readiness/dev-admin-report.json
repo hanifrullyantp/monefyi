@@ -1,51 +1,66 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-b11e800a29e527bd",
+  "id": "track-e-6bc0f7793d2db359",
   "track": "E",
-  "generatedAt": "2026-12-28T22:22:00.694Z",
-  "actor": "Orchestrator — dev-os-reporter",
-  "summary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
+  "generatedAt": "2026-12-28T23:16:45.872Z",
+  "actor": "OpenCode — dev-os-reporter",
+  "summary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
   "moduleCodes": [
-    "01",
     "08"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/src/app/admin/readiness/page.tsx",
-    "apps/landing/src/app/api/admin/dev-data/route.ts",
-    "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
-    "packages/dev-os/src/kanban.ts",
-    "docs/readiness/modules/08-agen-manajer-otonom.md"
+    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+    "apps/web/src/components/admin/AdminHelicopterReadinessTab.tsx",
+    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+    "docs/readiness/modules/08-agen-manajer-otonom.md",
+    "packages/dev-os/src/devOs.css",
+    "packages/dev-os/src/devOsViews.css",
+    "scripts/check-dev-os-e2e.mjs"
   ],
   "evidence": [
     {
-      "path": "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
-      "claim": "local_presence_only: tes kartu kanonik, tanpa tulis Supabase produksi",
-      "capReason": "Belum diverifikasi dengan akun Super Admin produksi.",
+      "path": "scripts/check-dev-os-e2e.mjs",
+      "claim": "Empat kombinasi Playwright lokal lulus.",
+      "capReason": "Browser lokal, sesi/API Landing disimulasikan; belum ada bukti sesi Super Admin produksi atau penulisan Kanban ke Supabase.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Rangkaian readiness Landing",
-      "command": "tsx --test untuk readiness dan API admin",
+      "name": "Playwright Landing dan Web",
+      "command": "node scripts/check-dev-os-e2e.mjs --serve + runner Chrome",
       "status": "passed",
       "exitCode": 0,
-      "output": "30 lulus, 0 gagal"
+      "output": "4/4 lulus pada 1440×900 dan 1280×800; pageErrors: [], overlaps: []. Font eksternal diblokir dan peringatan key Kanban tercatat pada Web."
     },
     {
-      "name": "Dev OS Web",
-      "command": "vitest run developerWorkspaceTrackBService.test.ts devOsViews.test.tsx",
+      "name": "Unit Web",
+      "command": "npm --prefix apps/web test -- src/components/admin/developer-workspace",
       "status": "passed",
       "exitCode": 0,
-      "output": "20 lulus, 0 gagal"
+      "output": "19/19 lulus"
     },
     {
-      "name": "Chrome dengan API simulasi",
-      "command": "Playwright Chrome lokal",
+      "name": "Landing SSR, batas data klien, API dan telemetri",
+      "command": "tsx --test page.ssr.test.tsx client-data-boundary.test.ts route.test.ts devTelemetry.test.ts",
       "status": "passed",
       "exitCode": 0,
-      "output": "Pemilih status, seret kanan dan kiri, status setelah muat ulang, dan konflik simpan lulus."
+      "output": "11/11 lulus"
+    },
+    {
+      "name": "Typecheck Web dan Landing",
+      "command": "npm run typecheck pada setiap aplikasi",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Lulus"
+    },
+    {
+      "name": "Build Web dan Landing",
+      "command": "npm --prefix apps/web run build; next build --webpack (Landing)",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Lulus; Vite mencatat peringatan Rollup dan ukuran chunk."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -60,10 +75,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "Orchestrator — dev-os-reporter",
+    "assigneeName": "OpenCode — dev-os-reporter",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
-    "updatedAt": "2026-12-28T22:22:00.694Z",
+    "lastAgentSummary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
+    "updatedAt": "2026-12-28T23:16:45.872Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -2623,6 +2638,125 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-6bc0f7793d2db359",
+      "track": "E",
+      "generatedAt": "2026-12-28T23:16:45.872Z",
+      "actor": "OpenCode — dev-os-reporter",
+      "summary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
+      "moduleCodes": [
+        "08"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+        "apps/web/src/components/admin/AdminHelicopterReadinessTab.tsx",
+        "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+        "docs/readiness/modules/08-agen-manajer-otonom.md",
+        "packages/dev-os/src/devOs.css",
+        "packages/dev-os/src/devOsViews.css",
+        "scripts/check-dev-os-e2e.mjs"
+      ],
+      "evidence": [
+        {
+          "path": "scripts/check-dev-os-e2e.mjs",
+          "claim": "Empat kombinasi Playwright lokal lulus.",
+          "capReason": "Browser lokal, sesi/API Landing disimulasikan; belum ada bukti sesi Super Admin produksi atau penulisan Kanban ke Supabase.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Playwright Landing dan Web",
+          "command": "node scripts/check-dev-os-e2e.mjs --serve + runner Chrome",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "4/4 lulus pada 1440×900 dan 1280×800; pageErrors: [], overlaps: []. Font eksternal diblokir dan peringatan key Kanban tercatat pada Web."
+        },
+        {
+          "name": "Unit Web",
+          "command": "npm --prefix apps/web test -- src/components/admin/developer-workspace",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "19/19 lulus"
+        },
+        {
+          "name": "Landing SSR, batas data klien, API dan telemetri",
+          "command": "tsx --test page.ssr.test.tsx client-data-boundary.test.ts route.test.ts devTelemetry.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "11/11 lulus"
+        },
+        {
+          "name": "Typecheck Web dan Landing",
+          "command": "npm run typecheck pada setiap aplikasi",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Lulus"
+        },
+        {
+          "name": "Build Web dan Landing",
+          "command": "npm --prefix apps/web run build; next build --webpack (Landing)",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Lulus; Vite mencatat peringatan Rollup dan ukuran chunk."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
+        "updatedAt": "2026-12-28T23:16:45.872Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

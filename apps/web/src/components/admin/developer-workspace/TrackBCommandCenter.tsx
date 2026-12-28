@@ -272,6 +272,10 @@ export default function TrackBCommandCenter({ ledger, docs }: {
            onKanban={alert => { const code = promptCardCode(alert.target); const existing = cards.find(card => card.cardCode === code); if (existing) { select({ kind: "card", item: existing }); return; } const draft = draftForTarget(alert.target, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains); const ticket = promptCard(draft, code); void create(ticket.title, ticket.acceptanceCriteria, ticket); }} /> }} />
     <div className="dev-os-frame" data-collapsed={collapsed}>
       <main className="dev-os-main">
+        <details className="dev-os-guide">
+          <summary><Lightbulb size={14} aria-hidden="true" /> Cara baca tampilan ini</summary>
+          <p>{guides[view]} Titik bukti mewakili tampilan, server, data/RLS, deploy, dan tes.</p>
+        </details>
         {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}
           revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}
         {view === "graph" && <PipeGraphView key={location?.revision} graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
