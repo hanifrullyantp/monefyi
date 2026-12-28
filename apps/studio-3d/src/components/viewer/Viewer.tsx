@@ -35,13 +35,14 @@ export function Viewer({ onBack }: { onBack: () => void }) {
     } catch (e) { toast(`File .intero tidak valid: ${(e as Error).message}`, 'error'); }
   };
   const empty = !s.items.length;
+  const doorsOpen = s.selectedIds.length ? s.selectedIds.some((id) => s.openIds.includes(id)) : s.openIds.length > 0;
   // Sama seperti tombol "Open" di editor: ada seleksi -> buka/tutup yang dipilih saja; tanpa seleksi -> semua.
   const openToggle = () => {
     const st = useStore.getState();
     if (st.selectedIds.length) {
-      const allOpen = st.selectedIds.every((id) => st.openIds.includes(id));
+      const anyOpen = st.selectedIds.some((id) => st.openIds.includes(id));
       st.toggleOpenMode();
-      toast(allOpen ? `Menutup ${st.selectedIds.length} kabinet terpilih` : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info');
+      toast(anyOpen ? 'Menutup kabinet terpilih' : `Membuka ${st.selectedIds.length} kabinet terpilih`, 'info');
     } else {
       const willOpen = !st.openIds.length;
       st.toggleOpenAll();
@@ -56,7 +57,7 @@ export function Viewer({ onBack }: { onBack: () => void }) {
         <div className="flex-1 min-w-0 text-center"><div className="text-[13px] font-semibold truncate">{s.projectName}</div><div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Mode lihat saja</div></div>
         <button className="icon-btn" data-tip="Dimensi" onClick={() => { s.setDim({ showDimensions: true }); s.ui({ showDimPanel: !s.showDimPanel }); }}><Ruler size={17} /></button>
         <Menu label="Lihat">{(close) => <ViewMenuActions close={close} />}</Menu>
-        <button className={`btn btn-sm ${s.openIds.length ? 'btn-primary' : 'btn-secondary'}`} data-testid="viewer-open-btn" disabled={empty} onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={14} /><span>{s.openIds.length ? 'Tutup Pintu' : 'Buka Pintu'}</span></button>
+        <button className={`btn btn-sm ${doorsOpen ? 'btn-primary' : 'btn-secondary'}`} data-testid="viewer-open-btn" disabled={empty} onClick={openToggle} data-tip={s.selectedIds.length ? `Buka/tutup ${s.selectedIds.length} kabinet terpilih` : 'Buka/tutup semua pintu, laci & aksesoris'}><DoorOpen size={14} /><span>{doorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}</span></button>
         <button className="btn btn-primary btn-sm" onClick={() => s.ui({ showAr: true })}><Smartphone size={14} /><span className="hidden sm:inline">AR Preview</span></button>
         {caps.vr && <button className="btn btn-secondary btn-sm" onClick={() => launchVR()}><Glasses size={14} /><span className="hidden sm:inline">VR</span></button>}
         <button className="btn btn-secondary btn-sm" disabled={empty} onClick={() => saveInteroFile(s.toProjectData())}><Download size={14} /><span className="hidden md:inline">Download .intero</span></button>

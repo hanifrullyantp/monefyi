@@ -120,8 +120,8 @@ export function cardCreate(card: KanbanCard, changes: KanbanChanges): KanbanCrea
   const { cardCode, featureNodeId, layer, title, description, acceptanceCriteria, targetPaths, docPaths,
     columnStatus, assignedTeam, priority, agentExecutionPrompt } = card;
   // Canonical directory references sometimes carry a trailing slash.
-  const writablePaths = (paths: string[]) => paths.map(path => path.replace(/\/$/, "")).filter(isWritablePath);
+  const normalizeDirectories = (paths: string[]) => paths.map(path => path.replace(/(.)\/$/, "$1"));
   return { cardCode, featureNodeId, moduleCode: card.moduleCode || "custom", layer, title, description,
-    acceptanceCriteria, targetPaths: writablePaths(targetPaths), docPaths: writablePaths(docPaths),
+    acceptanceCriteria, targetPaths: normalizeDirectories(targetPaths), docPaths: normalizeDirectories(docPaths),
     columnStatus, assignedTeam, priority, agentExecutionPrompt, ...changes };
 }

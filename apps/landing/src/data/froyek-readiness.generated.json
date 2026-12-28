@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-28T16:44:32.867Z",
+  "updatedAt": "2026-12-28T22:22:00.694Z",
   "updatedBy": "Orchestrator — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -407,9 +407,9 @@
         {
           "date": "2026-12-28",
           "agent": "Orchestrator — dev-os-reporter",
-          "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+          "summary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
           "scoreAfter": null,
-          "reportId": "track-e-c6c29e073f338f26"
+          "reportId": "track-e-b11e800a29e527bd"
         },
         {
           "date": "2026-12-28",
@@ -704,6 +704,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+          "scoreAfter": null,
+          "reportId": "track-e-studio-3d-kabinet-pintu-2026-12-28"
+        },
         {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
@@ -2537,9 +2544,9 @@
         {
           "date": "2026-12-28",
           "agent": "Orchestrator — dev-os-reporter",
-          "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+          "summary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
           "scoreAfter": null,
-          "reportId": "track-e-c6c29e073f338f26"
+          "reportId": "track-e-b11e800a29e527bd"
         },
         {
           "date": "2026-12-28",
@@ -3418,10 +3425,19 @@
       "date": "2026-12-28",
       "moduleCode": "ALL",
       "agent": "Orchestrator — dev-os-reporter",
-      "summary": "[Track E] Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+      "summary": "[Track E] Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-c6c29e073f338f26"
+      "reportId": "track-e-b11e800a29e527bd"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-studio-3d-kabinet-pintu-2026-12-28"
     },
     {
       "date": "2026-12-28",

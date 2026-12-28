@@ -57,10 +57,12 @@ export function TopToolbar({ onBackToLanding, headless, layersOpen, onToggleLaye
   const archDoorIds = s.designDomain === 'architecture' ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id) : [];
   const archCabinetIds = s.designDomain === 'architecture' ? (s.houseScene?.furniture ?? []).filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l').map((f) => f.id) : [];
   const selectedDoorIds = s.designDomain === 'architecture' ? archCabinetIds.filter((id) => s.selectedArchIds.includes(id)) : s.selectedIds.filter((id) => s.items.some((item) => item.id === id));
-  const selectedDoorsOpen = selectedDoorIds.length > 0 && selectedDoorIds.every((id) => (s.designDomain === 'architecture' ? s.openCabinetIds : s.openIds).includes(id));
-  const allDoorsOpen = s.designDomain === 'architecture'
-    ? archDoorIds.every((id) => s.openArchIds.includes(id)) && archCabinetIds.every((id) => s.openCabinetIds.includes(id))
-    : s.items.every((item) => s.openIds.includes(item.id));
+  const selectedDoorsOpen = s.designDomain === 'architecture'
+    ? selectedDoorIds.length > 0 && selectedDoorIds.every((id) => s.openCabinetIds.includes(id))
+    : selectedDoorIds.some((id) => s.openIds.includes(id));
+  const anyDoorOpen = s.designDomain === 'architecture'
+    ? archDoorIds.some((id) => s.openArchIds.includes(id)) || archCabinetIds.some((id) => s.openCabinetIds.includes(id))
+    : s.openIds.length > 0;
   const froyekMode = isFroyekStudioMode();
   const brandTitle = getStudioAppName();
   const [nameDraft, setNameDraft] = useState(s.projectName);
@@ -243,8 +245,8 @@ export function TopToolbar({ onBackToLanding, headless, layersOpen, onToggleLaye
             {selectedDoorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </span>
         </button>
-        <button type="button" className="btn btn-sm btn-secondary hidden sm:inline-flex" disabled={isArch ? !archDoorIds.length && !archCabinetIds.length : !s.items.length} onClick={isArch ? s.toggleAllDoors : s.toggleOpenAll} aria-label={allDoorsOpen ? 'Tutup Semua Pintu' : 'Buka Semua Pintu'} data-tip={allDoorsOpen ? 'Tutup Semua Pintu' : 'Buka Semua Pintu'}>
-          <DoorOpen size={15} /><span className="hidden 2xl:inline">{allDoorsOpen ? 'Tutup Semua Pintu' : 'Buka Semua Pintu'}</span>
+        <button type="button" className="btn btn-sm btn-secondary hidden sm:inline-flex" disabled={isArch ? !archDoorIds.length && !archCabinetIds.length : !s.items.length} onClick={s.toggleAllDoors} aria-label={anyDoorOpen ? 'Tutup Semua Pintu' : 'Buka Semua Pintu'} data-tip={anyDoorOpen ? 'Tutup Semua Pintu' : 'Buka Semua Pintu'}>
+          <DoorOpen size={15} /><span className="hidden 2xl:inline">{anyDoorOpen ? 'Tutup Semua Pintu' : 'Buka Semua Pintu'}</span>
         </button>
         {s.appMode === 'production' && !isArch && <button type="button" className={`btn btn-sm ${s.lightsOn ? 'pill-active' : 'btn-secondary'} hidden sm:inline-flex`} onClick={() => s.toggleLights()} data-tip={s.lightsOn ? 'Matikan lampu LED' : 'Nyalakan lampu LED'}>{s.lightsOn ? <Lightbulb size={15} /> : <LightbulbOff size={15} />}<span className="hidden 2xl:inline">{s.lightsOn ? 'Lampu On' : 'Lampu Off'}</span></button>}
         {!isArch && <div className={`seg ${shell ? 'inline-flex' : 'max-2xl:hidden!'}`} title="Mode kerja (Ctrl+Shift+P)"><button type="button" className={s.appMode === 'design' ? 'active' : ''} onClick={() => s.setAppMode('design')}>Desain</button><button type="button" className={s.appMode === 'production' ? 'active' : ''} onClick={() => s.setAppMode('production')}>Produksi</button></div>}

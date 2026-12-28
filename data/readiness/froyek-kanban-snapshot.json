@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-28T16:44:32.867Z",
+  "updatedAt": "2026-12-28T22:22:00.694Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -289,8 +289,8 @@
       "assignedTeam": "ai_agent",
       "assigneeName": "Orchestrator — dev-os-reporter",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
-      "updatedAt": "2026-12-28T16:44:32.867Z",
+      "lastAgentSummary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
+      "updatedAt": "2026-12-28T22:22:00.694Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {

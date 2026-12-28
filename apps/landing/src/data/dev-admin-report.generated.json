@@ -1,81 +1,51 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-c6c29e073f338f26",
+  "id": "track-e-b11e800a29e527bd",
   "track": "E",
-  "generatedAt": "2026-12-28T16:44:32.867Z",
+  "generatedAt": "2026-12-28T22:22:00.694Z",
   "actor": "Orchestrator — dev-os-reporter",
-  "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
+  "summary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
   "moduleCodes": [
     "01",
     "08"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/package-lock.json",
-    "apps/landing/package.json",
-    "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
     "apps/landing/src/app/admin/readiness/page.tsx",
-    "apps/landing/src/app/globals.css",
-    "apps/landing/src/components/admin/AdminLayoutClient.tsx",
-    "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
-    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-    "apps/landing/src/components/admin/developer-command-center/DocsLibraryView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
-    "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
-    "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
-    "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
-    "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
-    "apps/landing/src/lib/readiness/commandCenter.ts",
-    "apps/landing/src/lib/readiness/devKanbanClient.ts",
-    "docs/readiness/modules/01-akuisisi-onboarding.md",
-    "docs/readiness/modules/08-agen-manajer-otonom.md",
-    "apps/landing/src/app/admin/readiness/client-data-boundary.test.ts",
-    "apps/landing/src/app/api/admin/dev-data/route.test.ts",
     "apps/landing/src/app/api/admin/dev-data/route.ts",
-    "apps/landing/src/components/admin/ReadinessSidebarContext.ts",
-    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenterLoader.tsx",
-    "apps/landing/src/components/admin/developer-command-center/PipeContractDialog.tsx",
-    "apps/landing/src/components/admin/developer-command-center/PipeFlowCanvas.tsx",
-    "apps/landing/src/components/admin/developer-command-center/SidebarButton.tsx",
-    "apps/landing/src/components/admin/developer-command-center/SummaryView.tsx",
-    "apps/landing/src/components/admin/developer-command-center/labels.ts",
-    "apps/landing/src/components/admin/developer-command-center/pipeCanvas.css",
-    "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.test.tsx",
-    "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.ts",
-    "apps/landing/src/components/admin/developer-command-center/readiness.css",
-    "apps/landing/src/lib/readiness/devDataClient.ts"
+    "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+    "packages/dev-os/src/kanban.ts",
+    "docs/readiness/modules/08-agen-manajer-otonom.md"
   ],
   "evidence": [
     {
-      "path": "apps/landing/src/app/api/admin/dev-data/route.ts",
-      "claim": "Perubahan lokal, belum deploy",
+      "path": "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
+      "claim": "local_presence_only: tes kartu kanonik, tanpa tulis Supabase produksi",
+      "capReason": "Belum diverifikasi dengan akun Super Admin produksi.",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "typecheck landing",
-      "command": "npx tsc --noEmit",
+      "name": "Rangkaian readiness Landing",
+      "command": "tsx --test untuk readiness dan API admin",
       "status": "passed",
       "exitCode": 0,
-      "output": "exit 0"
+      "output": "30 lulus, 0 gagal"
     },
     {
-      "name": "tes readiness landing",
-      "command": "npx tsx --test",
+      "name": "Dev OS Web",
+      "command": "vitest run developerWorkspaceTrackBService.test.ts devOsViews.test.tsx",
       "status": "passed",
       "exitCode": 0,
-      "output": "tests 29 pass 29 fail 0"
+      "output": "20 lulus, 0 gagal"
     },
     {
-      "name": "build landing (tanpa prebuild)",
-      "command": "npx next build",
+      "name": "Chrome dengan API simulasi",
+      "command": "Playwright Chrome lokal",
       "status": "passed",
       "exitCode": 0,
-      "output": "Compiled successfully"
+      "output": "Pemilih status, seret kanan dan kiri, status setelah muat ulang, dan konflik simpan lulus."
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -92,8 +62,8 @@
     "assignedTeam": "ai_agent",
     "assigneeName": "Orchestrator — dev-os-reporter",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
-    "updatedAt": "2026-12-28T16:44:32.867Z",
+    "lastAgentSummary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
+    "updatedAt": "2026-12-28T22:22:00.694Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -4556,6 +4526,110 @@
     },
     {
       "schemaVersion": 1,
+      "id": "track-e-b11e800a29e527bd",
+      "track": "E",
+      "generatedAt": "2026-12-28T22:22:00.694Z",
+      "actor": "Orchestrator — dev-os-reporter",
+      "summary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
+      "moduleCodes": [
+        "01",
+        "08"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/src/app/admin/readiness/page.tsx",
+        "apps/landing/src/app/api/admin/dev-data/route.ts",
+        "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+        "packages/dev-os/src/kanban.ts",
+        "docs/readiness/modules/08-agen-manajer-otonom.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
+          "claim": "local_presence_only: tes kartu kanonik, tanpa tulis Supabase produksi",
+          "capReason": "Belum diverifikasi dengan akun Super Admin produksi.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Rangkaian readiness Landing",
+          "command": "tsx --test untuk readiness dan API admin",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "30 lulus, 0 gagal"
+        },
+        {
+          "name": "Dev OS Web",
+          "command": "vitest run developerWorkspaceTrackBService.test.ts devOsViews.test.tsx",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "20 lulus, 0 gagal"
+        },
+        {
+          "name": "Chrome dengan API simulasi",
+          "command": "Playwright Chrome lokal",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Pemilih status, seret kanan dan kiri, status setelah muat ulang, dan konflik simpan lulus."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perombakan /admin/readiness (Ringkasan, Fitur, Alur React Flow, Tugas, Dokumen) dan perbaikan validasi penyimpanan pertama kartu bawaan. Seluruh status kerja dapat digeser dua arah; Done Live tetap membutuhkan verifikasi produksi. Skor tetap; deploy dan simpan dengan sesi Super Admin nyata belum terverifikasi.",
+        "updatedAt": "2026-12-28T22:22:00.694Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
       "id": "track-e-b83573a1a8ab3045",
       "track": "E",
       "generatedAt": "2026-12-28T04:42:39.995Z",
@@ -5055,140 +5129,6 @@
           "exitCode": 0
         }
       ],
-      "supabase": {
-        "attempted": false,
-        "reason": "not_requested"
-      }
-    },
-    {
-      "schemaVersion": 1,
-      "id": "track-e-c6c29e073f338f26",
-      "track": "E",
-      "generatedAt": "2026-12-28T16:44:32.867Z",
-      "actor": "Orchestrator — dev-os-reporter",
-      "summary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
-      "moduleCodes": [
-        "01",
-        "08"
-      ],
-      "team": "ai_agent",
-      "changedFiles": [
-        "apps/landing/package-lock.json",
-        "apps/landing/package.json",
-        "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
-        "apps/landing/src/app/admin/readiness/page.tsx",
-        "apps/landing/src/app/globals.css",
-        "apps/landing/src/components/admin/AdminLayoutClient.tsx",
-        "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
-        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-        "apps/landing/src/components/admin/developer-command-center/DocsLibraryView.tsx",
-        "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
-        "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
-        "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
-        "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
-        "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
-        "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
-        "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
-        "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
-        "apps/landing/src/lib/readiness/commandCenter.ts",
-        "apps/landing/src/lib/readiness/devKanbanClient.ts",
-        "docs/readiness/modules/01-akuisisi-onboarding.md",
-        "docs/readiness/modules/08-agen-manajer-otonom.md",
-        "apps/landing/src/app/admin/readiness/client-data-boundary.test.ts",
-        "apps/landing/src/app/api/admin/dev-data/route.test.ts",
-        "apps/landing/src/app/api/admin/dev-data/route.ts",
-        "apps/landing/src/components/admin/ReadinessSidebarContext.ts",
-        "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenterLoader.tsx",
-        "apps/landing/src/components/admin/developer-command-center/PipeContractDialog.tsx",
-        "apps/landing/src/components/admin/developer-command-center/PipeFlowCanvas.tsx",
-        "apps/landing/src/components/admin/developer-command-center/SidebarButton.tsx",
-        "apps/landing/src/components/admin/developer-command-center/SummaryView.tsx",
-        "apps/landing/src/components/admin/developer-command-center/labels.ts",
-        "apps/landing/src/components/admin/developer-command-center/pipeCanvas.css",
-        "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.test.tsx",
-        "apps/landing/src/components/admin/developer-command-center/pipeCanvasLayout.ts",
-        "apps/landing/src/components/admin/developer-command-center/readiness.css",
-        "apps/landing/src/lib/readiness/devDataClient.ts"
-      ],
-      "evidence": [
-        {
-          "path": "apps/landing/src/app/api/admin/dev-data/route.ts",
-          "claim": "Perubahan lokal, belum deploy",
-          "status": "local_presence_only"
-        }
-      ],
-      "tests": [
-        {
-          "name": "typecheck landing",
-          "command": "npx tsc --noEmit",
-          "status": "passed",
-          "exitCode": 0,
-          "output": "exit 0"
-        },
-        {
-          "name": "tes readiness landing",
-          "command": "npx tsx --test",
-          "status": "passed",
-          "exitCode": 0,
-          "output": "tests 29 pass 29 fail 0"
-        },
-        {
-          "name": "build landing (tanpa prebuild)",
-          "command": "npx next build",
-          "status": "passed",
-          "exitCode": 0,
-          "output": "Compiled successfully"
-        }
-      ],
-      "reportPath": "data/readiness/dev-admin-report.json",
-      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
-      "verification": {
-        "mode": "verify-auto",
-        "gates": "verified_by_command_results"
-      },
-      "featureIds": [],
-      "kanban": {
-        "id": "track-e-dev-admin-governance",
-        "cardCode": "TRACK-E-DEV-ADMIN",
-        "columnStatus": "in_progress",
-        "assignedTeam": "ai_agent",
-        "assigneeName": "Orchestrator — dev-os-reporter",
-        "title": "Track E · Developer Admin Evidence",
-        "lastAgentSummary": "Perombakan UI /admin/readiness: data dimuat lewat API Super Admin (tidak lagi di bundle klien), tab Ringkasan, kanvas Alur React Flow dengan semua kotak tampil, tampilan ponsel. Lokal saja; login/Supabase nyata dan deploy belum diverifikasi.",
-        "updatedAt": "2026-12-28T16:44:32.867Z",
-        "reportPath": "data/readiness/dev-admin-report.json"
-      },
-      "generatorCommands": [
-        {
-          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
-          "status": "passed",
-          "exitCode": 0
-        },
-        {
-          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
-          "status": "passed",
-          "exitCode": 0
-        },
-        {
-          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
-          "status": "passed",
-          "exitCode": 0
-        },
-        {
-          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
-          "status": "passed",
-          "exitCode": 0
-        },
-        {
-          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
-          "status": "passed",
-          "exitCode": 0
-        }
-      ],
-      "appendOnlySupabase": {
-        "attempted": false,
-        "reason": "complete service/admin credentials unavailable"
-      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
@@ -6809,6 +6749,140 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-studio-3d-kabinet-pintu-2026-12-28",
+      "track": "E",
+      "generatedAt": "2026-12-28T22:02:12.463Z",
+      "actor": "Codex — dev-os-reporter",
+      "summary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/src/engine/door-motion.ts",
+        "apps/studio-3d/src/engine/animation.ts",
+        "apps/studio-3d/src/components/editor/Viewport.tsx",
+        "apps/studio-3d/src/components/editor/TopToolbar.tsx",
+        "apps/studio-3d/src/components/editor/UnifiedToolDock.tsx",
+        "apps/studio-3d/src/components/mobile/MobileExtras.tsx",
+        "apps/studio-3d/src/components/mobile/MobileUI.tsx",
+        "apps/studio-3d/src/components/viewer/Viewer.tsx",
+        "apps/studio-3d/src/store.ts",
+        "apps/studio-3d/src/three/SceneController.ts",
+        "apps/studio-3d/tests/door-collision-kinematics.test.ts",
+        "apps/studio-3d/tests/share-view-doors.test.ts",
+        "docs/readiness/modules/02-studio-3d-ai.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/src/engine/door-motion.ts",
+          "claim": "Perubahan lokal; tes, build, typecheck dan klik Chrome lokal diverifikasi",
+          "capReason": "Belum dideploy atau diverifikasi di produksi; 02-R12 tetap terbuka.",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Regresi pintu Studio 3D",
+          "command": "npx vitest run tests/share-view-doors.test.ts tests/door-collision-kinematics.test.ts --maxWorkers=2",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "33 tes lulus dalam 2 berkas."
+        },
+        {
+          "name": "Chrome lokal viewer layout Wizard I/L",
+          "command": null,
+          "status": "passed",
+          "exitCode": 0,
+          "output": "I: 10/10 bergerak; L: 15/16 bergerak. Klik kedua: store dan scene 0 terbuka, seluruh pose tertutup."
+        },
+        {
+          "name": "Typecheck Studio 3D",
+          "command": "npm run typecheck",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "tsc --noEmit selesai tanpa galat."
+        },
+        {
+          "name": "Build Studio 3D",
+          "command": "./node_modules/.bin/vite build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Build Vite kandidat di atas origin/main lulus dalam 15,36 detik."
+        },
+        {
+          "name": "Suite Studio 3D",
+          "command": "npm test -- --silent --maxWorkers=2 --testTimeout=120000",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Kandidat di atas origin/main: 72 berkas, 400/400 tes lulus."
+        },
+        {
+          "name": "E2E tautan berbagi arsitektur",
+          "command": "node scripts/check-share-view-doors-e2e.mjs",
+          "status": "unverified",
+          "exitCode": 1,
+          "output": "Skrip E2E mencoba klik tombol kabinet terpilih tanpa pilihan; kontrol tersebut nonaktif. Uji klik viewer kabinet I/L lulus terpisah."
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "02.mvp.07"
+      ],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Codex — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perbaikan lokal buka/tutup kabinet: hitung lintasan tiap daun dari engsel dan tutup semua yang terbuka meski sebagian bukaan tertahan. Verifikasi typecheck dan build lulus; tes terfokus 33/33 lulus; uji klik Chrome I 10/10 dan L 15/16 lalu semua kembali tertutup. Suite penuh lulus 400/400 pada pengulangan; tes pintu dan typecheck juga lulus setelah penyesuaian akhir controller. Skor Modul 02 tetap 91/100; deploy produksi belum dilakukan.",
+        "updatedAt": "2026-12-28T22:02:12.463Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

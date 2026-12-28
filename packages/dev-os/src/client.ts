@@ -185,6 +185,9 @@ export function createDevOsClient(options: ClientOptions) {
     const stored = cards.find(card => card.cardCode === input.cardCode);
     const current = stored ?? repair?.base;
     if (isPatch && current?.updatedAt !== input.expectedUpdatedAt) throw new KanbanConflictError();
+    if (current?.columnStatus === "done_live" && fields.columnStatus && fields.columnStatus !== "done_live") {
+      throw new Error("Status Selesai & tayang hanya dapat diubah lewat verifikasi produksi.");
+    }
     if (!isPatch && stored) {
       if (repair) throw new KanbanConflictError();
       return { card: stored, connection: "local", created: false };
