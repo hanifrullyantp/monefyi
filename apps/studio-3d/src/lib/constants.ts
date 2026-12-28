@@ -193,4 +193,4 @@ export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   { group: 'Animasi & Panel', items: [['Shift+O', 'Buka Semua'], ['Shift+C', 'Tutup Semua'], ['L', 'Layers'], ['P', 'Properties'], ['K', 'Komponen'], ['Ctrl+Shift+K', 'Component Builder'], ['Shift+D', 'Panel Dimensi'], ['Ctrl+Shift+P', 'Mode Desain / Produksi'], ['Ctrl+Shift+V', 'VR Mode']] },
 ];
 
-export const WALL_NAMES: Record<string, string> = { left: 'Dinding Kiri', back: 'Dinding Kanan', right: 'Dinding Kanan 2', front: 'Dinding Depan', island: 'Island' };
+export const WALL_NAMES: Record<string, string> = { left: 'Dinding Kiri', back: 'Dinding Belakang', right: 'Dinding Kanan', front: 'Dinding Depan', island: 'Island' };

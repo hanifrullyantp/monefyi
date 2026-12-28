@@ -106,6 +106,7 @@ export interface FurnitureWindowZone {
 }
 
 export interface ItemConfig {
+  wallGapBeforeMm?: number;
   concrete_existing?: ConcreteExistingConfig;
   countertopAppliance?: 'magiccom' | 'air_fryer';
   upperAppliance?: 'oven' | 'microwave';
@@ -203,6 +204,8 @@ export interface ConcreteExistingConfig {
   slabMm: number;
   postMm: number;
   postSides: ConcretePostSide[];
+  /** Set hanya untuk pengecoran baru; proyek lama tetap dianggap beton eksisting. */
+  cast?: { rebarDiameterMm: number; rebarSpacingMm: number; showRebar: boolean };
 }
 
 export interface Item {
@@ -360,6 +363,7 @@ export interface WizardInput {
   style: string | null;
   modelPreset?: import('./lib/designPreset').ModelPreset;
   concreteExisting?: ConcreteExistingConfig;
+  manualAppliancePlacement?: boolean;
   material: {
     doorMaterial: DoorMaterial; doorColor: string; bodyFollowsDoor: boolean; bodyColor: string;
     countertop: CountertopType; handleType: HandleType; handleColor: string; led: boolean;

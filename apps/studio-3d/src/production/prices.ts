@@ -21,6 +21,7 @@ export const DEFAULT_PRICES: PriceItem[] = [
   { id: 'acp_seven', group: 'acp', slot: 'acp', name: 'ACP Seven 4mm 1220×2440', unit: 'lbr', price: 850000 },
   { id: 'acp_alucobond', group: 'acp', slot: 'acp', name: 'ACP Alucobond 4mm 1220×2440', unit: 'lbr', price: 1200000 },
   { id: 'hollow40', group: 'acp', name: 'Hollow besi 40×40×1.8mm (6 m)', unit: 'btg', price: 95000 },
+  { id: 'hollow25', group: 'acp', name: 'Hollow besi 25×25 (6 m)', unit: 'btg', price: 60000 },
   { id: 'hollow20', group: 'acp', name: 'Hollow besi 20×20 (6 m)', unit: 'btg', price: 48000 },
   // ── Hardware
   { id: 'hinge_local', group: 'hardware', slot: 'hinge', name: 'Engsel soft-close lokal', unit: 'pcs', price: 25000 },

@@ -1,11 +1,11 @@
-import type { Item, ProjectSettings, V3 } from '../types';
+import type { Item, ProdMethod, ProjectSettings, V3 } from '../types';
 import * as THREE from 'three';
 import { buildPapanPanels } from './engine-papan';
-import type { Panel, ProductionPart, ProductionPartMaterial } from './types';
+import type { AcpLayer, Panel, ProductionPart, ProductionPartMaterial } from './types';
 
 const PROFILE_DEFAULT = 20;
 const BAR_MATERIAL: ProductionPartMaterial = 'hollow_acp';
-export type ProductionView = 'frame_only' | 'frame_acp';
+export type ProductionView = 'frame_only' | 'frame_acp' | 'solid' | 'exploded';
 const v = (x: number, y: number, z: number): V3 => ({ x, y, z });
 const box = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => ({ cx, cy, cz, sx, sy, sz });
 const rot = (p: V3, deg: number): V3 => {
@@ -16,35 +16,66 @@ const rot = (p: V3, deg: number): V3 => {
 export interface CabinetFrameOptions {
   construction?: 'auto' | 'hollow_acp' | 'multiplek18';
   profileMm?: 20 | 25;
+  defaultMethod?: ProdMethod;
 }
 
 function constructionOf(item: Item, settings: ProjectSettings, opts: CabinetFrameOptions): 'hollow_acp' | 'multiplek18' {
   const selected = opts.construction ?? settings.production.frameConstruction ?? 'auto';
   if (selected !== 'auto') return selected;
-  return item.materials.doorMaterial === 'ACP' ? 'hollow_acp' : 'multiplek18';
+  return (item.config.method ?? opts.defaultMethod) === 'rangka_acp' || item.materials.doorMaterial === 'ACP' ? 'hollow_acp' : 'multiplek18';
 }
 
-function addPart(out: ProductionPart[], item: Item, tag: string, n: { value: number }, code: string, kind: ProductionPart['kind'], material: ProductionPartMaterial, b: { cx: number; cy: number; cz: number; sx: number; sy: number; sz: number }, role?: string, cut?: { w: number; h: number; d: number }) {
+function addPart(out: ProductionPart[], item: Item, tag: string, n: { value: number }, code: string, kind: ProductionPart['kind'], material: ProductionPartMaterial, b: { cx: number; cy: number; cz: number; sx: number; sy: number; sz: number }, role?: string, cut?: { w: number; h: number; d: number }, layer?: AcpLayer, sandwichId?: string) {
   n.value += 1;
-  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role, concrete_existing: !!item.config.concrete_existing });
+  out.push({ id: `${tag}-${code}-${n.value}`, code, unitId: item.id, itemTag: tag, kind, material, cut: cut ?? { w: Math.round(b.sx), h: Math.round(b.sy), d: Math.round(b.sz) }, box: b, transform: { position: { ...item.position }, rotationY: item.rotationY }, role, concrete_existing: !!item.config.concrete_existing, layer, sandwichId });
 }
 
-function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, acp = false) {
+function addAcpSandwich(out: ProductionPart[], item: Item, tag: string, n: { value: number }, code: string, b: ReturnType<typeof box>, role: string, cut: { w: number; h: number; d: number }, profile: number, axis: 'x' | 'y' | 'z') {
+  const sandwichId = `${item.id}-${code}-${n.value + 1}`;
+  const sizeKey = axis === 'x' ? 'sx' : axis === 'y' ? 'sy' : 'sz';
+  const centerKey = axis === 'x' ? 'cx' : axis === 'y' ? 'cy' : 'cz';
+  const bounds = axis === 'x' ? [-item.dims.w / 2, item.dims.w / 2] : axis === 'y' ? [0, item.dims.h] : [-item.dims.d / 2, item.dims.d / 2];
+  const half = (profile + 8) / 2;
+  if (bounds[1] - bounds[0] < half * 2) return;
+  const center = Math.max(bounds[0] + half, Math.min(bounds[1] - half, b[centerKey]));
+  const outerSign = axis === 'x' ? Math.sign(b.cx) || 1 : axis === 'z' ? Math.sign(b.cz) || 1 : b.cy > item.dims.h / 2 ? 1 : -1;
+  const face = (sign: number, layer: AcpLayer) => {
+    const layerBox = { ...b, [sizeKey]: 4, [centerKey]: center + sign * (profile / 2 + 2) };
+    addPart(out, item, tag, n, code, 'panel', 'acp4', layerBox, role, { ...cut, d: 4 }, layer, sandwichId);
+  };
+  face(outerSign, 'acp_outer');
+  const plane = (['x', 'y', 'z'] as const).filter((key) => key !== axis);
+  const [u, v] = plane;
+  const su = b[`s${u}`], sv = b[`s${v}`];
+  const bar = (along: typeof u, across: typeof u, length: number, span: number, sign: number) => {
+    if (length <= 0 || span < profile) return;
+    const core = { ...b, [sizeKey]: profile, [centerKey]: center, [`s${along}`]: length,
+      [`s${across}`]: profile, [`c${across}`]: b[`c${across}`] + sign * (span - profile) / 2 };
+    addPart(out, item, tag, n, code, 'bar', 'hollow_acp', core, role, { w: Math.round(length), h: profile, d: profile }, 'hollow_core', sandwichId);
+  };
+  for (const sign of [-1, 1]) {
+    bar(u, v, su, sv, sign);
+    bar(v, u, sv - 2 * profile, su, sign);
+  }
+  face(-outerSign, 'acp_inner');
+}
+
+function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, acp = false, profile = PROFILE_DEFAULT) {
   for (const p of panels) {
     if (!p.box) continue;
     const b = { ...p.box };
-    if (acp) {
-      if (p.kind === 'side') b.sx = 4;
-      else if (p.kind === 'back' || p.kind === 'door' || p.kind === 'drawer' || p.kind === 'toe') b.sz = 4;
-      else b.sy = 4;
-    }
     const limit = item.dims;
     b.sx = Math.min(b.sx, limit.w); b.sy = Math.min(b.sy, limit.h); b.sz = Math.min(b.sz, limit.d);
     b.cx = Math.max(-limit.w / 2 + b.sx / 2, Math.min(limit.w / 2 - b.sx / 2, b.cx));
     b.cy = Math.max(b.sy / 2, Math.min(limit.h - b.sy / 2, b.cy));
     b.cz = Math.max(-limit.d / 2 + b.sz / 2, Math.min(limit.d / 2 - b.sz / 2, b.cz));
-    const material = acp ? 'acp4' : p.material === 'ply18' ? 'multiplek18' : p.material;
-    addPart(out, item, tag, n, p.code, 'panel', material, b, p.kind, { w: p.w, h: p.h, d: acp ? 4 : p.t });
+    if (acp) {
+      const axis = b.sx <= b.sy && b.sx <= b.sz ? 'x' : b.sy <= b.sz ? 'y' : 'z';
+      addAcpSandwich(out, item, tag, n, p.code, b, p.kind, { w: p.w, h: p.h, d: 4 }, profile, axis);
+    } else {
+      const material = p.material === 'ply18' ? 'multiplek18' : p.material;
+      addPart(out, item, tag, n, p.code, 'panel', material, b, p.kind, { w: p.w, h: p.h, d: p.t });
+    }
   }
 }
 
@@ -125,6 +156,7 @@ function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: P
 
 export function buildCabinetFrameLocal(items: Item[], settings: ProjectSettings, tags?: Record<string, string>, options: CabinetFrameOptions = {}): ProductionPart[] {
   const out: ProductionPart[] = [], n = { value: 0 }, seen = new Set<string>();
+  const profile = options.profileMm ?? settings.production.hollowProfileMm ?? PROFILE_DEFAULT;
   for (const item of items) {
     const tag = tags?.[item.id] ?? item.id;
     const panels = buildPapanPanels(item, settings, tag);
@@ -133,8 +165,8 @@ export function buildCabinetFrameLocal(items: Item[], settings: ProjectSettings,
       continue;
     }
     const hollow = constructionOf(item, settings, options) === 'hollow_acp';
-    panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, hollow);
-    if (hollow) hollowParts(out, item, tag, settings, n, seen, options.profileMm ?? settings.production.hollowProfileMm ?? PROFILE_DEFAULT);
+    panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, hollow, profile);
+    if (hollow) hollowParts(out, item, tag, settings, n, seen, profile);
   }
   const counts = new Map<string, number>();
   return out.map((part) => {
@@ -170,7 +202,8 @@ export function buildProductionPartGroup(parts: ProductionPart[], items: Item[])
     const d = part.box, gk = `${d.sx}|${d.sy}|${d.sz}`;
     let geometry = geos.get(gk); if (!geometry) { geometry = new THREE.BoxGeometry(d.sx, d.sy, d.sz); geos.set(gk, geometry); }
     const item = byId.get(part.unitId);
-    const color = part.kind === 'bar' ? '#A9A9B2' : item?.materials.bodyColor ?? '#F2F2F0';
+    const front = part.role === 'door' || part.role === 'drawer';
+    const color = part.kind === 'bar' ? '#A9A9B2' : (front ? item?.materials.doorColor : item?.materials.bodyColor) ?? '#F2F2F0';
     const mk = `${color}|${part.kind}`;
     let material = mats.get(mk); if (!material) { material = new THREE.MeshStandardMaterial({ color, metalness: part.kind === 'bar' ? 0.75 : 0.02, roughness: 0.42, transparent: part.kind === 'panel' && part.material === 'acp4', opacity: part.kind === 'panel' && part.material === 'acp4' ? 0.3 : 1 }); mats.set(mk, material); }
     const mesh = new THREE.Mesh(geometry, material);
@@ -181,13 +214,30 @@ export function buildProductionPartGroup(parts: ProductionPart[], items: Item[])
     mesh.userData.partRole = part.role;
     mesh.userData.prodLayer = part.kind === 'bar' ? 'frame' : part.material === 'acp4' ? 'cladding_acp' : 'panel';
     mesh.userData.isAcp = part.kind === 'panel' && part.material === 'acp4';
+    mesh.userData.acpLayer = part.layer;
+    mesh.userData.sandwichId = part.sandwichId;
+    if (part.layer === 'acp_outer' || part.layer === 'acp_inner') {
+      const mate = parts.find((other) => other.sandwichId === part.sandwichId && other.layer === (part.layer === 'acp_outer' ? 'acp_inner' : 'acp_outer'));
+      if (mate) {
+        const normal = new THREE.Vector3(d.cx - mate.box.cx, d.cy - mate.box.cy, d.cz - mate.box.cz).normalize();
+        mesh.userData.acpNormal = normal.multiplyScalar(part.layer === 'acp_outer' ? 1 : -1);
+      }
+    }
     unit.add(mesh);
+  }
+  for (const unit of group.children) {
+    const bounds = new THREE.Box3();
+    for (const child of unit.children as THREE.Mesh<THREE.BoxGeometry>[]) {
+      child.geometry.computeBoundingBox();
+      bounds.union(child.geometry.boundingBox!.clone().translate(child.position));
+    }
+    unit.userData.localCenter = bounds.getCenter(new THREE.Vector3());
   }
   return { group, dispose: () => { restoreProductionView(group); geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); } };
 }
 
 /** Terapkan mode produksi tanpa mengubah material bersama yang dipakai mesh lain. */
-export function applyProductionView(root: THREE.Object3D, view: ProductionView): void {
+export function applyProductionView(root: THREE.Object3D, view: ProductionView, explodeMm = 160): void {
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
     const layer = object.userData.prodLayer;
@@ -196,13 +246,33 @@ export function applyProductionView(root: THREE.Object3D, view: ProductionView):
     if (!object.userData.productionOriginalMaterial) {
       object.userData.productionOriginalMaterial = object.material;
       object.userData.productionOriginalVisibility = object.visible;
+      object.userData.productionOriginalPosition = object.position.clone();
       object.userData.productionOriginalRenderOrder = object.renderOrder;
       object.material = Array.isArray(object.material)
         ? object.material.map((material) => material.clone())
         : object.material.clone();
     }
 
-    object.visible = layer === 'frame' || (view === 'frame_acp' && object.userData.isAcp === true);
+    const showAll = view === 'solid' || view === 'exploded';
+    object.visible = object.userData.productionOriginalVisibility && (showAll || layer === 'frame' || (view === 'frame_acp' && object.userData.isAcp === true));
+    object.position.copy(object.userData.productionOriginalPosition);
+    if (view === 'exploded') {
+      const direction = object.userData.acpNormal as THREE.Vector3 | undefined;
+      const origin = object.parent?.userData.localCenter as THREE.Vector3 | undefined;
+      const offset = object.position.clone().sub(origin ?? new THREE.Vector3()).normalize();
+      object.position.addScaledVector(offset, explodeMm * 0.5);
+      if (direction) object.position.addScaledVector(direction, (object.userData.acpLayer === 'acp_outer' ? 1 : -1) * explodeMm);
+    }
+    if (showAll) {
+      object.renderOrder = 0;
+      forEachMaterial(object.material, (material) => {
+        material.transparent = false;
+        material.opacity = 1;
+        material.depthWrite = true;
+        material.needsUpdate = true;
+      });
+      return;
+    }
     if (layer === 'frame') {
       object.renderOrder = 1;
       forEachMaterial(object.material, (material) => {
@@ -230,6 +300,8 @@ export function restoreProductionView(root: THREE.Object3D): void {
     if (!(object instanceof THREE.Mesh) || !object.userData.productionOriginalMaterial) return;
     forEachMaterial(object.material, (material) => material.dispose());
     object.material = object.userData.productionOriginalMaterial as THREE.Material | THREE.Material[];
+    object.position.copy(object.userData.productionOriginalPosition);
+    delete object.userData.productionOriginalPosition;
     object.visible = object.userData.productionForcedHidden
       ? true
       : object.userData.productionOriginalVisibility as boolean;

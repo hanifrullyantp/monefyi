@@ -48,6 +48,24 @@ describe('cabinet frame lokal', () => {
     expect(new Set(parts.map((p) => p.id)).size).toBe(parts.length);
   });
 
+  it('membuat sandwich ACP fisik dengan dua lembar ACP 4 mm dan hollow di tengah', () => {
+    const parts = buildCabinetFrameLocal([item()], DEFAULT_SETTINGS);
+    const layers = parts.filter((p) => p.layer);
+    expect(new Set(layers.map((p) => p.sandwichId)).size).toBe(12);
+    expect(new Set(layers.map((p) => p.layer))).toEqual(new Set(['acp_outer', 'hollow_core', 'acp_inner']));
+    for (const sandwichId of new Set(layers.map((p) => p.sandwichId))) {
+      const sandwich = layers.filter((p) => p.sandwichId === sandwichId);
+      const skins = sandwich.filter((p) => p.kind === 'panel');
+      const core = sandwich.filter((p) => p.layer === 'hollow_core');
+      expect(skins).toHaveLength(2);
+      expect(skins.every((p) => p.cut.d === 4)).toBe(true);
+      expect(core).toHaveLength(4);
+      expect(core.every((p) => p.material === 'hollow_acp' && p.cut.d === 20)).toBe(true);
+      const [a, b] = skins.map((part) => part.box);
+      expect(Math.hypot(a.cx - b.cx, a.cy - b.cy, a.cz - b.cz)).toBe(24);
+    }
+  });
+
   it('menghapus profil hollow yang berimpit pada batas dua modul', () => {
     const a = item({ id: 'a', position: { x: 0, y: 0, z: 0 } });
     const b = item({ id: 'b', position: { x: 800, y: 0, z: 0 } });
@@ -74,7 +92,7 @@ describe('cabinet frame lokal', () => {
     expect(acp).toBeDefined();
 
     for (const [index, mesh] of meshes.entries()) {
-      mesh.visible = index !== 1;
+      mesh.visible = index !== 2 || mesh === frame || mesh === acp;
       mesh.renderOrder = 10 + index;
     }
     const original = meshes.map((mesh) => ({ material: mesh.material, visible: mesh.visible, renderOrder: mesh.renderOrder }));
@@ -92,6 +110,15 @@ describe('cabinet frame lokal', () => {
     const acpMaterial = acp!.material as THREE.Material & { opacity: number; depthWrite: boolean };
     expect(acpMaterial.opacity).toBe(0.28);
     expect(acpMaterial.depthWrite).toBe(false);
+
+    const assembled = acp!.position.clone();
+    applyProductionView(built.group, 'exploded', 160);
+    expect(acp!.position.distanceTo(assembled)).toBeGreaterThan(0);
+    applyProductionView(built.group, 'exploded', 0);
+    expect(acp!.position.equals(assembled)).toBe(true);
+    applyProductionView(built.group, 'solid');
+    expect(acp!.position.equals(assembled)).toBe(true);
+    expect(acpMaterial.opacity).toBe(1);
 
     restoreProductionView(built.group);
     meshes.forEach((mesh, index) => {

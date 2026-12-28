@@ -11,7 +11,8 @@ import {
   type CabinetMaterialProvider, type ParametricCabinetInput,
 } from './parametricCabinet';
 import type { CabinetDoorType } from '../architecture/contract';
-import { concreteOpening, concretePostX, upperNicheHeight } from '../lib/concreteExisting';
+import { concreteOpening, upperNicheHeight } from '../lib/concreteExisting';
+import { addKitchenConcrete } from './concrete';
 import { genAirFryer, genMagicComTray, genMicrowave, genOven } from './appliances';
 
 export interface GenCtx { cache: MatCache; settings: ProjectSettings; items: Item[]; walls: Wall[] }
@@ -215,22 +216,9 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   if (!cfg.concrete_existing) g.add(makeToeKick(w, d, tk, m.toe));
   const bodyH = h - tk;
 
+  const concrete = addKitchenConcrete(g, item, ctx.cache);
   if (cfg.concrete_existing) {
     const opening = concreteOpening(item);
-    const concrete = ctx.cache.get('#A5A29B', { roughness: 0.86 });
-    const slabY = h - opening.slabMm;
-    if (item.type === 'sink_base') {
-      const holeW = Math.min(w - 160, 760), holeD = d - 240;
-      const edgeW = (w - holeW) / 2;
-      const front = (d - holeD) / 2 + 20, back = (d - holeD) / 2 - 20;
-      g.add(boxMin(edgeW, opening.slabMm, d, concrete, -w / 2, slabY, -d / 2));
-      g.add(boxMin(edgeW, opening.slabMm, d, concrete, holeW / 2, slabY, -d / 2));
-      g.add(boxMin(holeW, opening.slabMm, front, concrete, -holeW / 2, slabY, d / 2 - front));
-      g.add(boxMin(holeW, opening.slabMm, back, concrete, -holeW / 2, slabY, -d / 2));
-    } else g.add(boxMin(w, opening.slabMm, d, concrete, -w / 2, slabY, -d / 2));
-    for (const side of opening.postSides) {
-      if (opening.post > 0) g.add(boxMin(opening.post, opening.height, d, concrete, concretePostX(item, side, opening.post) - opening.post / 2, 0, -d / 2));
-    }
     const inset = { ...item, dims: { w: opening.width, h: opening.height, d: opening.depth } };
     const doors = cfg.doorCount ?? (item.type === 'drawer_base' ? 0 : opening.width > 500 ? 2 : 1);
     const drawers = cfg.drawerCount ?? (item.type === 'drawer_base' ? 3 : item.type === 'cooktop_base' ? 1 : 0);
@@ -256,8 +244,9 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   }
 
   // Sink
+  const applianceStart = g.children.length;
   if (item.type === 'sink_base') {
-    const bw = Math.min(w - 160, 760), bd = d - 240, bh = 190, topY = h + ct;
+    const bw = concrete?.cutout?.w ?? Math.max(1, Math.min(w - 160, 760)), bd = concrete?.cutout?.d ?? Math.max(1, d - 240), bh = 190, topY = h + ct;
     const rim = box(bw + 60, 3, bd + 60, m.steel, 0, topY + 1.5, -20); g.add(rim);
     g.add(boxMin(bw, 3, bd, m.steel, -bw / 2, topY - bh, -20 - bd / 2));
     g.add(boxMin(3, bh, bd, m.steel, -bw / 2, topY - bh, -20 - bd / 2));
@@ -300,6 +289,7 @@ export function genBase(item: Item, ctx: GenCtx): Built {
     appliance.position.y = h + ct;
     g.add(appliance);
   }
+  for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (item.led.insideBase) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, h - T - 8, d / 2 - 60, 'down');
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   return { group: g, animatables: anims };
@@ -364,6 +354,7 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     g.add(makeCarcass({ w, h: upperNicheHeight, d, body: m.body, side: m.side, top: false }));
     const appliance = cfg.upperAppliance === 'oven' ? genOven(ctx.cache, m, Math.min(w - 2 * T, 440), 290, Math.min(d - 30, 320)) : genMicrowave(ctx.cache, m, Math.min(w - 2 * T, 500), 300, Math.min(d - 30, 400));
     appliance.group.name = cfg.upperAppliance === 'oven' ? 'Oven' : 'Microwave';
+    appliance.group.userData.productionAppliance = true;
     appliance.group.position.set(0, T, d / 2 - 15);
     g.add(appliance.group);
     if (appliance.anim) anims.push(appliance.anim);

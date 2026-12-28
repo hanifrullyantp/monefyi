@@ -4,6 +4,7 @@ import { useStore } from '../../store';
 import type { FrameMaterialId, FrameViewMode } from '../../types';
 import { FRAME_MATERIALS, type FrameResult } from '../../production/frame';
 import { PROFILE_LABEL, planPartCuts, totalBuy } from '../../production/cutlist';
+import { DEFAULT_PRICES } from '../../production/prices';
 import type { ProductionPart } from '../../production/types';
 import { ROLE_LEGEND } from '../../production/frame3d';
 import { fmtRp } from '../../production/hpp';
@@ -21,7 +22,13 @@ export function FramePanel({ result, parts, compact }: { result: FrameResult; pa
   const view: FrameViewMode = p.frameView;
   const plans = useMemo(() => planPartCuts(parts), [parts]);
   const fm = FRAME_MATERIALS[p.frameMaterial];
-  const barTotal = plans.reduce((a, pl) => a + pl.buy * fm.bars[pl.profile], 0);
+  const barTotal = plans.reduce((total, plan) => {
+    const { profile } = plan;
+    const price = profile === '20x20' || profile === '25x25'
+      ? DEFAULT_PRICES.find((entry) => entry.id === `hollow${profile.slice(0, 2)}`)?.price ?? 0
+      : fm.bars[profile];
+    return total + plan.buy * price;
+  }, 0);
   const selBlock = result.blocks.find((b) => b.cabinetIds.some((id) => s.selectedIds.includes(id)));
   const set = s.setFrame;
   const focusBlock = (ids: string[]) => { s.setSelection(ids); window.setTimeout(() => sceneRef.current?.focus(ids), 30); };

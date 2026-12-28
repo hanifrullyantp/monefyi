@@ -61,8 +61,8 @@ export function makeRoomWalls(shape: KitchenShape, lens: { left: number; back: n
     walls.push({ id: 'right', name: WALL_NAMES.right, start: { x: B, z: 0 }, end: { x: B, z: R } });
   } else {
     const gap = Math.max(1200, F);
-    walls.push({ id: 'back', name: WALL_NAMES.back, start: { x: 0, z: 0 }, end: { x: B, z: 0 } });
-    walls.push({ id: 'front', name: WALL_NAMES.front, start: { x: B, z: gap }, end: { x: 0, z: gap } });
+    walls.push({ id: 'back', name: WALL_NAMES.left, start: { x: 0, z: 0 }, end: { x: B, z: 0 } });
+    walls.push({ id: 'front', name: WALL_NAMES.right, start: { x: B, z: gap }, end: { x: 0, z: gap } });
   }
   return walls;
 }
@@ -119,6 +119,7 @@ export function repackWall(items: Item[], wall: Wall, settings: ProjectSettings)
   const updated = new Map<string, Item>();
   for (const it of list) {
     const row = rowOf(it);
+    if (row === 'base' || row === 'tall') baseCursor += it.config.wallGapBeforeMm ?? 0;
     let start = 0;
     if (row === 'base') { start = baseCursor; baseCursor += it.dims.w; }
     else if (row === 'wall') { start = wallCursor; wallCursor += it.dims.w; }

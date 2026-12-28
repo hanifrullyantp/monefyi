@@ -6,6 +6,7 @@ import { type GenCtx, addLed } from './cabinets';
 import { genLazySusan } from './accessories';
 import { backsplashMaterial, countertopMaterial } from './countertop';
 import { detectCornerOrientation } from '../engine/walls';
+import { addKitchenConcrete } from './concrete';
 import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings } from '../lib/concreteExisting';
 
 /** Shape L (bidang x,z): legA sepanjang +x, legB sepanjang +z, kedalaman D; inset = pengurangan di sisi depan. */
@@ -39,11 +40,8 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
   if (orientation === 'right') c.scale.x = -1;
   g.add(c);
   if (!isWall && cfg.concrete_existing) {
-    const { slabMm, height: openingH, a, b } = concreteCornerOpenings(item);
-    const concrete = ctx.cache.get('#A5A29B', { roughness: 0.86 });
-    c.add(lPlate(lShape(legA, legB, D), slabMm, openingH, concrete));
-    if (a.post > 0) c.add(boxMin(a.post, openingH, D, concrete, a.end, 0, 0));
-    if (b.post > 0) c.add(boxMin(D, openingH, b.post, concrete, 0, 0, b.end));
+    const { height: openingH, a, b } = concreteCornerOpenings(item);
+    addKitchenConcrete(c, item, ctx.cache, legA / 2, legB / 2);
     const handle = handleSpecFrom(item.materials, m.handle);
     const doorH = openingH - 2 * GAP;
     if (doorH > 0 && a.width > 2 * GAP) {

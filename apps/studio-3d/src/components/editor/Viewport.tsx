@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
-import { Compass, Copy, DoorOpen, EyeOff, Focus, Settings2, Trash2, X } from 'lucide-react';
+import { Compass, Copy, DoorOpen, EyeOff, Focus, Trash2, X } from 'lucide-react';
 import { sceneSource, captureDoc, commitDockCommand } from '../../projectdoc/session';
 import { isMobileUxV2Enabled } from '../../lib/mobile-ux-flag';
 import { isSimpleShellActive } from '../../lib/simple-shell-flag';
@@ -11,7 +11,6 @@ import { useStore } from '../../store';
 import type { V3 } from '../../types';
 import { toast } from '../ui';
 import { countertopSwatch } from '../../lib/constants';
-import { SETTING_REGISTRY } from '../../lib/settingRegistry';
 import { computeDimLines, type DimLine } from '../../dimensions/compute';
 import { applyProductionView, buildCabinetFrameLocal, buildProductionPartGroup } from '../../production/cabinetFrameLocal';
 import {
@@ -27,6 +26,8 @@ import { FLOOR_MATERIALS, type ArchFloorMaterial, type HouseSceneV1 } from '../.
 import { cyclePick, samePickPoint } from '../../three/archPicking';
 import { moveRoomOrElement } from '../../architecture/geometry';
 import { CabinetQuickMenu } from './CabinetQuickMenu';
+import { activeScenario } from '../../production/hpp';
+import { rowOf, wallItemsSorted, wallVec } from '../../engine/walls';
 
 export const sceneRef: { current: SceneController | null } = { current: null };
 
@@ -90,6 +91,8 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
   const [tapeStartPt, setTapeStartPt] = useState<{ x: number; y: number; z: number } | null>(null);
   const [precInput, setPrecInput] = useState('');
   const [compassDeg, setCompassDeg] = useState(0);
+  const [splitRatio, setSplitRatio] = useState(0.5);
+  const splitDrag = useRef<{ startY: number; startRatio: number } | null>(null);
   const measurePts = useRef<V3[]>([]);
   const down = useRef<{ x: number; y: number; t: number; shift: boolean; boxSel: boolean; pointerType: string; gizmo: boolean; hitId: string | null } | null>(null);
   const lastMove = useRef(0);
@@ -529,23 +532,23 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
       ctl.setFrameOverlay(null);
       const inRangka = s.appMode === 'production' && s.prodTab === 'rangka' && s.items.length > 0;
       const view = s.settings.production.frameView;
-      const clean = inRangka && (view === 'frame' || view === 'exploded');
+      const clean = inRangka && view !== 'solid';
       // View "Rangka Only" / "Exploded View": sembunyikan dinding, countertop & kabinet solid → hanya rangka.
       ctl.setRoomVisible(!clean);
-      ctl.setCountertopVisible(!clean);
-      ctl.setCabinetVisible(!clean);
+      ctl.setCabinetVisible(!inRangka, inRangka && view === 'solid');
       if (!inRangka) { ctl.setSkinOpacity(null); return; }
       // Overlay produksi merender layer rangka/ACP sendiri; kabinet solid tidak
       // boleh ikut transparan karena itu mengubah depth buffer di belakang ACP.
       ctl.setSkinOpacity(null);
-      const parts = buildCabinetFrameLocal(s.items, s.settings);
+      const parts = buildCabinetFrameLocal(s.items, s.settings, undefined, { defaultMethod: activeScenario(s.settings).method })
+        .filter((part) => view !== 'solid' || !part.concrete_existing);
       const g = buildProductionPartGroup(parts, s.items);
-      applyProductionView(g.group, view === 'frame_acp' ? 'frame_acp' : 'frame_only');
+      applyProductionView(g.group, view === 'frame' ? 'frame_only' : view, s.explodeAmount);
       g.group.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         const itemId = String(object.userData.itemId ?? '');
         const item = s.items.find((candidate) => candidate.id === itemId);
-        if ((s.frameHideDoors && object.userData.partRole === 'door') || (s.frameHideBlocks && item?.visible === false)) {
+        if ((s.frameHideDoors && ['door', 'drawer'].includes(object.userData.partRole)) || (s.frameHideBlocks && item?.visible === false)) {
           object.visible = false;
           object.userData.productionForcedHidden = true;
         }
@@ -654,7 +657,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
           ctl.setPaused(false);
           refreshDims();
         }
-      } else if (s.appMode === 'production' && s.prodTab === 'rangka' && (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.frameLabelMode !== p.frameLabelMode || s.frameLabelScale !== p.frameLabelScale || s.frameHideBlocks !== p.frameHideBlocks || s.frameHideDoors !== p.frameHideDoors)) {
+      } else if (s.appMode === 'production' && s.prodTab === 'rangka' && (s.items !== p.items || s.walls !== p.walls || s.settings !== p.settings || s.selectedIds !== p.selectedIds || s.frameLabelMode !== p.frameLabelMode || s.frameLabelScale !== p.frameLabelScale || s.frameHideBlocks !== p.frameHideBlocks || s.frameHideDoors !== p.frameHideDoors || s.explodeAmount !== p.explodeAmount)) {
         syncFrame();
       }
       const archGeomChanged =
@@ -1113,6 +1116,8 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
   };
 
   const split = useStore((s) => s.viewMode === 'top' && s.topSubMode === 'split');
+  const topSubMode = useStore((s) => s.topSubMode);
+  useEffect(() => { sceneRef.current?.setSplitRatio(splitRatio); }, [splitRatio]);
   const tool = useStore((s) => s.tool);
   const froyekNotices = useStore((s) => s.froyekNotices);
   const [noticesDismissed, setNoticesDismissed] = useState(false);
@@ -1135,7 +1140,6 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
   const items = useStore((s) => s.items);
   const openCabinetIds = useStore((s) => s.openCabinetIds);
   const openItemIds = useStore((s) => s.openIds);
-  const showCabinetInfo = useStore((s) => s.showCabinetInfo);
   const canEdit = useStore((s) => s.shareMode !== 'view' && !s.froyekSession.readOnly);
   // HUD pintu: id kabinet/furnitur arsitektur atau item interior yang sedang terpilih
   const hudDoorIds = archActive && archScene
@@ -1146,6 +1150,58 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
     : hudDoorIds.every((id) => openItemIds.includes(id)));
   const toggleHudDoors = () => {
     useStore.getState().toggleOpenMode();
+  };
+
+  const dividerView = useStore((s) => s.viewMode);
+  const dividerWalls = useStore((s) => s.walls);
+  const dividerPairs = useMemo(() => {
+    if (!canEdit || archActive || (dividerView !== 'top' && dividerView !== 'front')) return [];
+    const rows = dividerView === 'top' && (topSubMode === 'base' || topSubMode === 'wall') ? [topSubMode] : ['base', 'wall'] as const;
+    return dividerWalls.flatMap((wall) => rows.flatMap((row) => {
+      const { dir } = wallVec(wall);
+      const entries = wallItemsSorted(items, wall.id).filter((item) => rowOf(item) === row);
+      return entries.slice(0, -1).flatMap((left, index) => {
+        const right = entries[index + 1];
+        const gap = (right.position.x - left.position.x) * dir.x + (right.position.z - left.position.z) * dir.z - (left.dims.w + right.dims.w) / 2;
+        if (!left.visible || !right.visible || left.locked || right.locked || Math.abs(gap) > 2) return [];
+        return [{ left, right, dir, row, id: left.id + ':' + right.id }];
+      });
+    }));
+  }, [canEdit, archActive, dividerView, topSubMode, dividerWalls, items]);
+  const dividerButtons = useRef(new Map<string, HTMLButtonElement>());
+  const dividerAxes = useRef(new Map<string, { x: number; y: number }>());
+  const dividerDrag = useRef<{ pointerId: number; x: number; y: number; axis: { x: number; y: number }; applied: number; changed?: boolean } | null>(null);
+  const [activeDivider, setActiveDivider] = useState<string | null>(null);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      const scene = sceneRef.current;
+      for (const { left, right, dir, row, id } of dividerPairs) {
+        const button = dividerButtons.current.get(id);
+        if (!button || !scene) continue;
+        const point = {
+          x: (left.position.x + right.position.x) / 2 + dir.x * (left.dims.w - right.dims.w) / 4,
+          y: left.position.y + left.dims.h / 2,
+          z: (left.position.z + right.position.z) / 2 + dir.z * (left.dims.w - right.dims.w) / 4,
+        };
+        const start = scene.projectCabinetPoint(point, row);
+        const end = scene.projectCabinetPoint({ ...point, x: point.x + 100 * dir.x, z: point.z + 100 * dir.z }, row);
+        const axis = { x: (end.x - start.x) / 100, y: (end.y - start.y) / 100 };
+        const angle = Math.atan2(axis.y, axis.x);
+        dividerAxes.current.set(id, axis);
+        button.style.visibility = Math.hypot(axis.x, axis.y) > 0.01 ? 'visible' : 'hidden';
+        button.style.transform = `translate(${start.x}px, ${start.y}px) translate(-50%, -50%) rotate(${angle}rad)`;
+        button.style.setProperty('--divider-badge-rotation', `${-angle}rad`);
+      }
+      raf = requestAnimationFrame(update);
+    };
+    if (dividerPairs.length && !walkthroughMode) update();
+    return () => cancelAnimationFrame(raf);
+  }, [dividerPairs, walkthroughMode]);
+  const endDividerDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (dividerDrag.current?.pointerId !== event.pointerId) return;
+    dividerDrag.current = null;
+    setActiveDivider(null);
   };
 
   useEffect(() => {
@@ -1203,6 +1259,44 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
   return (
     <div ref={hostRef} data-selected-arch-ids={selectedArchIds.join(',')} className={`absolute inset-0 overflow-hidden tool-${tool}`} style={{ background: 'var(--bg-canvas)', touchAction: 'none' }}>
       <canvas ref={canvasRef} className="block w-full h-full outline-none" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => { down.current = null; setBox(null); }} onDoubleClick={onDoubleClick} onContextMenu={onContextMenu} />
+
+      {!walkthroughMode && !archActive && (useStore.getState().viewMode === 'top' || useStore.getState().viewMode === 'front') && (
+        <div className="absolute top-3 left-3 z-20 flex items-center gap-1 rounded-xl p-1 shadow-md" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)' }} role="group" aria-label="Pilih baris kabinet">
+          {useStore.getState().viewMode === 'top' && ([['base', 'Bawah'], ['wall', 'Atas'], ['all', 'Semua'], ['split', 'Split']] as const).map(([mode, label]) => (
+            <button key={mode} type="button" data-testid={`row-selector-${mode}`} className={`btn btn-sm ${topSubMode === mode ? 'btn-primary' : 'btn-ghost'}`} onClick={() => useStore.getState().setTopSubMode(mode)}>{label}</button>
+          ))}
+          {useStore.getState().viewMode === 'front' && <span className="px-2 text-[11px] font-semibold">Tampak depan · bawah</span>}
+        </div>
+      )}
+
+      {!walkthroughMode && dividerPairs.map(({ left, right, id }) => (
+        <button key={id} type="button"
+          ref={(node) => { if (node) dividerButtons.current.set(id, node); else dividerButtons.current.delete(id); }}
+          aria-label={`Geser pembatas ${left.name} dan ${right.name}`} data-testid="shared-divider"
+          className="absolute left-0 top-0 z-20 rounded-full shadow-sm"
+          style={{ width: 10, height: 48, visibility: 'hidden', background: 'var(--brand-primary)', border: '2px solid var(--bg-panel)', cursor: 'move', touchAction: 'none' }}
+          onPointerDown={(event) => {
+            const axis = dividerAxes.current.get(id);
+            if (!axis || dividerDrag.current || event.button !== 0) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dividerDrag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, axis, applied: 0 };
+            setActiveDivider(id);
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const drag = dividerDrag.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            const { x, y } = drag.axis;
+            const projected = ((event.clientX - drag.x) * x + (event.clientY - drag.y) * y) / (x * x + y * y);
+            const applied = useStore.getState().resizeSharedDivider(left.id, right.id, Math.round(projected) - drag.applied, !drag.changed);
+            drag.applied += applied;
+            if (applied) drag.changed = true;
+          }}
+          onPointerUp={endDividerDrag} onPointerCancel={endDividerDrag} onLostPointerCapture={endDividerDrag}>
+          {activeDivider === id && <span data-testid="shared-divider-size" className="pointer-events-none absolute bottom-full left-1/2 whitespace-nowrap rounded bg-black px-2 py-1 text-xs text-white" style={{ transform: 'translateX(-50%) rotate(var(--divider-badge-rotation))' }}>{left.dims.w} / {right.dims.w} mm</span>}
+        </button>
+      ))}
 
       {/* Banner transparansi batas JSON: alternatif geometris yang diterapkan mesin */}
       {froyekNotices.length > 0 && !noticesDismissed && (
@@ -1317,7 +1411,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
           <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan kabinet" onClick={() => useStore.getState().setArchSelection([])}><X size={13} /></button>
         </div>
       )}
-      {!walkthroughMode && hudDoorIds.length > 0 && !selectedArchFurniture && (!showCabinetInfo || selectedIds.length !== 1 || archActive) && (
+      {!walkthroughMode && archActive && hudDoorIds.length > 0 && !selectedArchFurniture && (
         <div
           data-testid="contextual-selection-pill"
           className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md"
@@ -1343,19 +1437,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
           <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan orang" onClick={() => useStore.getState().selectPerson(null)}><X size={13} /></button>
         </div>
       )}
-      {!walkthroughMode && !archActive && showCabinetInfo && selectedIds.length === 1 && (() => {
-        const item = items.find((entry) => entry.id === selectedIds[0]);
-        if (!item) return null;
-        return <div className="absolute left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-2xl shadow-xl text-[11px] backdrop-blur-md" style={{ top: noticesVisible ? 172 : 12, background: 'var(--bg-panel)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} data-testid="cabinet-selection-popup">
-          <div className="min-w-0"><div className="font-extrabold truncate">{item.name}</div><div className="mono text-[10px]" style={{ color: 'var(--text-secondary)' }}>P {Math.round(item.dims.w)} × L {Math.round(item.dims.d)} × T {Math.round(item.dims.h)} mm</div></div>
-          {hudDoorIds.length > 0 && <button type="button" className="btn btn-sm btn-secondary" data-testid="hud-toggle-cabinet-door" onClick={toggleHudDoors}><DoorOpen size={13} /> {hudAllOpen ? 'Tutup Pintu' : 'Buka Pintu'}</button>}
-          {canEdit && <button type="button" className="btn btn-sm btn-secondary" style={{ height: 28 }} onClick={() => {
-            if (window.innerWidth < 768) useStore.getState().ui({ showProps: true, mobileSheet: 'props' });
-            else window.dispatchEvent(new CustomEvent('studio:open-setting', { detail: SETTING_REGISTRY.find((setting) => setting.id === 'object-dimensions') }));
-          }}><Settings2 size={13} /> Pengaturan</button>}
-          <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan kabinet" onClick={() => useStore.getState().clearSelection()}><X size={13} /></button>
-        </div>;
-      })()}
+
 
       {/* Contextual Selection Pill — ruang terpilih: Ukuran Nyata & Ganti Material 1-Klik */}
       {archActive && !walkthroughMode && selectedArchRoom && archScene && (
@@ -1531,17 +1613,29 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
         </form>
       )}
       {webglError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-[14px]" style={{ background: 'var(--bg-main)', color: 'var(--text-secondary)' }}>Tampilan 3D tidak dapat dimulai di browser ini. Muat ulang halaman, atau buka di Chrome / Safari versi baru.</div>}
-      {split && (<><span className="view-split-label" style={{ top: 12 }}>Wall Plan (kabinet atas)</span><span className="view-split-label" style={{ top: 'calc(50% + 8px)' }}>Base Plan (kabinet bawah)</span><div className="absolute left-0 right-0 pointer-events-none" style={{ top: '50%', height: 2, background: 'var(--brand-primary)', opacity: 0.6 }} /></>)}
+       {split && (<>
+         <span className="view-split-label" style={{ top: 12 }}>Wall Plan (kabinet atas)</span>
+         <span className="view-split-label" style={{ top: `calc(${(1 - splitRatio) * 100}% + 8px)` }}>Base Plan (kabinet bawah)</span>
+         <div
+           role="separator"
+           aria-label="Geser pembatas Wall Plan dan Base Plan"
+           data-testid="coupled-divider"
+           className="absolute left-0 right-0 z-30 cursor-row-resize"
+           style={{ top: `${(1 - splitRatio) * 100}%`, height: 12, transform: 'translateY(-50%)', background: 'transparent' }}
+           onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); splitDrag.current = { startY: event.clientY, startRatio: splitRatio }; }}
+           onPointerMove={(event) => { const drag = splitDrag.current; const host = hostRef.current; if (!drag || !host) return; const dy = event.clientY - drag.startY; const next = Math.max(0.25, Math.min(0.75, drag.startRatio - dy / host.clientHeight)); setSplitRatio(next); }}
+           onPointerUp={(event) => { splitDrag.current = null; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+           onPointerCancel={() => { splitDrag.current = null; }}
+         ><div className="absolute inset-x-0 top-1/2 h-0.5" style={{ background: 'var(--brand-primary)', opacity: 0.75 }} /></div>
+       </>)}
       {box && <div className="fixed pointer-events-none border-2 rounded" style={{ left: Math.min(box.x1, box.x2), top: Math.min(box.y1, box.y2), width: Math.abs(box.x2 - box.x1), height: Math.abs(box.y2 - box.y1), borderColor: 'var(--brand-primary)', background: 'rgba(27,157,107,0.12)', zIndex: 50 }} />}
       {dimLines.map((line) => {
         const selected = Boolean(line.itemId && selectedIdsForDims.includes(line.itemId));
         return <div key={line.id} ref={(element) => { if (element) dimBadgeRefs.current.set(line.id, element); else dimBadgeRefs.current.delete(line.id); }} className="pointer-events-none absolute left-0 top-0 z-20 rounded border px-1.5 py-0.5 text-[13px] font-bold tabular-nums" style={{ display: 'none', color: selected ? '#fff' : '#111', background: selected ? '#0F6B46' : '#fff', borderColor: selected ? '#0F6B46' : line.warn ? '#ef4444' : '#111', whiteSpace: 'nowrap' }}>{line.label}</div>;
       })}
-      {ctxMenu && (
-        <>
-          <div className="fixed inset-0 z-[600]" aria-hidden="true" onPointerDown={() => setCtxMenu(null)} />
-          <CabinetQuickMenu id={ctxMenu.id} point={{ x: ctxMenu.x, y: ctxMenu.y }} onClose={() => setCtxMenu(null)} toolbarRef={toolbarDockRef} />
-        </>
+      {!walkthroughMode && !archActive && selectedIds.length > 0 && (
+        <CabinetQuickMenu id={selectedIds[0]} selectedIds={selectedIds} point={ctxMenu?.id === selectedIds[0] ? ctxMenu : undefined}
+          onClose={() => { setCtxMenu(null); useStore.getState().clearSelection(); }} toolbarRef={toolbarDockRef} />
       )}
     </div>
   );

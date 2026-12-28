@@ -143,6 +143,7 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
   g.add(boxMin(w - 2 * T, T, d, m.body, -w / 2 + T, effH - T, -d / 2));
   g.add(boxMin(w - 2 * T, effH, 5, m.body, -w / 2 + T, 0, -d / 2));
   // Body kulkas
+  const applianceStart = g.children.length;
   const silver = ctx.cache.get('#C8CCD0', { roughness: 0.35, metalness: 0.6 });
   const dark = ctx.cache.get('#8E9399', { roughness: 0.4, metalness: 0.5 });
   const zBack = -d / 2 + 20, zFront = zBack + fD;
@@ -175,6 +176,7 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
     D.pivot.add(box(fW - 4, 6, doorT + 2, dark, -fW / 2, doorH * 0.74, 0)); // garis freezer
   }
   g.add(box(fW * 0.3, 20, 6, m.black, 0, fH - 30, zFront + 3)); // vent atas
+  for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   // Filler cabinet di atas kulkas → tinggi global dikurangi cornice
   const fillerY = fH + 40, fillerH = effH - fillerY;
   if (fillerH > 60) {
@@ -240,6 +242,7 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
 
   const nicheLed = (y: number) => { if (item.led.insideUpper) addLed(g, ctx.cache, item, nicheW - 20, 0, y - 8, zFront - 50, 'down'); };
   // Slot 1 (bawah, sejajar countertop) — dispenser dari lantai
+  const applianceStart = g.children.length;
   const s1Floor = s1y + T;
   if (slot1 === 'magiccom') {
     const t = genMagicComTray(ctx.cache, m, nicheW, nicheD); t.group.position.set(0, s1Floor, zFront); rebaseAnims([t.anim], t.group); g.add(t.group); anims.push(t.anim);
@@ -255,6 +258,7 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
   if (slot2 === 'oven') { const o = genOven(ctx.cache, m); o.group.position.set(0, s2Floor + 15, zFront); g.add(o.group); }
   else if (slot2 === 'microwave') { const mw = genMicrowave(ctx.cache, m); mw.group.position.set(0, s2Floor + 10, zFront); g.add(mw.group); anims.push(mw.anim); }
   else if (slot2 === 'coffee') { const cf = genCoffeeMachine(ctx.cache, m, nicheW, s2h - T); cf.position.set(0, s2Floor + 10, zFront); g.add(cf); }
+  for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (slot2 !== 'door') nicheLed(s2y + s2h);
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   addCornice(g, item, ctx, m, w, h, d);
@@ -288,6 +292,7 @@ export function genHood(item: Item, ctx: GenCtx): Built {
     if (lampOn) { const pl = new THREE.PointLight(0xFFE8B0, 3 * (item.led.intensity / 100), 1.8, 2); pl.position.set(lx, -30, lz); pl.userData.isLed = true; pl.userData.baseIntensity = pl.intensity; g.add(pl); }
   }
   // Filler penuh: dari atas canopy sampai puncak wall cabinet (dikurangi cornice)
+  for (const appliance of g.children) appliance.userData.productionAppliance = true;
   const fillerY = canopyH, fillerH = effH - canopyH;
   if (fillerH > 40) {
     g.add(makeCarcass({ w, h: fillerH, d, body: m.body, side: m.side, y: fillerY }));

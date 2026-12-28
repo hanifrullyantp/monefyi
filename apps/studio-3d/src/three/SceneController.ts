@@ -106,6 +106,7 @@ export class SceneController {
   private builtStructural: StructuralGroupBuild | null = null;
   private structuralGroup: THREE.Group | null = null;
   private productionLayers = { foundation: false, concrete: false, rebar: false, trusses: false, xray: false, mep: false };
+  private splitRatio = 0.5;
   private builtMep: MepBuild | null = null;
   private mepGroup: THREE.Group | null = null;
   private mepScene: HouseSceneV1 | null = null;
@@ -153,6 +154,7 @@ export class SceneController {
   private exposureVal = 0.92;
   private hiddenPersonIds: string[] = [];
   private cabinetsHidden = false;
+  private keepFixturesInProduction = false;
   private envRT: THREE.WebGLRenderTarget | null = null;
   private archBaseKey = '';
   environmentReady = false;
@@ -442,13 +444,16 @@ export class SceneController {
       }
       const size = this.renderer.getSize(new THREE.Vector2());
       if (this.viewMode === 'top' && this.topSub === 'split' && !this.archActive) {
-        const w = size.x, h = size.y;
-        this.renderer.setScissorTest(true);
-        this.setOrthoAspect(w / (h / 2));
-        this.applyRowVisibility('wall');
-        this.renderer.setViewport(0, h / 2, w, h / 2); this.renderer.setScissor(0, h / 2, w, h / 2); this.renderer.render(this.scene, this.camO);
-        this.applyRowVisibility('base');
-        this.renderer.setViewport(0, 0, w, h / 2); this.renderer.setScissor(0, 0, w, h / 2); this.renderer.render(this.scene, this.camO);
+         const w = size.x, h = size.y;
+         const upperH = Math.round(h * (1 - this.splitRatio));
+         const lowerH = h - upperH;
+         this.renderer.setScissorTest(true);
+         this.setOrthoAspect(w / Math.max(1, upperH));
+         this.applyRowVisibility('wall');
+         this.renderer.setViewport(0, lowerH, w, upperH); this.renderer.setScissor(0, lowerH, w, upperH); this.renderer.render(this.scene, this.camO);
+         this.setOrthoAspect(w / Math.max(1, lowerH));
+         this.applyRowVisibility('base');
+         this.renderer.setViewport(0, 0, w, lowerH); this.renderer.setScissor(0, 0, w, lowerH); this.renderer.render(this.scene, this.camO);
         this.renderer.setScissorTest(false); this.renderer.setViewport(0, 0, w, h);
         this.setOrthoAspect(w / h);
       } else {
@@ -912,24 +917,29 @@ export class SceneController {
 
   // ─── Visibilitas 2D (base/wall separation) ───
   private applyRowVisibility(mode: RowKind | 'all') {
-    if (this.cabinetsHidden) {
-      for (const e of this.built.values()) e.group.visible = false;
-      this.ctGroup.visible = false;
-      return;
-    }
     for (const e of this.built.values()) {
       const row = rowOf(e.item);
-      let vis = e.item.visible;
+      const fixturesOnly = this.cabinetsHidden && this.keepFixturesInProduction && !e.item.config.concrete_existing;
+      const hasFixtures = e.group.children.some((child) => child.userData.productionAppliance === true);
+      let vis = e.item.visible && (!this.cabinetsHidden || (this.keepFixturesInProduction && (!!e.item.config.concrete_existing || hasFixtures)));
+      for (const child of e.group.children) {
+        if (fixturesOnly && hasFixtures && child.userData.productionAppliance !== true) {
+          child.userData.visibleBeforeProduction ??= child.visible;
+          child.visible = false;
+        } else if (child.userData.visibleBeforeProduction !== undefined) {
+          child.visible = child.userData.visibleBeforeProduction;
+          delete child.userData.visibleBeforeProduction;
+        }
+      }
       if (mode === 'base' && row === 'wall') vis = false;
       if (mode === 'wall' && row === 'base') vis = false;
       e.group.visible = vis;
     }
-    this.ctGroup.visible = mode !== 'wall';
+    this.ctGroup.visible = mode !== 'wall' && (!this.cabinetsHidden || this.keepFixturesInProduction);
   }
   private applyViewVisibility() {
     if (this.cabinetsHidden) {
-      for (const e of this.built.values()) e.group.visible = false;
-      this.ctGroup.visible = false;
+      this.applyRowVisibility(this.viewMode === 'top' && this.topSub !== 'split' ? this.topSub : 'all');
       return;
     }
     const top2d = this.viewMode === 'top';
@@ -1398,6 +1408,7 @@ export class SceneController {
     return Math.round(this.camO.zoom * 100);
   }
   setAutoRotate(on: boolean) { this.controls.autoRotate = on; }
+  setSplitRatio(ratio: number) { this.splitRatio = THREE.MathUtils.clamp(ratio, 0.25, 0.75); this.invalidate(2); }
 
   // ─── Raycast ───
   private ndc(clientX: number, clientY: number) {
@@ -1470,6 +1481,16 @@ export class SceneController {
     if (this.raycaster.ray.intersectPlane(this.floorPlane, p)) return { x: p.x / S, y: 0, z: p.z / S };
     return null;
   }
+  projectCabinetPoint(point: V3, row: 'base' | 'wall') {
+    const { clientWidth: width, clientHeight: height } = this.renderer.domElement;
+    const ndc = new THREE.Vector3(point.x, point.y, point.z).multiplyScalar(S).project(this.camera);
+    const split = this.viewMode === 'top' && this.topSub === 'split' && !this.archActive;
+    const upper = split ? Math.round(height * (1 - this.splitRatio)) : 0;
+    const size = split && row === 'wall' ? upper : height - upper;
+    const top = split && row === 'base' ? upper : 0;
+    return { x: width / 2 + ndc.x * width / 2 * size / Math.max(1, height), y: top + (1 - ndc.y) * size / 2 };
+  }
+
   itemScreenRect(id: string): { x1: number; y1: number; x2: number; y2: number } | null {
     const e = this.built.get(id);
     if (!e || !e.group.visible) return null;
@@ -1666,6 +1687,7 @@ export class SceneController {
     }
     this.frameGroup = group;
     if (group) this.root.add(group);
+    this.invalidate(2);
   }
   /** Adegan kernel V2 (FroyekSceneV2) di root viewport utama; group berskala 1000 agar satuan meter pas dengan root mm. */
   setKernelScene(group: THREE.Group | null) {
@@ -1718,16 +1740,11 @@ export class SceneController {
   renderOnce() { this.renderer.render(this.scene, this.camera); }
   private roomVisible = true;
   setRoomVisible(v: boolean) { this.roomVisible = v; if (this.roomGroup) this.roomGroup.visible = v; }
-  setCountertopVisible(v: boolean) { this.ctGroup.visible = v && !this.cabinetsHidden; }
-  setCabinetVisible(v: boolean) {
+  setCabinetVisible(v: boolean, keepFixturesInProduction = false) {
     this.cabinetsHidden = !v;
-    if (v) {
-      this.applyViewVisibility();
-    } else {
-      for (const e of this.built.values()) e.group.visible = false;
-      this.ctGroup.visible = false;
-    }
-    this.peopleGroup.visible = v && this.showPeople && !this.cabinetsHidden && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    this.keepFixturesInProduction = keepFixturesInProduction;
+    this.applyViewVisibility();
+    this.peopleGroup.visible = v && this.showPeople && (this.viewMode === 'perspective' || this.viewMode === 'iso');
   }
   setManualCamera(pos: THREE.Vector3, quat: THREE.Quaternion, fovDeg: number) {
     this.manualCamera = true; this.camera = this.camP;

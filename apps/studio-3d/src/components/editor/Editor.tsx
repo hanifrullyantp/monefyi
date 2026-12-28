@@ -422,15 +422,14 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
   return (
     <div className={`flex flex-col h-full min-h-0 theme-transition${mobileV2 ? ' mv2' : ''}`} style={{ background: 'var(--bg-main)', color: 'var(--text-primary)', paddingBottom: isMobile && !mobileV2 && s.appMode === 'design' ? 64 : 0, maxWidth: '100%', minHeight: isMobile ? '100dvh' : undefined, overflowX: 'hidden' }}>
       {mobileV2 ? <MobileV2TopBar /> : isMobile && <MobileTopbar />}
-      <div ref={toolbarDockRef} data-testid="quick-menu-toolbar-slot" className="relative shrink-0">
       <TopToolbar
         onBackToLanding={onBackToLanding}
         headless={isMobile}
+        quickMenuDockRef={toolbarDockRef}
         layersOpen={activeRail === 'structure'}
         onToggleLayers={() => setActiveRail((current) => current === 'structure' ? null : 'structure')}
         onOpenTransform={() => setActiveRail('transform')}
       />
-      </div>
       {s.shareMode && <ShareBanner mode={s.shareMode} />}
       {!inProd && !mobileV2 && !shell && s.designDomain === 'interior' && <ContextBar />}
       <div className={`flex-1 flex min-h-0 relative${mobileV2 ? ' mv2-stage' : ''}`}>

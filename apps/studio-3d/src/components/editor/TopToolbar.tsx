@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { Box, Check, ChevronDown, ClipboardPaste, Copy, DoorOpen, Download, Eye, FileCode2, FilePlus2, FolderOpen, HelpCircle, Image as ImageIcon, Keyboard, Layers, Lightbulb, LightbulbOff, Link2, LogOut, Maximize, Moon, Redo2, Save, Scissors, Search, Settings, Share2, Sparkles, SquareCheckBig, Sun, Trash2, Undo2, Upload, User, UsersRound, Wand2, BookOpen, Info, Ruler, Smartphone, Glasses, Camera, Factory, Hammer } from 'lucide-react';
 import { canRedo, canUndo } from '../../projectdoc/session';
 import { useStore } from '../../store';
@@ -40,9 +40,10 @@ function MI({ icon, label, kbd, onClick, danger, disabled }: { icon?: ReactNode;
 
 export { fileActions } from './file-actions';
 
-export function TopToolbar({ onBackToLanding, headless, layersOpen, onToggleLayers, onOpenTransform }: {
+export function TopToolbar({ onBackToLanding, headless, layersOpen, onToggleLayers, onOpenTransform, quickMenuDockRef }: {
   onBackToLanding: () => void;
   headless?: boolean;
+  quickMenuDockRef?: RefObject<HTMLDivElement | null>;
   layersOpen: boolean;
   onToggleLayers: () => void;
   onOpenTransform: () => void;
@@ -279,6 +280,7 @@ export function TopToolbar({ onBackToLanding, headless, layersOpen, onToggleLaye
         </div>
       </div>
     </header>}
+      <div ref={quickMenuDockRef} data-testid="quick-menu-toolbar-slot" className="relative z-[61] flex justify-center shrink-0" />
       {s.showSearch && <SearchPalette onClose={() => s.ui({ showSearch: false })} />}
       {shareOpen && <ShareDialog isArch={isArch} onClose={() => setShareOpen(false)} onTeam={() => { setShareOpen(false); setTeamOpen(true); }} />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} />}

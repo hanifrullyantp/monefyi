@@ -11,6 +11,7 @@ import type { SettingCategoryId } from '../../lib/settingRegistry';
 import { wallHeightOf } from '../../lib/cabinetLayout';
 import { KERF } from '../../production/cutlist';
 import { MaterialPanel } from './MaterialPanel';
+import { DEFAULT_CONCRETE_CAST } from '../../production/kitchenConcrete';
 import { concreteConfig, DEFAULT_CONCRETE_EXISTING } from '../../lib/concreteExisting';
 
 const BASE_TYPES = new Set(['base', 'sink_base', 'cooktop_base', 'drawer_base']);
@@ -338,9 +339,15 @@ function ConcreteCabinetSettings({ item }: { item: Item }) {
   const patchItem = useStore((s) => s.patchItem);
   const config = concreteConfig(item);
   const enabled = item.config.concrete_existing !== undefined;
-  return <Section title="Dapur Beton Eksisting">
+  return <Section title="Konstruksi Meja Beton">
     <Toggle label="Gunakan struktur beton pada kabinet ini" checked={enabled} onChange={(value) => patchItem(item.id, { config: { concrete_existing: value ? DEFAULT_CONCRETE_EXISTING : undefined } })} />
     {enabled && <>
+      <Toggle label="Pengecoran baru (masuk HPP)" checked={!!config.cast} onChange={(value) => patchItem(item.id, { config: { concrete_existing: { ...config, cast: value ? DEFAULT_CONCRETE_CAST : undefined } } })} />
+      {config.cast && <>
+        <Field label="Diameter tulangan" inline><Num value={config.cast.rebarDiameterMm} min={6} max={25} unit="mm" ids={[item.id]} patch={(rebarDiameterMm) => ({ config: { concrete_existing: { ...config, cast: { ...config.cast!, rebarDiameterMm } } } })} /></Field>
+        <Field label="Jarak tulangan" inline><Num value={config.cast.rebarSpacingMm} min={50} max={400} unit="mm" ids={[item.id]} patch={(rebarSpacingMm) => ({ config: { concrete_existing: { ...config, cast: { ...config.cast!, rebarSpacingMm } } } })} /></Field>
+        <Toggle label="Tampilkan tulangan" checked={config.cast.showRebar} onChange={(showRebar) => patchItem(item.id, { config: { concrete_existing: { ...config, cast: { ...config.cast!, showRebar } } } })} />
+      </>}
       <Field label="Tebal slab" inline><Num value={config.slabMm} min={150} max={200} unit="mm" ids={[item.id]} patch={(slabMm) => ({ config: { concrete_existing: { ...config, slabMm } } })} /></Field>
       {config.postSides.length > 0 && <Field label="Tebal sekat" inline><Num value={config.postMm} min={50} max={250} unit="mm" ids={[item.id]} patch={(postMm) => ({ config: { concrete_existing: { ...config, postMm } } })} /></Field>}
       {(['left', 'right'] as const).map((side) => <Toggle key={side} label={side === 'left' ? 'Sekat kiri' : 'Sekat kanan'} checked={config.postSides.includes(side)} onChange={(value) => patchItem(item.id, { config: { concrete_existing: { ...config, postSides: value ? [...config.postSides, side] : config.postSides.filter((entry) => entry !== side) } } })} />)}

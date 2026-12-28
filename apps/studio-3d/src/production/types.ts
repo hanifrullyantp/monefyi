@@ -15,15 +15,16 @@ export interface Panel {
   hplFaces: number; edges: Edges; box?: PanelBox;
 }
 
-export type Profile = '40x40' | '20x20';
+export type Profile = '40x40' | '20x20' | '25x25';
 export interface Segment { id: string; itemId: string; itemTag: string; profile: Profile; a: V3; b: V3; length: number; virtual?: boolean }
 export type ProductionPartKind = 'panel' | 'bar';
 export type ProductionPartMaterial = PanelMaterial | 'hollow_acp' | 'multiplek18';
+export type AcpLayer = 'acp_outer' | 'hollow_core' | 'acp_inner';
 export interface ProductionTransform { position: V3; rotationY: number }
 export interface ProductionPart {
   id: string; code: string; unitId: string; itemTag: string; kind: ProductionPartKind;
   material: ProductionPartMaterial; cut: { w: number; h: number; d: number };
-  box: PanelBox; transform: ProductionTransform; role?: string; concrete_existing?: boolean;
+  box: PanelBox; transform: ProductionTransform; role?: string; layer?: AcpLayer; sandwichId?: string; concrete_existing?: boolean;
 }
 
 export interface Placement { panelId: string; code: string; itemTag: string; x: number; y: number; w: number; h: number; rotated: boolean }

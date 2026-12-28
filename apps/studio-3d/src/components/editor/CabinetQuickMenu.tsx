@@ -3,13 +3,14 @@ import { createPortal } from 'react-dom';
 import { Copy, DoorOpen, Grip, Palette, Ruler, Settings2, Trash2, X } from 'lucide-react';
 import { useStore } from '../../store';
 import type { ItemPatch } from '../../store';
-import { resizeEdge } from '../../engine/walls';
+import { resizeEdge, rowOf } from '../../engine/walls';
+import { sceneRef } from './Viewport';
 import { ColorPicker, Field, Select } from '../ui';
 import { HANDLE_TYPES } from '../../lib/constants';
 import type { HandleType, Item } from '../../types';
 
 type QuickMenuPref = { mode: 'float' | 'docked'; x: number; y: number };
-type Group = 'color' | 'edit' | 'size' | 'type';
+type Group = 'color' | 'edit' | 'size' | 'type' | 'selection';
 const PREF_KEY = 'intero_quickMenu';
 const defaultPref: QuickMenuPref = { mode: 'float', x: 24, y: 96 };
 
@@ -25,15 +26,15 @@ function readPref(): QuickMenuPref {
   return defaultPref;
 }
 
-export function CabinetQuickMenu({ id, point, onClose, toolbarRef }: {
-  id: string; point: { x: number; y: number }; onClose: () => void; toolbarRef: React.RefObject<HTMLElement | null>;
+export function CabinetQuickMenu({ id, selectedIds, point, onClose, toolbarRef }: {
+  id: string; selectedIds: string[]; point?: { x: number; y: number }; onClose: () => void; toolbarRef: React.RefObject<HTMLElement | null>;
 }) {
   const item = useStore((state) => state.items.find((entry) => entry.id === id));
   const [pref, setPref] = useState(() => {
     const saved = readPref();
-    return saved.mode === 'docked' ? saved : clampPosition({ ...saved, x: point.x + 12, y: point.y + 12 });
+    return saved.mode === 'docked' || !point ? saved : clampPosition({ ...saved, x: point.x + 12, y: point.y + 12 });
   });
-  const [group, setGroup] = useState<Group>('color');
+  const [group, setGroup] = useState<Group>('selection');
   const width = 320;
   const headerRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
@@ -136,21 +137,45 @@ export function CabinetQuickMenu({ id, point, onClose, toolbarRef }: {
       if (!current) return;
       const nextPref = clampPosition({ mode: 'float', x: current.left + next.clientX - current.x, y: current.top + next.clientY - current.y });
       const toolbar = toolbarRef.current?.getBoundingClientRect();
-      const dock = toolbar && Math.hypot(next.clientX - (toolbar.left + toolbar.width / 2), next.clientY - (toolbar.bottom)) <= 48;
+      const dock = toolbar && next.clientX >= toolbar.left && next.clientX <= toolbar.right && Math.abs(next.clientY - toolbar.top) <= 36;
       setPref({ ...nextPref, mode: dock ? 'docked' : 'float' });
     };
-    const up = () => { drag.current = null; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    const up = () => {
+      drag.current = null;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
-  const menu = <section role="dialog" aria-label={`Menu cepat ${item.name}`} className="rounded-xl shadow-2xl overflow-hidden" style={{ position: docked ? 'relative' : 'fixed', left: docked ? undefined : pref.x, top: docked ? undefined : pref.y, width, maxHeight: 'min(70vh, 560px)', zIndex: 620, background: 'var(--bg-panel)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
-    <div ref={headerRef} onPointerDown={beginMove} className="flex items-center gap-2 px-3 py-2 cursor-grab" style={{ borderBottom: '1px solid var(--border)', touchAction: 'none' }}><Grip size={15} /><strong className="flex-1 truncate text-[12px]">{item.name}</strong><button type="button" className="icon-btn" aria-label="Tutup menu kabinet" onClick={close}><X size={14} /></button></div>
-    <div role="tablist" aria-label="Grup menu kabinet" className="grid grid-cols-4 gap-1 p-2" style={{ borderBottom: '1px solid var(--border)' }}>
-      {([{ id: 'color', label: 'Warna', icon: Palette }, { id: 'edit', label: 'Edit', icon: Settings2 }, { id: 'size', label: 'Ukuran', icon: Ruler }, { id: 'type', label: 'Jenis', icon: Copy }] as const).map(({ id: key, label, icon: Icon }) => <button key={key} type="button" role="tab" aria-selected={group === key} className="btn btn-secondary btn-sm" onClick={() => setGroup(key)}><Icon size={13} />{label}</button>)}
+  const menu = <section data-testid="cabinet-quick-menu" role="dialog" aria-label={`Menu cepat ${item.name}`} className="rounded-xl shadow-2xl overflow-hidden" style={{ position: docked ? 'relative' : 'fixed', left: docked ? undefined : pref.x, top: docked ? undefined : pref.y, width, maxWidth: 'calc(100vw - 16px)', maxHeight: 'min(70vh, 560px)', zIndex: 620, background: 'var(--bg-panel)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+    <div ref={headerRef} onPointerDown={beginMove} className="flex items-center gap-2 px-3 py-2 cursor-grab" style={{ borderBottom: '1px solid var(--border)', touchAction: 'none' }}><Grip size={15} /><strong className="flex-1 truncate text-[12px]">{selectedIds.length > 1 ? `${selectedIds.length} kabinet terpilih` : item.name}</strong><button type="button" className="icon-btn" aria-label="Tutup menu kabinet" onClick={close}><X size={14} /></button></div>
+    <div role="tablist" aria-label="Grup menu kabinet" className="grid grid-cols-5 gap-1 p-2" style={{ borderBottom: '1px solid var(--border)' }}>
+      {([{ id: 'selection', label: 'Pilihan', icon: Grip }, { id: 'color', label: 'Warna', icon: Palette }, { id: 'edit', label: 'Edit', icon: Settings2 }, { id: 'size', label: 'Ukuran', icon: Ruler }, { id: 'type', label: 'Jenis', icon: Copy }] as const).map(({ id: key, label, icon: Icon }) => <button key={key} type="button" role="tab" aria-selected={group === key} className="btn btn-secondary btn-sm" onClick={() => setGroup(key)}><Icon size={13} />{label}</button>)}
     </div>
     <div className="p-3 flex flex-col gap-2 overflow-y-auto" style={{ maxHeight: 390 }}>
+      {group === 'selection' && <>
+        <div className="mono text-xs">{item.dims.w} × {item.dims.d} × {item.dims.h} mm</div>
+        <div className="flex flex-wrap gap-1">
+          <button type="button" className="btn btn-sm btn-secondary" disabled={!item.wallId} onClick={() => {
+            const state = useStore.getState();
+            state.setSelection(state.items.filter((entry) => entry.wallId === item.wallId && rowOf(entry) === rowOf(item)).map((entry) => entry.id));
+          }}>Pilih baris</button>
+          <button type="button" className="btn btn-sm btn-secondary" disabled={!item.wallId} onClick={() => {
+            const state = useStore.getState();
+            state.setSelection(state.items.filter((entry) => entry.wallId === item.wallId).map((entry) => entry.id));
+          }}>Pilih dinding</button>
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => sceneRef.current?.focus(selectedIds)}>Fokus</button>
+          <button type="button" className="btn btn-sm btn-secondary" data-testid="hud-toggle-cabinet-door" onClick={() => useStore.getState().toggleOpenMode()}><DoorOpen size={13} /> Pintu</button>
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => setPref({ ...pref, mode: docked ? 'float' : 'docked' })}>{docked ? 'Lepas dari toolbar' : 'Pasang ke toolbar'}</button>
+          <button type="button" className="btn btn-sm btn-secondary" disabled={readOnly} onClick={() => useStore.getState().patchItems(selectedIds, { visible: !item.visible })}>{item.visible ? 'Sembunyikan' : 'Tampilkan'}</button>
+          <button type="button" className="btn btn-sm btn-secondary" disabled={readOnly} onClick={() => useStore.getState().patchItems(selectedIds, { locked: !item.locked })}>{item.locked ? 'Buka kunci' : 'Kunci'}</button>
+        </div>
+      </>}
        {group === 'color' && <><fieldset disabled={readOnly || item.locked} className="contents"><ColorPicker label="Warna luar" value={item.materials.doorColor} onChange={(value, commit) => { if (commit) apply({ materials: { ...item.materials, doorColor: value } }); }} /><ColorPicker label="Warna dalam" value={item.materials.bodyColor} onChange={(value, commit) => { if (commit) apply({ materials: { ...item.materials, bodyColor: value, bodyFollowsDoor: false } }); }} /><Field label="Material pintu" inline><Select value={item.materials.doorMaterial} onChange={(value) => apply({ materials: { ...item.materials, doorMaterial: value as Item['materials']['doorMaterial'] } })} options={(['HPL', 'Duco', 'PVC', 'ACP', 'Solid Wood', 'Glass'] as const).map((value) => ({ value, label: value }))} /></Field></fieldset></>}
-      {group === 'edit' && <><button type="button" className="menu-item" onClick={() => { useStore.getState().toggleItemDoor(id); onClose(); }}><DoorOpen size={15} />Buka / tutup pintu ini</button><button type="button" className="menu-item" onClick={() => { useStore.getState().duplicateItems([id]); onClose(); }}><Copy size={15} />Duplikat</button><button type="button" className="menu-item" onClick={() => { window.dispatchEvent(new CustomEvent('studio:open-setting', { detail: { id: 'object-dimensions', category: 'transform', label: 'Ukuran objek' } })); onClose(); }}><Settings2 size={15} />Semua properti</button><button type="button" className="menu-item danger" onClick={() => { useStore.getState().removeItems([id]); onClose(); }}><Trash2 size={15} />Hapus</button></>}
+      {group === 'edit' && <><button type="button" className="menu-item" onClick={() => { useStore.getState().toggleItemDoor(id); onClose(); }}><DoorOpen size={15} />Buka / tutup pintu ini</button><button type="button" className="menu-item" disabled={readOnly || item.locked} onClick={() => { useStore.getState().duplicateItems(useStore.getState().items.filter((entry) => selectedIds.includes(entry.id) && !entry.locked).map((entry) => entry.id)); onClose(); }}><Copy size={15} />Duplikat</button><button type="button" className="menu-item" onClick={() => { window.dispatchEvent(new CustomEvent('studio:open-setting', { detail: { id: 'object-dimensions', category: 'transform', label: 'Ukuran objek' } })); onClose(); }}><Settings2 size={15} />Semua properti</button><button type="button" className="menu-item danger" disabled={readOnly || item.locked} onClick={() => { useStore.getState().removeItems(useStore.getState().items.filter((entry) => selectedIds.includes(entry.id) && !entry.locked).map((entry) => entry.id)); onClose(); }}><Trash2 size={15} />Hapus</button></>}
        {group === 'size' && <><div className="flex gap-2"><button type="button" data-resize-edge="start" onPointerDown={(event) => beginResize('start', event)} className="btn btn-secondary btn-sm flex-1" disabled={readOnly || item.locked || !item.wallId}>Geser tepi kiri</button><button type="button" data-resize-edge="end" onPointerDown={(event) => beginResize('end', event)} className="btn btn-secondary btn-sm flex-1" disabled={readOnly || item.locked || !item.wallId}>Geser tepi kanan</button></div><Field label="Lebar (mm)" inline><input className="input w-24" type="number" min={150} step={10} value={Math.round(item.dims.w)} disabled={readOnly || item.locked} onChange={(event) => { const wall = useStore.getState().walls.find((entry) => entry.id === item.wallId); if (wall) apply(resizeEdge(useStore.getState().items, wall, id, 'end', Number(event.target.value) - item.dims.w)); else apply({ dims: { ...item.dims, w: Number(event.target.value) } }); }} /></Field><Field label="Tinggi (mm)" inline><input className="input w-24" type="number" min={100} step={10} value={Math.round(item.dims.h)} disabled={readOnly || item.locked} onChange={(event) => apply({ dims: { ...item.dims, h: Number(event.target.value) } })} /></Field><Field label="Dalam (mm)" inline><input className="input w-24" type="number" min={100} step={10} value={Math.round(item.dims.d)} disabled={readOnly || item.locked} onChange={(event) => apply({ dims: { ...item.dims, d: Number(event.target.value) } })} /></Field><Field label="Elevasi (mm)" inline><input className="input w-24" type="number" step={10} value={Math.round(item.position.y)} disabled={readOnly || item.locked} onChange={(event) => apply({ position: { ...item.position, y: Number(event.target.value) } })} /></Field></>}
       {group === 'type' && <><Field label="Jumlah pintu" inline><Select value={String(item.config.doorCount ?? 1)} onChange={(value) => apply({ config: { doorCount: Number(value) as 0 | 1 | 2, openShelf: value === '0' } })} options={[{ value: '0', label: 'Tanpa pintu' }, { value: '1', label: '1 pintu' }, { value: '2', label: '2 pintu' }]} /></Field><Field label="Jenis handle" inline><Select value={item.materials.handleType} onChange={(value) => apply({ materials: { ...item.materials, handleType: value as HandleType } })} options={Object.entries(HANDLE_TYPES).map(([value, label]) => ({ value, label }))} /></Field><Field label="Ambalan" inline><Select value={String(item.config.shelfCount ?? 2)} onChange={(value) => apply({ config: { shelfCount: Number(value) } })} options={[0, 1, 2, 3, 4].map((value) => ({ value: String(value), label: value ? `${value} ambalan` : 'Tanpa ambalan' }))} /></Field><Field label="Aksesori" inline><Select value={item.config.leftAccessory ?? 'shelf'} onChange={(value) => apply({ config: { leftAccessory: value as Item['config']['leftAccessory'] } })} options={['shelf', 'gas_rack', 'magiccom_rack', 'sink', 'cooktop', 'spice_rack'].map((value) => ({ value, label: value }))} /></Field></>}
     </div>

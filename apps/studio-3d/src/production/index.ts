@@ -1,8 +1,7 @@
 // 3D Intero — Orkestrasi produksi: panel/rangka per kabinet, nesting, hardware.
 import type { Item, ProdMethod, ProjectSettings } from '../types';
-import type { ItemProduction, NestResult, Panel, PanelMaterial, Profile, ProductionBundle } from './types';
+import type { ItemProduction, NestResult, Panel, PanelMaterial, Profile, Segment, ProductionBundle } from './types';
 import { buildPapanPanels } from './engine-papan';
-import { buildRangka } from './engine-rangka';
 import { nestPanels } from './nesting';
 import { calcHardware } from './hardware';
 import { buildCabinetFrameLocal } from './cabinetFrameLocal';
@@ -29,16 +28,43 @@ export function edgeLenM(p: Panel) { return ((p.edges.t ? p.w : 0) + (p.edges.b 
 export function buildProduction(items: Item[], settings: ProjectSettings, defaultMethod: ProdMethod): ProductionBundle {
   const [sheetW, sheetH] = settings.production.sheet === '1830x2440' ? [1830, 2440] : [1220, 2440];
   const tags = assignTags(items);
+  const parts = buildCabinetFrameLocal(items, settings, tags, { defaultMethod });
+  const partsByItem = new Map<string, typeof parts>();
+  for (const part of parts) {
+    const list = partsByItem.get(part.unitId) ?? [];
+    list.push(part);
+    partsByItem.set(part.unitId, list);
+  }
   const perItem: ItemProduction[] = [];
   for (const it of items) {
-    const tag = tags[it.id]; const method = it.config.method ?? defaultMethod;
+    const tag = tags[it.id];
     const papan = buildPapanPanels(it, settings, tag);
     if (it.config.concrete_existing) {
       perItem.push({ itemId: it.id, tag, method: 'papan_hpl', panels: papan, segments: [], joints: [], concrete_existing: true });
       continue;
     }
-    if (method === 'papan_hpl') perItem.push({ itemId: it.id, tag, method, panels: papan, segments: [], joints: [] });
-    else { const r = buildRangka(it, settings, tag, papan); perItem.push({ itemId: it.id, tag, method, panels: r.panels, segments: r.segments, joints: r.joints }); }
+    const unitParts = partsByItem.get(it.id) ?? [];
+    const segments = unitParts.filter((p) => p.kind === 'bar').map((p): Segment => {
+      const { cx, cy, cz, sx, sy, sz } = p.box;
+      const length = Math.max(sx, sy, sz);
+      const x = sx === length ? length / 2 : 0;
+      const y = sx !== length && sy === length ? length / 2 : 0;
+      const z = x || y ? 0 : length / 2;
+      const profile = Math.min(sx, sy, sz) >= 25 ? '25x25' : '20x20';
+      return { id: p.id, itemId: it.id, itemTag: tag, profile, length,
+        a: { x: cx - x, y: cy - y, z: cz - z }, b: { x: cx + x, y: cy + y, z: cz + z } };
+    });
+    if (!segments.length) {
+      perItem.push({ itemId: it.id, tag, method: 'papan_hpl', panels: papan, segments, joints: [] });
+      continue;
+    }
+    const panels = unitParts.filter((p) => p.kind === 'panel').map((p): Panel => ({
+      id: p.id, code: p.code, itemId: it.id, itemTag: tag, itemName: it.name,
+      label: `${p.role} · ${p.layer === 'acp_outer' ? 'ACP luar' : 'ACP dalam'}`,
+      kind: p.role as Panel['kind'], w: p.cut.w, h: p.cut.h, t: 4, material: 'acp4', qty: 1,
+      grain: 'none', hplFaces: 0, edges: { t: false, b: false, l: false, r: false }, box: p.box,
+    }));
+    perItem.push({ itemId: it.id, tag, method: 'rangka_acp', panels, segments, joints: [] });
   }
   const panels = perItem.flatMap((p) => p.panels);
   const segments = perItem.flatMap((p) => p.segments);
@@ -51,9 +77,9 @@ export function buildProduction(items: Item[], settings: ProjectSettings, defaul
   const edgeMeters = papanPanels.reduce((a, p) => a + edgeLenM(p), 0);
   const hplAreaM2 = papanPanels.reduce((a, p) => a + (p.hplFaces * p.w * p.h * p.qty) / 1e6, 0);
   const acpAreaM2 = panels.filter((p) => p.material === 'acp4').reduce((a, p) => a + (p.w * p.h * p.qty) / 1e6, 0);
-  const frameLen: Record<Profile, number> = { '40x40': 0, '20x20': 0 };
+  const frameLen: Record<Profile, number> = { '40x40': 0, '20x20': 0, '25x25': 0 };
   for (const sg of segments) frameLen[sg.profile] += sg.length;
-  const frameSurfaceM2 = (frameLen['40x40'] * 160 + frameLen['20x20'] * 80) / 1e6;
+  const frameSurfaceM2 = (frameLen['40x40'] * 160 + frameLen['20x20'] * 80 + frameLen['25x25'] * 100) / 1e6;
   const concreteExisting = items.flatMap((item) => {
     if (!item.config.concrete_existing) return [];
     const opening = concreteOpening(item);
@@ -82,5 +108,5 @@ export function buildProduction(items: Item[], settings: ProjectSettings, defaul
       })),
     }];
   });
-  return { items: perItem, panels, segments, joints, nests, edgeMeters, hplAreaM2, acpAreaM2, frameLen, frameSurfaceM2, hardware: calcHardware(perItem, items, hplAreaM2), tags, concreteExisting, concreteExistingIds: concreteExisting.map((item) => item.itemId), parts: buildCabinetFrameLocal(items, settings, tags) };
+  return { items: perItem, panels, segments, joints, nests, edgeMeters, hplAreaM2, acpAreaM2, frameLen, frameSurfaceM2, hardware: calcHardware(perItem, items, hplAreaM2), tags, concreteExisting, concreteExistingIds: concreteExisting.map((item) => item.itemId), parts };
 }

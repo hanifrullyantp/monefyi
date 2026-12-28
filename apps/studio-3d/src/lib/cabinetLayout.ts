@@ -1,5 +1,37 @@
 import type { Item, ProjectSettings } from '../types';
+import { rowOf } from '../engine/walls';
 import { cabinetHeightParts, cabinetUpperHeight } from './settingRegistry';
+
+export const MIN_SHARED_DIVIDER_WIDTH = 250;
+
+/**
+ * Mengubah lebar dua kabinet yang berbagi divider.
+ * Delta positif mengambil ruang dari kabinet kanan dan memberikannya ke kiri.
+ * Jumlah lebar selalu dipertahankan dan kedua kabinet tidak boleh kurang dari 250 mm.
+ */
+export function resizeSharedDivider(
+  items: Item[],
+  leftId: string,
+  rightId: string,
+  delta: number,
+  minWidth = MIN_SHARED_DIVIDER_WIDTH,
+): { items: Item[]; appliedDelta: number } {
+  const left = items.find((item) => item.id === leftId);
+  const right = items.find((item) => item.id === rightId);
+  if (!left || !right || left === right || left.locked || right.locked || !left.wallId || left.wallId !== right.wallId || rowOf(left) !== rowOf(right) || !Number.isFinite(delta) || !delta) return { items, appliedDelta: 0 };
+  const safeMin = Math.max(1, minWidth);
+  if (left.dims.w + right.dims.w < safeMin * 2) return { items, appliedDelta: 0 };
+  const appliedDelta = Math.max(safeMin - left.dims.w, Math.min(right.dims.w - safeMin, delta));
+  if (!appliedDelta) return { items, appliedDelta: 0 };
+  return {
+    items: items.map((item) => {
+      if (item.id === leftId) return { ...item, dims: { ...item.dims, w: item.dims.w + appliedDelta } };
+      if (item.id === rightId) return { ...item, dims: { ...item.dims, w: item.dims.w - appliedDelta } };
+      return item;
+    }),
+    appliedDelta,
+  };
+}
 
 export function wallHeightOf(settings: ProjectSettings): number {
   return cabinetUpperHeight(settings.globalCabinetHeight, settings.baseHeight, settings.wallGap);

@@ -1,18 +1,14 @@
 // 3D Intero — HPP Calculator v2: estimasi (auto dari scene) vs realisasi (input user) vs selisih.
-import type { CatalogItem, FrameMaterialId, HppRow, Item, ProjectSettings, Scenario, Wall } from '../types';
+import type { CatalogItem, HppRow, Item, ProjectSettings, Scenario, Wall } from '../types';
 import type { ProductionBundle } from './types';
-import { FRAME_MATERIALS, buildFrame, frameSurfaceM2, type FrameResult } from './frame';
-import { planCuts } from './cutlist';
+import { buildFrame, type FrameResult } from './frame';
+import { planPartCuts, PROFILE_LABEL } from './cutlist';
 import { countertopMeasure } from './quote';
+import { kitchenConcreteCosts } from './kitchenConcrete';
 import { DEFAULT_PRICES } from './prices';
 import { uid } from '../lib/utils';
 
 const cat = (catalog: CatalogItem[], id: string): CatalogItem | undefined => catalog.find((c) => c.id === id);
-const FRAME_CATALOG: Record<FrameMaterialId, Record<string, string>> = {
-  galvanis_08: { '1530': 'c-gal-1530', '1515': 'c-gal-1515', '2040': 'c-gal-2040', alu: '' },
-  galvanis_07: { '1530': 'c-gal-1530-07', '1515': 'c-gal-1515-07', '2040': 'c-gal-2040', alu: '' },
-  aluminium: { '1530': '', '1515': '', '2040': '', alu: 'c-alu-1515' },
-};
 const HW_MAP: Record<string, { id: string; div?: number }> = {
   hinge: { id: 'c-engsel-slowmo' }, hinge168: { id: 'c-engsel-168' }, slide: { id: 'c-rel-fe45' }, handle: { id: 'c-handle-taco' },
   pin: { id: 'c-skrup-m4', div: 1 }, confirmat: { id: 'c-skrup-jf', div: 200 }, dowel: { id: 'c-skrup-m4', div: 1 },
@@ -34,12 +30,11 @@ const FALLBACK: Record<string, { name: string; unit: string; price: number }> = 
 const r0 = (n: number) => Math.round(n * 100) / 100;
 
 export function autoHppRows(items: Item[], walls: Wall[], settings: ProjectSettings, bundle: ProductionBundle, catalog: CatalogItem[], scenario: Scenario): HppRow[] {
-  const material = settings.production.frameMaterial;
-  const frame = buildFrame(items, walls, settings, material);
   const rows: HppRow[] = [];
   const push = (o: { cat: string; name: string; spec?: string; unit: string; vol: number; price: number; supplier?: string; note?: string }) => {
     if (!(o.vol > 0)) return;
-    rows.push({ id: uid('HR'), name: o.name, cat: o.cat, spec: o.spec ?? '', unit: o.unit, estVol: r0(o.vol), estPrice: Math.round(o.price), realVol: null, realPrice: null, progress: 0, supplier: o.supplier ?? '', note: o.note ?? '', auto: true });
+    const volume = o.unit === 'm³' ? Math.round(o.vol * 1e6) / 1e6 : r0(o.vol);
+    rows.push({ id: uid('HR'), name: o.name, cat: o.cat, spec: o.spec ?? '', unit: o.unit, estVol: volume, estPrice: Math.round(o.price), realVol: null, realPrice: null, progress: 0, supplier: o.supplier ?? '', note: o.note ?? '', auto: true });
   };
   const fromCatalog = (id: string, vol: number, fb?: { name: string; unit: string; price: number }) => {
     const c = cat(catalog, id) ?? (fb ? { id, cat: 'Hardware', ...fb, supplier: '' } as CatalogItem : undefined);
@@ -47,36 +42,24 @@ export function autoHppRows(items: Item[], walls: Wall[], settings: ProjectSetti
     push({ cat: c.cat, name: c.name, spec: c.spec, unit: c.unit, vol, price: c.price, supplier: c.supplier });
   };
 
-  // 1 ── Rangka hanya untuk metode rangka. Batang dan luas cat berasal dari buildFrame yang sama.
-  const fm = FRAME_MATERIALS[material];
-  if (scenario.method === 'rangka_acp') {
-    for (const pl of planCuts(frame)) {
-      const k = pl.profile;
-      const id = FRAME_CATALOG[material][k];
-      const c = cat(catalog, id);
-      const name = c?.name ?? `${fm.short} · profil ${k === 'alu' ? '1×1.5"' : k.replace('1530', '1.5×3').replace('1515', '1.5×1.5').replace('2040', '2×4')} cm`;
-      const price = c?.price ?? Math.round((frame.barPrice[k] || fm.bars[k]) * fm.factor);
-      push({ cat: 'Rangka', name, spec: `batang 6 m · potong optimal ${pl.bars.length} · standar +5% ${pl.standard}`, unit: 'btg', vol: pl.buy, price, supplier: c?.supplier });
-    }
-    fromCatalog('c-siku', frame.cornerBrackets);
-    if (material !== 'aluminium') fromCatalog('c-weld-rod', Math.ceil((frame.totalLengthM * 0.06) / 1) || 0, { name: 'Kawat las', unit: 'klg', price: 45000 });
+  // 1 ── Hollow yang sama dengan daftar potong dan visual produksi.
+  for (const plan of planPartCuts(bundle.parts ?? [])) {
+    const id = plan.profile === '25x25' ? 'hollow25' : 'hollow20';
+    const price = cat(catalog, `c-${id}`)?.price ?? DEFAULT_PRICES.find((entry) => entry.id === id)?.price ?? 0;
+    push({ cat: 'Rangka', name: PROFILE_LABEL[plan.profile], spec: `batang 6 m · potong optimal ${plan.bars.length} · standar +5% ${plan.standard}`, unit: 'btg', vol: plan.buy, price });
   }
 
   // 2 ── Material panel (lembar + waste)
   const nest = (m: string) => bundle.nests.find((n) => n.sheets.length >= 0 && n.material === m);
   const sheetsOf = (m: string) => nest(m)?.sheets.length ?? 0;
   const wasteOf = (m: string) => nest(m)?.wastePct ?? 0;
-  if (scenario.method === 'rangka_acp') {
-    fromCatalog('c-acp-putih', sheetsOf('acp4'));
-    fromCatalog('c-ply18', sheetsOf('ply18'));
-    fromCatalog('c-hdf5', sheetsOf('hdf5'));
-  } else {
-    fromCatalog('c-ply18', sheetsOf('ply18'));
-    fromCatalog('c-ply15', sheetsOf('ply15'));
-    fromCatalog('c-hdf5', sheetsOf('hdf5'));
-    const hplSheets = Math.ceil((bundle.hplAreaM2 * 1.12) / (1.22 * 2.44));
-    fromCatalog('c-hpl-taco', hplSheets);
-  }
+  const acp = cat(catalog, 'c-acp4') ?? cat(catalog, 'c-acp-putih') ?? DEFAULT_PRICES.find((entry) => entry.id === 'acp_local');
+  push({ cat: 'Material', name: 'ACP 4 mm', spec: 'Kulit luar dan dalam', unit: 'lbr', vol: sheetsOf('acp4'), price: acp?.price ?? 0 });
+  fromCatalog('c-ply18', sheetsOf('ply18'));
+  fromCatalog('c-ply15', sheetsOf('ply15'));
+  fromCatalog('c-hdf5', sheetsOf('hdf5'));
+  const hplSheets = Math.ceil((bundle.hplAreaM2 * 1.12) / (1.22 * 2.44));
+  fromCatalog('c-hpl-taco', hplSheets);
 
   // 3 ── Finishing
   if (scenario.method === 'papan_hpl') {
@@ -85,10 +68,13 @@ export function autoHppRows(items: Item[], walls: Wall[], settings: ProjectSetti
     fromCatalog('c-edging', Math.ceil(bundle.edgeMeters / 25));
     fromCatalog('c-diton', 1);
   } else {
-    const finishM2 = frameSurfaceM2(frame);
+    const finishM2 = bundle.frameSurfaceM2;
     fromCatalog('c-epoxy', Math.ceil(finishM2 * 0.6));
     fromCatalog('c-thinner', Math.max(1, Math.ceil(finishM2 * 0.3)));
     fromCatalog('c-prima', Math.ceil(bundle.panels.length / 24));
+  }
+  for (const line of kitchenConcreteCosts(items)) {
+    push({ cat: 'Material', name: line.name, unit: line.unit, vol: line.qty, price: cat(catalog, line.id)?.price ?? line.price });
   }
   const top = countertopMeasure(items, walls, settings);
   const ctPrice = DEFAULT_PRICES.find((p) => p.id === `ct_${settings.countertop.type}`);

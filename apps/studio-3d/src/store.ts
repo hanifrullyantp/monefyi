@@ -18,7 +18,7 @@ import { armDocHistory, cancelDocArm, redoDocHistory, undoDocHistory } from './p
 import { ensureHouseSceneV1, type HouseSceneV1, type RabSnapshot } from './architecture/contract';
 import { applyArchCommands, type ArchCommand } from './architecture/commands';
 import { getLightingPreset, type LightingPresetId } from './three/lightingPresets';
-import { relayoutWallItems, resolveLayoutSettings, settingsForCabinetParts, settingsForCabinetTotal, wallBottomOf, wallHeightOf } from './lib/cabinetLayout';
+import { relayoutWallItems, resolveLayoutSettings, resizeSharedDivider, settingsForCabinetParts, settingsForCabinetTotal, wallBottomOf, wallHeightOf } from './lib/cabinetLayout';
 
 export type DesignDomain = 'interior' | 'architecture';
 export type ArchToolId = 'select' | 'draw_wall' | 'draw_room' | 'place_door' | 'place_window' | 'move' | 'rotate' | 'tape' | 'paint';
@@ -147,6 +147,7 @@ export interface EditorStore extends Snapshot, UIState {
   addItems: (inputs: NewItemInput[]) => void;
   patchItem: (id: string, patch: ItemPatch, history?: boolean) => void;
   patchItems: (ids: string[], patch: ItemPatch, history?: boolean) => void;
+  resizeSharedDivider: (leftId: string, rightId: string, delta: number, history?: boolean) => number;
   removeItems: (ids: string[]) => void;
   duplicateItems: (ids: string[]) => void;
   liveTransform: (id: string, pos: V3, rotY: number) => void;
@@ -176,7 +177,7 @@ export interface EditorStore extends Snapshot, UIState {
   setShowShadows: (value: boolean) => void;
   setProduction: (p: Partial<ProductionSettings>) => void;
   setProdTab: (t: ProdTab) => void;
-  setFrame: (p: Partial<Pick<ProductionSettings, 'frameMaterial' | 'frameView' | 'frameLabels' | 'frameWelds' | 'frameExplode' | 'frameColorBy' | 'frameConstruction'>>) => void;
+  setFrame: (p: Partial<Pick<ProductionSettings, 'frameMaterial' | 'frameView' | 'frameLabels' | 'frameWelds' | 'frameExplode' | 'frameColorBy' | 'frameConstruction' | 'hollowProfileMm'>>) => void;
   setExplodeView: (value: number, selectedOnly?: boolean) => void; setHouseExplode: (value: number) => void;
   setBacksplashHeight: (h: number) => void;
   applyToAll: (patch: ItemPatch) => void;
@@ -589,6 +590,15 @@ export const useStore = create<EditorStore>()((set, get) => ({
     }
     items = repackAll(items, st.walls, st.settings);
     set({ items, dirty: true, explodeAmount: 0 });
+  },
+  resizeSharedDivider: (leftId, rightId, delta, history = true) => {
+    const s = get();
+    if (s.shareMode === 'view' || s.froyekSession.readOnly) return 0;
+    const result = resizeSharedDivider(s.items, leftId, rightId, delta);
+    if (!result.appliedDelta) return 0;
+    if (history) s.pushHistory();
+    set({ items: repackAll(result.items, s.walls, s.settings), dirty: true, explodeAmount: 0 });
+    return result.appliedDelta;
   },
 
   removeItems: (ids) => {

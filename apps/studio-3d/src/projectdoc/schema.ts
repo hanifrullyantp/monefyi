@@ -100,10 +100,16 @@ export const customShapeSchema = z.object({
 });
 
 export const itemConfigSchema = z.object({
+  wallGapBeforeMm: z.number().nonnegative().optional(),
   concrete_existing: z.object({
     slabMm: z.number().min(150).max(200),
     postMm: z.number().min(50).max(250),
     postSides: z.array(z.enum(['left', 'right'])).max(2).default(['left', 'right']),
+    cast: z.object({
+      rebarDiameterMm: z.number().min(6).max(25),
+      rebarSpacingMm: z.number().min(50).max(400),
+      showRebar: z.boolean(),
+    }).optional(),
   }).optional(),
   countertopAppliance: z.enum(['magiccom', 'air_fryer']).optional(),
   upperAppliance: z.enum(['oven', 'microwave']).optional(),

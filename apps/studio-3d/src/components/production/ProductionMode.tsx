@@ -68,9 +68,16 @@ export function ProductionMode() {
             <KpiChip label="Progres" value={`${progress}%`} sub="status produksi" />
             {!isArchitecture && <div className="flex items-center gap-1" data-testid="interior-production-controls">
               <span className="text-[10px] font-semibold">Visual:</span>
-              {(['solid', 'frame', 'exploded'] as const).map((view) => <button key={view} type="button" className={`btn btn-sm ${prod.frameView === view ? 'pill-active' : 'btn-ghost'}`} data-testid={`production-view-${view}`} onClick={() => s.setFrame({ frameView: view })}>{view === 'solid' ? 'Rakitan Utuh' : view === 'frame' ? 'Rangka' : 'Urai'}</button>)}
+              {(['solid', 'frame', 'frame_acp', 'exploded'] as const).map((view) => <button key={view} type="button" className={`btn btn-sm ${prod.frameView === view ? 'pill-active' : 'btn-ghost'}`} data-testid={`production-view-${view}`} onClick={() => {
+                if (view === 'exploded' && !s.explodeAmount) s.setExplodeView(150, false);
+                s.setFrame({ frameView: view });
+              }}>{view === 'solid' ? 'Rakitan Utuh' : view === 'frame' ? 'Rangka' : view === 'frame_acp' ? 'Rangka + ACP' : 'Urai'}</button>)}
               <select aria-label="Konstruksi kabinet" value={prod.frameConstruction ?? 'auto'} onChange={(event) => s.setFrame({ frameConstruction: event.target.value as 'auto' | 'multiplek18' | 'hollow_acp' })}><option value="multiplek18">Multiplek 18 mm</option><option value="hollow_acp">Hollow + ACP</option><option value="auto">Otomatis</option></select>
-              <label className="flex items-center gap-1 text-[10px]">Urai Kabinet<input aria-label="Urai Kabinet" data-testid="cabinet-explode-slider" type="range" min="0" max="1000" step="50" value={s.explodeAmount} onChange={(event) => s.setExplodeView(Number(event.target.value), true)} /></label>
+              <select aria-label="Ukuran profil hollow" value={prod.hollowProfileMm ?? 20} onChange={(event) => s.setFrame({ hollowProfileMm: Number(event.target.value) === 25 ? 25 : 20 })}><option value={20}>Hollow 20 mm</option><option value={25}>Hollow 25 mm</option></select>
+              <label className="flex items-center gap-1 text-[10px]">Urai Kabinet<input aria-label="Urai Kabinet" data-testid="cabinet-explode-slider" type="range" min="0" max="1000" step="50" value={s.explodeAmount} onChange={(event) => {
+                s.setExplodeView(Number(event.target.value), false);
+                if (prod.frameView !== 'exploded') s.setFrame({ frameView: 'exploded' });
+              }} /></label>
               <button type="button" className="btn btn-sm btn-secondary" onClick={exportPartsCsv}>Unduh daftar potong CSV</button>
             </div>}
           </div>

@@ -50,7 +50,7 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
   };
   // Pada denah L, pisahkan zona basah dan panas bila keduanya diminta pada dinding yang sama.
   // Perubahan ini dilakukan sebelum slot dihitung agar diagram dan 3D tetap memakai rencana identik.
-  if (input.shape === 'L' && applianceInput.sink.enabled && applianceInput.cooktop.enabled && applianceInput.sink.wallId === applianceInput.cooktop.wallId) {
+  if (!input.manualAppliancePlacement && input.shape === 'L' && applianceInput.sink.enabled && applianceInput.cooktop.enabled && applianceInput.sink.wallId === applianceInput.cooktop.wallId) {
     const current = walls.find((wall) => wall.id === applianceInput.cooktop.wallId);
     const other = walls.find((wall) => wall.id !== applianceInput.cooktop.wallId);
     if (current && other) {
@@ -172,7 +172,7 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
   if (opt.airFryer) countertopAppliances.push('air_fryer');
   const upperAppliances: NonNullable<ItemConfig['upperAppliance']>[] = [];
   if (opt.oven) upperAppliances.push('oven');
-  if (opt.microwave && !input.electronic.enabled) upperAppliances.push('microwave');
+  if (opt.microwave && !planned.slots.some((slot) => slot.type === 'electronic')) upperAppliances.push('microwave');
 
   for (const wall of walls) {
     const j = wallJunctions(walls, wall);
@@ -201,6 +201,7 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
         items.push({ id: uid('CW'), type: cornerWall.type, dims: { w: cornerWall.w, h: 700, d: cornerWall.d }, name: 'Corner Wall L', wallId: wall.id, orderIndex: order++, position: { x: cornerWallPosition.x, y: 0, z: cornerWallPosition.z }, rotationY: cornerWallPosition.rotationY, materials: mat, config: { cornerDoorStyle: 'bifold', cornerOrientation: 'auto', parentId: cid }, led: ledCfg });
       }
     }
+    let baseCursor = j.atStart ? CORNER_BASE_LEG : 0;
     seq.forEach((s, idx) => {
       const id = uid('BC');
       const isTall = s.type === 'fridge' || s.type === 'electronic' || s.type === 'tall';
@@ -208,8 +209,10 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
         if (s.w >= 400 && countertopAppliances.length) s.config.countertopAppliance = countertopAppliances.shift();
       }
       if (!isTall && s.type !== 'custom') s.config.concrete_existing = input.concreteExisting;
-       const placed = placeOnWall(wall, s.offset, s.w, 600);
-       items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? settings.globalCabinetHeight : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, position: { x: placed.x, y: 0, z: placed.z }, rotationY: placed.rotationY, materials: mat, config: s.config });
+      if (s.offset > baseCursor) s.config.wallGapBeforeMm = s.offset - baseCursor;
+      baseCursor = s.offset + s.w;
+      const placed = placeOnWall(wall, s.offset, s.w, 600);
+      items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? settings.globalCabinetHeight : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, position: { x: placed.x, y: 0, z: placed.z }, rotationY: placed.rotationY, materials: mat, config: s.config });
       if (isTall || s.type === 'custom') return;
       let ww = s.w;
       if (j.atStart && idx === 0) ww += CORNER_BASE_LEG - CORNER_WALL_LEG;

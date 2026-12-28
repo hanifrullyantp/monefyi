@@ -8,6 +8,7 @@ export function concreteConfig(item: Item): ConcreteExistingConfig {
     slabMm: value?.slabMm ?? DEFAULT_CONCRETE_EXISTING.slabMm,
     postMm: value?.postMm ?? DEFAULT_CONCRETE_EXISTING.postMm,
     postSides: value?.postSides ?? DEFAULT_CONCRETE_EXISTING.postSides,
+    cast: value?.cast,
   };
 }
 
@@ -17,7 +18,8 @@ export function concreteOpening(item: Item) {
   const postSides = [...new Set(concrete.postSides)];
   const post = Math.min(concrete.postMm, Math.max(0, w - 80) / Math.max(1, postSides.length));
   const offsetX = ((postSides.includes('left') ? post : 0) - (postSides.includes('right') ? post : 0)) / 2;
-  return { ...concrete, postSides, post, offsetX, width: Math.max(0, w - postSides.length * post), height: Math.max(0, h - concrete.slabMm), depth: d - 36 };
+  const slabMm = Math.max(0, Math.min(h, concrete.slabMm));
+  return { ...concrete, slabMm, postSides, post, offsetX, width: Math.max(0, w - postSides.length * post), height: h - slabMm, depth: d - 36 };
 }
 
 export const CONCRETE_CORNER_DEPTH = 600;
