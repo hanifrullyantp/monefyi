@@ -84,6 +84,7 @@ export function AdminTopBar({
     if (path.startsWith("/admin/froyek")) return "Landing Froyek";
     if (path.startsWith("/admin/whatsapp")) return "Bot WhatsApp";
     if (path.startsWith("/admin/pricing")) return "Pricing & Gateway";
+    if (path.startsWith("/admin/readiness")) return "Readiness Command Center";
     if (path.startsWith("/admin/konten")) return "Konten Landing";
     if (path.startsWith("/admin/seo")) return "SEO & Tracking";
     return "Admin";

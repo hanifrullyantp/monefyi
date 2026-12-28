@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "./styles/agentic-hq.css";
 @import "../../../packages/dev-os/src/devOs.css";
+@import "../../../packages/dev-os/src/devOsViews.css";
 @custom-variant dark (&:is(.dark, .dark *));
 @source "../../../modul-rab-arena/src";
 

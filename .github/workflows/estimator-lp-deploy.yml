@@ -8,6 +8,7 @@ on:
       - "!apps/landing/src/data/froyek-readiness.generated.json"
       - "!apps/landing/src/data/froyek-docs-bundle.generated.json"
       - "!apps/landing/public/readiness/**"
+      - "packages/dev-os/**"
       - "Mini App Monefyi/**"
       - "EstimatorLP/**"
       - ".github/workflows/estimator-lp-deploy.yml"
@@ -39,11 +40,14 @@ jobs:
 
       - name: Unit tests
         working-directory: apps/landing
-        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts
+        run: npx tsx --test src/lib/froyek/pricing.test.ts src/lib/config/publicHosts.test.ts src/lib/services/mayarHealthService.test.ts src/app/api/crm/__tests__/crmAuth.test.ts src/app/api/admin/dev-kanban/route.test.ts src/lib/readiness/devTelemetry.test.ts
 
       - name: Vercel production build (includes bonus mini → public/bonus/mini)
-        working-directory: apps/landing
-        run: npx vercel build --prod --yes --token "$VERCEL_TOKEN"
+        run: |
+          npx --yes vercel@52.0.0 pull --environment=production --yes --token "$VERCEL_TOKEN"
+          # Set the local builder's app directory while keeping the checkout as its tracing base.
+          node -e 'const fs = require("node:fs"), p = ".vercel/project.json", project = JSON.parse(fs.readFileSync(p, "utf8")); project.settings = { ...project.settings, rootDirectory: "apps/landing" }; fs.writeFileSync(p, JSON.stringify(project));'
+          npx --yes vercel@52.0.0 build --prod --yes --local-config apps/landing/vercel.json --token "$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -60,7 +64,6 @@ jobs:
 
       - name: Sync Vercel env (Supabase + Estimator)
         if: github.ref == 'refs/heads/main'
-        working-directory: apps/landing
         run: |
           set -e
           sync_env() {
@@ -96,8 +99,7 @@ jobs:
 
       - name: Deploy to Vercel (estimator.froyek.com)
         if: github.ref == 'refs/heads/main'
-        working-directory: apps/landing
-        run: npx vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+        run: npx --yes vercel@52.0.0 deploy --prebuilt --prod --yes --local-config apps/landing/vercel.json --token "$VERCEL_TOKEN"
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

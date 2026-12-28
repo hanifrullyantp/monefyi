@@ -3,7 +3,7 @@ import ledger from "@/data/froyek-readiness.generated.json";
 import snapshot from "@/data/froyek-kanban-snapshot.generated.json";
 import report from "@/data/dev-admin-report.generated.json";
 import { createDevOsClient, type DeveloperAgentReport } from "../../../../../packages/dev-os/src/client";
-import type { KanbanStatus, AssignedTeam } from "../../../../../packages/dev-os/src/kanban";
+import { kanbanLayers, kanbanPriorities, type KanbanStatus, type AssignedTeam } from "../../../../../packages/dev-os/src/kanban";
 
 const getClient = getSupabaseClient;
 
@@ -25,7 +25,14 @@ const devOs = createDevOsClient({
     return data === true ? current : null;
   },
   modules: ledger.modules,
-  snapshot: snapshot.cards.map(card => ({ ...card, columnStatus: card.columnStatus as KanbanStatus, assignedTeam: card.assignedTeam as AssignedTeam })),
+  snapshot: snapshot.cards.map(card => ({
+    ...card,
+    cardCode: card.cardCode ?? ('id' in card ? String(card.id) : ''),
+    layer: kanbanLayers.find(layer => layer === card.layer) ?? 'product',
+    priority: kanbanPriorities.find(priority => priority === card.priority) ?? 'P2_POLISH',
+    columnStatus: card.columnStatus as KanbanStatus,
+    assignedTeam: card.assignedTeam as AssignedTeam,
+  })),
   reports: report,
 });
 

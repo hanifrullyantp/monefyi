@@ -23,11 +23,11 @@
     ".github"
   ],
   "counts": {
-    "files": 4387,
-    "documents": 288,
-    "tests": 378,
+    "files": 4420,
+    "documents": 290,
+    "tests": 397,
     "migrations": 319,
-    "edgeFunctions": 215
+    "edgeFunctions": 216
   },
   "paths": {
     "documents": [
@@ -35,6 +35,8 @@
       ".github/pull_request_template.md",
       "apps/landing/CHANGELOG.md",
       "apps/landing/README.md",
+      "apps/studio-3d/docs/AUDIT-VISUAL-PRODUKSI.md",
+      "apps/studio-3d/docs/OPUS-BLUEPRINT.md",
       "apps/studio-3d/public/docs/MCP.md",
       "apps/studio-3d/skill/froyek-3d-design/SKILL.md",
       "apps/studio-3d/skill/froyek-3d-design/references/FROYEK-3D-AI-LANGUAGE.md",
@@ -324,14 +326,17 @@
       "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
       "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
       "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
+      "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
       "apps/landing/src/lib/config/publicHosts.test.ts",
       "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+      "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
       "apps/landing/src/lib/crm/__tests__/leadTelemetry.test.ts",
       "apps/landing/src/lib/crm/mayarTransactionStatus.test.ts",
       "apps/landing/src/lib/crm/toastFeedMapper.test.ts",
       "apps/landing/src/lib/froyek/landingPerformance.test.ts",
       "apps/landing/src/lib/froyek/pricing.test.ts",
       "apps/landing/src/lib/marketing/midnightOn.test.ts",
+      "apps/landing/src/lib/readiness/devTelemetry.test.ts",
       "apps/landing/src/lib/readiness/fixPrompt.test.ts",
       "apps/landing/src/lib/readiness/readinessHistory.test.ts",
       "apps/landing/src/lib/readiness/workspaceSummary.test.ts",
@@ -352,6 +357,7 @@
       "apps/studio-3d/tests/bar-front.test.ts",
       "apps/studio-3d/tests/cabinet-frame.test.ts",
       "apps/studio-3d/tests/cabinet-spec.test.ts",
+      "apps/studio-3d/tests/door-collision-kinematics.test.ts",
       "apps/studio-3d/tests/engineering-real-scene-perf.test.ts",
       "apps/studio-3d/tests/estimator-launch.test.ts",
       "apps/studio-3d/tests/explode-transforms.test.ts",
@@ -367,8 +373,10 @@
       "apps/studio-3d/tests/kernel-viewport-tools.test.ts",
       "apps/studio-3d/tests/kernel-working-drawing.test.ts",
       "apps/studio-3d/tests/kernel.test.ts",
+      "apps/studio-3d/tests/kitchen-concrete.test.ts",
       "apps/studio-3d/tests/kitchen-production-parity.test.ts",
       "apps/studio-3d/tests/kitchen-v3-remediation.test.ts",
+      "apps/studio-3d/tests/material-textures.test.ts",
       "apps/studio-3d/tests/mcp-stdio-skill.test.ts",
       "apps/studio-3d/tests/mep-effluent-rab.test.ts",
       "apps/studio-3d/tests/mep-meshes-3d.test.ts",
@@ -377,13 +385,16 @@
       "apps/studio-3d/tests/phase1-regressions.test.ts",
       "apps/studio-3d/tests/phase2-floorplan-wizard.test.ts",
       "apps/studio-3d/tests/phase3-3d-geometry-perf.test.ts",
+      "apps/studio-3d/tests/phase4-studio.test.ts",
       "apps/studio-3d/tests/phase5-mcp.test.ts",
       "apps/studio-3d/tests/production.test.ts",
       "apps/studio-3d/tests/projectdoc-history.test.ts",
       "apps/studio-3d/tests/projectdoc.test.ts",
       "apps/studio-3d/tests/render-ai.test.ts",
+      "apps/studio-3d/tests/resize-edge.test.ts",
       "apps/studio-3d/tests/roof-geometry.test.ts",
       "apps/studio-3d/tests/room-brief.test.ts",
+      "apps/studio-3d/tests/setting-registry.test.ts",
       "apps/studio-3d/tests/share-doc.test.ts",
       "apps/studio-3d/tests/share-view-doors.test.ts",
       "apps/studio-3d/tests/simple-shell.test.ts",
@@ -401,10 +412,17 @@
       "apps/studio-3d/tests/um08-manager-bridge.test.ts",
       "apps/studio-3d/tests/um11-render-passes.test.ts",
       "apps/studio-3d/tests/unified-studio-realistic-cabinet.test.ts",
+      "apps/studio-3d/tests/wave2-layout-parity.test.ts",
+      "apps/studio-3d/tests/wave7-kitchen-remediation.test.ts",
+      "apps/studio-3d/tests/wizard-wave5.test.ts",
+      "apps/studio-3d/tests/wizard-wave6.test.ts",
       "apps/web/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
       "apps/web/src/components/NotificationPanel.test.ts",
       "apps/web/src/components/admin/AdminAgentAiPanel.test.ts",
+      "apps/web/src/components/admin/AdminHelicopterReadinessTab.test.tsx",
+      "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
       "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+      "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
       "apps/web/src/components/admin/readinessHistory.test.ts",
       "apps/web/src/components/admin/readinessLedger.test.ts",
       "apps/web/src/components/agent/KantorAiChatPanel.test.ts",
@@ -555,6 +573,7 @@
       "apps/web/src/lib/useAgentOffice.test.ts",
       "apps/web/src/lib/whatsappEstimationPresets.test.ts",
       "apps/web/src/lib/workItems.test.ts",
+      "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
       "apps/web/src/pages/keuangan-bisnis/data/__tests__/bizFinanceAiAndNotif.test.ts",
       "apps/web/src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
       "apps/web/src/pages/keuangan-bisnis/data/__tests__/financeDataLayer.test.ts",
@@ -661,6 +680,7 @@
       "modul-rab-arena/src/upload/validator.test.ts",
       "modul-rab-arena/src/viz3d/FloorPlanView.mep.test.tsx",
       "modul-rab-arena/src/viz3d/scene/createHouseScene.test.ts",
+      "my-supabase-project/supabase/functions/_shared/cors.test.ts",
       "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-05.json",
       "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-06.json",
       "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-07.json",
@@ -674,6 +694,7 @@
       "my-supabase-project/supabase/functions/monefyi-admin-test-lab/index.ts",
       "my-supabase-project/supabase/migrations/20260810140000_admin_test_lab.sql",
       "my-supabase-project/supabase/migrations/20260810150000_admin_test_runs_and_presets.sql",
+      "packages/dev-os/src/fixPrompt.test.ts",
       "scripts/fixtures/accuracy-test-4month/README.md",
       "scripts/fixtures/accuracy-test-4month/budget-template.json",
       "scripts/fixtures/accuracy-test-4month/budgets-2026-05.json",
@@ -1081,6 +1102,7 @@
       "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
       "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
       "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+      "my-supabase-project/supabase/functions/_shared/cors.test.ts",
       "my-supabase-project/supabase/functions/_shared/cors.ts",
       "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
       "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -2062,6 +2084,13 @@
     {
       "path": "/estimator/EstimatorGuidePage",
       "file": "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+      "moduleId": "04-estimator-penawaran",
+      "guard": "none-detected",
+      "status": "LOKAL_BELUM_DEPLOY"
+    },
+    {
+      "path": "/estimator/EstimatorListPage.test",
+      "file": "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
       "moduleId": "04-estimator-penawaran",
       "guard": "none-detected",
       "status": "LOKAL_BELUM_DEPLOY"
@@ -3175,6 +3204,18 @@
     },
     {
       "path": "apps/landing/README.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
+      "path": "apps/studio-3d/docs/AUDIT-VISUAL-PRODUKSI.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
+      "path": "apps/studio-3d/docs/OPUS-BLUEPRINT.md",
       "moduleIds": [],
       "featureNodeIds": [],
       "status": "UNMAPPED"
@@ -5179,11 +5220,19 @@
         "kind": "test"
       },
       {
+        "path": "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
+        "kind": "test"
+      },
+      {
         "path": "apps/landing/src/lib/config/publicHosts.test.ts",
         "kind": "test"
       },
       {
         "path": "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
         "kind": "test"
       },
       {
@@ -5208,6 +5257,10 @@
       },
       {
         "path": "apps/landing/src/lib/marketing/midnightOn.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/lib/readiness/devTelemetry.test.ts",
         "kind": "test"
       },
       {
@@ -5291,6 +5344,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/door-collision-kinematics.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/engineering-real-scene-perf.test.ts",
         "kind": "test"
       },
@@ -5351,11 +5408,19 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/kitchen-concrete.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/kitchen-production-parity.test.ts",
         "kind": "test"
       },
       {
         "path": "apps/studio-3d/tests/kitchen-v3-remediation.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/material-textures.test.ts",
         "kind": "test"
       },
       {
@@ -5391,6 +5456,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/phase4-studio.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/phase5-mcp.test.ts",
         "kind": "test"
       },
@@ -5411,11 +5480,19 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/resize-edge.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/roof-geometry.test.ts",
         "kind": "test"
       },
       {
         "path": "apps/studio-3d/tests/room-brief.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/setting-registry.test.ts",
         "kind": "test"
       },
       {
@@ -5487,6 +5564,22 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/wave2-layout-parity.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/wave7-kitchen-remediation.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/wizard-wave5.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/wizard-wave6.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/web/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
         "kind": "test"
       },
@@ -5499,7 +5592,19 @@
         "kind": "test"
       },
       {
+        "path": "apps/web/src/components/admin/AdminHelicopterReadinessTab.test.tsx",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
+        "kind": "test"
+      },
+      {
         "path": "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
         "kind": "test"
       },
       {
@@ -6103,6 +6208,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
+        "kind": "test"
+      },
+      {
         "path": "apps/web/src/pages/keuangan-bisnis/data/__tests__/bizFinanceAiAndNotif.test.ts",
         "kind": "test"
       },
@@ -6527,6 +6636,10 @@
         "kind": "test"
       },
       {
+        "path": "my-supabase-project/supabase/functions/_shared/cors.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-05.json",
         "kind": "test"
       },
@@ -6576,6 +6689,10 @@
       },
       {
         "path": "my-supabase-project/supabase/migrations/20260810150000_admin_test_runs_and_presets.sql",
+        "kind": "test"
+      },
+      {
+        "path": "packages/dev-os/src/fixPrompt.test.ts",
         "kind": "test"
       },
       {
@@ -8192,6 +8309,10 @@
       },
       {
         "path": "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+        "kind": "edge-function"
+      },
+      {
+        "path": "my-supabase-project/supabase/functions/_shared/cors.test.ts",
         "kind": "edge-function"
       },
       {
@@ -11777,6 +11898,7 @@
         "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
         "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
         "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+        "my-supabase-project/supabase/functions/_shared/cors.test.ts",
         "my-supabase-project/supabase/functions/_shared/cors.ts",
         "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
         "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -13166,12 +13288,12 @@
         "apps/web/src/pages/onboarding/"
       ],
       "counts": {
-        "files": 123,
-        "source": 120,
+        "files": 125,
+        "source": 122,
         "routes": 104,
         "connections": 2,
         "documents": 5,
-        "tests": 6,
+        "tests": 7,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -13292,6 +13414,8 @@
           "apps/landing/src/lib/readiness/devKanbanClient.ts",
           "apps/landing/src/lib/readiness/devKanbanSchema.ts",
           "apps/landing/src/lib/readiness/devOsAuth.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.test.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.ts",
           "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
@@ -13414,6 +13538,8 @@
           "apps/landing/src/lib/readiness/devKanbanClient.ts",
           "apps/landing/src/lib/readiness/devKanbanSchema.ts",
           "apps/landing/src/lib/readiness/devOsAuth.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.test.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.ts",
           "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.ts",
@@ -13968,6 +14094,7 @@
           "apps/landing/src/app/admin/readiness/page.ssr.test.tsx",
           "apps/landing/src/app/api/admin/dev-kanban/route.test.ts",
           "apps/landing/src/app/api/crm/__tests__/crmAuth.test.ts",
+          "apps/landing/src/lib/readiness/devTelemetry.test.ts",
           "apps/landing/src/lib/readiness/fixPrompt.test.ts",
           "apps/landing/src/lib/readiness/readinessHistory.test.ts",
           "apps/landing/src/lib/readiness/workspaceSummary.test.ts"
@@ -13990,8 +14117,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 211,
-        "source": 210,
+        "files": 222,
+        "source": 221,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -14054,8 +14181,11 @@
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+          "apps/studio-3d/src/components/editor/CabinetQuickMenu.tsx",
+          "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
           "apps/studio-3d/src/components/editor/ComponentBuilder.tsx",
           "apps/studio-3d/src/components/editor/ComponentLibrary.tsx",
+          "apps/studio-3d/src/components/editor/DraftNumberInput.tsx",
           "apps/studio-3d/src/components/editor/Editor.tsx",
           "apps/studio-3d/src/components/editor/GlobalCabinet.tsx",
           "apps/studio-3d/src/components/editor/LayersPanel.tsx",
@@ -14066,6 +14196,7 @@
           "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
           "apps/studio-3d/src/components/editor/RenderAi.tsx",
           "apps/studio-3d/src/components/editor/StartChat.tsx",
+          "apps/studio-3d/src/components/editor/StartupModal.tsx",
           "apps/studio-3d/src/components/editor/StructureOutliner.tsx",
           "apps/studio-3d/src/components/editor/TeamCollaborationDialog.tsx",
           "apps/studio-3d/src/components/editor/TopToolbar.tsx",
@@ -14102,6 +14233,7 @@
           "apps/studio-3d/src/engine/ai-assistant.ts",
           "apps/studio-3d/src/engine/animation.ts",
           "apps/studio-3d/src/engine/commit-layout.ts",
+          "apps/studio-3d/src/engine/door-motion.ts",
           "apps/studio-3d/src/engine/layout-generator.ts",
           "apps/studio-3d/src/engine/localIntentParser.ts",
           "apps/studio-3d/src/engine/walls.ts",
@@ -14110,6 +14242,7 @@
           "apps/studio-3d/src/generators/bar-front.ts",
           "apps/studio-3d/src/generators/cabinets.ts",
           "apps/studio-3d/src/generators/common.ts",
+          "apps/studio-3d/src/generators/concrete.ts",
           "apps/studio-3d/src/generators/corner.ts",
           "apps/studio-3d/src/generators/countertop.ts",
           "apps/studio-3d/src/generators/index.ts",
@@ -14135,16 +14268,20 @@
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
           "apps/studio-3d/src/lib/cloud-projects.ts",
+          "apps/studio-3d/src/lib/concreteExisting.ts",
           "apps/studio-3d/src/lib/constants.ts",
+          "apps/studio-3d/src/lib/designPreset.ts",
           "apps/studio-3d/src/lib/estimator-launch.ts",
           "apps/studio-3d/src/lib/features.ts",
           "apps/studio-3d/src/lib/froyekBrand.ts",
           "apps/studio-3d/src/lib/materialZones.ts",
           "apps/studio-3d/src/lib/mobile-ux-flag.ts",
           "apps/studio-3d/src/lib/persistence.ts",
+          "apps/studio-3d/src/lib/settingRegistry.ts",
           "apps/studio-3d/src/lib/share-doc.ts",
           "apps/studio-3d/src/lib/share-link.ts",
           "apps/studio-3d/src/lib/simple-shell-flag.ts",
+          "apps/studio-3d/src/lib/startupPrompt.ts",
           "apps/studio-3d/src/lib/team-session.ts",
           "apps/studio-3d/src/lib/toolCatalog.ts",
           "apps/studio-3d/src/lib/utils.ts",
@@ -14173,6 +14310,7 @@
           "apps/studio-3d/src/production/hpp.ts",
           "apps/studio-3d/src/production/hpp2.ts",
           "apps/studio-3d/src/production/index.ts",
+          "apps/studio-3d/src/production/kitchenConcrete.ts",
           "apps/studio-3d/src/production/labels.ts",
           "apps/studio-3d/src/production/nesting.ts",
           "apps/studio-3d/src/production/prices.ts",
@@ -14267,8 +14405,11 @@
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
+          "apps/studio-3d/src/components/editor/CabinetQuickMenu.tsx",
+          "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
           "apps/studio-3d/src/components/editor/ComponentBuilder.tsx",
           "apps/studio-3d/src/components/editor/ComponentLibrary.tsx",
+          "apps/studio-3d/src/components/editor/DraftNumberInput.tsx",
           "apps/studio-3d/src/components/editor/Editor.tsx",
           "apps/studio-3d/src/components/editor/GlobalCabinet.tsx",
           "apps/studio-3d/src/components/editor/LayersPanel.tsx",
@@ -14279,6 +14420,7 @@
           "apps/studio-3d/src/components/editor/PropertiesPanel.tsx",
           "apps/studio-3d/src/components/editor/RenderAi.tsx",
           "apps/studio-3d/src/components/editor/StartChat.tsx",
+          "apps/studio-3d/src/components/editor/StartupModal.tsx",
           "apps/studio-3d/src/components/editor/StructureOutliner.tsx",
           "apps/studio-3d/src/components/editor/TeamCollaborationDialog.tsx",
           "apps/studio-3d/src/components/editor/TopToolbar.tsx",
@@ -14315,6 +14457,7 @@
           "apps/studio-3d/src/engine/ai-assistant.ts",
           "apps/studio-3d/src/engine/animation.ts",
           "apps/studio-3d/src/engine/commit-layout.ts",
+          "apps/studio-3d/src/engine/door-motion.ts",
           "apps/studio-3d/src/engine/layout-generator.ts",
           "apps/studio-3d/src/engine/localIntentParser.ts",
           "apps/studio-3d/src/engine/walls.ts",
@@ -14323,6 +14466,7 @@
           "apps/studio-3d/src/generators/bar-front.ts",
           "apps/studio-3d/src/generators/cabinets.ts",
           "apps/studio-3d/src/generators/common.ts",
+          "apps/studio-3d/src/generators/concrete.ts",
           "apps/studio-3d/src/generators/corner.ts",
           "apps/studio-3d/src/generators/countertop.ts",
           "apps/studio-3d/src/generators/index.ts",
@@ -14347,16 +14491,20 @@
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
           "apps/studio-3d/src/lib/cloud-projects.ts",
+          "apps/studio-3d/src/lib/concreteExisting.ts",
           "apps/studio-3d/src/lib/constants.ts",
+          "apps/studio-3d/src/lib/designPreset.ts",
           "apps/studio-3d/src/lib/estimator-launch.ts",
           "apps/studio-3d/src/lib/features.ts",
           "apps/studio-3d/src/lib/froyekBrand.ts",
           "apps/studio-3d/src/lib/materialZones.ts",
           "apps/studio-3d/src/lib/mobile-ux-flag.ts",
           "apps/studio-3d/src/lib/persistence.ts",
+          "apps/studio-3d/src/lib/settingRegistry.ts",
           "apps/studio-3d/src/lib/share-doc.ts",
           "apps/studio-3d/src/lib/share-link.ts",
           "apps/studio-3d/src/lib/simple-shell-flag.ts",
+          "apps/studio-3d/src/lib/startupPrompt.ts",
           "apps/studio-3d/src/lib/team-session.ts",
           "apps/studio-3d/src/lib/toolCatalog.ts",
           "apps/studio-3d/src/lib/utils.ts",
@@ -14385,6 +14533,7 @@
           "apps/studio-3d/src/production/hpp.ts",
           "apps/studio-3d/src/production/hpp2.ts",
           "apps/studio-3d/src/production/index.ts",
+          "apps/studio-3d/src/production/kitchenConcrete.ts",
           "apps/studio-3d/src/production/labels.ts",
           "apps/studio-3d/src/production/nesting.ts",
           "apps/studio-3d/src/production/prices.ts",
@@ -14754,12 +14903,12 @@
         "apps/web/src/services/rabService.ts"
       ],
       "counts": {
-        "files": 106,
-        "source": 106,
-        "routes": 6,
+        "files": 107,
+        "source": 107,
+        "routes": 7,
         "connections": 13,
         "documents": 11,
-        "tests": 8,
+        "tests": 9,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -14855,6 +15004,7 @@
           "apps/web/src/components/estimator/signature/SignaturePadCanvas.tsx",
           "apps/web/src/pages/estimator/EstimatorForm.tsx",
           "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/pages/estimator/EstimatorListPage.tsx",
           "apps/web/src/pages/estimator/EstimatorRoutes.tsx",
           "apps/web/src/pages/estimator/EstimatorSettings.tsx",
@@ -14963,6 +15113,7 @@
           "apps/web/src/components/estimator/signature/SignaturePadCanvas.tsx",
           "apps/web/src/pages/estimator/EstimatorForm.tsx",
           "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/pages/estimator/EstimatorListPage.tsx",
           "apps/web/src/pages/estimator/EstimatorRoutes.tsx",
           "apps/web/src/pages/estimator/EstimatorSettings.tsx",
@@ -14988,6 +15139,7 @@
         "routes": [
           "apps/web/src/pages/estimator/EstimatorForm.tsx",
           "apps/web/src/pages/estimator/EstimatorGuidePage.tsx",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/pages/estimator/EstimatorListPage.tsx",
           "apps/web/src/pages/estimator/EstimatorRoutes.tsx",
           "apps/web/src/pages/estimator/EstimatorSettings.tsx",
@@ -15001,6 +15153,10 @@
           {
             "path": "/estimator/EstimatorGuidePage",
             "file": "apps/web/src/pages/estimator/EstimatorGuidePage.tsx"
+          },
+          {
+            "path": "/estimator/EstimatorListPage.test",
+            "file": "apps/web/src/pages/estimator/EstimatorListPage.test.tsx"
           },
           {
             "path": "/estimator/EstimatorListPage",
@@ -15050,6 +15206,7 @@
         "edgeFunctions": [],
         "tests": [
           "apps/web/src/components/estimator/manager/__tests__/ManagerWorkspace.test.ts",
+          "apps/web/src/pages/estimator/EstimatorListPage.test.tsx",
           "apps/web/src/services/manager/__tests__/dealMemoryService.test.ts",
           "apps/web/src/services/manager/__tests__/estimatorIntentRouter.test.ts",
           "apps/web/src/services/manager/__tests__/managerContract.test.ts",
@@ -15873,14 +16030,14 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 501,
-        "source": 446,
+        "files": 502,
+        "source": 447,
         "routes": 2,
         "connections": 20,
         "documents": 9,
-        "tests": 13,
+        "tests": 14,
         "migrations": 256,
-        "edgeFunctions": 215
+        "edgeFunctions": 216
       },
       "mappings": {
         "evidenceCount": 10,
@@ -15979,6 +16136,7 @@
           "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
           "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
           "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/cors.ts",
           "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
           "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -16472,6 +16630,7 @@
           "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
           "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
           "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/cors.ts",
           "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
           "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -16946,6 +17105,7 @@
           "my-supabase-project/supabase/functions/_shared/channel/fieldProgress.ts",
           "my-supabase-project/supabase/functions/_shared/channel/handleUpdate.ts",
           "my-supabase-project/supabase/functions/_shared/channel/whiteboardIntake.ts",
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/cors.ts",
           "my-supabase-project/supabase/functions/_shared/domain/dates.ts",
           "my-supabase-project/supabase/functions/_shared/domain/errors.ts",
@@ -17104,6 +17264,7 @@
           "my-supabase-project/supabase/functions/tg-webhook/index.ts"
         ],
         "tests": [
+          "my-supabase-project/supabase/functions/_shared/cors.test.ts",
           "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-05.json",
           "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-06.json",
           "my-supabase-project/supabase/functions/_shared/fixtures/accuracy-test-4month/budgets-2026-07.json",
@@ -17394,12 +17555,12 @@
         "packages/dev-os/src/"
       ],
       "counts": {
-        "files": 177,
-        "source": 173,
+        "files": 180,
+        "source": 176,
         "routes": 0,
         "connections": 3,
         "documents": 34,
-        "tests": 1,
+        "tests": 5,
         "migrations": 0,
         "edgeFunctions": 48
       },
@@ -17501,10 +17662,9 @@
           "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
           "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
           "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
-          "apps/landing/src/components/admin/developer-command-center/LiveKanban.tsx",
           "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
           "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
-          "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+          "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
           "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
           "apps/web/src/components/admin/developer-workspace/AgentOpsTab.tsx",
           "apps/web/src/components/admin/developer-workspace/AutoReportStream.tsx",
@@ -17519,6 +17679,7 @@
           "apps/web/src/components/admin/developer-workspace/ModuleRubricExplorerTab.tsx",
           "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
           "apps/web/src/components/admin/developer-workspace/PriorityAlerts.tsx",
+          "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
           "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.tsx",
           "apps/web/src/components/admin/developer-workspace/TrackBAgents.tsx",
           "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
@@ -17529,6 +17690,7 @@
           "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
           "apps/web/src/components/admin/developer-workspace/WorkspaceCockpitTab.tsx",
           "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
           "apps/web/src/components/admin/developer-workspace/workspaceUi.tsx",
           "docs/agent/PLAN-AGEN-FROYEK.md",
           "my-supabase-project/supabase/functions/_shared/agent/agentSpec.ts",
@@ -17582,10 +17744,12 @@
           "packages/dev-os/src/client.ts",
           "packages/dev-os/src/devOs.css",
           "packages/dev-os/src/devOsViews.css",
+          "packages/dev-os/src/fixPrompt.test.ts",
           "packages/dev-os/src/fixPrompt.ts",
           "packages/dev-os/src/kanban.ts",
           "packages/dev-os/src/pipeGraph.ts",
           "packages/dev-os/src/priorityAlerts.ts",
+          "packages/dev-os/src/readiness.ts",
           "packages/dev-os/src/views.ts"
         ],
         "source": [
@@ -17680,10 +17844,9 @@
           "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
           "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
           "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
-          "apps/landing/src/components/admin/developer-command-center/LiveKanban.tsx",
           "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
           "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
-          "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+          "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
           "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
           "apps/web/src/components/admin/developer-workspace/AgentOpsTab.tsx",
           "apps/web/src/components/admin/developer-workspace/AutoReportStream.tsx",
@@ -17698,6 +17861,7 @@
           "apps/web/src/components/admin/developer-workspace/ModuleRubricExplorerTab.tsx",
           "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
           "apps/web/src/components/admin/developer-workspace/PriorityAlerts.tsx",
+          "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
           "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.tsx",
           "apps/web/src/components/admin/developer-workspace/TrackBAgents.tsx",
           "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
@@ -17708,6 +17872,7 @@
           "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
           "apps/web/src/components/admin/developer-workspace/WorkspaceCockpitTab.tsx",
           "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
           "apps/web/src/components/admin/developer-workspace/workspaceUi.tsx",
           "my-supabase-project/supabase/functions/_shared/agent/agentSpec.ts",
           "my-supabase-project/supabase/functions/_shared/agent/answer/capabilities.ts",
@@ -17757,10 +17922,12 @@
           "my-supabase-project/supabase/functions/_shared/agent/workspaceJson/schema.ts",
           "my-supabase-project/supabase/functions/planner-agent-run/index.ts",
           "packages/dev-os/src/client.ts",
+          "packages/dev-os/src/fixPrompt.test.ts",
           "packages/dev-os/src/fixPrompt.ts",
           "packages/dev-os/src/kanban.ts",
           "packages/dev-os/src/pipeGraph.ts",
           "packages/dev-os/src/priorityAlerts.ts",
+          "packages/dev-os/src/readiness.ts",
           "packages/dev-os/src/views.ts"
         ],
         "routes": [],
@@ -17857,7 +18024,11 @@
           "my-supabase-project/supabase/functions/planner-agent-run/index.ts"
         ],
         "tests": [
-          "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx"
+          "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/workspaceUi.test.ts",
+          "packages/dev-os/src/fixPrompt.test.ts"
         ],
         "migrations": []
       }
@@ -17875,12 +18046,12 @@
         "mcp/froyek-content-mcp/"
       ],
       "counts": {
-        "files": 42,
-        "source": 38,
+        "files": 44,
+        "source": 40,
         "routes": 16,
         "connections": 2,
         "documents": 3,
-        "tests": 2,
+        "tests": 3,
         "migrations": 0,
         "edgeFunctions": 0
       },
@@ -17915,7 +18086,9 @@
           "apps/landing/src/components/admin/content-hub/types.ts",
           "apps/landing/src/components/admin/content-hub/useContentHub.ts",
           "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
           "apps/landing/src/lib/content-hub/contentAdminAuth.ts",
+          "apps/landing/src/lib/content-hub/contentTickAuth.ts",
           "apps/landing/src/lib/content-hub/googleDriveClient.ts",
           "apps/landing/src/lib/content-hub/jakartaTime.ts",
           "apps/landing/src/lib/content-hub/previewAccess.ts",
@@ -17959,7 +18132,9 @@
           "apps/landing/src/components/admin/content-hub/types.ts",
           "apps/landing/src/components/admin/content-hub/useContentHub.ts",
           "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
           "apps/landing/src/lib/content-hub/contentAdminAuth.ts",
+          "apps/landing/src/lib/content-hub/contentTickAuth.ts",
           "apps/landing/src/lib/content-hub/googleDriveClient.ts",
           "apps/landing/src/lib/content-hub/jakartaTime.ts",
           "apps/landing/src/lib/content-hub/previewAccess.ts",
@@ -18070,6 +18245,7 @@
         "edgeFunctions": [],
         "tests": [
           "apps/landing/src/lib/content-hub/__tests__/contentHub.test.ts",
+          "apps/landing/src/lib/content-hub/__tests__/contentTickAuth.test.ts",
           "mcp/froyek-content-mcp/src/__tests__/mcpTools.test.ts"
         ],
         "migrations": []

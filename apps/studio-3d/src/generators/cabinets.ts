@@ -11,6 +11,9 @@ import {
   type CabinetMaterialProvider, type ParametricCabinetInput,
 } from './parametricCabinet';
 import type { CabinetDoorType } from '../architecture/contract';
+import { concreteOpening, upperNicheHeight } from '../lib/concreteExisting';
+import { addKitchenConcrete } from './concrete';
+import { genAirFryer, genMagicComTray, genMicrowave, genOven } from './appliances';
 
 export interface GenCtx { cache: MatCache; settings: ProjectSettings; items: Item[]; walls: Wall[] }
 
@@ -91,9 +94,9 @@ function buildParametricFromItem(item: Item, ctx: GenCtx): Built | null {
   g.traverse((o) => {
     const ud = o.userData as { tag?: string; closedX?: number; openX?: number; openAngle?: number };
     if (ud.tag === 'door-sliding' && o.parent) {
-      anims.push({ obj: o, prop: 'position', axis: 'x', closed: ud.closedX ?? o.position.x, open: ud.openX ?? o.position.x, duration: 0.5, delay: 0 });
+      anims.push({ obj: o, prop: 'position', axis: 'x', closed: ud.closedX ?? o.position.x, open: ud.openX ?? o.position.x, duration: 0.5, delay: 0, leafId: `${item.id}:sliding-${anims.length + 1}` });
     } else if (o.name === 'door-swing-pivot' && o.children[0]) {
-      anims.push({ obj: o, prop: 'rotation', axis: 'y', closed: 0, open: (o.children[0].userData.openAngle as number) ?? -Math.PI * 0.53, duration: 0.6, delay: 0 });
+      anims.push({ obj: o, prop: 'rotation', axis: 'y', closed: 0, open: (o.children[0].userData.openAngle as number) ?? -Math.PI * 0.53, duration: 0.6, delay: 0, leafId: `${item.id}:swing-${anims.length + 1}` });
     }
   });
   return { group: g, animatables: anims };
@@ -145,14 +148,14 @@ function buildAccessory(kind: Accessory, o: { w: number; h: number; d: number; m
 }
 
 /** Area pintu/laci di depan carcass. frontY0 = y bawah area depan, frontH = tinggi area. */
-function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, ctx: GenCtx, frontY0: number, frontH: number, opts: { drawers: number; doors: number; openShelf: boolean; accessories: boolean }) {
+function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, ctx: GenCtx, frontY0: number, frontH: number, opts: { drawers: number; doors: number; openShelf: boolean; accessories: boolean; inset?: boolean }) {
   const { w, d } = item.dims;
   const cfg = item.config;
   const hs = handleSpecFrom(item.materials, m.handle);
   const zFront = d / 2;
   let top = frontY0 + frontH;
   if (opts.openShelf) {
-    g.add(boxMin(w - 2 * T, T, d - 30, m.body, -w / 2 + T, frontY0 + frontH / 2, -d / 2 + 10));
+    g.add(boxMin(w - 2 * T, T, d - 30, m.interior, -w / 2 + T, frontY0 + frontH / 2, -d / 2 + 10));
     return;
   }
   // Laci
@@ -164,8 +167,8 @@ function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, 
       if (drawers >= 3) { const first = Math.round(frontH * 0.22); heights.push(first); const rest = (frontH - first) / (drawers - 1); for (let i = 1; i < drawers; i++) heights.push(rest); }
       else for (let i = 0; i < drawers; i++) heights.push(frontH / drawers);
     } else for (let i = 0; i < drawers; i++) heights.push(Math.min(170, frontH / (drawers + 1)));
-    for (const dh of heights) {
-      const r = makeDrawer({ w: w - 2 * GAP, h: dh - GAP, d: d - T, frontMat: m.door, boxMat: m.interior, handle: hs });
+    for (const [drawerIndex, dh] of heights.entries()) {
+    const r = makeDrawer({ w: w - 2 * GAP, h: dh - GAP, d: d - T, frontMat: m.door, boxMat: m.interior, handle: hs, leafId: `${item.id}:drawer-${drawerIndex + 1}` });
       r.group.position.set(0, top - dh + GAP / 2, zFront);
       rebaseAnims([r.anim], r.group); g.add(r.group); anims.push(r.anim);
       top -= dh;
@@ -190,11 +193,11 @@ function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, 
       g.add(built.group); anims.push(...built.animatables);
       if (built.ownFront) { built.group.position.y = frontY0 + GAP; return; }
     } else shelfNeeded = true;
-    const door = makeDoor({ w: dw, h: doorH, mat: m.door, hinge: side, handle: hs });
+    const door = makeDoor({ w: dw, h: doorH, mat: m.door, hinge: side, handle: hs, leafId: `${item.id}:door-${idx + 1}` });
     door.pivot.position.set(hingeX, frontY0 + GAP, zFront + T / 2);
     g.add(door.pivot); anims.push(door.anim);
   });
-  if (shelfNeeded && intH > 300) g.add(boxMin(w - 2 * T, T, d - 40, m.body, -w / 2 + T, frontY0 + intH / 2, -d / 2 + 10));
+  if (!opts.inset && shelfNeeded && intH > 300) g.add(boxMin(w - 2 * T, T, d - 40, m.body, -w / 2 + T, frontY0 + intH / 2, -d / 2 + 10));
 }
 
 export function genBase(item: Item, ctx: GenCtx): Built {
@@ -209,11 +212,21 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   const g = new THREE.Group();
   const anims: Animatable[] = [];
   const tk = cfg.toeKickHeight ?? ctx.settings.toeKick;
-  const ct = ctx.settings.countertop.thickness;
-  g.add(makeToeKick(w, d, tk, m.toe));
+  const ct = cfg.concrete_existing ? 0 : ctx.settings.countertop.thickness;
+  if (!cfg.concrete_existing) g.add(makeToeKick(w, d, tk, m.toe));
   const bodyH = h - tk;
 
-  if (item.type === 'dishwasher') {
+  const concrete = addKitchenConcrete(g, item, ctx.cache);
+  if (cfg.concrete_existing) {
+    const opening = concreteOpening(item);
+    const inset = { ...item, dims: { w: opening.width, h: opening.height, d: opening.depth } };
+    const doors = cfg.doorCount ?? (item.type === 'drawer_base' ? 0 : opening.width > 500 ? 2 : 1);
+    const drawers = cfg.drawerCount ?? (item.type === 'drawer_base' ? 3 : item.type === 'cooktop_base' ? 1 : 0);
+    const insetGroup = new THREE.Group();
+    insetGroup.position.x = opening.offsetX;
+    g.add(insetGroup);
+    buildFront(insetGroup, anims, inset, m, ctx, 0, opening.height, { drawers: item.type === 'sink_base' ? 0 : drawers, doors, openShelf: false, accessories: false, inset: true });
+  } else if (item.type === 'dishwasher') {
     g.add(makeCarcass({ w, h: bodyH, d, body: m.steel, side: m.side, y: tk }));
     const pivot = new THREE.Group(); pivot.position.set(0, tk + GAP, d / 2 + T / 2);
     const panel = box(w - 2 * GAP, bodyH - 60, T, m.door, 0, (bodyH - 60) / 2, 0); panel.userData.isDoor = true; pivot.add(panel);
@@ -221,7 +234,7 @@ export function genBase(item: Item, ctx: GenCtx): Built {
     g.add(pivot);
     g.add(box(w - 2 * GAP, 56 - GAP, T, m.black, 0, tk + bodyH - 28, d / 2 + T / 2));
     for (let i = 0; i < 5; i++) g.add(box(10, 10, 2, ctx.cache.get('#38BDF8', { emissive: '#38BDF8', emissiveIntensity: 1 }), -w / 2 + 60 + i * 30, tk + bodyH - 28, d / 2 + T + 1));
-    anims.push({ obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: 85 * (Math.PI / 180), duration: 0.6, delay: 0 });
+    anims.push({ obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: 85 * (Math.PI / 180), duration: 0.6, delay: 0, leafId: `${item.id}:dishwasher` });
   } else {
     g.add(makeCarcass({ w, h: bodyH, d, body: m.body, side: m.side, y: tk }));
     const defaultDoors: 0 | 1 | 2 = item.type === 'drawer_base' ? 0 : w > 500 ? 2 : 1;
@@ -231,8 +244,9 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   }
 
   // Sink
+  const applianceStart = g.children.length;
   if (item.type === 'sink_base') {
-    const bw = Math.min(w - 160, 760), bd = d - 240, bh = 190, topY = h + ct;
+    const bw = concrete?.cutout?.w ?? Math.max(1, Math.min(w - 160, 760)), bd = concrete?.cutout?.d ?? Math.max(1, d - 240), bh = 190, topY = h + ct;
     const rim = box(bw + 60, 3, bd + 60, m.steel, 0, topY + 1.5, -20); g.add(rim);
     g.add(boxMin(bw, 3, bd, m.steel, -bw / 2, topY - bh, -20 - bd / 2));
     g.add(boxMin(3, bh, bd, m.steel, -bw / 2, topY - bh, -20 - bd / 2));
@@ -264,6 +278,18 @@ export function genBase(item: Item, ctx: GenCtx): Built {
     for (let i = 0; i < 4; i++) g.add(cyl(14, 14, 14, m.steel, -pw / 2 + 60 + i * 44, py + 11, pd / 2 - 35, 16));
   }
   // LED
+  if (cfg.countertopAppliance === 'magiccom') {
+    const appliance = genMagicComTray(ctx.cache, m, w - 20, d);
+    appliance.group.name = 'Magic Com';
+    appliance.group.position.set(0, h + ct, d / 2 - 20);
+    rebaseAnims([appliance.anim], appliance.group);
+    g.add(appliance.group); anims.push(appliance.anim);
+  } else if (cfg.countertopAppliance === 'air_fryer') {
+    const appliance = genAirFryer(m);
+    appliance.position.y = h + ct;
+    g.add(appliance);
+  }
+  for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (item.led.insideBase) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, h - T - 8, d / 2 - 60, 'down');
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   return { group: g, animatables: anims };
@@ -302,8 +328,8 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     if (lift) {
       const pw = doorCount === 2 ? (w - 3 * GAP) / 2 : w - 2 * GAP;
       const xs = doorCount === 2 ? [-w / 2 + GAP + pw / 2, w / 2 - GAP - pw / 2] : [0];
-      for (const x of xs) {
-        const ld = makeLiftDoor(pw, dh, m.door, hs);
+      for (const [index, x] of xs.entries()) {
+        const ld = makeLiftDoor(pw, dh, m.door, hs, false, `${item.id}:lift-${y0}-${index + 1}`);
         ld.pivot.position.set(x, y0 + th - GAP, tierDepth / 2 + T / 2);
         tg.add(ld.pivot); anims.push(ld.anim);
       }
@@ -314,16 +340,28 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     const edge = { profileEdge: 'bottom' as const };
     if (doorCount === 2) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, glass, openAngle: 110, ...edge });
-      L.pivot.position.set(-w / 2 + GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, glass, openAngle: 110, ...edge });
-      R.pivot.position.set(w / 2 - GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(R.pivot); anims.push(R.anim);
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, glass, openAngle: 110, leafId: `${item.id}:door-${y0}-left`, ...edge });
+      L.pivot.position.set(-w / 2 + GAP, y0 + GAP, tierDepth / 2 + T); tg.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, glass, openAngle: 110, leafId: `${item.id}:door-${y0}-right`, ...edge });
+      R.pivot.position.set(w / 2 - GAP, y0 + GAP, tierDepth / 2 + T); tg.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
-      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, glass, openAngle: 110, ...edge });
-      D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, tierDepth / 2 + T / 2); tg.add(D.pivot); anims.push(D.anim);
+      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, glass, openAngle: 110, leafId: `${item.id}:door-${y0}-single`, ...edge });
+      D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, tierDepth / 2 + T); tg.add(D.pivot); anims.push(D.anim);
     }
   };
+  if (cfg.upperAppliance && h >= upperNicheHeight + 100) {
+    g.add(makeCarcass({ w, h: upperNicheHeight, d, body: m.body, side: m.side, top: false }));
+    const appliance = cfg.upperAppliance === 'oven' ? genOven(ctx.cache, m, Math.min(w - 2 * T, 440), 290, Math.min(d - 30, 320)) : genMicrowave(ctx.cache, m, Math.min(w - 2 * T, 500), 300, Math.min(d - 30, 400));
+    appliance.group.name = cfg.upperAppliance === 'oven' ? 'Oven' : 'Microwave';
+    appliance.group.userData.productionAppliance = true;
+    appliance.group.position.set(0, T, d / 2 - 15);
+    g.add(appliance.group);
+    if (appliance.anim) anims.push(appliance.anim);
+    tier(upperNicheHeight, h - upperNicheHeight, false);
+    if (item.led.underCabinet) addLed(g, ctx.cache, item, w - 40, 0, -6, d / 2 - 50, 'down');
+    return { group: g, animatables: anims };
+  }
   tier(0, mainH, mainLift, d);
   if (upperH > 0) tier(mainH, bodyH - mainH, true, cfg.wallTier2DepthMm ?? d);
   addCornice(g, item, ctx, m, w, h, d);
@@ -358,11 +396,11 @@ export function genTall(item: Item, ctx: GenCtx): Built {
     const dh = th - 2 * GAP;
     if (doorCount === 2) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, leafId: `${item.id}:door-${y0}-left` }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, leafId: `${item.id}:door-${y0}-right` }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
-      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
+      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, leafId: `${item.id}:door-${y0}-single` }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
     }
   };
   section(tk, split);

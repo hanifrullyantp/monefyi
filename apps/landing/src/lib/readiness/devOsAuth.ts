@@ -2,14 +2,27 @@ import { NextResponse } from "next/server";
 import { requireContentAdmin } from "@/lib/content-hub/contentAdminAuth";
 import { getSupabaseAnonServerClient } from "@/lib/supabase/server";
 
+export const DEV_OS_FIXED_ORIGINS = [
+  "https://froyek.com",
+  "https://app.froyek.com",
+  "https://estimator.froyek.com",
+  "https://www.froyek.com",
+  "http://localhost:5173",
+  "http://localhost:3000",
+] as const;
+
+export function getDevOsAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+  const configured = (env.DEV_OS_WEB_ORIGINS ?? "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(value => value && value !== "*");
+  return [...DEV_OS_FIXED_ORIGINS, ...configured];
+}
+
 function headersFor(req: Request) {
   const headers = new Headers({ "Cache-Control": "no-store", Vary: "Origin" });
   const origin = req.headers.get("origin");
-  const allowedOrigins = [
-    "https://estimator.froyek.com",
-    "https://www.froyek.com",
-    ...(process.env.DEV_OS_WEB_ORIGINS ?? "").split(",").map(value => value.trim()),
-  ];
+  const allowedOrigins = getDevOsAllowedOrigins();
   if (origin && allowedOrigins.includes(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS");

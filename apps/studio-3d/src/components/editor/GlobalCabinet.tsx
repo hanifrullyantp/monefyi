@@ -76,9 +76,9 @@ export function GlobalCabinetSection() {
         ))}
       </div>
       <Field label="Jenis handle" inline>
-        <Select value={first?.materials.handleType ?? 'bar'} onChange={(v) => ap({ materials: { handleType: v as HandleType } })} options={(Object.keys(HANDLE_TYPES) as HandleType[]).map((k) => ({ value: k, label: HANDLE_TYPES[k] }))} />
+        <Select value={items[0]?.materials.handleType ?? 'gola'} onChange={(v) => applyScope('all', { materials: { handleType: v as HandleType } })} options={(Object.keys(HANDLE_TYPES) as HandleType[]).map((k) => ({ value: k, label: HANDLE_TYPES[k] }))} />
       </Field>
-      <ColorPicker label="Warna handle" value={first?.materials.handleColor ?? '#1A1A1A'} onChange={(hex, c) => { if (c) ap({ materials: { handleColor: hex } }); }} />
+      <ColorPicker label="Warna handle" value={items[0]?.materials.handleColor ?? '#1A1A1A'} onChange={(hex, c) => { if (c) applyScope('all', { materials: { handleColor: hex } }); }} />
 
       <Toggle label="LED under-cabinet" checked={every((i) => i.led.underCabinet)} onChange={(v) => ap({ led: { underCabinet: v } })} />
       <Toggle label="LED dalam kabinet" checked={every((i) => i.led.insideUpper || i.led.insideBase)} onChange={(v) => ap({ led: { insideUpper: v, insideBase: v } })} />

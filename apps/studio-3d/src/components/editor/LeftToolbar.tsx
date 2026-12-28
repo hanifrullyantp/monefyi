@@ -5,18 +5,18 @@ import type { ToolId } from '../../types';
 import { storage } from '../../lib/utils';
 import { toast, useIsMobile } from '../ui';
 
-const TOOLS: { id: ToolId; icon: React.ReactNode; label: string; key: string; simple?: boolean; tour: string; viewOk?: boolean }[] = [
-  { id: 'select', icon: <MousePointer2 size={18} />, label: 'Select — klik pilih, Shift+drag kotak', key: 'V', simple: true, tour: 'select-btn', viewOk: true },
+const TOOLS: { id: ToolId; icon: React.ReactNode; label: string; key: string; tour: string; viewOk?: boolean }[] = [
+  { id: 'select', icon: <MousePointer2 size={18} />, label: 'Select — klik pilih, Shift+drag kotak', key: 'V', tour: 'select-btn', viewOk: true },
   { id: 'hand', icon: <Hand size={18} />, label: 'Hand / Pan', key: 'H', tour: 'hand-btn', viewOk: true },
   { id: 'orbit', icon: <Orbit size={18} />, label: 'Orbit', key: 'O', tour: 'orbit-btn', viewOk: true },
   { id: 'zoom', icon: <ZoomIn size={18} />, label: 'Zoom — klik zoom in, Alt+klik zoom out', key: 'Z', tour: 'zoom-btn', viewOk: true },
-  { id: 'move', icon: <Move size={18} />, label: 'Move (gizmo XYZ)', key: 'M', simple: true, tour: 'move-btn' },
-  { id: 'rotate', icon: <RotateCw size={18} />, label: 'Rotate', key: 'R', simple: true, tour: 'rotate-btn' },
+  { id: 'move', icon: <Move size={18} />, label: 'Move (gizmo XYZ)', key: 'M', tour: 'move-btn' },
+  { id: 'rotate', icon: <RotateCw size={18} />, label: 'Rotate', key: 'R', tour: 'rotate-btn' },
   { id: 'scale', icon: <Scaling size={18} />, label: 'Scale', key: 'S', tour: 'scale-btn' },
   { id: 'tape', icon: <Ruler size={18} />, label: 'Tape Measure — klik 2 titik', key: 'T', tour: 'tape-btn', viewOk: true },
   { id: 'dimension', icon: <PencilRuler size={18} />, label: 'Dimension line permanen', key: 'D', tour: 'dimension-btn' },
   { id: 'protractor', icon: <Move3D size={18} />, label: 'Protractor — klik 3 titik', key: 'Shift+P', tour: 'protractor-btn', viewOk: true },
-  { id: 'paint', icon: <PaintBucket size={18} />, label: 'Paint Bucket', key: 'B', simple: true, tour: 'paint-btn' },
+  { id: 'paint', icon: <PaintBucket size={18} />, label: 'Paint Bucket', key: 'B', tour: 'paint-btn' },
   { id: 'eyedropper', icon: <Pipette size={18} />, label: 'Eyedropper', key: 'I', tour: 'eyedropper-btn' },
 ];
 
@@ -34,7 +34,6 @@ export function LeftToolbar() {
   const [pos, setPos] = useState(() => storage.get('intero_toolbarPos', { x: 12, y: 12 }));
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
   const elRef = useRef<HTMLDivElement>(null);
-  const simple = s.uiMode === 'simple';
   const hasSel = s.selectedIds.length > 0;
 
   const onGrip = (e: React.PointerEvent) => {
@@ -52,11 +51,6 @@ export function LeftToolbar() {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
   const resetPos = () => { const d = { x: 12, y: 12 }; setPos(d); storage.set('intero_toolbarPos', d); toast('Posisi toolbar direset', 'info'); };
-  const needAdvanced = (fn: () => void) => () => {
-    if (simple) { toast('Fitur ini tersedia di Mode Advanced.', 'info', { label: 'Beralih', onClick: () => s.setUiMode('advanced') }); return; }
-    fn();
-  };
-  const tools = simple ? TOOLS.filter((t) => t.simple) : TOOLS;
   const readOnly = s.shareMode === 'view';
   const Btn = ({ icon, tip, onClick, active, disabled, tour }: { icon: React.ReactNode; tip: string; onClick: () => void; active?: boolean; disabled?: boolean; tour?: string }) => (
     <button type="button" className={`icon-btn ${active ? 'active' : ''}`} data-tip={tip} data-tip-side="right" data-tour={tour} onClick={onClick} disabled={disabled} aria-label={tip} style={{ width: 32, height: 32 }}>{icon}</button>
@@ -66,12 +60,7 @@ export function LeftToolbar() {
     const panelOnLeft = pos.x > window.innerWidth * 0.55;
     const mobileTool = (id: ToolId) => {
       const t = TOOLS.find((x) => x.id === id)!;
-      const simpleAvailable = !!t.simple;
       if (readOnly && !t.viewOk) return;
-      if (simple && !simpleAvailable) {
-        toast('Fitur ini tersedia di Mode Advanced.', 'info', { label: 'Beralih', onClick: () => s.setUiMode('advanced') });
-        return;
-      }
       s.setTool(id);
       setMobileGroup(null);
     };
@@ -111,13 +100,11 @@ export function LeftToolbar() {
                 {operation('Copy', <Copy size={15} />, () => { s.copy(); toast('Disalin ke clipboard', 'info'); }, readOnly || !hasSel)}
                 {operation('Paste', <ClipboardPaste size={15} />, () => s.paste(), readOnly || !s.clipboard.length)}
                 {operation('Duplicate', <CopyPlus size={15} />, () => s.duplicateItems(s.selectedIds), readOnly || !hasSel)}
-                {operation('Mirror', <FlipHorizontal2 size={15} />, needAdvanced(() => s.ui({ dialog: { kind: 'mirror' } })), readOnly || !hasSel)}
-                {operation('Array', <Grid2X2 size={15} />, needAdvanced(() => s.ui({ dialog: { kind: 'array' } })), readOnly || !hasSel)}
+                {operation('Mirror', <FlipHorizontal2 size={15} />, () => s.ui({ dialog: { kind: 'mirror' } }), readOnly || !hasSel)}
+                {operation('Array', <Grid2X2 size={15} />, () => s.ui({ dialog: { kind: 'array' } }), readOnly || !hasSel)}
                 {operation('Align', <AlignHorizontalJustifyCenter size={15} />, () => s.ui({ showProps: true, mobileSheet: 'props' }), readOnly || s.selectedIds.length < 2)}
                 {operation('Layers', <LayoutGrid size={15} />, () => s.ui({ mobileSheet: 'layers', showLayers: true }))}
                 {operation('Hapus', <Trash2 size={15} />, () => s.removeItems(s.selectedIds), readOnly || !hasSel)}
-                <div className="my-1 h-px" style={{ background: 'var(--border)' }} />
-                {operation(`Mode ${simple ? 'Simple' : 'Advanced'}`, <Move size={15} />, () => s.setUiMode(simple ? 'advanced' : 'simple'))}
               </div>
             )}
           </div>
@@ -128,18 +115,18 @@ export function LeftToolbar() {
   return (
     <div ref={elRef} data-tour="toolbar" className="float-panel panel rounded-2xl flex flex-col items-center gap-0.5 p-1 no-select" style={{ left: pos.x, top: pos.y, width: 48, maxHeight: 'calc(100% - 24px)', overflowY: 'auto', overflowX: 'visible' }}>
       <div className="w-full flex justify-center py-1 cursor-grab active:cursor-grabbing" style={{ color: 'var(--text-tertiary)', touchAction: 'none' }} onPointerDown={onGrip} onDoubleClick={resetPos} title="Geser (ketuk 2× = reset)"><GripHorizontal size={16} /></div>
-      {tools.map((t) => <Btn key={t.id} icon={t.icon} tip={`${t.label} (${t.key})`} tour={t.tour} active={s.tool === t.id} disabled={readOnly && !t.viewOk} onClick={() => s.setTool(t.id)} />)}
+      {TOOLS.map((t) => <Btn key={t.id} icon={t.icon} tip={`${t.label} (${t.key})`} tour={t.tour} active={s.tool === t.id} disabled={readOnly && !t.viewOk} onClick={() => s.setTool(t.id)} />)}
       <div className="w-7 h-px my-1" style={{ background: 'var(--border)' }} />
       <Btn icon={<Package size={18} />} tip="Panel Komponen (K)" tour="library-btn" active={s.showLibrary} onClick={() => s.ui({ showLibrary: !s.showLibrary, mobileSheet: s.showLibrary ? null : 'parts' })} />
       <Btn icon={<Wand2 size={18} />} tip="Magic Layout Wizard" tour="wizard-btn" disabled={readOnly} onClick={() => s.ui({ showWizard: true })} />
       <div className="w-7 h-px my-1" style={{ background: 'var(--border)' }} />
-      {!simple && <Btn icon={<Copy size={18} />} tip="Copy (Ctrl+C)" disabled={readOnly || !hasSel} onClick={() => { s.copy(); toast('Disalin ke clipboard', 'info'); }} />}
-      {!simple && <Btn icon={<ClipboardPaste size={18} />} tip="Paste (Ctrl+V)" disabled={readOnly || !s.clipboard.length} onClick={() => s.paste()} />}
+      <Btn icon={<Copy size={18} />} tip="Copy (Ctrl+C)" disabled={readOnly || !hasSel} onClick={() => { s.copy(); toast('Disalin ke clipboard', 'info'); }} />
+      <Btn icon={<ClipboardPaste size={18} />} tip="Paste (Ctrl+V)" disabled={readOnly || !s.clipboard.length} onClick={() => s.paste()} />
       <Btn icon={<CopyPlus size={18} />} tip="Duplicate (Ctrl+D)" disabled={readOnly || !hasSel} onClick={() => s.duplicateItems(s.selectedIds)} />
-      {!simple && <Btn icon={<FlipHorizontal2 size={18} />} tip="Mirror (Shift+M)" tour="mirror-btn" disabled={readOnly || !hasSel} onClick={needAdvanced(() => s.ui({ dialog: { kind: 'mirror' } }))} />}
-      {!simple && <Btn icon={<Grid2X2 size={18} />} tip="Array (Shift+A)" tour="array-btn" disabled={readOnly || !hasSel} onClick={needAdvanced(() => s.ui({ dialog: { kind: 'array' } }))} />}
-      {!simple && <Btn icon={<AlignHorizontalJustifyCenter size={18} />} tip="Align (A) — pilih 2+ objek" tour="align-btn" disabled={readOnly || s.selectedIds.length < 2} onClick={needAdvanced(() => s.ui({ tool: 'select' }))} />}
-      {!simple && <Btn icon={<LayoutGrid size={18} />} tip="Layers (L)" tour="layers-btn" active={s.showLayers} onClick={() => (window.innerWidth < 768 ? s.ui({ mobileSheet: 'layers' }) : s.ui({ showLayers: !s.showLayers }))} />}
+      <Btn icon={<FlipHorizontal2 size={18} />} tip="Mirror (Shift+M)" tour="mirror-btn" disabled={readOnly || !hasSel} onClick={() => s.ui({ dialog: { kind: 'mirror' } })} />
+      <Btn icon={<Grid2X2 size={18} />} tip="Array (Shift+A)" tour="array-btn" disabled={readOnly || !hasSel} onClick={() => s.ui({ dialog: { kind: 'array' } })} />
+      <Btn icon={<AlignHorizontalJustifyCenter size={18} />} tip="Align (A) — pilih 2+ objek" tour="align-btn" disabled={readOnly || s.selectedIds.length < 2} onClick={() => s.ui({ tool: 'select' })} />
+      <Btn icon={<LayoutGrid size={18} />} tip="Layers (L)" tour="layers-btn" active={s.showLayers} onClick={() => (window.innerWidth < 768 ? s.ui({ mobileSheet: 'layers' }) : s.ui({ showLayers: !s.showLayers }))} />
       <Btn icon={<Trash2 size={18} />} tip="Delete (Del)" disabled={readOnly || !hasSel} onClick={() => s.removeItems(s.selectedIds)} />
     </div>
   );

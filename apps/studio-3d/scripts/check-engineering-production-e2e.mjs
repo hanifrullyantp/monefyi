@@ -67,7 +67,7 @@ try {
   page.on('pageerror', (error) => pageErrors.push(String(error?.message ?? error)));
   const url = `http://127.0.0.1:${port}/?import=auto&e2e-structural-layers=1#froyek_b64=${encodeB64Url(sceneJson)}`;
   await page.goto(url, { waitUntil: 'networkidle' });
-  await page.getByTestId('architecture-production-mode').waitFor({ timeout: 60000 });
+  await page.getByTestId('unified-tool-dock').waitFor();
   await page.waitForTimeout(1000);
 
   const loaded = await page.evaluate(() => window.__FROYEK_STRUCTURAL_LAYERS_E2E__?.realEngineeringProbe?.());

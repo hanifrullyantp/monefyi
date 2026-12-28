@@ -148,6 +148,24 @@ export function CuttingTab({ items, bundle, methodLabel }: { items: Item[]; fram
       <div className="px-3 py-2 shrink-0 overflow-x-auto" style={{ borderBottom: '1px solid var(--border)', scrollbarWidth: 'none' }}>
         <div className="seg" style={{ minWidth: 'max-content' }}>{tabs.map(([id, label, icon]) => <button key={id} className={sub === id ? 'active' : ''} onClick={() => setSub(id)}>{icon}{label}</button>)}</div>
       </div>
+      {!!bundle.concreteExisting?.length && (
+        <details className="px-3 py-2 shrink-0 max-h-48 overflow-auto text-xs" style={{ borderBottom: '1px solid var(--border)' }}>
+          <summary className="cursor-pointer">Beton eksisting · {bundle.concreteExisting.length} kabinet</summary>
+          <ul className="mt-2 space-y-1">
+            {bundle.concreteExisting.map((entry) => (
+              <li key={entry.itemId}>
+                <b>{bundle.tags[entry.itemId]}</b> · Pelat {entry.slabMm} mm · Bukaan {entry.openingWidthMm} × {entry.openingHeightMm} mm
+                {entry.returnOpeningWidthMm !== undefined && ` · Bukaan sisi L ${entry.returnOpeningWidthMm} × ${entry.openingHeightMm} mm`}
+                {entry.posts.length ? entry.posts.map((post) => (
+                  <span key={post.side} className="block">
+                    Sekat {post.side === 'left' ? 'kiri' : 'kanan'}: {post.widthMm} × {post.heightMm} × {post.depthMm} mm · pusat lokal X {post.xMm}, Z {post.zMm} mm
+                  </span>
+                )) : ' · Tanpa sekat'}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <div className="flex-1 min-h-0">
         {sub === 'frame' && <div className="h-full overflow-y-auto"><FrameCutView parts={bundle.parts ?? []} /></div>}
         {sub === 'table' && <div className="h-full overflow-y-auto"><PanelTable panels={bundle.panels} items={items} onlyId={selectedId} /></div>}

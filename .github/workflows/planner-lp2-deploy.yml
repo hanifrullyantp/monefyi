@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "apps/landing/**"
+      - "packages/dev-os/**"
       - "data/readiness/froyek-readiness.json"
       - ".github/workflows/planner-lp2-deploy.yml"
   workflow_dispatch:

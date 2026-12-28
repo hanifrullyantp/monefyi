@@ -110,7 +110,7 @@ export function emitActiveRenderReady(imageDataUrl: string, driftScore: number, 
   if (!session || !activeManagerPost || driftScore > 0.35 || !imageDataUrl.startsWith('data:image/')) return false;
   activeManagerPost({
     type: 'FROYEK_3D_MANAGER_EVENT',
-    nonce: session.renderNonce ?? session.session,
+    nonce: session.session,
     requestId: renderRequestId ?? requestId(),
     dealId: session.dealId,
     event: { kind: 'render_ready', imageDataUrl, driftScore },
@@ -691,19 +691,6 @@ export function useFroyekBridgeRuntime(opts?: {
       window.location.origin,
     );
 
-    if (opts?.managerSession) {
-      lastTrustedOrigin = launch.resolvedTargetOrigin;
-      const cur = useStore.getState();
-      cur.ui({
-        froyekSession: {
-          ...cur.froyekSession,
-          connected: true,
-          sessionNonce: opts.managerSession.session,
-          readOnly: false,
-        },
-      });
-    }
-
     if (launch.nonce) {
       activeExpectedNonce = launch.nonce;
       const cur = useStore.getState();
@@ -735,7 +722,6 @@ export function useFroyekBridgeRuntime(opts?: {
     activeManagerPost = managerDeps ? (message, targetOrigin) => postBridgeToHost(message, { targetOrigin }) : null;
     const onWindowMessage = (e: MessageEvent) => {
       if (managerDeps && (e.data?.type === 'FROYEK_3D_MANAGER_QUERY' || e.data?.type === 'FROYEK_3D_MANAGER_EVENT')) {
-        if (isStrictManagerOrigin(e.origin)) lastTrustedOrigin = e.origin;
         if (e.data.type === 'FROYEK_3D_MANAGER_EVENT') handleManagerEventMessage(e.data);
         void handleManagerMessage({ origin: e.origin, source: e.source, data: e.data }, managerDeps);
         return;

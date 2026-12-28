@@ -136,7 +136,7 @@ export default function AdminHelicopterReadinessTab({
   onOpenBackupSettings,
   onOpenAiIncidents,
   onOpenAiUsage,
-  initialTab = 'cockpit',
+  initialTab = 'track_b',
 }: AdminHelicopterReadinessTabProps = {}) {
   const ledger = useMemo<ReadinessLedger>(
     () => ({

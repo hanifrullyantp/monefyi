@@ -77,6 +77,7 @@ export function RenderAi({ open, onClose, poster, onPosterPreview, onPosterDownl
   const [lockCamera, setLockCamera] = useState(true);
   const [lockMaterials, setLockMaterials] = useState(true);
   const [seed, setSeed] = useState(7);
+  const [promptText, setPromptText] = useState('');
   const [account, setAccount] = useState<CreditAccount>({ plan: 'gratis', balance: 12, usedToday: 0, day: today(), dailyLimit: 3 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -91,81 +92,96 @@ export function RenderAi({ open, onClose, poster, onPosterPreview, onPosterDownl
 
   if (!open) return null;
 
-  const make = async (variation: number) => {
-    setError('');
-    setBusy(true);
-    setStatus('antre');
-    const isArch = designDomain === 'architecture' && Boolean(houseScene);
-    const ctl = sceneRef.current;
-    if (!ctl) { setBusy(false); setError('Viewport 3D belum siap.'); setStatus('gagal'); return; }
-    let passes;
-    try {
-      passes = captureStructurePasses({ renderer: ctl.renderer, scene: ctl.scene, camera: ctl.camera, width: ctl.renderer.domElement.width, height: ctl.renderer.domElement.height, seed: seed + variation });
-    } catch (captureError) {
-      setBusy(false); setError((captureError as Error).message || 'Capture struktur gagal.'); setStatus('gagal'); return;
-    }
-    const before = passes.shaded;
+  const isArch = designDomain === 'architecture';
+  const scenePrompt = () => {
     if (isArch && houseScene) {
-      const prompt = `Render ${houseScene.facade.style} rumah ${houseScene.levels.length} lantai atap ${houseScene.roof.type} · preset ${lightingPreset} · ${style} · ${light} · warna ${color}`;
-      const imgUrl = passes.shaded;
-      setBusy(false);
-      setShown({
-        kind: 'preview',
-        before,
-        prompt,
-        preview: imgUrl,
-      });
-      const edgeSamples = await Promise.all([samplesOf(passes.segment), samplesOf(imgUrl)]);
-      const verifiedDrift = edgeSamples[0].length > 0 && edgeSamples[1].length > 0;
-      const drift = verifiedDrift ? driftScore(edgeSamples[0], edgeSamples[1]) : { score: 1, drifted: true };
-      if (verifiedDrift && !drift.drifted && imgUrl.startsWith('data:image/png;base64,')) onRenderReady?.(imgUrl, drift.score);
-      setStatus('preview');
-      setSeed((cur) => cur + 1);
-      return;
+      const { materials, facade, levels, roof } = houseScene;
+      return [
+        `Visualisasi rumah "${houseScene.meta.projectName}": fasad ${facade.style}, ${levels.length} lantai, atap ${roof.type}.`,
+        materials && `Material: dinding luar ${materials.exteriorWall} (${materials.exteriorWallColor}), lantai ${materials.defaultFloor}, atap ${materials.roofMaterial} (${materials.roofColor}).`,
+        `Gaya ${style}, cahaya ${light} (preset kanvas ${lightingPreset}), warna utama ${color}.`,
+        'Pertahankan geometri dan jumlah elemen pada adegan.',
+        lockCamera && 'Pertahankan sudut kamera.',
+        lockMaterials && 'Pertahankan warna material utama.',
+      ].filter(Boolean).join('\n');
     }
-    const prompt = renderPrompt({
+    if (isArch) return `Visualisasi adegan 3D "${projectName}". Gaya ${style}, cahaya ${light}, warna utama ${color}. Pertahankan geometri pada adegan.`;
+    return `${renderPrompt({
       nama: projectName,
       tinggiTotalCm: Math.round(settings.globalCabinetHeight / 10),
-      materials: items.slice(0, 8).map((item) => ({ nama: item.name, warna: item.materials.doorColor })),
+      materials: items.map((item) => ({ nama: item.name, warna: item.materials.doorColor })),
       countertop: settings.countertop.type,
       style,
       light,
       lockCamera,
       lockMaterials,
-    });
-    let chosen = adminProvider;
-    if (chosen.kind === 'unconfigured' && typeof fetch !== 'undefined') {
-      try {
-        const response = await fetch('/api/3d/admin');
-        if (response.ok) {
-          const admin = await response.json() as { settings?: { renderEndpoint?: string; renderModel?: string } };
-          chosen = providerFromAdmin({ renderEndpoint: admin.settings?.renderEndpoint ?? '', renderModel: admin.settings?.renderModel ?? '' });
-          setAdminProvider(chosen);
-        }
-      } catch { /* standalone Studio remains usable without admin */ }
+    })}\nWarna utama: ${color}.`;
+  };
+
+  const enhancePrompt = () => {
+    const context = scenePrompt();
+    const marker = '\n\nKonteks adegan:\n';
+    const direction = promptText.split(marker)[0].trim();
+    setPromptText(direction && direction !== context ? `${direction}${marker}${context}` : context);
+  };
+
+  const make = async (variation: number) => {
+    setError('');
+    setBusy(true);
+    setStatus('antre');
+    try {
+      const prompt = promptText.trim() || scenePrompt();
+      const ctl = sceneRef.current;
+      if (!ctl) { setError('Viewport 3D belum siap.'); setStatus('gagal'); return; }
+      const passes = captureStructurePasses({ renderer: ctl.renderer, scene: ctl.scene, camera: ctl.camera, width: ctl.renderer.domElement.width, height: ctl.renderer.domElement.height, seed: seed + variation });
+      const before = passes.shaded;
+      if (isArch) {
+        const imgUrl = passes.shaded;
+        setShown({ kind: 'preview', before, prompt, preview: imgUrl });
+        const edgeSamples = await Promise.all([samplesOf(passes.segment), samplesOf(imgUrl)]);
+        const verifiedDrift = edgeSamples[0].length > 0 && edgeSamples[1].length > 0;
+        const drift = verifiedDrift ? driftScore(edgeSamples[0], edgeSamples[1]) : { score: 1, drifted: true };
+        if (verifiedDrift && !drift.drifted && imgUrl.startsWith('data:image/png;base64,')) onRenderReady?.(imgUrl, drift.score);
+        setStatus('preview');
+        setSeed((cur) => cur + 1);
+        return;
+      }
+      let chosen = adminProvider;
+      if (chosen.kind === 'unconfigured' && typeof fetch !== 'undefined') {
+        try {
+          const response = await fetch('/api/3d/admin');
+          if (response.ok) {
+            const admin = await response.json() as { settings?: { renderEndpoint?: string; renderModel?: string } };
+            chosen = providerFromAdmin({ renderEndpoint: admin.settings?.renderEndpoint ?? '', renderModel: admin.settings?.renderModel ?? '' });
+            setAdminProvider(chosen);
+          }
+        } catch { /* standalone Studio remains usable without admin */ }
+      }
+      const result = await runRenderJob({
+        provider: chosen.provider,
+        passes,
+        prompt: { text: prompt, style, light },
+        options: { quality, seed, variation, watermark: account.plan === 'gratis', lockCamera, lockMaterials },
+        account,
+        day: today(),
+      });
+      setAccount(result.account);
+      if ('error' in result && !('job' in result)) { setError(result.error); setStatus('gagal'); return; }
+      if (!('job' in result)) return;
+      let job = result.job as RenderJob;
+      const edges = await Promise.all([samplesOf(passes.segment), job.image ? samplesOf(job.image) : Promise.resolve([])]);
+      const driftVerified = edges[0].length > 0 && edges[1].length > 0;
+      if (driftVerified) job = { ...job, drift: driftScore(edges[0], edges[1]) };
+      setShown({ kind: 'job', before, prompt, job, driftVerified });
+      if (job.image && job.image.startsWith('data:image/png;base64,') && job.drift && !job.drift.drifted) onRenderReady?.(job.image, job.drift.score);
+      setStatus(job.status);
+      setSeed(job.seed);
+    } catch (renderError) {
+      setError(renderError instanceof Error ? renderError.message : 'Render tidak dapat diselesaikan.');
+      setStatus('gagal');
+    } finally {
+      setBusy(false);
     }
-    const result = await runRenderJob({
-      provider: chosen.provider,
-      passes,
-      prompt: { text: `${prompt}\nWarna utama: ${color}`, style, light },
-      options: { quality, seed, variation, watermark: account.plan === 'gratis', lockCamera, lockMaterials },
-      account,
-      day: today(),
-    });
-    setAccount(result.account);
-    setBusy(false);
-    if ('error' in result && !('job' in result)) { setError(result.error); setStatus('gagal'); return; }
-    if (!('job' in result)) return;
-    let job = result.job as RenderJob;
-    const edges = await Promise.all([samplesOf(passes.segment), job.image ? samplesOf(job.image) : Promise.resolve([])]);
-    const driftVerified = edges[0].length > 0 && edges[1].length > 0;
-    if (driftVerified) {
-      job = { ...job, drift: driftScore(edges[0], edges[1]) };
-    }
-    setShown({ kind: 'job', before, prompt, job, driftVerified });
-    if (job.image && job.image.startsWith('data:image/png;base64,') && job.drift && !job.drift.drifted) onRenderReady?.(job.image, job.drift.score);
-    setStatus(job.status);
-    setSeed(job.seed);
   };
 
   const share = () => {
@@ -193,8 +209,6 @@ export function RenderAi({ open, onClose, poster, onPosterPreview, onPosterDownl
     if (svg) onPosterDownload?.(svg);
   };
 
-  const isArch = designDomain === 'architecture' && Boolean(houseScene);
-
   return (
     <div className="fixed z-50 flex flex-col rounded-2xl overflow-hidden" style={{ left: 16, bottom: 44, width: 'min(390px, calc(100vw - 24px))', maxHeight: 'min(640px, calc(100vh - 110px))', background: 'var(--bg-panel)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}>
       <div className="flex items-center justify-between px-3.5 py-2.5">
@@ -203,7 +217,7 @@ export function RenderAi({ open, onClose, poster, onPosterPreview, onPosterDownl
       </div>
       <div className="flex flex-col gap-3 px-3.5 pb-3.5 overflow-auto text-[13px]">
         <p style={{ color: 'var(--text-secondary)' }}>
-          {isArch ? 'Mengambil pass WebGL aktif sesuai preset cahaya & kamera 3D.' : 'Prompt dibuat dari proyek. Endpoint provider wajib dikonfigurasi.'}
+          {isArch ? 'Pratinjau memakai kanvas aktif. Teks prompt tidak mengubah hasil WebGL.' : 'Prompt dapat disusun dari adegan dan material proyek. Render membutuhkan provider yang dikonfigurasi.'}
         </p>
         <div className="flex flex-wrap gap-1">{RENDER_STYLES.map((item) => <button key={item} type="button" className={`btn btn-sm ${style === item ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setStyle(item)}>{item}</button>)}</div>
         <div className="flex flex-wrap gap-1">{RENDER_LIGHTS.map((item) => <button key={item} type="button" className={`btn btn-sm ${light === item ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setLight(item)}>{item}</button>)}</div>
@@ -214,10 +228,17 @@ export function RenderAi({ open, onClose, poster, onPosterPreview, onPosterDownl
         </div>
         <label className="flex gap-2"><input type="checkbox" checked={lockCamera} onChange={(e) => setLockCamera(e.target.checked)} />Kunci kamera</label>
         <label className="flex gap-2"><input type="checkbox" checked={lockMaterials} onChange={(e) => setLockMaterials(e.target.checked)} />Kunci warna material</label>
-        <p>Kredit {account.balance}. Hari ini {account.usedToday}/{account.dailyLimit}. Paket {account.plan} memakai watermark.</p>
+        <label className="flex flex-col gap-1">Prompt render
+          <textarea className="input min-h-24 w-full resize-y" rows={4} value={promptText} onChange={(e) => setPromptText(e.target.value)} placeholder="Tulis arahan atau buat prompt dari adegan…" />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPromptText(scenePrompt())}>Generate Prompt</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={enhancePrompt}>Enhance Prompt</button>
+        </div>
+        {!isArch && <p>Kredit {account.balance}. Hari ini {account.usedToday}/{account.dailyLimit}. Paket {account.plan} memakai watermark.</p>}
         {error && <p style={{ color: '#B42318' }}>{error}</p>}
         {status && <p>Status: {status}</p>}
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void make(0)}>Render AI</button>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void make(0)}>{isArch ? 'Ambil pratinjau kanvas' : 'Render AI'}</button>
         {shown && ((shown.kind === 'preview' && shown.preview) || (shown.kind === 'job' && shown.job.image)) && (
           <>
             <div style={{ position: 'relative', height: 180, borderRadius: 8, overflow: 'hidden' }}>

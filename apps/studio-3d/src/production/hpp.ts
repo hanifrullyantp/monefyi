@@ -1,7 +1,11 @@
 // 3D Intero — HPP Calculator: material, hardware, appliance, LED, jasa, overhead, countertop, custom → margin & PPN
 import type { CostCategory, Item, PriceItem, ProjectSettings, Scenario, Wall } from '../types';
 import type { HppLine, HppResult, HppSection, ProductionBundle } from './types';
+import { planPartCuts } from './cutlist';
+import { kitchenConcreteCosts } from './kitchenConcrete';
+import { DEFAULT_PRICES } from './prices';
 import { computeCountertopRuns } from '../generators/countertop';
+import { cornerBaseDepth } from '../lib/concreteExisting';
 
 export const SECTION_ORDER: { id: string; title: string; cat?: CostCategory }[] = [
   { id: 'material', title: 'Material Utama', cat: 'material' }, { id: 'hardware', title: 'Hardware', cat: 'hardware' },
@@ -44,8 +48,16 @@ export function computeHpp(bundle: ProductionBundle, items: Item[], settings: Pr
   add('material', 'hpl', 'hpl', hplSheets, `${bundle.hplAreaM2.toFixed(1)} m² + 12% waste`);
   add('material', 'edge', 'edge_pvc', Math.ceil(bundle.edgeMeters * 1.1));
   add('material', 'acp', 'acp', sheets('acp4'), waste('acp4'));
-  add('material', 'hollow40', 'hollow40', Math.ceil((bundle.frameLen['40x40'] * 1.05) / 6000), `${(bundle.frameLen['40x40'] / 1000).toFixed(1)} m + 5% waste`);
-  add('material', 'hollow20', 'hollow20', Math.ceil((bundle.frameLen['20x20'] * 1.05) / 6000), `${(bundle.frameLen['20x20'] / 1000).toFixed(1)} m + 5% waste`);
+  for (const plan of planPartCuts(bundle.parts ?? [])) {
+    const id = plan.profile === '25x25' ? 'hollow25' : 'hollow20';
+    const price = resolvePrice(prices, id, sc) ?? DEFAULT_PRICES.find((entry) => entry.id === id);
+    if (price) add('material', id, price, plan.buy, `${(plan.lengthMm / 1000).toFixed(1)} m`);
+  }
+
+  for (const line of kitchenConcreteCosts(items)) {
+    const price = resolvePrice(prices, line.id, sc) ?? { ...line, group: 'material' as const };
+    add('countertop', line.id, price, line.qty);
+  }
 
   // ── Hardware
   for (const h of bundle.hardware) add('hardware', `hw-${h.ref}`, h.ref, h.qty);
@@ -75,7 +87,7 @@ export function computeHpp(bundle: ProductionBundle, items: Item[], settings: Pr
   let ctArea = runs.reduce((a, r) => a + ((r.end - r.start) * (r.depth + ct.overhang)) / 1e6, 0);
   let bsLen = runs.reduce((a, r) => a + (r.end - r.start), 0);
   for (const it of vis) {
-    if (it.type === 'corner_base') { ctArea += (it.dims.w * 600 + (it.dims.d - 600) * 600) / 1e6; bsLen += it.dims.w + it.dims.d - 600; }
+    if (it.type === 'corner_base') { const depth = cornerBaseDepth(it.dims.w, it.dims.d); ctArea += (it.dims.w * depth + (it.dims.d - depth) * depth) / 1e6; bsLen += it.dims.w + it.dims.d - depth; }
     if (it.type === 'island') ctArea += ((it.dims.w + 2 * ct.overhang) * (it.dims.d + 2 * ct.overhang + (it.config.stools ? 250 : 0))) / 1e6;
     if (it.type === 'bar') ctArea += (it.dims.w * it.dims.d) / 1e6;
   }
@@ -102,7 +114,7 @@ export function computeHpp(bundle: ProductionBundle, items: Item[], settings: Pr
   // ── Jasa
   const cabinets = items.filter((i) => i.type !== 'custom').length;
   const papanItems = bundle.items.filter((i) => i.method === 'papan_hpl').length;
-  const frameM = (bundle.frameLen['40x40'] + bundle.frameLen['20x20']) / 1000;
+  const frameM = (bundle.frameLen['40x40'] + bundle.frameLen['20x20'] + bundle.frameLen['25x25']) / 1000;
   add('jasa', 'jasa-finishing', 'jasa_finishing', r2(bundle.hplAreaM2));
   add('jasa', 'jasa-assembly', 'jasa_assembly', papanItems);
   add('jasa', 'jasa-welding', 'jasa_welding', r2(frameM));

@@ -15,7 +15,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
   page.on('pageerror', (error) => pageErrors.push(String(error?.message ?? error)));
   await page.goto(`http://127.0.0.1:${port}/?bridge=1&e2e-structural-layers=1`, { waitUntil: 'networkidle' });
-  await page.getByTestId('architecture-production-mode').waitFor({ timeout: 60000 });
+  await page.getByTestId('unified-tool-dock').waitFor();
   await page.waitForTimeout(1000);
   const fixture = await page.evaluate(() => window.__FROYEK_STRUCTURAL_LAYERS_E2E__?.ensureStructuralFixture() ?? false);
   const mepFixture = await page.evaluate(() => window.__FROYEK_STRUCTURAL_LAYERS_E2E__?.ensureMepFixture() ?? false);

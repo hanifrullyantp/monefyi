@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Download, Smartphone, X, Share, PlusSquare, MoreVertical, ShieldCheck, ExternalLink } from "lucide-react";
+import { Download, Smartphone, X, Share, PlusSquare, MoreVertical, ShieldCheck, ExternalLink, CheckCircle2, Wifi } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -15,6 +15,7 @@ export function AdminPwaInstallPrompt() {
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const [isWaitingPrompt, setIsWaitingPrompt] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     // Cek apakah sudah dalam mode standalone / PWA terinstall
@@ -22,6 +23,10 @@ export function AdminPwaInstallPrompt() {
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     setIsStandalone(standaloneMode);
+    setIsOnline(navigator.onLine);
+    const updateOnline = () => setIsOnline(navigator.onLine);
+    window.addEventListener("online", updateOnline);
+    window.addEventListener("offline", updateOnline);
 
     // Cek apakah Apple iOS
     const ua = window.navigator.userAgent.toLowerCase();
@@ -55,6 +60,8 @@ export function AdminPwaInstallPrompt() {
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("pwa-admin-prompt-ready", handleAdminPromptReady);
+      window.removeEventListener("online", updateOnline);
+      window.removeEventListener("offline", updateOnline);
     };
   }, []);
 
@@ -88,15 +95,15 @@ export function AdminPwaInstallPrompt() {
     <>
       {/* Top Banner / Install Prompt */}
       <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white px-4 py-2.5 border-b border-indigo-900/40 relative shadow-sm">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center flex-shrink-0 text-emerald-400">
-              <Smartphone className="w-4 h-4" />
+              {isOnline ? <Wifi className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
             </div>
             <div className="truncate">
-              <span className="font-bold text-white">Pasang Aplikasi Admin CRM di HP</span>
+              <span className="font-bold text-white">{isOnline ? "Admin PWA siap dipasang" : "Admin PWA offline"}</span>
               <span className="hidden sm:inline text-slate-300 ml-1.5">
-                — Terpisah 100% dari Estimator (Ikon Gelap & Notifikasi Realtime).
+                {isOnline ? "— Instalasi terpisah, akses cepat, dan notifikasi admin." : "— Koneksi terputus. Periksa jaringan untuk sinkronisasi terbaru."}
               </span>
             </div>
           </div>
@@ -108,8 +115,8 @@ export function AdminPwaInstallPrompt() {
               disabled={isWaitingPrompt}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black rounded-lg text-xs transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>{isWaitingPrompt ? "Membuka..." : "Install di HP"}</span>
+              {isStandalone ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+              <span>{isWaitingPrompt ? "Membuka..." : isStandalone ? "Terpasang" : "Pasang aplikasi"}</span>
             </button>
             <button
               type="button"

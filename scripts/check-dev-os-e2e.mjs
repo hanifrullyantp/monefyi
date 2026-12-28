@@ -60,8 +60,8 @@ async function serveIsolatedEntries() {
   }
 }
 
-export async function checkDevOs(page, { url, web, isolated = false }) {
-  const result = { url, viewport: { width: 1440, height: 900 }, views: [], nodes: [], pageErrors: [], consoleErrors: [], overlaps: [] };
+export async function checkDevOs(page, { url, web, isolated = false, viewport = { width: 1440, height: 900 } }) {
+  const result = { url, viewport, views: [], nodes: [], pageErrors: [], consoleErrors: [], overlaps: [] };
   const onPageError = error => result.pageErrors.push(error.message);
   const onConsole = message => {
     if (message.type() === "error") {
@@ -107,6 +107,25 @@ export async function checkDevOs(page, { url, web, isolated = false }) {
     };
 
     const views = ["Pohon Fitur & Matriks", "Peta Koneksi Pipa", "Kanban 2 Tim & AI", "Pustaka Dokumen"];
+    const treeScroll = page.getByRole("region", { name: views[0] }).locator(".dev-os-scroll");
+    await treeScroll.waitFor();
+    result.fold = await treeScroll.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return {
+        top: Math.round(bounds.top),
+        visibleHeight: Math.round(Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0)),
+        maxHeight: parseFloat(getComputedStyle(element).maxHeight),
+        horizontalOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    ensure(result.fold.top < viewport.height * 0.45 && result.fold.visibleHeight >= 350 && result.fold.maxHeight >= 520,
+      "Area pohon fitur belum cukup leluasa di atas lipatan layar.");
+    ensure(result.fold.horizontalOverflow <= 1, "Halaman meluber secara horizontal.");
+    const alertList = page.locator("#dev-os-alert-list");
+    const alertToggle = page.getByRole("button", { name: /Lihat peringatan|Tutup daftar/ });
+    const alertIsExpectedOpen = await page.locator('#dev-os-alert-list li[data-tone="rose"]').count() > 0;
+    ensure((await alertList.isHidden()) === !alertIsExpectedOpen || await alertToggle.getAttribute("aria-expanded") === "true",
+      "Status daftar peringatan tidak sesuai dengan perilaku auto-open blocker kritis.");
     for (const [index, title] of views.entries()) {
       if (index > 0) await navigation.getByRole("button", { name: title, exact: title !== "Pustaka Dokumen" }).click();
       await page.getByRole("region", { name: title, exact: true }).waitFor();
@@ -145,7 +164,7 @@ export async function checkDevOs(page, { url, web, isolated = false }) {
 
     result.card = "Tidak diuji tanpa Supabase test instance dan sesi Super Admin";
 
-    await page.getByRole("button", { name: /Blocker Kritis/ }).click();
+    if (await alertList.isHidden()) await alertToggle.click();
     const critical = page.locator('#dev-os-alert-list li[data-tone="rose"]').first();
     const blocker = await critical.locator("code").innerText();
     await critical.getByRole("button", { name: /Perbaiki Sekarang/ }).click();

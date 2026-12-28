@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-28T08:48:20.165Z",
-  "updatedBy": "Orchestrator — dev-os-reporter",
+  "updatedAt": "2026-12-28T14:17:35.726Z",
+  "updatedBy": "OpenCode — Dev OS",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -206,11 +206,6 @@
   ],
   "globalDocs": [
     {
-      "path": "docs/plans/FROYEK-DEV-OS-4-FASE.md",
-      "title": "Kontrak Patch Froyek Dev OS (4 Fase)",
-      "category": "arsitektur"
-    },
-    {
       "path": "docs/dashboard/UX-AUDIT-PROGRESS-2026-12-07.md",
       "title": "Progress Audit & Perbaikan UI/UX Dashboard Kantor AI (2026-12-07)",
       "category": "audit"
@@ -287,7 +282,7 @@
       "Pengisian kredensial produksi Midtrans di Dashboard Midtrans & /admin/settings?tab=payment (01-R4) serta pengecekan domain sekunder app.planner.monefyi.com (timeout curl 6s)"
     ],
     "totalDone": 78,
-    "totalRemaining": 26,
+    "totalRemaining": 29,
     "criticalBlockers": 2,
     "capReason": "Skor ekosistem dibatasi maks. 52/100 karena masih ada 2 blocker KRITIS terbuka."
   },
@@ -410,53 +405,81 @@
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 4 memverifikasi empat view, Inspector L3/L4, dan preview prompt blocker 03-R4 pada landing dan web terisolasi di 1440×900. Tidak ada page error atau overlap terukur. Landing mencatat dua HTTP 404 dari endpoint yang tidak disajikan harness. Typecheck dan build kedua app serta 21 tes web scoped lulus. Suite web penuh terhambat konfigurasi Supabase; sesi produksi dan persistensi kartu belum diverifikasi.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "dev-os-fase-4-verifikasi-lokal"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode",
+          "summary": "Overhaul dashboard /admin/readiness dan perbaikan kompatibilitas prompt, Kanban, dan indeks sistem sebelum push ke main. Skor dan status kartu tetap; belum ada verifikasi deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-be655d1ac5e1ac06"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Readiness Command Center MVP digabungkan ke basis main secara lokal: command center landing/web, Kanban admin terautentikasi, status kanonik, shared Dev OS pipeline dan prompt, serta cap readiness blocker. Belum deploy dan belum diverifikasi produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-1b8bf71a9fe1858c"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "MVP command center readiness diperbaiki secara lokal: status Kanban kanonik enam kolom, route admin Kanban dengan auth, persistensi POST/PATCH, accordion dan drag-and-drop, shared pipe graph/master prompt, serta cap blocker per layer dan global. Perubahan belum dideploy dan belum diverifikasi produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-95b4df5803931743"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
         },
         {
           "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 2 memodularisasi empat view dan Inspector kedua portal, memisahkan checklist baca-saja, memvalidasi path Kanban, dan menampilkan konektor teknis bersumber indeks. Celah Dashboard tercatat. Akses produksi belum diverifikasi.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "track-e-dev-os-phase-2"
+          "reportId": "track-e-4373b03664b9e651"
         },
         {
           "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 1 menyambungkan ledger kanonik dan Kanban kedua portal ke endpoint khusus Super Admin, dengan patch bertimestamp, penyimpanan lokal terverifikasi, dan provenance laporan. Skor dan status kesiapan tetap. Akses produksi belum diverifikasi.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "track-e-b122c0200c331cca"
+          "reportId": "track-e-94c18a2f5592d29e"
         },
         {
           "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
           "scoreAfter": null,
-          "reportId": "track-e-1381088b0addadd7"
-        },
-        {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
-          "scoreAfter": null,
-          "reportId": "track-e-78fe7d83d83b3535"
-        },
-        {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
-          "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-73936cc033c9c8fd"
         },
         {
           "date": "2026-12-24",
           "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Regenerasi artefak readiness dan workflow diagram pada release rekonsiliasi; status deployment tetap tidak diklaim.",
+          "summary": "Menyelamatkan sisa helper readiness, Engine RAB/MEP/DED, dan laporan Finance sebagai source lokal; artefak Supabase .temp dikecualikan dan verifikasi/deploy produksi belum diklaim.",
           "scoreAfter": null,
-          "reportId": "track-e-fd20b33be2a53af8"
+          "reportId": "track-e-11b81ccd25216612"
         },
         {
           "date": "2026-12-24",
@@ -640,7 +663,7 @@
           "id": "02-R12",
           "severity": "SEDANG",
           "title": "Kitchen V3/UI remediation kabinet belum dideploy",
-          "evidence": "GlobalCabinet.tsx, PropertiesPanel.tsx, MaterialPanel.tsx, accessories.ts, common.ts, corner.ts, types.ts, dan tests/kitchen-v3-remediation.test.ts. npm run typecheck exit 0; focused Vitest 4/4 lulus. Belum deploy sesuai instruksi user.",
+          "evidence": "GlobalCabinet.tsx, PropertiesPanel.tsx, MaterialPanel.tsx, accessories.ts, common.ts, corner.ts, types.ts, dan tests/kitchen-v3-remediation.test.ts. Audit lokal 2026-12-27 juga memverifikasi GlobalCabinet, overlay produksi, Wizard, layout generator, constants, serta focused Vitest 4 file/16 tes dan build Studio exit 0. Belum deploy atau verifikasi browser sesuai instruksi user.",
           "nextAction": "Deploy dan jalankan verifikasi live Studio 3D pada rilis berikutnya setelah user mengizinkan deploy."
         },
         {
@@ -663,22 +686,198 @@
           "title": "Redeploy Paket MCP Claude/Gemini, Skill Pratinjau 2D/3D & 3 Tool MCP Baru ke https://3d.froyek.com",
           "evidence": "Server MCP stdio (src/mcp/stdioServer.ts), studioLink.ts, furnitureSchema.ts, tool get_furniture_schema/validate_froyek_furniture/build_studio_link + openUrl, paket public/downloads/*, skill froyek-3d-design (pratinjau 2D/3D emerald), dan McpInstallModal.tsx sudah lulus lokal: tsc --noEmit exit 0, Vitest 38/38 file (198/198 tes), npm run build sukses, browser modal 1440×900 & 390×844 tanpa overflow. Belum dideploy ke produksi.",
           "acceptanceCriteria": "Deploy build studio-3d ke https://3d.froyek.com (termasuk public/downloads, public/docs/MCP.md, dan endpoint MCP 14 tool), verifikasi /downloads/* HTTP 200 dan daftar tool MCP live, lalu pindahkan ke doneItems."
+        },
+        {
+          "id": "02-R13",
+          "severity": "SEDANG",
+          "title": "Paket lokal arsitektur rumah, toolbar, engineering layer, AI, dan DED belum dideploy atau diverifikasi visual penuh",
+          "impact": "Implementasi lokal mencakup atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. Bukti produksi belum ada.",
+          "evidence": "DXF baru diuji parser dan belum dibuka di aplikasi CAD; tampilan DED belum diperiksa mata manusia; AI rumah belum diuji ke backend live; pipa antar lantai belum digambar vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur adalah pra-rencana yang wajib diverifikasi insinyur; belum ada deploy.",
+          "nextAction": "Jalankan gate Studio 3D dan E2E terkait, lakukan inspeksi visual DED, uji backend AI live, verifikasi pipa vertikal dan selisih graf terhadap takeoff, lalu deploy hanya setelah gerbang dan review insinyur terpenuhi."
         }
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-78fe7d83d83b3535"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Perbaikan lokal Studio 3D: Wizard memisahkan bentuk dari preset material/finishing, default handle Gola, toolbar menyediakan kontrol 2D/3D, kontrol cepat properti kabinet, toggle pintu mengikuti seleksi di interior dan arsitektur, toast pintu menyebut subset yang tepat, ukuran dimensi diperbesar, dan geometri dua daun memakai gap konsisten. Typecheck dan 14 tes terarah lulus. Tidak ada verifikasi browser atau deploy produksi; skor Modul 02 tetap 91/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-667eeb5fbe351c14"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Perbaikan lokal Studio 3D: Wizard memisahkan bentuk dari preset material/finishing, default handle Gola, toolbar menyediakan 2D/3D, kontrol cepat properti kabinet, tombol pintu menghormati seleksi pada interior dan arsitektur, ukuran dimensi diperbesar, dan geometri dua daun memakai gap konsisten. Belum ada verifikasi browser atau deploy produksi; skor Modul 02 tetap 91/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-826ac95c79f24f7d"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Perbaikan lokal Studio 3D: Wizard memisahkan bentuk dari preset material/finishing, default handle Gola, toolbar menyediakan 2D/3D, kontrol cepat properti kabinet, tombol pintu menghormati seleksi pada interior dan arsitektur, ukuran dimensi diperbesar, dan geometri dua daun memakai gap konsisten. Belum ada verifikasi browser atau deploy produksi; skor Modul 02 tetap 91/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-8a612d64cd45ea3f"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Perbaikan hasil audit Studio 3D: drag FloatingLayers dikembalikan ke arah pointer yang benar dengan clamp vertikal; seluruh jalur buka/tutup pintu memakai toggleSelectedOrAllDoors; toast mengikuti jumlah kabinet terpilih.",
+          "scoreAfter": null,
+          "reportId": "track-e-92ab309a08732c8a"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Perubahan lokal Studio 3D untuk wizard material, default handle Gola, kontrol tampilan 2D/3D, kontrol cepat properti, perilaku buka/tutup pintu berbasis seleksi, drag panel, ukuran dimensi, dan audit pembagian dua pintu. Belum diverifikasi deploy produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-e47a694a576d14e7"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Studio 3D audit",
+          "summary": "Audit lokal Studio 3D mencakup overlay produksi rangka/ACP, Wizard dan Magic Generator, kabinet, material, serta UI panel. Overlay ACP transparan pada solid; commit panjang Wizard atomik; prompt bentuk memilih kecocokan pertama; bentuk G dikenali; cakupan kabinet global dan countertop default diperbarui. Typecheck dan 2 file/9 tes terarah lulus; build sukses dengan warning bundler. Vercel preview READY dan deployment-protected; belum ada verifikasi visual browser atau production deploy. Skor Modul 02 tetap 91/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-e72cf9c52130735f"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Studio 3D audit",
+          "summary": "Audit lokal Studio 3D: overlay rangka dan ACP dipisah per layer, ACP tetap transparan pada tampilan solid, Wizard memvalidasi input panjang secara atomik dan mengenali prompt G/galley/koridor, scope kabinet global dimulai dari semua kabinet, dan countertop default memakai marmer putih. Typecheck lulus; tes terarah 2 file/9 tes lulus; build sukses dengan warning bundler. Belum diverifikasi browser dan belum deploy; skor Modul 02 tetap 91/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-399a16872d5e39c0"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Studio 3D audit",
+          "summary": "Audit lokal Studio 3D: overlay rangka dan ACP dipisah per layer, ACP tetap transparan pada tampilan solid, Wizard memvalidasi input panjang secara atomik dan mengenali prompt G/galley/koridor, scope kabinet global dimulai dari semua kabinet, dan countertop default memakai marmer putih. Typecheck lulus; tes terarah 2 file/9 tes lulus; build sukses dengan warning bundler. Belum diverifikasi browser dan belum deploy; skor Modul 02 tetap 91/100.",
+          "scoreAfter": null,
+          "reportId": "track-e-ac1625bb88845e0d"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Studio 3D audit",
+          "summary": "Audit lokal Studio 3D untuk Modul 02: overlay rangka dan ACP diberi layer terpisah, Wizard memvalidasi panjang aktif saat blur, bentuk G dan U dipisahkan, scope kabinet global dimulai dari semua kabinet, dan countertop default memakai marmer putih. Bukti lokal diperbarui pada 02-R12; skor tetap 91/100, belum deploy atau verifikasi browser.",
+          "scoreAfter": null,
+          "reportId": "track-e-aba7d40732b9737f"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Studio 3D audit",
+          "summary": "Catatan audit lokal Studio 3D untuk Modul 02: overlay rangka dan ACP diberi layer terpisah, Wizard menerima teks input kosong saat mengetik dan memvalidasi panjang aktif ketika blur, bentuk G dan U dipisahkan, scope kabinet global dimulai dari semua kabinet, serta default countertop memakai marmer putih. Skor tetap 91/100, belum deploy dan belum diverifikasi browser.",
+          "scoreAfter": null,
+          "reportId": "track-e-2f917748134af4b0"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — Studio 3D audit",
+          "summary": "Audit lokal Studio 3D: overlay visual produksi dipisah antara rangka dan ACP, input panjang Wizard divalidasi saat blur, kartu bentuk Wizard membedakan G dan U, default scope kabinet global menjadi semua, serta countertop default marmer putih. Skor Modul 02 tetap 91/100; tidak ada deploy atau verifikasi produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-c67f194219384d26"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+          "scoreAfter": null,
+          "reportId": "track-e-7603b59699155c1f"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Verifikasi lokal overhaul UX Studio 3D Fase 1–5 selesai. Koreksi corner beton existing mencakup guard panel sempit, posisi sekat mirror, dan koordinat post; mode share edit dapat mengakses rail/panel sedangkan view tetap terkunci. Typecheck, Vitest penuh, build, dan Playwright fase 5 lulus. Belum deploy atau mengklaim produksi; readiness tetap 91/100 dengan blocker produksi dipertahankan.",
+          "scoreAfter": null,
+          "reportId": "track-e-f865ad247394e3b1"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Fase 4 Studio 3D diverifikasi lokal. Beton eksisting kini selaras antara model, Produksi, dan Cutting List dengan detail slab, bukaan, ukuran serta posisi sekat; panel sisip mempertahankan jenis dan material; Generate Dapur menjadi satu transaksi Undo/Redo pada kedua mode ProjectDoc, membuang Redo lama dan menandai dirty. Dukungan tekstur headless diperbaiki agar typecheck lulus. Belum deploy, commit, push, atau merge.",
+          "scoreAfter": null,
+          "reportId": "track-e-f1a39a19bbd6db8b"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Studio 3D Fase 4: aksi Generate Dapur kini menjadi satu langkah Undo/Redo dengan ProjectDoc aktif maupun nonaktif; kontrak beton eksisting membawa postSides ke geometri, metadata Produksi, dan Cutlist, dengan panel sisip tercatat serta hollow beton dikecualikan. Typecheck dan 16 tes relevan lulus lokal. Gerbang index-system-graph --check gagal karena generated artifacts readiness worktree tidak kanonik; tidak ada klaim deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-43ef4583d015b40b"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Fase 3 Studio 3D: mempertahankan perubahan lokal katalog finishing, match countertop/backsplash, dan kontrol people; memperbaiki state people/controller dan grid default. Typecheck, build, 63 file/323 tes, serta git diff --check lulus. Upload tekstur belum diterapkan ke material 3D; verifikasi browser visual belum dilakukan. Perubahan belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-3f644d199e07c105"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
         },
         {
           "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan.",
+          "scoreAfter": null,
+          "reportId": "track-e-f3a965505cd1f285"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan.",
+          "scoreAfter": null,
+          "reportId": "track-e-ac1e80105e44a99f"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Mencatat paket lokal atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-20d05dc4136b68cf"
         },
         {
           "date": "2026-12-24",
@@ -1051,22 +1250,93 @@
           "title": "Akurasi Held-Out Raw, Takeoff Struktur Uji & Kalibrasi Realisasi Lapangan Belum Terpenuhi (BELUM T1 — F6 MENUNGGU DATA USER)",
           "impact": "Pada finalisasi Fase F8 (2026-12-06, LAPORAN-AKHIR.md & f8-backtest/REPORT.md), seluruh verifikasi teknis, UI, build, & CI gate hijau dan SCORE.json mencapai 71,54/100 (84,16% dari plafon agen 85/100). Namun 15 poin tetap terblokir oleh 2 gerbang manusia (realisasi-lapangan 10 poin & seed-live-verified 5 poin), 0 proyek realisasi lapangan non-sintetik (BELUM T1), raw median uji 14,73% (>10%), takeoff uji 15,65% & 31,28%, dan masih ada 1 outlier ekstrem (+122,41% rab-06b). Sesuai Rule A1 & AGENTS.md, 1 blocker KRITIS membatasi skor Modul 03 maks. 74/100 (SIAP_TERBATAS).",
           "nextAction": "Tindak lanjuti PERMINTAAN-DATA-USER.md & EKSEKUSI-SEED-PEMILIK.md: kumpulkan >=5 realisasi proyek non-sintetik di >=1 daerah pada data/kalibrasi/realisasi-terverifikasi.json dan >=13 berkas RAB rumah tinggal (termasuk >90 m2 2 lantai independen), serta verifikasi seed live sebelum menutup 03-R4."
+        },
+        {
+          "id": "03-R6",
+          "severity": "SEDANG",
+          "title": "Paket lokal massa non-kotak, graf struktur, layer engineering, DED, DXF, dan analisis MEP belum menjadi bukti produksi",
+          "impact": "Perubahan lokal mencatat atap non-kotak, graf struktur, struktur/tulangan/kuda-kuda/MEP 3D, 6 lembar DED + DXF, analisis MEP, dan titik luar di lahan sebagai source lokal. Selisih graf struktur terhadap takeoff RAB masih ada dan hasil struktur adalah pra-rencana.",
+          "evidence": "DXF baru diuji parser dan belum dibuka di aplikasi CAD; tampilan DED belum diperiksa mata manusia; pipa antar lantai belum digambar vertikal; struktur wajib diverifikasi insinyur; belum ada deploy. Skor Modul 03 tetap 64/100 dan 03-R4 tetap KRITIS.",
+          "nextAction": "Jalankan seluruh gate RAB/MEP/DED, rekonsiliasi graf struktur dengan takeoff, lakukan review visual DED dan review insinyur, lalu verifikasi deploy sebelum mengubah status."
         }
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-78fe7d83d83b3535"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
         },
         {
           "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan.",
+          "scoreAfter": null,
+          "reportId": "track-e-f3a965505cd1f285"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan.",
+          "scoreAfter": null,
+          "reportId": "track-e-ac1e80105e44a99f"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Mencatat paket lokal atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-20d05dc4136b68cf"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Menyelamatkan sisa helper readiness, Engine RAB/MEP/DED, dan laporan Finance sebagai source lokal; artefak Supabase .temp dikecualikan dan verifikasi/deploy produksi belum diklaim.",
+          "scoreAfter": null,
+          "reportId": "track-e-11b81ccd25216612"
         },
         {
           "date": "2026-12-24",
@@ -1225,22 +1495,86 @@
           "title": "Portal persetujuan penawaran online publik bertoken unik oleh klien",
           "impact": "Kirim ringkasan WA & salin teks klien sudah otomatis; portal tanda tangan klien publik tanpa login belum dibuat",
           "nextAction": "Tambahkan portal link tanda tangan klien publik dengan token unik & histori persetujuan"
+        },
+        {
+          "id": "04-R3",
+          "severity": "SEDANG",
+          "title": "Handoff lokal Estimator ke paket rumah/DED belum diverifikasi dan dideploy",
+          "impact": "Estimator menjadi permukaan penawaran untuk hasil rumah, kitchen set, struktur, MEP, DED, dan DXF dari pekerjaan lokal. Alur lokal belum menjadi bukti produksi karena deploy dan verifikasi visual/backend belum dilakukan.",
+          "evidence": "AI rumah belum diuji ke backend live; DXF baru diuji parser dan belum dibuka di aplikasi CAD; tampilan DED belum diperiksa mata manusia; pipa antar lantai belum digambar vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum ada deploy.",
+          "nextAction": "Verifikasi handoff dan draft penawaran pada gate apps/web, tinjau keluaran DED/DXF serta batasan engineering, lalu deploy dan lakukan smoke test produksi setelah semua bukti lengkap."
         }
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-78fe7d83d83b3535"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
         },
         {
           "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan.",
+          "scoreAfter": null,
+          "reportId": "track-e-f3a965505cd1f285"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan.",
+          "scoreAfter": null,
+          "reportId": "track-e-ac1e80105e44a99f"
+        },
+        {
+          "date": "2026-12-25",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Mencatat paket lokal atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-20d05dc4136b68cf"
         },
         {
           "date": "2026-12-24",
@@ -1350,11 +1684,53 @@
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
         },
         {
           "date": "2026-12-24",
@@ -1524,11 +1900,60 @@
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
+        },
+        {
+          "date": "2026-12-24",
+          "agent": "Kilo — Track E Developer Admin Governance",
+          "summary": "Menyelamatkan sisa helper readiness, Engine RAB/MEP/DED, dan laporan Finance sebagai source lokal; artefak Supabase .temp dikecualikan dan verifikasi/deploy produksi belum diklaim.",
+          "scoreAfter": null,
+          "reportId": "track-e-11b81ccd25216612"
         },
         {
           "date": "2026-12-24",
@@ -1654,53 +2079,74 @@
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 4 memverifikasi empat view, Inspector L3/L4, dan preview prompt blocker 03-R4 pada landing dan web terisolasi di 1440×900. Tidak ada page error atau overlap terukur. Landing mencatat dua HTTP 404 dari endpoint yang tidak disajikan harness. Typecheck dan build kedua app serta 21 tes web scoped lulus. Suite web penuh terhambat konfigurasi Supabase; sesi produksi dan persistensi kartu belum diverifikasi.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "dev-os-fase-4-verifikasi-lokal"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "Readiness Command Center MVP digabungkan ke basis main secara lokal: command center landing/web, Kanban admin terautentikasi, status kanonik, shared Dev OS pipeline dan prompt, serta cap readiness blocker. Belum deploy dan belum diverifikasi produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-1b8bf71a9fe1858c"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Orchestrator — dev-os-reporter",
+          "summary": "MVP command center readiness diperbaiki secara lokal: status Kanban kanonik enam kolom, route admin Kanban dengan auth, persistensi POST/PATCH, accordion dan drag-and-drop, shared pipe graph/master prompt, serta cap blocker per layer dan global. Perubahan belum dideploy dan belum diverifikasi produksi.",
+          "scoreAfter": null,
+          "reportId": "track-e-95b4df5803931743"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Pencatatan gate untuk path workspace Supabase sementara yang terdeteksi oleh readiness drift; path ini bukan bagian dari perubahan Studio 3D dan tidak digunakan sebagai bukti deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-dc60b37542b785d2"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
         },
         {
           "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 3 memasang prompt perbaikan dan peringatan prioritas pada portal web dan landing. Verifikasi lokal mencakup transformasi bukti, SSR, validasi endpoint, draf offline dan konflik 409. Status produksi belum diverifikasi.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "dev-os-fase-3-fix-prompt-alerts"
+          "reportId": "track-e-4373b03664b9e651"
         },
         {
           "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 2 memodularisasi empat view dan Inspector kedua portal, memisahkan checklist baca-saja, memvalidasi path Kanban, dan menampilkan konektor teknis bersumber indeks. Celah Dashboard tercatat. Akses produksi belum diverifikasi.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
           "scoreAfter": null,
-          "reportId": "track-e-dev-os-phase-2"
+          "reportId": "track-e-94c18a2f5592d29e"
         },
         {
           "date": "2026-12-26",
-          "agent": "Dev OS · Track E",
-          "summary": "Dev OS Fase 1 menyambungkan ledger kanonik dan Kanban kedua portal ke endpoint khusus Super Admin, dengan patch bertimestamp, penyimpanan lokal terverifikasi, dan provenance laporan. Skor dan status kesiapan tetap. Akses produksi belum diverifikasi.",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
           "scoreAfter": null,
-          "reportId": "track-e-b122c0200c331cca"
-        },
-        {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
-          "scoreAfter": null,
-          "reportId": "track-e-1381088b0addadd7"
-        },
-        {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
-          "scoreAfter": null,
-          "reportId": "track-e-78fe7d83d83b3535"
-        },
-        {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
-          "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-73936cc033c9c8fd"
         },
         {
           "date": "2026-12-24",
@@ -2083,6 +2529,13 @@
       "agentHistory": [
         {
           "date": "2026-12-28",
+          "agent": "OpenCode — Dev OS",
+          "summary": "Gabungkan Peta Koneksi Web dan Landing: 9 artboard, 11 konektor, inspeksi, Kanban, dan prompt. Jalur tanpa bukti langsung tetap BELUM DICEK. Readiness ekosistem 52/100 dengan dua blocker kritis. Migrasi Dev OS 20261224120000 dan kedua tabel terverifikasi di Supabase produksi; UI produksi belum diverifikasi.",
+          "scoreAfter": null,
+          "reportId": "track-e-20261228-peta-koneksi-kanvas-main"
+        },
+        {
+          "date": "2026-12-28",
           "agent": "Orchestrator — dev-os-reporter",
           "summary": "Membangun ulang Peta Koneksi Dev OS sebagai kanvas interaktif dengan 9 artboard, konektor berstatus FE/BE dari readiness, mode Kanvas/Rantai/Indeks, lensa FE/BE, pan/zoom, popup kontrak, serta aksi Kanban dan prompt. Verifikasi lokal lulus; deploy produksi belum diverifikasi.",
           "scoreAfter": null,
@@ -2096,11 +2549,53 @@
           "reportId": "track-e-5db9f873a626416f"
         },
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-b83573a1a8ab3045"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
         },
         {
           "date": "2026-12-24",
@@ -2832,18 +3327,53 @@
       ],
       "agentHistory": [
         {
-          "date": "2026-12-26",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
           "scoreAfter": null,
-          "reportId": "track-e-04126ec10d660d5a"
+          "reportId": "track-e-b83573a1a8ab3045"
         },
         {
-          "date": "2026-12-25",
-          "agent": "Kilo — Track E Developer Admin Governance",
-          "summary": "Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi.",
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
           "scoreAfter": null,
-          "reportId": "track-e-006e7f1227725000"
+          "reportId": "track-e-8889c642ec4c5160"
+        },
+        {
+          "date": "2026-12-28",
+          "agent": "Codex — dev-os-reporter",
+          "summary": "Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+          "scoreAfter": null,
+          "reportId": "track-e-f60cfdb9dece0399"
+        },
+        {
+          "date": "2026-12-27",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4de586c5af8538f7"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-4373b03664b9e651"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+          "scoreAfter": null,
+          "reportId": "track-e-94c18a2f5592d29e"
+        },
+        {
+          "date": "2026-12-26",
+          "agent": "OpenCode — dev-os-reporter Governance",
+          "summary": "Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
+          "scoreAfter": null,
+          "reportId": "track-e-73936cc033c9c8fd"
         },
         {
           "date": "2026-12-24",
@@ -2873,6 +3403,15 @@
     {
       "date": "2026-12-28",
       "moduleCode": "08",
+      "agent": "OpenCode — Dev OS",
+      "summary": "[Track E] Gabungkan Peta Koneksi Web dan Landing: 9 artboard, 11 konektor, inspeksi, Kanban, dan prompt. Jalur tanpa bukti langsung tetap BELUM DICEK. Readiness ekosistem 52/100 dengan dua blocker kritis. Migrasi Dev OS 20261224120000 dan kedua tabel terverifikasi di Supabase produksi; UI produksi belum diverifikasi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-20261228-peta-koneksi-kanvas-main"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "08",
       "agent": "Orchestrator — dev-os-reporter",
       "summary": "[Track E] Membangun ulang Peta Koneksi Dev OS sebagai kanvas interaktif dengan 9 artboard, konektor berstatus FE/BE dari readiness, mode Kanvas/Rantai/Indeks, lensa FE/BE, pan/zoom, popup kontrak, serta aksi Kanban dan prompt. Verifikasi lokal lulus; deploy produksi belum diverifikasi.",
       "scoreAfter": null,
@@ -2889,93 +3428,297 @@
       "reportId": "track-e-5db9f873a626416f"
     },
     {
-      "date": "2026-12-26",
-      "moduleCode": "ALL",
-      "agent": "Dev OS · Track E",
-      "summary": "[Track E] Dev OS Fase 4 memverifikasi empat view, Inspector L3/L4, dan preview prompt blocker 03-R4 pada landing dan web terisolasi di 1440×900. Tidak ada page error atau overlap terukur. Landing mencatat dua HTTP 404 dari endpoint yang tidak disajikan harness. Typecheck dan build kedua app serta 21 tes web scoped lulus. Suite web penuh terhambat konfigurasi Supabase; sesi produksi dan persistensi kartu belum diverifikasi.",
-      "scoreAfter": null,
-      "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "dev-os-fase-4-verifikasi-lokal"
+      "date": "2026-12-28",
+      "moduleCode": "08",
+      "agent": "Dev OS · Peta Koneksi Kanvas",
+      "summary": "Membangun kanvas Peta Koneksi 9 artboard dengan lensa FE/BE, inspeksi konektor dan pintu ke Kanban/prompt. Verifikasi lokal typecheck dan build web/landing; status readiness dan skor ditahan, belum deploy."
     },
     {
-      "date": "2026-12-26",
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-b83573a1a8ab3045"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Remediasi lokal /admin/readiness di Landing dan Web. Pemulihan penerapan cap blocker kritis dan tahap secara independen pada layer; blocker tanpa cakupan membatasi semua layer. Landing/Web build dan typecheck lulus, tes Dev OS terarah serta tes scoring lulus. Suite Web penuh sebelumnya gagal pada tes konfigurasi Supabase dan timeout; belum deploy. Skor readiness global tetap 52/100 dengan dua blocker kritis terbuka.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-8889c642ec4c5160"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Remediasi lokal dashboard /admin/readiness di Landing dan Web: shell modular gelap, filter KPI, alert, pipeline SVG, prompt master, inspector, dan scoring layer independen. Landing/Web build dan typecheck lulus, tes Dev OS terarah lulus; suite Web penuh memiliki kegagalan lingkungan Supabase dan timeout. Skor readiness tetap 52/100, dua blocker kritis tetap terbuka, belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f60cfdb9dece0399"
+    },
+    {
+      "date": "2026-12-28",
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Remediasi lokal Dev OS readiness: shell modular, KPI/pipeline, bukti layer, prompt master, dan inspector; skor tetap 52/100 dengan dua blocker kritis terbuka. Belum deploy atau diverifikasi produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json"
+    },
+    {
+      "date": "2026-12-27",
       "moduleCode": "01",
-      "agent": "Dev OS · Track E",
-      "summary": "[Track E] Tes lokal Landing mencakup validasi prompt Kanban, sesi admin, draf offline, dan konflik 409.",
+      "agent": "OpenCode",
+      "summary": "[Track E] Overhaul dashboard /admin/readiness dan perbaikan kompatibilitas prompt, Kanban, dan indeks sistem sebelum push ke main. Skor dan status kartu tetap; belum ada verifikasi deploy.",
       "scoreAfter": null,
-      "evidence": "apps/landing/src/lib/readiness/fixPrompt.test.ts"
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-be655d1ac5e1ac06"
     },
     {
-      "date": "2026-12-26",
+      "date": "2026-12-27",
+      "moduleCode": "ALL",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] Readiness Command Center MVP digabungkan ke basis main secara lokal: command center landing/web, Kanban admin terautentikasi, status kanonik, shared Dev OS pipeline dan prompt, serta cap readiness blocker. Belum deploy dan belum diverifikasi produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-1b8bf71a9fe1858c"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "ALL",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] MVP command center readiness diperbaiki secara lokal: status Kanban kanonik enam kolom, route admin Kanban dengan auth, persistensi POST/PATCH, accordion dan drag-and-drop, shared pipe graph/master prompt, serta cap blocker per layer dan global. Perubahan belum dideploy dan belum diverifikasi produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-95b4df5803931743"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Perbaikan lokal Studio 3D: Wizard memisahkan bentuk dari preset material/finishing, default handle Gola, toolbar menyediakan kontrol 2D/3D, kontrol cepat properti kabinet, toggle pintu mengikuti seleksi di interior dan arsitektur, toast pintu menyebut subset yang tepat, ukuran dimensi diperbesar, dan geometri dua daun memakai gap konsisten. Typecheck dan 14 tes terarah lulus. Tidak ada verifikasi browser atau deploy produksi; skor Modul 02 tetap 91/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-667eeb5fbe351c14"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Perbaikan lokal Studio 3D: Wizard memisahkan bentuk dari preset material/finishing, default handle Gola, toolbar menyediakan 2D/3D, kontrol cepat properti kabinet, tombol pintu menghormati seleksi pada interior dan arsitektur, ukuran dimensi diperbesar, dan geometri dua daun memakai gap konsisten. Belum ada verifikasi browser atau deploy produksi; skor Modul 02 tetap 91/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-826ac95c79f24f7d"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Perbaikan lokal Studio 3D: Wizard memisahkan bentuk dari preset material/finishing, default handle Gola, toolbar menyediakan 2D/3D, kontrol cepat properti kabinet, tombol pintu menghormati seleksi pada interior dan arsitektur, ukuran dimensi diperbesar, dan geometri dua daun memakai gap konsisten. Belum ada verifikasi browser atau deploy produksi; skor Modul 02 tetap 91/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-8a612d64cd45ea3f"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Perbaikan hasil audit Studio 3D: drag FloatingLayers dikembalikan ke arah pointer yang benar dengan clamp vertikal; seluruh jalur buka/tutup pintu memakai toggleSelectedOrAllDoors; toast mengikuti jumlah kabinet terpilih.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-92ab309a08732c8a"
+    },
+    {
+      "date": "2026-12-27",
       "moduleCode": "07",
-      "agent": "Dev OS · Track E",
-      "summary": "[Track E] Dev OS Fase 3 memasang prompt perbaikan dan peringatan prioritas pada portal web dan landing. Verifikasi lokal mencakup transformasi bukti, SSR, validasi endpoint, draf offline dan konflik 409. Status produksi belum diverifikasi.",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Pencatatan gate untuk path workspace Supabase sementara yang terdeteksi oleh readiness drift; path ini bukan bagian dari perubahan Studio 3D dan tidak digunakan sebagai bukti deploy.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "dev-os-fase-3-fix-prompt-alerts"
+      "reportId": "track-e-dc60b37542b785d2"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Perubahan lokal Studio 3D untuk wizard material, default handle Gola, kontrol tampilan 2D/3D, kontrol cepat properti, perilaku buka/tutup pintu berbasis seleksi, drag panel, ukuran dimensi, dan audit pembagian dua pintu. Belum diverifikasi deploy produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-e47a694a576d14e7"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — Studio 3D audit",
+      "summary": "[Track E] Audit lokal Studio 3D mencakup overlay produksi rangka/ACP, Wizard dan Magic Generator, kabinet, material, serta UI panel. Overlay ACP transparan pada solid; commit panjang Wizard atomik; prompt bentuk memilih kecocokan pertama; bentuk G dikenali; cakupan kabinet global dan countertop default diperbarui. Typecheck dan 2 file/9 tes terarah lulus; build sukses dengan warning bundler. Vercel preview READY dan deployment-protected; belum ada verifikasi visual browser atau production deploy. Skor Modul 02 tetap 91/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-e72cf9c52130735f"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — Studio 3D audit",
+      "summary": "[Track E] Audit lokal Studio 3D: overlay rangka dan ACP dipisah per layer, ACP tetap transparan pada tampilan solid, Wizard memvalidasi input panjang secara atomik dan mengenali prompt G/galley/koridor, scope kabinet global dimulai dari semua kabinet, dan countertop default memakai marmer putih. Typecheck lulus; tes terarah 2 file/9 tes lulus; build sukses dengan warning bundler. Belum diverifikasi browser dan belum deploy; skor Modul 02 tetap 91/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-399a16872d5e39c0"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — Studio 3D audit",
+      "summary": "[Track E] Audit lokal Studio 3D: overlay rangka dan ACP dipisah per layer, ACP tetap transparan pada tampilan solid, Wizard memvalidasi input panjang secara atomik dan mengenali prompt G/galley/koridor, scope kabinet global dimulai dari semua kabinet, dan countertop default memakai marmer putih. Typecheck lulus; tes terarah 2 file/9 tes lulus; build sukses dengan warning bundler. Belum diverifikasi browser dan belum deploy; skor Modul 02 tetap 91/100.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-ac1625bb88845e0d"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — Studio 3D audit",
+      "summary": "[Track E] Audit lokal Studio 3D untuk Modul 02: overlay rangka dan ACP diberi layer terpisah, Wizard memvalidasi panjang aktif saat blur, bentuk G dan U dipisahkan, scope kabinet global dimulai dari semua kabinet, dan countertop default memakai marmer putih. Bukti lokal diperbarui pada 02-R12; skor tetap 91/100, belum deploy atau verifikasi browser.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-aba7d40732b9737f"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — Studio 3D audit",
+      "summary": "[Track E] Catatan audit lokal Studio 3D untuk Modul 02: overlay rangka dan ACP diberi layer terpisah, Wizard menerima teks input kosong saat mengetik dan memvalidasi panjang aktif ketika blur, bentuk G dan U dipisahkan, scope kabinet global dimulai dari semua kabinet, serta default countertop memakai marmer putih. Skor tetap 91/100, belum deploy dan belum diverifikasi browser.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-2f917748134af4b0"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — Studio 3D audit",
+      "summary": "[Track E] Audit lokal Studio 3D: overlay visual produksi dipisah antara rangka dan ACP, input panjang Wizard divalidasi saat blur, kartu bentuk Wizard membedakan G dan U, default scope kabinet global menjadi semua, serta countertop default marmer putih. Skor Modul 02 tetap 91/100; tidak ada deploy atau verifikasi produksi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-c67f194219384d26"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Verifikasi final Fase 4 Studio 3D selesai secara lokal setelah koreksi audit. Beton eksisting konsisten antara model, Produksi, dan Cutting List; metadata sekat corner mengikuti orientasi mirror; panel corner sempit tidak dibuat bila ukurannya tidak valid; Generate Dapur tetap satu transaksi Undo/Redo pada kedua mode ProjectDoc. Belum deploy, commit, push, atau merge.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-7603b59699155c1f"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Orchestrator — dev-os-reporter",
+      "summary": "[Track E] Verifikasi lokal overhaul UX Studio 3D Fase 1–5 selesai. Koreksi corner beton existing mencakup guard panel sempit, posisi sekat mirror, dan koordinat post; mode share edit dapat mengakses rail/panel sedangkan view tetap terkunci. Typecheck, Vitest penuh, build, dan Playwright fase 5 lulus. Belum deploy atau mengklaim produksi; readiness tetap 91/100 dengan blocker produksi dipertahankan.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f865ad247394e3b1"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "[Track E] Fase 4 Studio 3D diverifikasi lokal. Beton eksisting kini selaras antara model, Produksi, dan Cutting List dengan detail slab, bukaan, ukuran serta posisi sekat; panel sisip mempertahankan jenis dan material; Generate Dapur menjadi satu transaksi Undo/Redo pada kedua mode ProjectDoc, membuang Redo lama dan menandai dirty. Dukungan tekstur headless diperbaiki agar typecheck lulus. Belum deploy, commit, push, atau merge.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-f1a39a19bbd6db8b"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "[Track E] Studio 3D Fase 4: aksi Generate Dapur kini menjadi satu langkah Undo/Redo dengan ProjectDoc aktif maupun nonaktif; kontrak beton eksisting membawa postSides ke geometri, metadata Produksi, dan Cutlist, dengan panel sisip tercatat serta hollow beton dikecualikan. Typecheck dan 16 tes relevan lulus lokal. Gerbang index-system-graph --check gagal karena generated artifacts readiness worktree tidak kanonik; tidak ada klaim deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-43ef4583d015b40b"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "02",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "[Track E] Fase 3 Studio 3D: mempertahankan perubahan lokal katalog finishing, match countertop/backsplash, dan kontrol people; memperbaiki state people/controller dan grid default. Typecheck, build, 63 file/323 tes, serta git diff --check lulus. Upload tekstur belum diterapkan ke material 3D; verifikasi browser visual belum dilakukan. Perubahan belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-3f644d199e07c105"
+    },
+    {
+      "date": "2026-12-27",
+      "moduleCode": "ALL",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Menambah provider aicheap (https://api.aicheap.ai/v1, key tervalidasi), menjadikan claude-opus-5-6 (aicheap, limit.context 120000) sebagai model/orchestrator/plan/build; small_model & scout tetap ambarouter/deepseek-v4.1-flash; worker ambarouter/gpt-6.2-sol; reviewer ambarouter/glm-5.4. Menambah skrip satu perintah scripts/setup-opencode-aicheap.sh yang meminta key, memvalidasi ke /models, menyimpan ke ~/.secrets/aicheap.key (600), dan merge aman. Skill 4 mirror + 3 instruksi selalu-aktif diselaraskan. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-4de586c5af8538f7"
     },
     {
       "date": "2026-12-26",
       "moduleCode": "ALL",
-      "agent": "Dev OS · Track E",
-      "summary": "[Track E] Dev OS Fase 2 memodularisasi empat view dan Inspector kedua portal, memisahkan checklist baca-saja, memvalidasi path Kanban, dan menampilkan konektor teknis bersumber indeks. Celah Dashboard tercatat. Akses produksi belum diverifikasi.",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Update formasi OpenCode hemat & anti-timeout: model/orchestrator/plan/build gpt-6.2-sol (limit.context 120000); small_model & scout deepseek-v4.1-flash; worker gpt-6.2-sol; reviewer glm-5.4 read-only (limit.context 120000); daftar model cadangan tetap terdaftar; compaction auto=true, prune=true, buffer=20%; skill dev-os-reporter 4 mirror + 3 instruksi selalu-aktif disinkronkan dengan aturan reviewer anti-overthinking/no sub-agen. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-dev-os-phase-2"
+      "reportId": "track-e-4373b03664b9e651"
     },
     {
       "date": "2026-12-26",
       "moduleCode": "ALL",
-      "agent": "Dev OS · Track E",
-      "summary": "[Track E] Dev OS Fase 1 menyambungkan ledger kanonik dan Kanban kedua portal ke endpoint khusus Super Admin, dengan patch bertimestamp, penyimpanan lokal terverifikasi, dan provenance laporan. Skor dan status kesiapan tetap. Akses produksi belum diverifikasi.",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Optimasi OpenCode hemat token & anti-timeout: soft cap limit.context claude-sonnet-5-5=120000, deepseek-v4.1-flash-1017=1000000, gpt-6.2-sol=1000000; compaction auto=true, buffer=20%, prune=true (schema deprecated); kunci model/subagent (orchestrator/plan/build Sonnet, small_model & scout deepseek-v4.1-flash-1017 read-only, worker & reviewer gpt-6.2-sol subagent); revisi skill dev-os-reporter ke Read-First terdelegasi + instruksi anti-bengkak konteks di 3 lokasi. Tidak ada perubahan kode aplikasi, deploy, atau kenaikan skor.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-b122c0200c331cca"
+      "reportId": "track-e-94c18a2f5592d29e"
     },
     {
       "date": "2026-12-26",
       "moduleCode": "ALL",
-      "agent": "Kilo — Track E Developer Admin Governance",
-      "summary": "[Track E] Restore CI green after AI_KB_STALE and remove obsolete offline Landing HTML/frame artifacts; protected public Landing files remain byte-identical and no database or Vercel mutation was performed.",
+      "agent": "OpenCode — dev-os-reporter Governance",
+      "summary": "[Track E] Memasang skill resmi dev-os-reporter (proyek .opencode/skills + .agents/skills + mirror global ~/.config/opencode/skills dan ~/.agents/skills), kait selalu-aktif Bahasa Indonesia & auto-load skill (.opencode/instructions/00-bahasa-dan-dev-os.md via opencode.json), serta penyelarasan AGENTS.md dan .cursorrules. Tidak ada perubahan kode aplikasi, tidak ada deploy; skor readiness tidak diubah dan blocker KRITIS tetap terbuka.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-1381088b0addadd7"
-    },
-    {
-      "date": "2026-12-26",
-      "moduleCode": "ALL",
-      "agent": "Kilo — Track E Developer Admin Governance",
-      "summary": "[Track E] Release baseline Dev-OS, Studio/Web/RAB scoped changes and final local gates; honest score remains capped at 52/100 with 2 critical blockers. Landing typecheck, 34 Froyek tests, and Next build passed. Studio typecheck, targeted 4 files/17 tests, and Vite/MCP build passed. RAB typecheck, targeted 4 files/74 tests passed after benchmark retry (41/41 engine suite). Web typecheck and Vite build passed; bridge suites passed 2 files/17 tests, while ManagerWorkspace and studioResult could not collect because the release environment has no VITE/NEXT_PUBLIC Supabase test pair. Official five generators, readiness sync check, docs gate, readiness drift gate, and git diff --check passed. No deploy or database mutation claimed.",
-      "scoreAfter": null,
-      "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-78fe7d83d83b3535"
-    },
-    {
-      "date": "2026-12-26",
-      "moduleCode": "ALL",
-      "agent": "Kilo — Track E Developer Admin Governance",
-      "summary": "[Track E] Final release-baseline gates passed locally: Landing typecheck, 34 Froyek tests, and Next build; Web typecheck, 193 Vitest files / 1310 tests, and Vite build. Studio and RAB gates were user-supplied passed evidence and were not rerun because their files were not modified in this gate wave. Authenticated production deploy blockers remain remaining; no live verification claimed.",
-      "scoreAfter": null,
-      "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-04126ec10d660d5a"
+      "reportId": "track-e-73936cc033c9c8fd"
     },
     {
       "date": "2026-12-25",
-      "moduleCode": "09",
+      "moduleCode": "ALL",
       "agent": "Kilo — Track E Developer Admin Governance",
-      "summary": "[Track E] Membuka gate Content Hub agar sync, listing, dan review Drive dapat berjalan tanpa akun sosial; scheduling dan launch tetap memerlukan platform terhubung. Migrasi live dan cron tidak dijalankan karena autentikasi database tidak tervalidasi.",
+      "summary": "[Track E] Verifikasi akhir paket lokal Studio 3D, Engine RAB, dan Estimator selesai. Semua typecheck, test, build, E2E Studio, DED layout measure, validasi benchmark, IKK, hash held-out, score RAB, docs gate, readiness drift, dan diff check yang dijalankan lulus; eval scan tidak menemukan pemanggilan eval di apps atau modul-rab-arena/src, hanya string fixture negatif pada dua test RAB. Tidak ada deploy dan skor readiness tidak dinaikkan.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-006e7f1227725000"
+      "reportId": "track-e-f3a965505cd1f285"
+    },
+    {
+      "date": "2026-12-25",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Mencatat ulang paket lokal dan metadata feature tree setelah drift gate mensyaratkan perubahan artefak feature-tree; tidak ada skor atau status produksi yang dinaikkan.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-ac1e80105e44a99f"
+    },
+    {
+      "date": "2026-12-25",
+      "moduleCode": "ALL",
+      "agent": "Kilo — Track E Developer Admin Governance",
+      "summary": "[Track E] Mencatat paket lokal atap non-kotak, seleksi objek dan dollhouse, penyimpanan rumah sebelum kitchen set baru, toolbar 6 grup, layer struktur/tulangan/kuda-kuda/MEP 3D, rangka kabinet dan explode, AI rumah dengan pratinjau, graf struktur, 6 lembar DED + DXF, analisis MEP, serta titik luar di lahan. DXF baru diuji parser; DED belum diperiksa mata manusia; AI rumah belum diuji backend live; pipa antar lantai belum vertikal; selisih graf struktur terhadap takeoff RAB masih ada; struktur pra-rencana wajib diverifikasi insinyur; belum deploy.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-20d05dc4136b68cf"
     },
     {
       "date": "2026-12-24",
-      "moduleCode": "01",
+      "moduleCode": "ALL",
       "agent": "Kilo — Track E Developer Admin Governance",
-      "summary": "[Track E] Regenerasi artefak readiness dan workflow diagram pada release rekonsiliasi; status deployment tetap tidak diklaim.",
+      "summary": "[Track E] Menyelamatkan sisa helper readiness, Engine RAB/MEP/DED, dan laporan Finance sebagai source lokal; artefak Supabase .temp dikecualikan dan verifikasi/deploy produksi belum diklaim.",
       "scoreAfter": null,
       "evidence": "data/readiness/dev-admin-report.json",
-      "reportId": "track-e-fd20b33be2a53af8"
+      "reportId": "track-e-11b81ccd25216612"
     },
     {
       "date": "2026-12-24",
@@ -3556,31 +4299,11 @@
       "scoreAfter": 52
     },
     {
-      "date": "2026-12-26",
-      "moduleCode": "02",
-      "agent": "Release Reconciliation Fix",
-      "summary": "Hapus baris duplikat pada apps/studio-3d/src/store.ts serta lengkapi file Track B, alias tsconfig/vite, dan artefak readiness generated untuk release/reconcile-20261225 dan main.",
-      "scoreAfter": 52
-    },
-    {
-      "date": "2026-12-26",
-      "moduleCode": "ALL",
-      "agent": "Release Baseline Reconciliation",
-      "summary": "Mencatat bundle perubahan lokal yang sudah ada sebelum wave ini pada Studio 3D, Engine RAB/MEP, Estimator, dan studio handoff sebagai source yang belum diverifikasi deploy; skor, blocker, dan status readiness tidak diubah.",
-      "scoreAfter": null
-    },
-    {
-      "date": "2026-12-26",
-      "moduleCode": "01",
-      "agent": "Vercel Landing Deploy Fix",
-      "summary": "Sesuaikan jadwal cron apps/landing/vercel.json (/api/cron/content-tick) ke 0 2 * * * agar kompatibel dengan batas harian Vercel Hobby plan.",
-      "scoreAfter": 52
-    },
-    {
       "date": "2026-12-28",
-      "moduleCode": "08",
-      "agent": "Dev OS · Peta Koneksi Kanvas",
-      "summary": "Membangun kanvas Peta Koneksi 9 artboard dengan lensa FE/BE, inspeksi konektor dan pintu ke Kanban/prompt. Verifikasi lokal typecheck dan build web/landing; status readiness dan skor ditahan, belum deploy."
+      "moduleCode": "ALL",
+      "agent": "Codex — dev-os-reporter",
+      "summary": "Koreksi filter cakupan modul pada master prompt agar edge pipeline mengikuti modul pemilik dan kedua endpoint, serta memasukkan edge BELUM DICEK ke cakupan broken pipeline. Status chain yang seluruh edge-nya belum diperiksa kini BELUM DICEK. Tes prompt terarah 2/2, typecheck Landing/Web, tes scoring 6/6, dan SSR Landing 2/2 lulus. Tetap lokal dan belum deploy; skor readiness tidak berubah.",
+      "scoreAfter": 52
     }
   ]
 }

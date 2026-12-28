@@ -99,7 +99,7 @@ export const TYPE_LABELS: Record<ItemType, string> = {
 
 export const DEFAULT_MATERIALS: Materials = {
   doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F2F2F0',
-  sidesFollowDoor: true, toeKickFollowsDoor: true, handleColor: '#1A1A1A', handleType: 'bar',
+  sidesFollowDoor: true, toeKickFollowsDoor: true, handleColor: '#1A1A1A', handleType: 'gola',
   handleLength: 128, handlePosition: 'top', softClose: true,
 };
 
@@ -109,8 +109,8 @@ export const DEFAULT_LED: LedConfig = {
 };
 
 export const DEFAULT_SETTINGS: ProjectSettings = {
-  globalCabinetHeight: 2400, baseHeight: 850, wallGap: 620, wallDepth: 330, toeKick: 100, unit: 'mm',
-  countertop: { type: 'granit_hitam', thickness: 20, overhang: 20, backsplash: true, backsplashAuto: true, backsplashHeight: 600, backsplashColor: '#ECE4D8' },
+  globalCabinetHeight: 2350, baseHeight: 850, wallGap: 600, wallDepth: 330, toeKick: 100, unit: 'mm',
+  countertop: { type: 'marble_putih', finishType: 'marble_granite', thickness: 20, overhang: 20, backsplash: true, backsplashAuto: true, backsplashHeight: 600, backsplashColor: '#ECE4D8', backsplashType: 'marble_granite', matchBacksplashToCountertop: true },
   appearance: { canvasColor: '#E4E7EB', wallColor: '#D2D3D1', floorColor: '#D9D2C7' },
   production: {
     sheet: '1220x2440', clientName: '', notes: '', terms: DEFAULT_TERMS, timeline: '', logo: null, customItems: [],
@@ -178,19 +178,19 @@ export interface StylePreset {
 }
 export const STYLE_PRESETS: StylePreset[] = [
   { id: 'modern', name: 'Modern Minimalis', doorMaterial: 'Duco', doorColor: '#F2F2F0', bodyFollowsDoor: true, bodyColor: '#F2F2F0', countertop: 'granit_hitam', handleType: 'gola', handleColor: '#1A1A1A', led: true, desc: 'Putih glossy, handle gola tersembunyi, granit hitam' },
-  { id: 'classic', name: 'Classic', doorMaterial: 'Solid Wood', doorColor: '#7B5B4A', bodyFollowsDoor: true, bodyColor: '#7B5B4A', countertop: 'marble_putih', handleType: 'knob', handleColor: '#B5A642', led: false, desc: 'Kayu solid mocha, knob brass, marble putih' },
-  { id: 'scandi', name: 'Scandinavian', doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'quartz_white', handleType: 'bar', handleColor: '#1A1A1A', led: true, desc: 'Light wood, body putih, quartz putih' },
-  { id: 'industrial', name: 'Industrial', doorMaterial: 'ACP', doorColor: '#3B3F45', bodyFollowsDoor: true, bodyColor: '#3B3F45', countertop: 'butcher_block', handleType: 'bar', handleColor: '#BDBDBD', led: true, desc: 'Graphite metalik, butcher block, handle steel' },
-  { id: 'japandi', name: 'Japandi', doorMaterial: 'HPL', doorColor: '#B98B5A', bodyFollowsDoor: false, bodyColor: '#F3EBDD', countertop: 'solid_surface', handleType: 'push', handleColor: '#1A1A1A', led: true, desc: 'Kayu hangat, push-to-open, solid surface' },
-  { id: 'luxury', name: 'Luxury', doorMaterial: 'Duco', doorColor: '#161616', bodyFollowsDoor: true, bodyColor: '#161616', countertop: 'calacatta', handleType: 'bar', handleColor: '#C9A227', led: true, desc: 'Hitam doff, handle gold, calacatta' },
+  { id: 'classic', name: 'Classic', doorMaterial: 'Solid Wood', doorColor: '#7B5B4A', bodyFollowsDoor: true, bodyColor: '#7B5B4A', countertop: 'marble_putih', handleType: 'gola', handleColor: '#B5A642', led: false, desc: 'Kayu solid mocha, handle Gola kuningan, marble putih' },
+  { id: 'scandi', name: 'Scandinavian', doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'quartz_white', handleType: 'gola', handleColor: '#1A1A1A', led: true, desc: 'Light wood, body putih, quartz putih' },
+  { id: 'industrial', name: 'Industrial', doorMaterial: 'ACP', doorColor: '#3B3F45', bodyFollowsDoor: true, bodyColor: '#3B3F45', countertop: 'butcher_block', handleType: 'gola', handleColor: '#BDBDBD', led: true, desc: 'Graphite metalik, butcher block, handle steel' },
+  { id: 'japandi', name: 'Japandi', doorMaterial: 'HPL', doorColor: '#B98B5A', bodyFollowsDoor: false, bodyColor: '#F3EBDD', countertop: 'solid_surface', handleType: 'gola', handleColor: '#1A1A1A', led: true, desc: 'Kayu hangat, handle Gola, solid surface' },
+  { id: 'luxury', name: 'Luxury', doorMaterial: 'Duco', doorColor: '#161616', bodyFollowsDoor: true, bodyColor: '#161616', countertop: 'calacatta', handleType: 'gola', handleColor: '#C9A227', led: true, desc: 'Hitam doff, handle gold, calacatta' },
 ];
 
 export const SHORTCUTS: { group: string; items: [string, string][] }[] = [
   { group: 'Tools', items: [['V', 'Select'], ['H', 'Hand/Pan'], ['O', 'Orbit'], ['M', 'Move'], ['R', 'Rotate'], ['S', 'Scale'], ['T', 'Tape'], ['D', 'Dimension'], ['B', 'Paint'], ['I', 'Eyedropper'], ['Esc', 'Deselect']] },
   { group: 'Edit', items: [['Ctrl+Z', 'Undo'], ['Ctrl+Y', 'Redo'], ['Ctrl+C', 'Copy'], ['Ctrl+V', 'Paste'], ['Ctrl+X', 'Cut'], ['Ctrl+D', 'Duplicate'], ['Del', 'Hapus'], ['Ctrl+A', 'Pilih Semua'], ['Shift+M', 'Mirror'], ['Shift+A', 'Array']] },
   { group: 'File', items: [['Ctrl+N', 'Baru'], ['Ctrl+O', 'Buka .intero'], ['Ctrl+S', 'Simpan .intero'], ['Ctrl+Shift+S', 'Simpan Sebagai']] },
-  { group: 'View', items: [['1', 'Perspective'], ['2', 'Top'], ['3', 'Front'], ['4', 'Right'], ['5', 'Isometric'], ['F', 'Focus Selected'], ['Space', 'Pan sementara'], ['Ctrl+Shift+T', 'Theme'], ['Ctrl+Shift+U', 'Mode Simple/Advanced']] },
+  { group: 'View', items: [['1', 'Perspective'], ['2', 'Top'], ['3', 'Front'], ['4', 'Right'], ['5', 'Isometric'], ['F', 'Focus Selected'], ['Space', 'Pan sementara'], ['Ctrl+Shift+T', 'Theme']] },
   { group: 'Animasi & Panel', items: [['Shift+O', 'Buka Semua'], ['Shift+C', 'Tutup Semua'], ['L', 'Layers'], ['P', 'Properties'], ['K', 'Komponen'], ['Ctrl+Shift+K', 'Component Builder'], ['Shift+D', 'Panel Dimensi'], ['Ctrl+Shift+P', 'Mode Desain / Produksi'], ['Ctrl+Shift+V', 'VR Mode']] },
 ];
 
-export const WALL_NAMES: Record<string, string> = { left: 'Dinding Kiri', back: 'Dinding Kanan', right: 'Dinding Kanan 2', front: 'Dinding Depan', island: 'Island' };
+export const WALL_NAMES: Record<string, string> = { left: 'Dinding Kiri', back: 'Dinding Belakang', right: 'Dinding Kanan', front: 'Dinding Depan', island: 'Island' };

@@ -4,7 +4,7 @@ import { createElement, type ComponentType } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 const Workspace = ManagerWorkspace as ComponentType<ManagerWorkspaceProps>;
-import { ManagerWorkspace, buildConceptSvg, buildStudioHandoffLaunchUrl, canGenerate3D, createStudioRenderNonce, isReadOnlyEstimationStatus, type ManagerWorkspaceProps, validateManagerEstimationInput } from '../ManagerWorkspace';
+import { ManagerCommandBar, ManagerWorkspace, buildCompletedManagerCommand, buildConceptSvg, buildStudioHandoffLaunchUrl, canGenerate3D, createStudioRenderNonce, isReadOnlyEstimationStatus, type ManagerWorkspaceProps, validateManagerEstimationInput } from '../ManagerWorkspace';
 
 const estimation = {
   id: 'est-1', org_id: 'org-1', code: 'EST-1', title: 'Kitchen', customer_name: 'Klien', customer_phone: null, customer_address: null,
@@ -78,6 +78,25 @@ describe('ManagerWorkspace concepts', () => {
     });
     expect(result.brief).toBeUndefined();
     expect(result.message).toMatch(/Sesi pengguna tidak valid/i);
+  });
+
+  it('renders compact and full command bars with unique labelled inputs', () => {
+    const html = renderToStaticMarkup(createElement('div', null,
+      createElement(ManagerCommandBar, { compact: true, onOpen: () => undefined }),
+      createElement(ManagerCommandBar, { onOpen: () => undefined }),
+    ));
+    const ids = [...html.matchAll(/<input id="([^"]+)"/g)].map((match) => match[1]);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) expect(html).toContain(`for="${id}"`);
+  });
+
+  it('uses completed wizard values as the shared submission brief', () => {
+    const completed = buildCompletedManagerCommand('Buat penawaran kitchen set', { panjang: '3 m', susun: 'dua susun', fixture: 'sink' });
+    expect(completed).toContain('panjang: 3 m');
+    expect(completed).toContain('susun: dua susun');
+    expect(validateManagerEstimationInput({ orgId: 'org-1', userId: 'user-1', command: 'Buat penawaran kitchen set', wizardValues: { panjang: '3 m', susun: 'dua susun', fixture: 'sink' } }).brief?.dimensions.widthM).toBe(3);
+    expect(completed).toBe(buildCompletedManagerCommand('Buat penawaran kitchen set', { panjang: '3 m', susun: 'dua susun', fixture: 'sink' }));
   });
 
   it('renders accessible mobile tabs, approval control, and price block', () => {

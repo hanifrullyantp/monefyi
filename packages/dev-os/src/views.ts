@@ -17,10 +17,11 @@ export interface FeatureNode {
   mvpStatus?: string;
   stage?: string;
   mvpReady?: boolean;
-  layerScores?: Record<string, { score: number; rawScore?: number; capReason?: string | null }>;
+  layerScores?: Record<string, { score: number | null; rawScore?: number | null; capReason?: string | null; criticalBlocker?: boolean }>;
   codePaths?: string[];
   docPaths?: string[];
-  evidence?: Array<{ kind: string; path: string; status: string }>;
+  evidence?: Array<{ kind?: string; path?: string; status?: string; claim?: string }>;
+  checks?: Array<string | { id?: string; title: string; detail?: string; pass?: boolean }>;
   children?: FeatureNode[];
 }
 
@@ -59,7 +60,7 @@ export interface SelectionDetails {
 }
 export interface PipeNode { id: string; label: string; column: number; detail?: string; path?: string }
 export type PipeStatus = "SIAP" | "SEBAGIAN" | "BELUM NYAMBUNG" | "BELUM DICEK";
-export interface PipeEdge { id: string; from: string; to: string; status: PipeStatus; both?: boolean }
+export interface PipeEdge { id: string; from: string; to: string; status: PipeStatus; both?: boolean; mechanism?: string; missing?: string }
 export interface PipeChain extends SelectionDetails {
   group: string;
   sourceStatus?: string;
@@ -107,6 +108,22 @@ export function getActivePipeNodes(chain?: Pick<PipeChain, "nodes" | "edges">): 
   return new Set(chain?.edges.flatMap(edge => [edge.from, edge.to]) ?? []);
 }
 
+export function getQuickPipeChains(mode: "business" | "technical", chains: readonly PipeChain[]): PipeChain[] {
+  const preferred = mode === "business"
+    ? ["akuisisi", "estimasi", "operasi", "manajer", "konten"]
+    : ["rel-01-02", "rel-02-03", "rel-03-04", "rel-04-05"];
+  return preferred.map(id => chains.find(chain => chain.id === id)).filter((chain): chain is PipeChain => Boolean(chain));
+}
+
+export function getIsolatedPipeNodes(chain?: Pick<PipeChain, "nodes" | "edges">): PipeNode[] {
+  const active = getActivePipeNodes(chain);
+  return (chain?.nodes ?? []).filter(node => !active.has(node.id));
+}
+
+export function getBrokenPipeChains(chains: readonly PipeChain[]): PipeChain[] {
+  return chains.filter(chain => chain.status === "BELUM NYAMBUNG" || chain.status === "SEBAGIAN" || chain.sourceStatus === "PUTUS");
+}
+
 export function filterDocuments(docs: readonly DocumentItem[], queries: readonly string[], category: string) {
   return docs.filter(doc => (!category || doc.category === category) &&
     matchesText(queries, [doc.title, doc.path, doc.category, doc.content]));
@@ -118,6 +135,49 @@ export function moduleChecks(module?: LedgerModule): EvidenceCheck[] {
     ...module.doneItems.map(item => ({ id: item.id, title: item.title, detail: item.evidence, pass: true })),
     ...module.remainingItems.map(item => ({ id: item.id, title: item.title, detail: item.impact ?? item.evidence ?? item.nextAction, pass: false })),
     ...capCheck(module.capReason, module.id),
+  ];
+}
+
+function nodeChecks(node: FeatureNode): EvidenceCheck[] {
+  return (node.checks ?? []).map((check, index) => typeof check === "string"
+    ? { id: `${node.id}-check-${index}`, title: check, pass: false }
+    : { id: check.id ?? `${node.id}-check-${index}`, title: check.title, detail: check.detail, pass: check.pass === true });
+}
+
+function nodeEvidenceChecks(node: FeatureNode): EvidenceCheck[] {
+  return (node.evidence ?? []).map((item, index) => ({
+    id: `${node.id}-evidence-${index}`,
+    title: `${item.kind ?? "evidence"}: ${item.path ?? "path unavailable"}`,
+    detail: item.status ?? item.claim,
+    pass: /TERHUBUNG|LIVE|PASS/i.test(item.status ?? ""),
+  }));
+}
+
+function relevantRemaining(module: LedgerModule | undefined, node: FeatureNode): EvidenceCheck[] {
+  if (!module) return [];
+  const terms = [node.id, node.name, ...(node.codePaths ?? []), ...(node.docPaths ?? [])].filter(Boolean).map(value => value.toLocaleLowerCase());
+  const matches = module.remainingItems.filter(item => {
+    const metadata = [item.id, item.title, item.impact, item.evidence, item.nextAction,
+      ...(Array.isArray(item.acceptanceCriteria) ? item.acceptanceCriteria : [item.acceptanceCriteria])]
+      .filter(Boolean).join(" ").toLocaleLowerCase();
+    return terms.some(term => metadata.includes(term));
+  });
+  return matches.map(item => ({ id: item.id, title: item.title, detail: item.impact ?? item.evidence ?? item.nextAction, pass: false }));
+}
+
+function featureChecks(node: FeatureNode, module?: LedgerModule): EvidenceCheck[] {
+  const childChecks = node.level === "L1" || node.level === "L2" ? (node.children ?? []).map(child => ({
+    id: `${node.id}-child-${child.id}`,
+    title: child.name,
+    detail: child.capReason ?? child.mvpStatus ?? child.mvpTarget,
+    pass: child.mvpReady === true,
+  })) : [];
+  return [
+    ...nodeChecks(node),
+    ...capCheck(node.capReason, node.id),
+    ...nodeEvidenceChecks(node),
+    ...childChecks,
+    ...(node.level === "L0" ? moduleChecks(module) : relevantRemaining(module, node)),
   ];
 }
 
@@ -135,7 +195,7 @@ export function describeSelection(selection: Selection, modules: readonly Ledger
         id: node.id, title: node.name, description: node.mvpTarget ?? module?.honestSummary,
         moduleCode: selection.moduleCode, codePaths: node.codePaths ?? [],
         docPaths: [...new Set([...(node.docPaths ?? []), ...(module ? [module.docPath] : [])])],
-        checks: [...capCheck(node.capReason, node.id), ...moduleChecks(module)],
+        checks: featureChecks(node, module),
       };
     }
     case "card": {

@@ -12,17 +12,18 @@ import { buildStructuralGroup, setEngineeringLayers, type StructuralGroupBuild }
 import { buildMepGroup, type MepBuild } from '../architecture/mepMeshes3d';
 import { computeSectionPlane, exportSceneGlb, prepareSceneForGlbExport } from '../architecture/sectionAndExport';
 import { applyPresetLights, getLightingPreset, type LightingPresetId } from './lightingPresets';
-import { MatCache, makeLabel, makeDimLabel, setGroupOpacity } from '../generators/common';
+import { MatCache, makeLabel, setGroupOpacity } from '../generators/common';
 import { buildItem, buildRoom, type GenCtx } from '../generators';
 import { computeCountertopRuns, genCountertopRun } from '../generators/countertop';
 import { AnimationController, setExplode, explodeHouseOffset, withTemporaryVisibility } from '../engine/animation';
 import { animateStir, animateWash, animateWalk, buildPerson, type PersonStyle } from '../generators/people';
-import { roomBounds, roomCenter, rowOf } from '../engine/walls';
+import { roomBounds, roomCenter, rowOf, wallVec } from '../engine/walls';
 import { cabinetSig } from '../projectdoc/reconcile';
 import { degToRad, radToDeg } from '../lib/utils';
 import { ArchHighlightLayer } from './archHighlight';
 import { clippingPlanesInWorld, filterArchHits, type ArchPickHit } from './archPicking';
 import { frontWallIdsForCamera, hideAndRemember, restoreVisibility } from '../architecture/frontWallVisibility';
+import { restoreProductionView } from '../production/cabinetFrameLocal';
 
 export interface SceneCallbacks {
   onTransformLive?: (id: string, pos: V3, rotY: number) => void;
@@ -35,9 +36,9 @@ interface BuiltEntry { item: Item; group: THREE.Group; sig: string; cache: MatCa
 const S = 0.001; // mm → m
 
 /** Konteks WebGL di ponsel sering menolak opsi "high-performance". Coba ulang dengan opsi yang lebih ringan. */
-function createRenderer(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+function createRenderer(canvas: HTMLCanvasElement, antialias: boolean): THREE.WebGLRenderer {
   const attempts: THREE.WebGLRendererParameters[] = [
-    { canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false },
+    { canvas, antialias, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false },
     { canvas, antialias: false, alpha: true, powerPreference: 'default', failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false },
   ];
   let last: unknown = new Error('WebGL tidak tersedia');
@@ -105,6 +106,7 @@ export class SceneController {
   private builtStructural: StructuralGroupBuild | null = null;
   private structuralGroup: THREE.Group | null = null;
   private productionLayers = { foundation: false, concrete: false, rebar: false, trusses: false, xray: false, mep: false };
+  private splitRatio = 0.5;
   private builtMep: MepBuild | null = null;
   private mepGroup: THREE.Group | null = null;
   private mepScene: HouseSceneV1 | null = null;
@@ -132,6 +134,8 @@ export class SceneController {
   private personUpdates: ((t: number) => void)[] = [];
   private peopleKey = '';
   private showPeople = true;
+  private selectedPersonId: string | null = null;
+  private personObjects = new Map<string, THREE.Group>();
   private readonly isLanding: boolean;
   private clock = new THREE.Clock();
   private raycaster = new THREE.Raycaster();
@@ -148,6 +152,9 @@ export class SceneController {
   private fpsReportedIdle = false;
   private lightingPreset: LightingPresetId = 'siang';
   private exposureVal = 0.92;
+  private hiddenPersonIds: string[] = [];
+  private cabinetsHidden = false;
+  private keepFixturesInProduction = false;
   private envRT: THREE.WebGLRenderTarget | null = null;
   private archBaseKey = '';
   environmentReady = false;
@@ -194,6 +201,8 @@ export class SceneController {
   private dragLabel: THREE.Sprite | null = null;
   private cb: SceneCallbacks;
   private aspect = 1;
+  private savedPerspectivePose: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
+  private frontWallId: 'left' | 'front' | 'back' | 'right' = 'left';
   autoRotatePaused = 0;
   private lastInteract = performance.now();
   private idleRotating = false;
@@ -201,11 +210,11 @@ export class SceneController {
   private idleBase = new THREE.Vector3();
 
 
-  constructor(canvas: HTMLCanvasElement, cb: SceneCallbacks = {}, opts: { landing?: boolean } = {}) {
+  constructor(canvas: HTMLCanvasElement, cb: SceneCallbacks = {}, opts: { landing?: boolean; antialias?: boolean } = {}) {
     this.cb = cb;
     this.isLanding = !!opts.landing;
     this.isMobile = window.innerWidth < 768;
-    this.renderer = createRenderer(canvas);
+    this.renderer = createRenderer(canvas, opts.antialias ?? true);
     this.maxDpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
     this.currentDpr = this.maxDpr;
     this.renderer.setPixelRatio(this.currentDpr);
@@ -261,7 +270,14 @@ export class SceneController {
       this.controls.autoRotate = true; this.controls.autoRotateSpeed = 0.35; this.controls.enablePan = false; this.controls.enableZoom = false;
       this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.autoRotatePaused = performance.now(); this.invalidate(6); });
     } else {
-      this.controls.addEventListener('start', () => this.markInteract());
+      this.controls.dampingFactor = 0.13;
+      this.controls.rotateSpeed = 1.25;
+      this.controls.zoomSpeed = 1.35;
+      this.controls.addEventListener('start', () => {
+        gsap.killTweensOf(this.camP.position);
+        gsap.killTweensOf(this.camO, 'zoom');
+        this.markInteract();
+      });
       this.controls.addEventListener('end', () => this.markInteract());
     }
 
@@ -428,13 +444,16 @@ export class SceneController {
       }
       const size = this.renderer.getSize(new THREE.Vector2());
       if (this.viewMode === 'top' && this.topSub === 'split' && !this.archActive) {
-        const w = size.x, h = size.y;
-        this.renderer.setScissorTest(true);
-        this.setOrthoAspect(w / (h / 2));
-        this.applyRowVisibility('wall');
-        this.renderer.setViewport(0, h / 2, w, h / 2); this.renderer.setScissor(0, h / 2, w, h / 2); this.renderer.render(this.scene, this.camO);
-        this.applyRowVisibility('base');
-        this.renderer.setViewport(0, 0, w, h / 2); this.renderer.setScissor(0, 0, w, h / 2); this.renderer.render(this.scene, this.camO);
+         const w = size.x, h = size.y;
+         const upperH = Math.round(h * (1 - this.splitRatio));
+         const lowerH = h - upperH;
+         this.renderer.setScissorTest(true);
+         this.setOrthoAspect(w / Math.max(1, upperH));
+         this.applyRowVisibility('wall');
+         this.renderer.setViewport(0, lowerH, w, upperH); this.renderer.setScissor(0, lowerH, w, upperH); this.renderer.render(this.scene, this.camO);
+         this.setOrthoAspect(w / Math.max(1, lowerH));
+         this.applyRowVisibility('base');
+         this.renderer.setViewport(0, 0, w, lowerH); this.renderer.setScissor(0, 0, w, lowerH); this.renderer.render(this.scene, this.camO);
         this.renderer.setScissorTest(false); this.renderer.setViewport(0, 0, w, h);
         this.setOrthoAspect(w / h);
       } else {
@@ -494,9 +513,87 @@ export class SceneController {
     this.aspect = w / h;
     this.camP.aspect = this.aspect; this.camP.updateProjectionMatrix();
     this.setOrthoAspect(this.aspect);
+    if (this.viewMode !== 'perspective') this.fitOrthographicView();
     this.invalidate(4);
   }
   private orthoHalf = 4;
+  private fitOrthographicView() {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    const bounds = roomBounds(this.walls);
+    const roomHeight = Math.max(2400, this.settings?.baseHeight ?? 2400);
+    let spanX = Math.max(1200, bounds.maxX - bounds.minX);
+    let spanY = roomHeight;
+    if (this.viewMode === 'top') spanY = Math.max(1200, bounds.maxZ - bounds.minZ);
+    else if (this.viewMode === 'left' || this.viewMode === 'right') spanX = Math.max(1200, bounds.maxZ - bounds.minZ);
+    const scale = Math.min(width / (spanX * 1.15), height / (spanY * 1.15));
+    this.orthoHalf = Math.max(0.01, height / (2 * scale) * S);
+    this.camO.zoom = 1;
+    this.setOrthoAspect(width / height);
+  }
+
+  setViewDimension(mode: '3d' | '2d', sub: 'top' | 'frontLeft' | 'frontRight') {
+    if (mode === '3d') {
+      this.camO.near = 0.01;
+      this.camO.far = 500;
+      this.camO.updateProjectionMatrix();
+      this.setViewMode('perspective', this.topSub);
+      if (this.savedPerspectivePose) {
+        this.camP.position.copy(this.savedPerspectivePose.position);
+        this.controls.target.copy(this.savedPerspectivePose.target);
+        this.savedPerspectivePose = null;
+        this.controls.update();
+        this.invalidate(4);
+      }
+      return;
+    }
+    if (this.viewMode === 'perspective') {
+      this.savedPerspectivePose = { position: this.camP.position.clone(), target: this.controls.target.clone() };
+    }
+    const hasLeft = this.walls.some((wall) => wall.id === 'left');
+    const hasFront = this.walls.some((wall) => wall.id === 'front');
+    const wallId = sub === 'frontLeft' ? (hasLeft ? 'left' : hasFront ? 'front' : 'back') : (this.walls.some((wall) => wall.id === 'right') ? 'right' : 'back');
+    const selectedWall = this.walls.find((wall) => wall.id === wallId) ?? this.walls[0];
+    this.frontWallId = (selectedWall?.id as typeof this.frontWallId | undefined) ?? 'left';
+    if (sub === 'top') {
+      this.setViewMode('top', this.topSub);
+      this.fitOrthographicView();
+      this.camO.position.y = Math.max(5, (this.settings?.baseHeight ?? 2400) * S + 2);
+      this.camO.up.set(0, 0, -1);
+      this.controls.enableRotate = false;
+      this.controls.update();
+    } else this.setFrontElevation(this.frontWallId);
+  }
+
+  private setFrontElevation(id: 'left' | 'front' | 'back' | 'right') {
+    const wall = this.walls.find((entry) => entry.id === id);
+    if (!wall) { this.setViewMode(id === 'left' ? 'left' : 'right', this.topSub); return; }
+    this.viewMode = id === 'left' || id === 'right' ? id : id === 'front' ? 'front' : 'back';
+    this.camera = this.camO;
+    this.controls.object = this.camO;
+    this.transform.camera = this.camO;
+    const normal = wallVec(wall).normal;
+    const nx = normal.x;
+    const nz = normal.z;
+    const mx = (wall.start.x + wall.end.x) / 2;
+    const mz = (wall.start.z + wall.end.z) / 2;
+    const center = new THREE.Vector3(mx * S, (this.settings?.baseHeight ?? 2400) * S / 2, mz * S);
+    this.camO.position.copy(center).add(new THREE.Vector3(nx, 0, nz).multiplyScalar(5));
+    this.camO.up.set(0, 1, 0);
+    // Posisi kamera berada di depan dinding; batas clipping mencakup ruang dan kabinet.
+    this.camO.near = 0.01;
+    this.camO.far = 500;
+    this.controls.target.copy(center);
+    this.controls.enablePan = true;
+    this.controls.enableZoom = true;
+    this.controls.enableRotate = false;
+    this.fitOrthographicView();
+    this.camO.updateProjectionMatrix();
+    this.controls.update();
+    this.invalidate(5);
+  }
+
   private setOrthoAspect(aspect: number) {
     this.camO.left = -this.orthoHalf * aspect; this.camO.right = this.orthoHalf * aspect; this.camO.top = this.orthoHalf; this.camO.bottom = -this.orthoHalf;
     this.camO.updateProjectionMatrix();
@@ -618,6 +715,11 @@ export class SceneController {
     this.fill.intensity = 0.42 * v;
     this.requestShadowUpdate();
   }
+  setNavigationSpeed(zoomSpeed: number, orbitSpeed: number) {
+    this.controls.zoomSpeed = zoomSpeed;
+    this.controls.rotateSpeed = orbitSpeed;
+  }
+
   setShadows(v: boolean) {
     this.renderer.shadowMap.enabled = v;
     this.dirLight.castShadow = v;
@@ -731,14 +833,16 @@ export class SceneController {
   // ─── Orang animasi ───
   setPeopleVisible(v: boolean) {
     this.showPeople = v;
-    this.peopleGroup.visible = v && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    this.peopleGroup.visible = v && !this.cabinetsHidden && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    this.setPeopleHidden(this.hiddenPersonIds);
   }
   private syncPeople() {
-    const key = JSON.stringify(this.items.filter((i) => (i.type === 'cooktop_base' || i.type === 'sink_base') && i.visible && !i.locked).map((i) => [i.type, Math.round(i.position.x), Math.round(i.position.z), Math.round(i.rotationY), i.dims.d])) + '|' + this.walls.length;
+    const key = JSON.stringify(this.items.filter((i) => (i.type === 'cooktop_base' || i.type === 'sink_base') && i.visible).map((i) => [i.id, i.type, Math.round(i.position.x), Math.round(i.position.z), Math.round(i.rotationY), i.dims.d])) + '|' + this.walls.length;
     if (key === this.peopleKey) return;
     this.peopleKey = key;
     for (const c of [...this.peopleGroup.children]) { this.peopleGroup.remove(c); this.disposeObject(c); }
     this.personUpdates = [];
+    this.personObjects.clear();
     const styles: PersonStyle[] = [
       { shirt: '#3E6FB0', pants: '#2E333B', skin: '#E8B98F', hair: '#26221F', apron: true },
       { shirt: '#B03E5A', pants: '#33415C', skin: '#D9A06F', hair: '#17130F' },
@@ -755,46 +859,89 @@ export class SceneController {
       const p = placeFacing(cook, 430);
       const { joints, group } = buildPerson(this.sharedCache, styles[0], 'stir');
       group.position.set(p.x, 0, p.z); group.rotation.y = (p.rot * Math.PI) / 180;
-      this.peopleGroup.add(group); this.personUpdates.push(animateStir(joints, 0));
+      group.name = `person:cook:${cook.id}`; group.userData.personId = group.name; group.userData.personLabel = 'Memasak';
+      this.peopleGroup.add(group); this.personObjects.set(group.name, group); this.personUpdates.push(animateStir(joints, 0));
     }
     if (sink && (!cook || sink.id !== cook.id)) {
       const p = placeFacing(sink, 430);
       const { joints, group } = buildPerson(this.sharedCache, styles[1], 'wash');
       group.position.set(p.x, 0, p.z); group.rotation.y = (p.rot * Math.PI) / 180;
-      this.peopleGroup.add(group); this.personUpdates.push(animateWash(joints, 1.4));
+      group.name = `person:wash:${sink.id}`; group.userData.personId = group.name; group.userData.personLabel = 'Mencuci';
+      this.peopleGroup.add(group); this.personObjects.set(group.name, group); this.personUpdates.push(animateWash(joints, 1.4));
     }
     const b = roomBounds(this.walls);
     const spanX = b.maxX - b.minX;
     if (spanX > 3600 && this.walls.length) {
       const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2 + 500;
       const { joints, group } = buildPerson(this.sharedCache, styles[2], 'walk');
+      group.name = 'person:walk'; group.userData.personId = group.name; group.userData.personLabel = 'Berjalan';
       this.peopleGroup.add(group);
+      this.personObjects.set(group.name, group);
       this.personUpdates.push(animateWalk(joints, { x: cx - spanX / 2 + 1300, z: cz }, { x: cx + spanX / 2 - 1300, z: cz }, 0.22, 0.8));
     }
     this.setPeopleVisible(this.showPeople);
+    this.setPersonSelection(this.selectedPersonId);
   }
 
-  private cabinetsHidden = false;
+  setPeopleHidden(ids: string[]) {
+    this.hiddenPersonIds = ids;
+    for (const [id, group] of this.personObjects) {
+      group.visible = !ids.includes(id) && this.showPeople && !this.cabinetsHidden && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    }
+  }
+  setPersonSelection(id: string | null) {
+    this.selectedPersonId = id;
+    for (const [personId, group] of this.personObjects) {
+      const existing = group.getObjectByName('__personSelection') as THREE.BoxHelper | undefined;
+      if (personId === id && !existing) {
+        const helper = new THREE.BoxHelper(group, 0x1B9D6B);
+        helper.name = '__personSelection';
+        (helper.material as THREE.LineBasicMaterial).depthTest = false;
+        helper.renderOrder = 998;
+        group.add(helper);
+      } else if (personId !== id && existing) {
+        group.remove(existing); existing.dispose();
+      }
+    }
+  }
+  raycastPerson(clientX: number, clientY: number): { id: string; point: V3 } | null {
+    return this.withPickCamera(() => {
+      this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
+      const hits = this.raycaster.intersectObjects([...this.personObjects.values()].filter((group) => group.visible), true);
+      for (const hit of hits) {
+        let current: THREE.Object3D | null = hit.object;
+        while (current && !current.userData.personId) current = current.parent;
+        if (current?.userData.personId) return { id: current.userData.personId as string, point: { x: hit.point.x / S, y: hit.point.y / S, z: hit.point.z / S } };
+      }
+      return null;
+    });
+  }
+
   // ─── Visibilitas 2D (base/wall separation) ───
   private applyRowVisibility(mode: RowKind | 'all') {
-    if (this.cabinetsHidden) {
-      for (const e of this.built.values()) e.group.visible = false;
-      this.ctGroup.visible = false;
-      return;
-    }
     for (const e of this.built.values()) {
       const row = rowOf(e.item);
-      let vis = e.item.visible;
+      const fixturesOnly = this.cabinetsHidden && this.keepFixturesInProduction && !e.item.config.concrete_existing;
+      const hasFixtures = e.group.children.some((child) => child.userData.productionAppliance === true);
+      let vis = e.item.visible && (!this.cabinetsHidden || (this.keepFixturesInProduction && (!!e.item.config.concrete_existing || hasFixtures)));
+      for (const child of e.group.children) {
+        if (fixturesOnly && hasFixtures && child.userData.productionAppliance !== true) {
+          child.userData.visibleBeforeProduction ??= child.visible;
+          child.visible = false;
+        } else if (child.userData.visibleBeforeProduction !== undefined) {
+          child.visible = child.userData.visibleBeforeProduction;
+          delete child.userData.visibleBeforeProduction;
+        }
+      }
       if (mode === 'base' && row === 'wall') vis = false;
       if (mode === 'wall' && row === 'base') vis = false;
       e.group.visible = vis;
     }
-    this.ctGroup.visible = mode !== 'wall';
+    this.ctGroup.visible = mode !== 'wall' && (!this.cabinetsHidden || this.keepFixturesInProduction);
   }
   private applyViewVisibility() {
     if (this.cabinetsHidden) {
-      for (const e of this.built.values()) e.group.visible = false;
-      this.ctGroup.visible = false;
+      this.applyRowVisibility(this.viewMode === 'top' && this.topSub !== 'split' ? this.topSub : 'all');
       return;
     }
     const top2d = this.viewMode === 'top';
@@ -1097,6 +1244,10 @@ export class SceneController {
     this.setOrthoAspect(this.aspect);
     const useOrtho = mode !== 'perspective';
     const cam = useOrtho ? this.camO : this.camP;
+    if (useOrtho) {
+      this.camO.near = 0.01;
+      this.camO.far = 500;
+    }
     this.camera = cam;
     this.controls.object = cam;
     this.transform.camera = cam;
@@ -1171,6 +1322,16 @@ export class SceneController {
     this.applyViewVisibility();
     this.invalidate(6);
   }
+
+  updateFrontElevation() {
+    if (this.viewMode !== 'perspective' && this.viewMode !== 'top') this.setFrontElevation(this.frontWallId);
+    else if (this.viewMode === 'top' && this.controls.object === this.camO && !this.archActive) {
+      this.fitOrthographicView();
+      this.camO.position.y = Math.max(5, (this.settings?.baseHeight ?? 2400) * S + 2);
+      this.camO.up.set(0, 0, -1);
+      this.controls.update();
+    }
+  }
   setTopSubMode(sub: TopSubMode) { this.topSub = sub; this.applyViewVisibility(); this.invalidate(4); }
 
   focus(ids: string[]) {
@@ -1232,19 +1393,37 @@ export class SceneController {
       gsap.to(this.controls.target, { x: c.x * S, y: 0.9, z: c.z * S, duration: 0.7, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
     } else this.setViewMode(this.viewMode, this.topSub);
   }
-  zoom(factor: number) {
+  zoom(factor: number, clientX?: number, clientY?: number) {
+    const before = clientX === undefined || clientY === undefined ? null : this.raycastPoint(clientX, clientY);
     if (this.camera === this.camP) {
+      gsap.killTweensOf(this.camP.position);
       const dir = this.camP.position.clone().sub(this.controls.target);
       const len = THREE.MathUtils.clamp(dir.length() / factor, this.controls.minDistance, this.controls.maxDistance);
       const target = this.controls.target.clone().add(dir.normalize().multiplyScalar(len));
-      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.3, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
-    } else gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.3, onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } });
+      const delta = before ? new THREE.Vector3(before.x, before.y, before.z).multiplyScalar(S).sub(this.controls.target) : null;
+      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.16, ease: 'power2.out', onUpdate: () => {
+        if (before && delta) {
+          const ray = new THREE.Raycaster();
+          const rect = this.renderer.domElement.getBoundingClientRect();
+          ray.setFromCamera(new THREE.Vector2(((clientX! - rect.left) / rect.width) * 2 - 1, -((clientY! - rect.top) / rect.height) * 2 + 1), this.camP);
+          const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(this.camP.getWorldDirection(new THREE.Vector3()), new THREE.Vector3(before.x * S, before.y * S, before.z * S));
+          const after = ray.ray.intersectPlane(plane, new THREE.Vector3());
+          if (after) { this.controls.target.copy(after.sub(delta)); }
+          this.controls.update();
+        }
+        this.invalidate(3);
+      } });
+    } else {
+      gsap.killTweensOf(this.camO, 'zoom');
+      gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.16, ease: 'power2.out', onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } });
+    }
   }
   zoomPercent(): number {
     if (this.camera === this.camP) return Math.round((6 / Math.max(0.1, this.camP.position.distanceTo(this.controls.target))) * 100);
     return Math.round(this.camO.zoom * 100);
   }
   setAutoRotate(on: boolean) { this.controls.autoRotate = on; }
+  setSplitRatio(ratio: number) { this.splitRatio = THREE.MathUtils.clamp(ratio, 0.25, 0.75); this.invalidate(2); }
 
   // ─── Raycast ───
   private ndc(clientX: number, clientY: number) {
@@ -1280,6 +1459,20 @@ export class SceneController {
       return hits.length > 0 && !!hits[0].object.userData.isCountertop;
     });
   }
+  hitsBacksplash(clientX: number, clientY: number): boolean {
+    return this.withPickCamera(() => {
+      this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
+      const hits = this.raycaster.intersectObjects([this.ctGroup], true);
+      return hits.some(({ object }) => {
+        let current: THREE.Object3D | null = object;
+        while (current) {
+          if (current.userData.isBacksplash) return true;
+          current = current.parent;
+        }
+        return false;
+      });
+    });
+  }
   raycastPoint(clientX: number, clientY: number): V3 | null { return this.withPickCamera(() => this.raycastPointInner(clientX, clientY)); }
   private raycastItemInner(clientX: number, clientY: number): { id: string; point: V3 } | null {
     this.raycaster.setFromCamera(this.ndc(clientX, clientY), this.camera);
@@ -1303,6 +1496,16 @@ export class SceneController {
     if (this.raycaster.ray.intersectPlane(this.floorPlane, p)) return { x: p.x / S, y: 0, z: p.z / S };
     return null;
   }
+  projectCabinetPoint(point: V3, row: 'base' | 'wall') {
+    const { clientWidth: width, clientHeight: height } = this.renderer.domElement;
+    const ndc = new THREE.Vector3(point.x, point.y, point.z).multiplyScalar(S).project(this.camera);
+    const split = this.viewMode === 'top' && this.topSub === 'split' && !this.archActive;
+    const upper = split ? Math.round(height * (1 - this.splitRatio)) : 0;
+    const size = split && row === 'wall' ? upper : height - upper;
+    const top = split && row === 'base' ? upper : 0;
+    return { x: width / 2 + ndc.x * width / 2 * size / Math.max(1, height), y: top + (1 - ndc.y) * size / 2 };
+  }
+
   itemScreenRect(id: string): { x1: number; y1: number; x2: number; y2: number } | null {
     const e = this.built.get(id);
     if (!e || !e.group.visible) return null;
@@ -1355,7 +1558,10 @@ export class SceneController {
   // ─── Mode animasi ───
   markInteract() { this.lastInteract = performance.now(); this.idleRotating = false; this.invalidate(6); }
   setOpenAll(open: boolean) { this.anim.setOpenAll(open); }
-  setOpenItems(ids: string[], open: boolean) { this.anim.setOpenFor(ids, open); }
+  setOpenItems(ids: string[], open: boolean, mode: 'single' | 'all' = 'single', instant = false) {
+    return this.anim.setOpenItems(this.items, this.walls, ids, open, mode, instant);
+  }
+  reconcileOpenItems(ids: string[]) { this.anim.reconcileOpenIds(ids); }
   setXray(on: boolean) { this.xray = on; for (const e of this.built.values()) setGroupOpacity(e.group, on ? 0.28 : null, true); this.applyViewVisibility(); }
   setExplodeMode(on: boolean) { this.exploded = on; for (const e of this.built.values()) setExplode(e.group, on); }
   setProductionExplode(amount: number, selectedIds: string[], selectedOnly: boolean) {
@@ -1490,9 +1696,13 @@ export class SceneController {
   }
   /** Overlay rangka hollow (mm, mengikuti root ber-skala 0.001). */
   setFrameOverlay(group: THREE.Group | null) {
-    if (this.frameGroup) { this.root.remove(this.frameGroup); }
+    if (this.frameGroup) {
+      this.root.remove(this.frameGroup);
+      if (group !== this.frameGroup) restoreProductionView(this.frameGroup);
+    }
     this.frameGroup = group;
     if (group) this.root.add(group);
+    this.invalidate(2);
   }
   /** Adegan kernel V2 (FroyekSceneV2) di root viewport utama; group berskala 1000 agar satuan meter pas dengan root mm. */
   setKernelScene(group: THREE.Group | null) {
@@ -1545,18 +1755,14 @@ export class SceneController {
   renderOnce() { this.renderer.render(this.scene, this.camera); }
   private roomVisible = true;
   setRoomVisible(v: boolean) { this.roomVisible = v; if (this.roomGroup) this.roomGroup.visible = v; }
-  setCountertopVisible(v: boolean) { this.ctGroup.visible = v && !this.cabinetsHidden; }
-  setCabinetVisible(v: boolean) {
+  setCabinetVisible(v: boolean, keepFixturesInProduction = false) {
     this.cabinetsHidden = !v;
-    if (v) {
-      this.applyViewVisibility();
-    } else {
-      for (const e of this.built.values()) e.group.visible = false;
-      this.ctGroup.visible = false;
-    }
+    this.keepFixturesInProduction = keepFixturesInProduction;
+    this.applyViewVisibility();
     this.peopleGroup.visible = v && this.showPeople && (this.viewMode === 'perspective' || this.viewMode === 'iso');
+    for (const entry of this.built.values()) entry.group.visible = v;
+    this.invalidate(2);
   }
-  setPeopleHidden(h: boolean) { this.peopleGroup.visible = !h && this.showPeople; }
   setManualCamera(pos: THREE.Vector3, quat: THREE.Quaternion, fovDeg: number) {
     this.manualCamera = true; this.camera = this.camP;
     this.camP.position.copy(pos); this.camP.quaternion.copy(quat); this.camP.fov = fovDeg; this.camP.updateProjectionMatrix(); this.camP.updateMatrixWorld(true);
@@ -1656,7 +1862,7 @@ export class SceneController {
   setShadowEnabled(v: boolean) { this.dirLight.castShadow = v; }
 
   /** Overlay dimensi: garis ekstensi + garis dimensi + panah + label. Satuan mm (root ter-skala). */
-  setDimensionOverlay(lines: { a: V3; b: V3; off: V3; label: string; warn?: boolean }[], dark: boolean) {
+  setDimensionOverlay(lines: { a: V3; b: V3; off: V3; label: string; itemId?: string; warn?: boolean }[], dark: boolean) {
     for (const c of [...this.dimOverlay.children]) { this.dimOverlay.remove(c); this.disposeObject(c); }
     if (!lines.length) return;
     const norm: number[] = [], warn: number[] = [];
@@ -1674,9 +1880,6 @@ export class SceneController {
       for (const [tip, dir] of [[a2, d], [b2, d.clone().negate()]] as [THREE.Vector3, THREE.Vector3][]) {
         for (const pp of [p1, p2]) for (const sg of [-1, 1]) push(arr, tip, tip.clone().add(dir.clone().multiplyScalar(wing)).add(pp.clone().multiplyScalar(sg * wing * 0.35)));
       }
-      const label = makeDimLabel(l.label, dark, !!l.warn);
-      label.position.copy(a2.clone().add(b2).multiplyScalar(0.5)).add(new THREE.Vector3(0, 55, 0));
-      this.dimOverlay.add(label);
     }
     const mk = (arr: number[], color: number) => {
       if (!arr.length) return;

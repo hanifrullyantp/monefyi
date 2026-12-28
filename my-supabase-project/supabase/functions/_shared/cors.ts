@@ -10,6 +10,8 @@ const ALLOWED_ORIGINS = [
   "https://www.froyek.com",
   "https://app.froyek.com",
   "https://estimator.froyek.com",
+  "https://3d.froyek.com",
+  "https://3d.intero.id",
   "https://www.monefyi.com",
   "https://monefyi.com",
   "https://planner.monefyi.com",

@@ -91,6 +91,10 @@ import type { Estimation, EstimationStatus, EstimationWorkflowStatus } from '../
 import type { UpgradeModalTrigger } from '../../types/entitlement';
 import { ManagerCommandBar } from '../../components/estimator/manager/ManagerWorkspace';
 
+export function buildEstimatorManagerPath(command: string): string {
+  return `/app/estimator/manager?q=${encodeURIComponent(command)}`;
+}
+
 const STATUS_FILTERS: Array<{ value: '' | EstimationStatus; label: string }> = [
   { value: '', label: 'Semua' },
   { value: 'wa', label: 'WA' },
@@ -891,6 +895,8 @@ export default function EstimatorListPage() {
           </button>
         </div>
 
+        <ManagerCommandBar onOpen={(command) => navigate(buildEstimatorManagerPath(command))} />
+
         <div className="pt-2">
           <EstimatorListDashboard
             stats={dashboardStats}
@@ -947,7 +953,7 @@ export default function EstimatorListPage() {
           statusLabel={`${dashboardStats.totalOpen} estimasi aktif`}
           rightActions={
             <>
-              <ManagerCommandBar compact onOpen={(command) => navigate(`/app/estimator/manager?q=${encodeURIComponent(command)}`)} />
+              <ManagerCommandBar compact onOpen={(command) => navigate(buildEstimatorManagerPath(command))} />
               <button
                 type="button"
                 onClick={() => navigate('/app/estimator/guide')}

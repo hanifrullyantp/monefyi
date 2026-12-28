@@ -18,7 +18,7 @@ const ledger = {
   modules: [{ code: '01', weight: 1, subScores: { stabilitas: 90, akurasiData: 80, kelengkapanFitur: 70, keamananDeploy: 60, pengujianOtomatis: 50 } }],
 };
 
-test('applies inherited stage caps to leaf, all five rollups, and MVP state', () => {
+test('applies the inherited stage cap independently to every technical layer', () => {
   const result = computeFeatureTree(fixture({ stage: 'local_tested', mvpStatus: 'local_tested' }), ledger);
   const leaf = result.domains[0].children[0].children[0].children[0].children[0];
   assert.equal(leaf.rawScore, 73);
@@ -34,13 +34,27 @@ test('applies inherited stage caps to leaf, all five rollups, and MVP state', ()
 });
 
 test('applies critical blocker cap to descendant and global score', () => {
-  const blockers = [{ id: '01-R1', severity: 'KRITIS' }];
+  const blockers = [{ id: '01-R1', severity: 'KRITIS', layers: ['frontend'] }];
   const result = computeFeatureTree(fixture({ stage: 'live', blockers }), { ...ledger, modules: [{ ...ledger.modules[0], subScores: { stabilitas: 100, akurasiData: 100, kelengkapanFitur: 100, keamananDeploy: 100, pengujianOtomatis: 100 } }] });
   assert.equal(result.score, 74);
+  assert.equal(result.capReason, '1 blocker KRITIS terbuka');
   assert.equal(result.domains[0].score, 74);
+  assert.equal(result.layerScores.frontend.score, 74);
+  assert.equal(result.layerScores.frontend.capReason, '1 blocker KRITIS terbuka');
+  assert.equal(result.layerScores.backend.score, 100);
   assert.equal(result.domains[0].children[0].children[0].children[0].children[0].score, 74);
   assert.equal(result.mvpReady, false);
   assert.equal(blockerCap([{ id: 'a', severity: 'KRITIS' }, { id: 'b', severity: 'KRITIS' }]).score, 52);
+});
+
+test('applies an unscoped critical blocker cap to every technical layer', () => {
+  const blockers = [{ id: '01-R1', severity: 'KRITIS' }];
+  const allScores = { stabilitas: 100, akurasiData: 100, kelengkapanFitur: 100, keamananDeploy: 100, pengujianOtomatis: 100 };
+  const result = computeFeatureTree(fixture({ blockers }), { ...ledger, modules: [{ ...ledger.modules[0], subScores: allScores }] });
+  for (const layer of Object.values(result.layerScores)) {
+    assert.equal(layer.score, 74);
+    assert.equal(layer.capReason, '1 blocker KRITIS terbuka');
+  }
 });
 
 test('keeps raw score distinct and applies the ecosystem cap with two critical blockers', () => {
@@ -63,6 +77,8 @@ test('keeps raw score distinct and applies the ecosystem cap with two critical b
   assert.equal(result.rawScore, 100);
   assert.equal(result.score, 52);
   assert.equal(result.capReason, '2 blocker KRITIS terbuka');
+  assert.equal(result.layerScores.frontend.score, 52);
+  assert.equal(result.layerScores.frontend.capReason, '2 blocker KRITIS terbuka');
 });
 
 test('uses the exact five weighted ledger dimensions and explicit layer mapping', () => {

@@ -103,9 +103,6 @@ export function MobileV2TopBar() {
             <button type="button" className={s.appMode === 'production' ? 'on' : ''} onClick={() => s.setAppMode('production')}>Produksi</button>
           </div>
         )}
-        <button type="button" className="mv2-mode" onClick={() => s.setUiMode(s.uiMode === 'simple' ? 'advanced' : 'simple')} aria-label={s.uiMode === 'simple' ? 'Mode ringkas' : 'Mode lengkap'}>
-          {isArch ? (s.uiMode === 'simple' ? 'Mudah' : 'Pro') : (s.uiMode === 'simple' ? 'Ringkas' : 'Lengkap')}
-        </button>
         <span className="mv2-spacer" />
         <button type="button" className="mv2-hit" aria-label="Urungkan" disabled={readOnly || !hasUndo} onClick={() => s.undo()}><Undo2 size={20} /></button>
         <button type="button" className="mv2-hit" aria-label="Ulangi" disabled={readOnly || !hasRedo} onClick={() => s.redo()}><Redo2 size={20} /></button>

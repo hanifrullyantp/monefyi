@@ -1,9 +1,9 @@
 // 3D Intero — Aksesoris internal per-pintu (semua pull-out beranimasi)
 import * as THREE from 'three';
-import type { GasType } from '../types';
+import type { GasType, Item } from '../types';
 import { type Animatable, type HandleSpec, type MatCache, type MatSet, box, boxMin, cyl, makeDoor, makeHandle, sphere, torus, T } from './common';
 
-export interface AccOpts { w: number; h: number; d: number; mats: MatSet; cache: MatCache; handle: HandleSpec | null; gasType?: GasType; gasAccessStyle?: 'pull_out' | 'swing_door' | 'open_niche'; spiceWidth?: 150 | 200 }
+export interface AccOpts { w: number; h: number; d: number; mats: MatSet; cache: MatCache; handle: HandleSpec | null; item?: Item; gasType?: GasType; gasAccessStyle?: 'pull_out' | 'swing_door' | 'open_niche'; spiceWidth?: 150 | 200 }
 export interface AccBuilt { group: THREE.Group; animatables: Animatable[]; ownFront: boolean }
 
 /** Origin aksesoris: tengah-x kompartemen, y = dasar interior, z = bidang depan carcass (pintu di z∈[0,T]). */
@@ -115,7 +115,7 @@ export function genGasRack(o: AccOpts): AccBuilt {
     return { group: g, animatables: [pulloutAnim(g, Math.min(380, o.d * 0.7))], ownFront: true };
   }
   if (style === 'swing_door') {
-    const door = makeDoor({ w: o.w - 2, h: o.h, mat: o.mats.door, hinge: 'left', handle: o.handle, openAngle: 110 });
+    const door = makeDoor({ w: o.w - 2, h: o.h, mat: o.mats.door, hinge: 'left', handle: o.handle, openAngle: 110, leafId: o.item ? `${o.item.id}:gas-door` : undefined });
     door.pivot.position.set(-o.w / 2 + 1, 0, T / 2);
     g.add(door.pivot);
      return { group: g, animatables: [door.anim, pulloutAnim(gas, Math.min(380, o.d * 0.7))], ownFront: true };

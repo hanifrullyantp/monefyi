@@ -8,6 +8,18 @@ export const OVEN = { w: 440, h: 290, d: 320 };
 export const MICROWAVE = { w: 500, h: 300, d: 400 };
 export const MAGICCOM = { w: 300, h: 250, d: 320 };
 
+export function genAirFryer(m: MatSet): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'Air Fryer';
+  group.add(box(280, 320, 320, m.black, 0, 160, 0));
+  group.add(box(250, 200, 12, m.steel, 0, 111, 160));
+  group.add(box(30, 95, 30, m.chrome, 0, 114, 180));
+  const dial = cyl(22, 22, 12, m.chrome, 0, 266, 165, 20);
+  dial.rotation.x = Math.PI / 2;
+  group.add(dial);
+  return group;
+}
+
 /** Origin appliance: tengah-x, y bawah, z = bidang depan (body ke -z). */
 export function genOven(cache: MatCache, m: MatSet, w = OVEN.w, h = OVEN.h, d = OVEN.d): { group: THREE.Group; anim: Animatable | null } {
   const g = new THREE.Group();
@@ -131,38 +143,45 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
   g.add(boxMin(w - 2 * T, T, d, m.body, -w / 2 + T, effH - T, -d / 2));
   g.add(boxMin(w - 2 * T, effH, 5, m.body, -w / 2 + T, 0, -d / 2));
   // Body kulkas
+  const applianceStart = g.children.length;
   const silver = ctx.cache.get('#C8CCD0', { roughness: 0.35, metalness: 0.6 });
   const dark = ctx.cache.get('#8E9399', { roughness: 0.4, metalness: 0.5 });
   const zBack = -d / 2 + 20, zFront = zBack + fD;
-  g.add(boxMin(fW, fH, fD - 40, dark, -fW / 2, 0, zBack));
+   // Cangkang kulkas: ruang tengah benar-benar kosong agar interior terlihat saat pintu dibuka.
+   g.add(boxMin(fW, 35, fD - 40, dark, -fW / 2, 0, zBack));
+   g.add(boxMin(fW, 35, fD - 40, dark, -fW / 2, fH - 35, zBack));
+   g.add(boxMin(35, fH - 70, fD - 40, dark, -fW / 2, 35, zBack));
+   g.add(boxMin(35, fH - 70, fD - 40, dark, fW / 2 - 35, 35, zBack));
+   g.add(boxMin(fW - 70, fH - 70, 18, m.black, -fW / 2 + 35, 35, zBack));
   g.add(boxMin(fW, 60, fD - 40, m.black, -fW / 2, 0, zBack)); // plinth grille
   const doorT = 40, doorH = fH - 70;
   const hs = { type: 'bar' as const, length: Math.min(600, doorH * 0.6), mat: m.handle, position: 'middle' as const };
   if (type === 'sbs') {
     const dw = fW / 2 - 3;
-    const L = makeDoor({ w: dw, h: doorH, mat: silver, hinge: 'left', handle: { ...hs, position: 'middle' }, openAngle: 95, thick: doorT });
+    const L = makeDoor({ w: dw, h: doorH, mat: silver, hinge: 'left', handle: { ...hs, position: 'middle' }, openAngle: 95, thick: doorT, leafId: `${item.id}:fridge-left` });
     L.pivot.position.set(-fW / 2, 62, zFront - 40 + doorT / 2); g.add(L.pivot); anims.push(L.anim);
-    const R = makeDoor({ w: dw, h: doorH, mat: silver, hinge: 'right', handle: { ...hs, position: 'middle' }, openAngle: 95, thick: doorT });
+    const R = makeDoor({ w: dw, h: doorH, mat: silver, hinge: 'right', handle: { ...hs, position: 'middle' }, openAngle: 95, thick: doorT, leafId: `${item.id}:fridge-right` });
     R.pivot.position.set(fW / 2, 62, zFront - 40 + doorT / 2); g.add(R.pivot); anims.push(R.anim);
     // water & ice dispenser recess di pintu kiri
     L.pivot.add(boxMin(170, 320, 30, m.black, dw / 2 - 85, doorH * 0.5, doorT / 2 - 28));
     L.pivot.add(box(120, 26, 3, ctx.cache.get('#38BDF8', { emissive: '#38BDF8', emissiveIntensity: 1.2 }), dw / 2, doorH * 0.5 + 290, doorT / 2 + 1));
   } else if (type === 'french') {
     const topH = doorH * 0.6, botH = doorH - topH - 6, dw = fW / 2 - 3;
-    const L = makeDoor({ w: dw, h: topH, mat: silver, hinge: 'left', handle: { ...hs, length: Math.min(400, topH * 0.6) }, openAngle: 95, thick: doorT });
+    const L = makeDoor({ w: dw, h: topH, mat: silver, hinge: 'left', handle: { ...hs, length: Math.min(400, topH * 0.6) }, openAngle: 95, thick: doorT, leafId: `${item.id}:fridge-top-left` });
     L.pivot.position.set(-fW / 2, 62 + botH + 6, zFront - 40 + doorT / 2); g.add(L.pivot); anims.push(L.anim);
-    const R = makeDoor({ w: dw, h: topH, mat: silver, hinge: 'right', handle: { ...hs, length: Math.min(400, topH * 0.6) }, openAngle: 95, thick: doorT });
+    const R = makeDoor({ w: dw, h: topH, mat: silver, hinge: 'right', handle: { ...hs, length: Math.min(400, topH * 0.6) }, openAngle: 95, thick: doorT, leafId: `${item.id}:fridge-top-right` });
     R.pivot.position.set(fW / 2, 62 + botH + 6, zFront - 40 + doorT / 2); g.add(R.pivot); anims.push(R.anim);
     const fz = new THREE.Group(); fz.position.set(0, 62, zFront - 40);
     const fd = box(fW, botH, doorT, silver, 0, botH / 2, doorT / 2); fd.userData.isDoor = true; fz.add(fd);
     const bar = cyl(6, 6, fW * 0.6, m.handle, 0, botH - 80, doorT + 20, 14); bar.rotation.z = Math.PI / 2; fz.add(bar);
     g.add(fz); anims.push({ obj: fz, prop: 'position', axis: 'z', closed: fz.position.z, open: fz.position.z + fD * 0.6, duration: 0.6, delay: 0.1 });
   } else {
-    const D = makeDoor({ w: fW, h: doorH, mat: silver, hinge: 'right', handle: { ...hs, length: Math.min(700, doorH * 0.5), position: 'middle' }, openAngle: 95, thick: doorT });
+    const D = makeDoor({ w: fW, h: doorH, mat: silver, hinge: 'right', handle: { ...hs, length: Math.min(700, doorH * 0.5), position: 'middle' }, openAngle: 95, thick: doorT, leafId: `${item.id}:fridge-door` });
     D.pivot.position.set(fW / 2, 62, zFront - 40 + doorT / 2); g.add(D.pivot); anims.push(D.anim);
     D.pivot.add(box(fW - 4, 6, doorT + 2, dark, -fW / 2, doorH * 0.74, 0)); // garis freezer
   }
   g.add(box(fW * 0.3, 20, 6, m.black, 0, fH - 30, zFront + 3)); // vent atas
+  for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   // Filler cabinet di atas kulkas → tinggi global dikurangi cornice
   const fillerY = fH + 40, fillerH = effH - fillerY;
   if (fillerH > 60) {
@@ -172,10 +191,10 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
       const dh = fillerH - 2 * GAP;
       if (w > 650) {
         const dw = (w - 3 * GAP) / 2;
-        const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hsp }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
-        const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hsp }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
+        const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: { ...hsp, position: 'bottom' }, profileEdge: 'bottom', leafId: `${item.id}:filler-left` }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
+        const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: { ...hsp, position: 'bottom' }, profileEdge: 'bottom', leafId: `${item.id}:filler-right` }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
       } else {
-        const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, hsp); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
+        const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, { ...hsp, position: 'bottom' }, false, `${item.id}:filler-lift`); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
       }
     } else g.add(box(w - 2 * GAP, fillerH - 2 * GAP, T, m.door, 0, fillerY + fillerH / 2, d / 2 + T / 2));
   }
@@ -216,11 +235,14 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
     if (dh < 60) return;
     if (w > 650) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
+      const topDoor = y0 + th >= effH - 1;
+      const handle = topDoor ? { ...hs, position: 'bottom' as const } : hs;
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle, profileEdge: topDoor ? 'bottom' : undefined, leafId: `${item.id}:slot-${y0}-left` }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle, profileEdge: topDoor ? 'bottom' : undefined, leafId: `${item.id}:slot-${y0}-right` }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
-      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
+      const topDoor = y0 + th >= effH - 1;
+      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: topDoor ? { ...hs, position: 'bottom' } : hs, profileEdge: topDoor ? 'bottom' : undefined, leafId: `${item.id}:slot-${y0}-single` }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
     }
   };
   if (slot1 !== 'dispenser') doors(tk, s1y - tk); // pintu bawah (dispenser lantai menutupi area ini)
@@ -228,6 +250,7 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
 
   const nicheLed = (y: number) => { if (item.led.insideUpper) addLed(g, ctx.cache, item, nicheW - 20, 0, y - 8, zFront - 50, 'down'); };
   // Slot 1 (bawah, sejajar countertop) — dispenser dari lantai
+  const applianceStart = g.children.length;
   const s1Floor = s1y + T;
   if (slot1 === 'magiccom') {
     const t = genMagicComTray(ctx.cache, m, nicheW, nicheD); t.group.position.set(0, s1Floor, zFront); rebaseAnims([t.anim], t.group); g.add(t.group); anims.push(t.anim);
@@ -243,6 +266,7 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
   if (slot2 === 'oven') { const o = genOven(ctx.cache, m); o.group.position.set(0, s2Floor + 15, zFront); g.add(o.group); }
   else if (slot2 === 'microwave') { const mw = genMicrowave(ctx.cache, m); mw.group.position.set(0, s2Floor + 10, zFront); g.add(mw.group); anims.push(mw.anim); }
   else if (slot2 === 'coffee') { const cf = genCoffeeMachine(ctx.cache, m, nicheW, s2h - T); cf.position.set(0, s2Floor + 10, zFront); g.add(cf); }
+  for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (slot2 !== 'door') nicheLed(s2y + s2h);
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   addCornice(g, item, ctx, m, w, h, d);
@@ -276,6 +300,7 @@ export function genHood(item: Item, ctx: GenCtx): Built {
     if (lampOn) { const pl = new THREE.PointLight(0xFFE8B0, 3 * (item.led.intensity / 100), 1.8, 2); pl.position.set(lx, -30, lz); pl.userData.isLed = true; pl.userData.baseIntensity = pl.intensity; g.add(pl); }
   }
   // Filler penuh: dari atas canopy sampai puncak wall cabinet (dikurangi cornice)
+  for (const appliance of g.children) appliance.userData.productionAppliance = true;
   const fillerY = canopyH, fillerH = effH - canopyH;
   if (fillerH > 40) {
     g.add(makeCarcass({ w, h: fillerH, d, body: m.body, side: m.side, y: fillerY }));
@@ -283,10 +308,10 @@ export function genHood(item: Item, ctx: GenCtx): Built {
     const dh = fillerH - 2 * GAP;
     if (w > 700 && dh > 120) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hsp }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hsp }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hsp, leafId: `${item.id}:hood-left` }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hsp, leafId: `${item.id}:hood-right` }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
     } else {
-      const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, hsp); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
+      const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, hsp, false, `${item.id}:hood-lift`); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
     }
   }
   addCornice(g, item, ctx, m, w, h, d);

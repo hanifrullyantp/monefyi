@@ -4,7 +4,7 @@ import { distanceToWall, offsetOnWall, rowOf, wallVec } from '../engine/walls';
 import { assignTags } from '../production';
 
 export type DimKind = 'overall' | 'wall' | 'cabinet' | 'internal' | 'vertical' | 'door' | 'clearance';
-export interface DimLine { id: string; kind: DimKind; a: V3; b: V3; off: V3; label: string; warn?: boolean }
+export interface DimLine { id: string; kind: DimKind; a: V3; b: V3; off: V3; label: string; itemId?: string; warn?: boolean }
 
 export function fmtLen(mm: number, unit: DimUnit, dec: number): string {
   switch (unit) {
@@ -104,15 +104,15 @@ export function computeDimLines(items: Item[], walls: Wall[], s: ProjectSettings
     const targets = selectedIds.length ? vis.filter((i) => selectedIds.includes(i.id)) : [];
     for (const it of targets) {
       const { w, h, d } = it.dims; const r = it.rotationY;
-      out.push({ id: `cw-${it.id}`, kind: 'cabinet', a: toWorld(it, P(-w / 2, h, d / 2)), b: toWorld(it, P(w / 2, h, d / 2)), off: rotY(P(0, 120, 170), r), label: f(w) });
-      out.push({ id: `ch-${it.id}`, kind: 'cabinet', a: toWorld(it, P(w / 2, 0, d / 2)), b: toWorld(it, P(w / 2, h, d / 2)), off: rotY(P(170, 0, 170), r), label: f(h) });
-      out.push({ id: `cd-${it.id}`, kind: 'cabinet', a: toWorld(it, P(-w / 2, h, -d / 2)), b: toWorld(it, P(-w / 2, h, d / 2)), off: rotY(P(-170, 120, 0), r), label: f(d) });
+      out.push({ id: `cw-${it.id}`, kind: 'cabinet', a: toWorld(it, P(-w / 2, h, d / 2)), b: toWorld(it, P(w / 2, h, d / 2)), off: rotY(P(0, 120, 170), r), label: f(w), itemId: it.id });
+      out.push({ id: `ch-${it.id}`, kind: 'cabinet', a: toWorld(it, P(w / 2, 0, d / 2)), b: toWorld(it, P(w / 2, h, d / 2)), off: rotY(P(170, 0, 170), r), label: f(h), itemId: it.id });
+      out.push({ id: `cd-${it.id}`, kind: 'cabinet', a: toWorld(it, P(-w / 2, h, -d / 2)), b: toWorld(it, P(-w / 2, h, d / 2)), off: rotY(P(-170, 120, 0), r), label: f(d), itemId: it.id });
     }
     if (!targets.length) {
       vis.filter((i) => rowOf(i) === 'base' || rowOf(i) === 'tall').forEach((it, idx) => {
         const { w, d } = it.dims;
         const yStagger = idx % 2 === 1 ? 55 : 0;
-        out.push({ id: `cw-${it.id}`, kind: 'cabinet', a: toWorld(it, P(-w / 2, yStagger, d / 2)), b: toWorld(it, P(w / 2, yStagger, d / 2)), off: rotY(P(0, 0, 170 + (idx % 2) * 45), it.rotationY), label: f(w) });
+        out.push({ id: `cw-${it.id}`, kind: 'cabinet', a: toWorld(it, P(-w / 2, yStagger, d / 2)), b: toWorld(it, P(w / 2, yStagger, d / 2)), off: rotY(P(0, 0, 170 + (idx % 2) * 45), it.rotationY), label: f(w), itemId: it.id });
       });
     }
   }

@@ -28,6 +28,7 @@ export function getCanonicalReports(report: CanonicalReports): DeveloperAgentRep
 interface DevOsTelemetry {
   git: { branch: string | null; sha: string | null };
   deployment: { environment: string } | null;
+  report: { count: number; source: string; generatedAt: string; summary: string } | null;
 }
 
 interface DevOsSession { id: string; token: string }
@@ -200,7 +201,9 @@ export function createDevOsClient(options: ClientOptions) {
     });
     if (!response.ok) return null;
     const body = await response.json();
-    return body?.ok && body.git ? { git: body.git, deployment: body.deployment ?? null } : null;
+    return body?.ok && body.git
+      ? { git: body.git, deployment: body.deployment ?? null, report: body.report ?? null }
+      : null;
   }
 
   return { loadDeveloperActions, loadDeveloperTelemetry, saveDeveloperAction };

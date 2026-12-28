@@ -11,12 +11,12 @@ export default function AutoReportStream({ reports, onCopy }: {
   reports: readonly DeveloperAgentReport[];
   onCopy: (value: string, label: string) => void;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const recent = [...reports].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 25);
   return <section className="dev-os-terminal" aria-label="Auto-report stream">
     <div className="dev-os-toolbar dev-os-terminal-bar">
       <button type="button" aria-expanded={open} aria-controls="dev-os-report-log" onClick={() => setOpen(!open)}>
-        <Terminal size={15} /> Auto-report stream <ChevronDown size={14} />
+        <Terminal size={15} /> Auto-report stream <span>{recent.length} log</span> <ChevronDown size={14} />
       </button>
       {commands.map(({ label, command }) => <button type="button" key={label} title={command} onClick={() => onCopy(command, "Perintah " + label)}>
         <Copy size={13} /> {label}

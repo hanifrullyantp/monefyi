@@ -10,13 +10,13 @@ import type {
 export type WorkspaceTab = 'cockpit' | 'workflow' | 'backlog' | 'gaps' | 'agent_ops' | 'modules' | 'track_b';
 
 export const WORKSPACE_TABS: Array<{ id: WorkspaceTab; label: string; shortLabel: string }> = [
+  { id: 'track_b', label: 'froyek // dev-os', shortLabel: 'dev-os' },
   { id: 'cockpit', label: 'Cockpit Kesiapan', shortLabel: 'Cockpit' },
   { id: 'workflow', label: 'Peta Alur Kerja Interaktif', shortLabel: 'Peta Alur' },
   { id: 'backlog', label: 'PR Tim & Backlog Eksekusi', shortLabel: 'Backlog PR' },
   { id: 'gaps', label: 'Matriks Gap & Audit Kebenaran', shortLabel: 'Matriks Gap' },
   { id: 'agent_ops', label: 'Monitor Agen AI & Operasional', shortLabel: 'Agen AI' },
   { id: 'modules', label: 'Audit 9 Modul & Pusat Dokumen', shortLabel: 'Audit Modul' },
-  { id: 'track_b', label: 'Track B · Command Center', shortLabel: 'Track B' },
 ];
 
 export const LAYER_STYLE: Record<LayerId, { badge: string; dot: string; label: string }> = {

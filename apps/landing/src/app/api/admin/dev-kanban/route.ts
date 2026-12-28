@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
   if (auth.response) return auth.response;
   const parsed = KanbanCreateSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return devOsJson(req, { ok: false, error: "Data kartu tidak valid." }, 400);
+  if (parsed.data.columnStatus === "done_live") return devOsJson(req, { ok: false, error: "Done live memerlukan verifikasi produksi." }, 409);
   const { data, error } = await auth.client.from(cardsTable)
     .upsert(toRow(parsed.data), { onConflict: "card_code", ignoreDuplicates: true }).select("*").maybeSingle();
   if (error) return devOsUnavailable(req);
@@ -67,8 +68,12 @@ export async function PATCH(req: NextRequest) {
   const parsed = KanbanPatchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return devOsJson(req, { ok: false, error: "Perubahan kartu tidak valid." }, 400);
   const { cardCode, expectedUpdatedAt, ...changes } = parsed.data;
-  const { data, error } = await auth.client.from(cardsTable).update(toRow(changes))
-    .eq("card_code", cardCode).eq("updated_at", expectedUpdatedAt).select("*").maybeSingle();
+  let update = auth.client.from(cardsTable).update(toRow(changes))
+    .eq("card_code", cardCode).eq("updated_at", expectedUpdatedAt);
+  if (changes.columnStatus === "done_live") update = update.eq("column_status", "done_live");
+  else if (changes.columnStatus === "human_gate") update = update.neq("column_status", "done_live");
+  else if (changes.columnStatus) update = update.not("column_status", "in", "(human_gate,done_live)");
+  const { data, error } = await update.select("*").maybeSingle();
   if (error) return devOsUnavailable(req);
   if (!data) return devOsJson(req, { ok: false, error: "Kartu berubah. Muat ulang papan." }, 409);
   return devOsJson(req, { ok: true, item: data });

@@ -1,12 +1,13 @@
 // 3D Intero — Daftar potong rangka: cutting-stock 1D (batang 6 m, kerf 3 mm), kelompok potongan, ekspor CSV/PDF.
-import type { FrameBlock, FrameMember, FrameResult, FrameRole, ProfileKey } from './frame';
+import type { FrameResult, FrameRole, ProfileKey } from './frame';
 import type { ProductionPart } from './types';
 import { downloadBlob, sanitizeFilename } from '../lib/utils';
 
 export const KERF = 3;
 export const BAR_MM = 6000;
-export const PROFILE_ORDER: ProfileKey[] = ['1530', '1515', '2040', 'alu'];
-export const PROFILE_LABEL: Record<ProfileKey, string> = { '1530': 'Hollow 1.5×3 cm', '1515': 'Hollow 1.5×1.5 cm', '2040': 'Hollow 2×4 cm (pintu)', alu: 'Aluminium 1×1.5"' };
+export type CutProfile = ProfileKey | '20x20' | '25x25';
+export const PROFILE_ORDER: CutProfile[] = ['1530', '1515', '2040', 'alu', '20x20', '25x25'];
+export const PROFILE_LABEL: Record<CutProfile, string> = { '20x20': 'Hollow 20×20 mm', '25x25': 'Hollow 25×25 mm', '1530': 'Hollow 1.5×3 cm', '1515': 'Hollow 1.5×1.5 cm', '2040': 'Hollow 2×4 cm (pintu)', alu: 'Aluminium 1×1.5"' };
 export const ROLE_LABEL: Record<FrameRole, string> = {
   post: 'Tiang sudut', midpost: 'Tiang sekat', railTop: 'Rel atas', railBottom: 'Rel bawah', crossTop: 'Melintang atas',
   crossBottom: 'Melintang bawah', shelf: 'Support rak', doorV: 'Rangka pintu (tegak)', doorH: 'Rangka pintu (datar)',
@@ -14,11 +15,12 @@ export const ROLE_LABEL: Record<FrameRole, string> = {
 
 export interface CutPiece { id: string; len: number; role: FrameRole; blockId: string; label: string; split: boolean }
 export interface CutBar { n: number; pieces: CutPiece[]; used: number; free: number }
-export interface CutGroup { key: string; profile: ProfileKey; role: FrameRole; len: number; qty: number; blocks: string[] }
+export interface CutGroup { key: string; profile: CutProfile; role: FrameRole; len: number; qty: number; blocks: string[] }
 export interface CutPlan {
-  profile: ProfileKey; barLen: number; bars: CutBar[]; pieceCount: number; lengthMm: number; wastePct: number; groups: CutGroup[];
+  profile: CutProfile; barLen: number; bars: CutBar[]; pieceCount: number; lengthMm: number; wastePct: number; groups: CutGroup[];
   /** Jumlah batang yang dibeli: maksimum antara hasil potong optimal dan aturan standar +5% waste. */
   buy: number; standard: number;
+  concrete_existing?: boolean;
 }
 
 const needOf = (len: number, barLen: number) => Math.min(len + KERF, barLen);
@@ -45,9 +47,12 @@ function pack(pieces: CutPiece[], barLen: number, mode: 'best' | 'first'): CutBa
 
 /** Rencana potong per profil. Potongan > panjang batang dipecah (disambung). */
 export function planCuts(res: FrameResult, barLen = BAR_MM): CutPlan[] {
-  const label = new Map(res.blocks.map((b) => [b.id, b.label]));
-  const by = new Map<ProfileKey, CutPiece[]>();
-  for (const m of res.members) {
+  return planMembers(res.members, new Map(res.blocks.map((b) => [b.id, b.label])), barLen);
+}
+
+function planMembers(members: Array<{ id: string; len: number; role: FrameRole; blockId: string; profile: CutProfile }>, label: Map<string, string>, barLen: number): CutPlan[] {
+  const by = new Map<CutProfile, CutPiece[]>();
+  for (const m of members) {
     const len = Math.round(m.len);
     if (len < 1) continue;
     const parts = len > barLen ? Math.ceil(len / barLen) : 1;
@@ -83,22 +88,15 @@ export function planCuts(res: FrameResult, barLen = BAR_MM): CutPlan[] {
 
 /** Daftar potong hollow dari part kanonik yang juga dipakai renderer produksi. */
 export function planPartCuts(parts: ProductionPart[], barLen = BAR_MM): CutPlan[] {
-  const bars = parts.filter((part) => part.kind === 'bar');
-  const units = [...new Set(bars.map((part) => part.unitId))];
-  const blocks: FrameBlock[] = units.map((unitId) => ({
-    id: unitId, kind: 'standalone', label: bars.find((part) => part.unitId === unitId)?.itemTag ?? unitId,
-    wallId: null, cabinetIds: [unitId], L: 0, depth: 0, y0: 0, height: 0, angle: 0, origin: { x: 0, y: 0, z: 0 },
-    partitions: [], doors: [], shelfLevels: [], trimmedStart: 0, trimmedEnd: 0, corner: false,
-  }));
-  const members: FrameMember[] = bars.map((part) => {
-    const d = part.box;
-    const dims = { x: d.sx, y: d.sy, z: d.sz };
-    const profile: ProfileKey = Math.min(d.sx, d.sy, d.sz) >= 25 ? '1530' : '1515';
-    const role = (part.role === 'post' ? 'post' : part.role === 'railTop' ? 'railTop' : part.role === 'railBottom' || part.role === 'plinth' ? 'railBottom' : part.role === 'shelf' ? 'shelf' : 'midpost') as FrameRole;
-    return { id: part.id, blockId: part.unitId, itemId: part.unitId, role, profile, c: { x: d.cx, y: d.cy, z: d.cz }, d: dims, len: Math.max(d.sx, d.sy, d.sz) };
+  const bars = parts.filter((part) => part.kind === 'bar' && !part.concrete_existing);
+  const members = bars.map((part) => {
+    const { sx, sy, sz } = part.box;
+    const profile = Math.min(sx, sy, sz) >= 25 ? '25x25' : '20x20';
+    const role = part.role === 'post' || part.role === 'railTop' || part.role === 'railBottom' || part.role === 'shelf'
+      ? part.role : part.role === 'plinth' ? 'railBottom' : 'midpost';
+    return { id: part.id, blockId: part.unitId, role, profile, len: Math.max(sx, sy, sz) } as const;
   });
-  const res = { blocks, members, joints: [], lengthMm: { '1530': 0, '1515': 0, '2040': 0, alu: 0 }, bars: { '1530': 0, '1515': 0, '2040': 0, alu: 0 }, barPrice: { '1530': 0, '1515': 0, '2040': 0, alu: 0 }, barCount: 0, totalLengthM: 0, cornerBrackets: 0, material: 'galvanis_08' } as FrameResult;
-  return planCuts({ ...res, members }, barLen);
+  return planMembers(members, new Map(bars.map((part) => [part.unitId, part.itemTag])), barLen);
 }
 
 export const totalBuy = (plans: CutPlan[]) => plans.reduce((s, p) => s + p.buy, 0);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { isWritablePath, mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
 import { appArtboards, buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
-import { cardUpdate, describeSelection, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
+import { cardUpdate, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
 import { getCanonicalReports } from "../../../../../../packages/dev-os/src/client";
 import TopTelemetryBar, { guides, type ViewId } from "./TopTelemetryBar";
 import AutoReportStream from "./AutoReportStream";
@@ -13,8 +13,8 @@ import DocsLibraryView from "./DocsLibraryView";
 import InspectorDrawer from "./InspectorDrawer";
 import FixPromptModal from "./FixPromptModal";
 import PriorityAlerts from "./PriorityAlerts";
-import { draftForTarget, promptCard, promptCardCode, type FixPromptDraft, type FixTarget } from "../../../../../../packages/dev-os/src/fixPrompt";
-import { buildPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
+import { buildMasterMvpOrchestratorPrompt, draftForTarget, promptCard, promptCardCode, type FixPromptDraft, type FixTarget, type MasterPromptScope } from "../../../../../../packages/dev-os/src/fixPrompt";
+import { buildPriorityAlerts, shouldAutoOpenPriorityAlerts, type PriorityAlert } from "../../../../../../packages/dev-os/src/priorityAlerts";
 
 import { DATA, DOCS_BUNDLE, FEATURE_TREE, INTEGRATION, KANBAN } from "@/lib/readiness/commandCenter";
 import workspace from "@/data/froyek-workspace.generated.json";
@@ -34,7 +34,9 @@ export default function DeveloperCommandCenter() {
   const [view, setView] = useState<ViewId>("tree");
   const [query, setQuery] = useState("");
   const [selections, setSelections] = useState<Partial<Record<ViewId, Selection>>>({});
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
+  const [promptScope, setPromptScope] = useState<MasterPromptScope>("all");
+  const [promptModuleCode, setPromptModuleCode] = useState(ledger.modules[0]?.code ?? "");
   const [draftTeam, setDraftTeam] = useState<AssignedTeam>("unassigned");
   const [cards, setCards] = useState(() => mergeKanbanCards(ledger.modules, snapshot as Parameters<typeof mergeKanbanCards>[1], []));
   const [reports, setReports] = useState(() => getCanonicalReports(report));
@@ -44,6 +46,8 @@ export default function DeveloperCommandCenter() {
   const [loadError, setLoadError] = useState("");
   const [pending, setPending] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [alertsInteracted, setAlertsInteracted] = useState(false);
+  const [alertFilter, setAlertFilter] = useState<"all" | "critical" | "other">("all");
   const [location, setLocation] = useState<{ revision: number; selection: Selection }>();
   const locationRevision = useRef(0);
   const [fix, setFix] = useState<{ initial: FixPromptDraft; code: string; card?: KanbanCard }>();
@@ -57,8 +61,19 @@ export default function DeveloperCommandCenter() {
   const selection = rawSelection?.kind === "card" ?
     { kind: "card" as const, item: cards.find(card => card.cardCode === rawSelection.item.cardCode) ?? rawSelection.item } :
     rawSelection ?? null;
-  const blockerIds = ledger.modules.flatMap(module => module.remainingItems.filter(item => item.severity === "KRITIS").map(item => item.id));
   const alerts = useMemo(() => buildPriorityAlerts({ modules: ledger.modules, roots: tree.domains }, graphs, workspace.driftItems), [ledger, graphs]);
+  const promptNodes = graphs.business.flatMap(chain => chain.nodes.map(node => ({ ...node, id: `${chain.id}/${node.id}` })));
+  const promptEdges = graphs.business.flatMap(chain => chain.edges.map(edge => ({ ...edge,
+    id: `${chain.id}/${edge.id}`, from: `${chain.id}/${edge.from}`, to: `${chain.id}/${edge.to}`,
+  })));
+  const masterPrompt = useMemo(() => buildMasterMvpOrchestratorPrompt({
+    scope: promptScope, moduleCode: promptModuleCode, modules: ledger.modules, nodes: promptNodes, edges: promptEdges,
+    cards: cards.map(card => ({ cardCode: card.cardCode, id: card.cardCode, title: card.title, columnStatus: card.columnStatus, moduleCode: card.moduleCode, targetPaths: card.targetPaths })),
+  }), [promptScope, promptModuleCode, promptNodes, promptEdges, cards]);
+
+  useEffect(() => {
+    if (shouldAutoOpenPriorityAlerts(alerts, alertsInteracted)) setAlertsOpen(true);
+  }, [alerts, alertsInteracted]);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +113,7 @@ export default function DeveloperCommandCenter() {
     const nextView = viewBySelection[next.kind];
     setSelections(previous => ({ ...previous, [nextView]: next }));
     setView(nextView);
-    setCollapsed(false);
+    if (typeof window === "undefined" || window.matchMedia("(min-width: 801px)").matches) setCollapsed(false);
     setDraftTeam("unassigned");
   }
 
@@ -163,16 +178,10 @@ export default function DeveloperCommandCenter() {
 
   function sendToKanban() {
     if (!selection || selection.kind === "card" || selection.kind === "doc") return;
-    const details = describeSelection(selection, ledger.modules);
-    const title = details.title.slice(0, 300);
-    const id = selection.kind + "-" + details.id;
-    void create(title, [], {
-      cardCode: id, featureNodeId: id, moduleCode: details.moduleCode || "custom", layer: "product", title,
-      description: (details.description ?? "").slice(0, 6000), acceptanceCriteria: [],
-      targetPaths: [...new Set(details.codePaths.filter(path => repoPaths.has(path) && isWritablePath(path)))].slice(0, 48),
-      docPaths: details.docPaths.filter(path => docsPaths.has(path) && isWritablePath(path)).slice(0, 48),
-      columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "",
-    });
+    const target: FixTarget = { selection };
+    const draft = draftForTarget(target, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains);
+    const ticket = promptCard(draft, selection.kind + "-" + draft.id);
+    void create(ticket.title, ticket.acceptanceCriteria, ticket);
   }
 
   const docsPaths = useMemo(() => new Set(docs.map(doc => doc.path)), [docs]);
@@ -227,29 +236,48 @@ export default function DeveloperCommandCenter() {
     if (selection?.kind === "card") void persist(cardUpdate(selection.item, { assignedTeam: team }), "Penanggung jawab disimpan");
     else setDraftTeam(team);
   }
+  function onKpi(filter: string) {
+    if (filter === "blockers") { setAlertsInteracted(true); setAlertsOpen(true); return; }
+    if (filter === "pipeline") { changeView("graph"); return; }
+    if (filter === "kanban") { changeView("kanban"); return; }
+    if (filter === "docs") { changeView("docs"); return; }
+    setQuery(filter === "capped" ? "cap" : "");
+    changeView("tree");
+  }
 
   return <section className="dev-os" aria-label="Developer Command Center">
-    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha}
+    <TopTelemetryBar overall={ledger.overall} updatedAt={ledger.updatedAt} branch={telemetry?.git.branch} sha={telemetry?.git.sha} report={telemetry?.report}
       environment={telemetry?.deployment?.environment}
       view={view} onView={changeView} query={query} onQuery={setQuery} searchRef={searchRef}
-      docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
-      onBlockers={() => setAlertsOpen(true)} />
-    <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} onToggle={() => setAlertsOpen(value => !value)} />
+       docsCount={docs.length} connection={connection} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}
+       onBlockers={() => { setAlertsInteracted(true); setAlertsOpen(true); }}
+       kpiSummary={`${INTEGRATION.siap}/${INTEGRATION.total} SIAP · ${INTEGRATION.persentaseSiap}%`}
+       kpis={[
+         { label: "Skor", value: `${ledger.overall.score}/100`, tone: ledger.overall.capReason ? "amber" : "emerald", onClick: () => onKpi("capped") },
+         { label: "Fitur", value: String(tree.domains.length), onClick: () => onKpi("features") },
+         { label: "Pipeline", value: `${INTEGRATION.siap}/${INTEGRATION.total}`, tone: INTEGRATION.siap < INTEGRATION.total ? "amber" : "emerald", onClick: () => onKpi("pipeline") },
+         { label: "Kanban", value: String(cards.length), onClick: () => onKpi("kanban") },
+         { label: "Kritis", value: String(ledger.overall.criticalBlockers), tone: ledger.overall.criticalBlockers ? "rose" : "emerald", onClick: () => onKpi("blockers") },
+       ]}
+       prompt={{ text: masterPrompt, scope: promptScope, moduleCode: promptModuleCode, modules: ledger.modules,
+         onScope: setPromptScope, onModule: setPromptModuleCode, onCopy: () => void copy(masterPrompt, "Master prompt") }}
+       alerts={{ open: alertsOpen, count: alerts.length, onToggle: () => { setAlertsInteracted(true); setAlertsOpen(value => !value); },
+          content: <PriorityAlerts alerts={alerts} onLocate={locate} onFix={openFix} open={alertsOpen} pending={pending} filter={alertFilter}
+            onFilter={setAlertFilter}
+           onToggle={() => { setAlertsInteracted(true); setAlertsOpen(value => !value); }}
+           onKanban={alert => { const code = promptCardCode(alert.target); const existing = cards.find(card => card.cardCode === code); if (existing) { select({ kind: "card", item: existing }); return; } const draft = draftForTarget(alert.target, ledger.modules, repoPaths, docsPaths, draftTeam, tree.domains); const ticket = promptCard(draft, code); void create(ticket.title, ticket.acceptanceCriteria, ticket); }} /> }} />
     <div className="dev-os-frame" data-collapsed={collapsed}>
       <main className="dev-os-main">
-        <section className="dev-os-guide"><Lightbulb size={17} />
-          <div><h2>Cara Baca Visual Ini</h2><p>{guides[view]}</p><small>Kesiapan Sambungan End-to-End {INTEGRATION.siap}/{INTEGRATION.total} ({INTEGRATION.persentaseSiap}%) · Alur terlemah {INTEGRATION.bottleneckFlow} · Blocker {blockerIds.join(" · ")}</small></div>
-        </section>
         {view === "tree" && <FeatureTreeView key={location?.revision} roots={tree.domains} query={query} selection={selection}
           revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}
         {view === "graph" && <PipeGraphView key={location?.revision} graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
-          reveal={reveal?.kind === "pipe"} initialMode={reveal?.kind === "pipe" && !graphs.business.includes(reveal.item) ? "technical" : "business"}
-          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} connections={graphs.connections} onKanban={(connection, artboardId) => {
-            const board = appArtboards.find(item => item.id === artboardId);
+          reveal={reveal?.kind === "pipe"} initialMode={selection?.kind === "pipe" && !graphs.business.some(chain => chain.id === selection.item.id) ? "technical" : "business"}
+          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} onCopy={copy} pending={pending} connections={graphs.connections} onKanban={(connection, artboardId) => {
+            const board = appArtboards.find(item => item.id === (artboardId ?? connection?.from));
             const id = connection?.id ?? board?.id ?? "modul";
             const title = connection?.title ?? board?.title ?? "Modul";
             const targetPaths = [...new Set(connection?.paths ?? [])].filter(path => repoPaths.has(path) && isWritablePath(path)).slice(0, 48);
-            void create(title, [], { cardCode: `canvas-${id}`, featureNodeId: `canvas-${id}`, moduleCode: board?.moduleCode ?? "08", layer: "product", title, description: connection?.evidence ?? `Inspeksi modul ${board?.title ?? "aplikasi"}`, acceptanceCriteria: [], targetPaths, docPaths: [], columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "" });
+            return create(title, [], { cardCode: `canvas-${id}`, featureNodeId: `canvas-${id}`, moduleCode: board?.moduleCode ?? "08", layer: "product", title, description: connection?.evidence ?? `Inspeksi modul ${board?.title ?? "aplikasi"}`, acceptanceCriteria: [], targetPaths, docPaths: [], columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "" });
           }} />}
         {view === "kanban" && <KanbanBoardView key={location?.revision} cards={cards} query={query} pending={pending} onCreate={create}
           reveal={reveal?.kind === "card"} onFix={openFix}

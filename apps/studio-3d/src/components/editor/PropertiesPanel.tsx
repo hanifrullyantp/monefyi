@@ -1,12 +1,18 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, Eye, EyeOff, Info, Lock, Unlock, Trash2, Focus, X, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignEndHorizontal, AlignVerticalDistributeCenter, AlignHorizontalDistributeCenter } from 'lucide-react';
 import { useStore, type AlignMode, type ItemPatch } from '../../store';
-import type { Accessory, CountertopType, DoorMaterial, FridgeType, HandlePosition, HandleType, Item, LedTemp, Slot1, Slot2 } from '../../types';
-import { ACCESSORIES, COUNTERTOP_TYPES, ELECTRONIC_PRESETS, HANDLE_TYPES, LED_TEMPS, SLOT1_OPTIONS, SLOT2_OPTIONS, TYPE_LABELS, countertopSwatch } from '../../lib/constants';
+import type { Accessory, DoorMaterial, FridgeType, HandlePosition, HandleType, Item, LedTemp, Slot1, Slot2 } from '../../types';
+import { ACCESSORIES, ELECTRONIC_PRESETS, HANDLE_TYPES, LED_TEMPS, SLOT1_OPTIONS, SLOT2_OPTIONS, TYPE_LABELS, countertopSwatch } from '../../lib/constants';
 import { ColorPicker, DragNumber, Field, Section, Select, Toggle } from '../ui';
 import { contrastRatio, timeAgo } from '../../lib/utils';
 import { validateItem } from '../../engine/walls';
 import { GlobalCabinetSection } from './GlobalCabinet';
+import type { SettingCategoryId } from '../../lib/settingRegistry';
+import { wallHeightOf } from '../../lib/cabinetLayout';
+import { KERF } from '../../production/cutlist';
+import { MaterialPanel } from './MaterialPanel';
+import { DEFAULT_CONCRETE_CAST } from '../../production/kitchenConcrete';
+import { concreteConfig, DEFAULT_CONCRETE_EXISTING } from '../../lib/concreteExisting';
 
 const BASE_TYPES = new Set(['base', 'sink_base', 'cooktop_base', 'drawer_base']);
 const CT_TYPES = new Set(['base', 'sink_base', 'cooktop_base', 'drawer_base', 'dishwasher', 'corner_base', 'island', 'bar']);
@@ -24,7 +30,7 @@ function Color({ value, patch, label, ids, tour }: { value: string; patch: (hex:
   return <ColorPicker tour={tour} label={label} value={value} onDragStart={() => { dragging.current = true; st().pushHistory(); }} onChange={(hex, commit) => { st().patchItems(ids, patch(hex), !dragging.current && commit); if (commit) dragging.current = false; }} />;
 }
 
-export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
+export function PropertiesPanel({ embedded, category }: { embedded?: boolean; category?: SettingCategoryId }) {
   const s = useStore();
   const sel = s.items.filter((i) => s.selectedIds.includes(i.id));
   const simple = s.uiMode === 'simple';
@@ -34,7 +40,17 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
       {!embedded && <button className="icon-btn" onClick={() => s.ui({ showProps: false })} aria-label="Tutup"><X size={16} /></button>}
     </div>
   );
-  if (!sel.length) return <GeneralProps embedded={embedded} header={header} />;
+  if (category === 'project' || category === 'global') return <GeneralProps embedded={embedded} header={header} category={category} />;
+  if (category === 'material' && !sel.length) return <div>
+    <div data-setting="material-color" tabIndex={-1}><MaterialPanel /></div>
+    <GeneralProps embedded={embedded} header={header} category={category} />
+  </div>;
+  if (s.selectedPersonId && (!category || category === 'transform')) {
+    const label = s.selectedPersonId === 'person:walk' ? 'Orang berjalan' : s.selectedPersonId.startsWith('person:cook:') ? 'Orang memasak' : 'Orang mencuci';
+    return <div className="flex flex-col h-full">{header(label, 'Objek orang prosedural')}<div className="p-4 flex flex-col gap-3"><p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>Kontrol cepat orang tersedia di pill mengambang pada viewport.</p><Toggle label="Tampilkan orang ini" checked={!s.hiddenPeople.includes(s.selectedPersonId)} onChange={(visible) => s.setPersonHidden(s.selectedPersonId!, !visible)} /><button className="btn btn-danger" onClick={() => s.removePerson(s.selectedPersonId!)}><Trash2 size={14} /> Hapus orang · dapat di-Undo</button></div></div>;
+  }
+  if (!sel.length && category === 'transform') return <p className="p-4 text-[12px]" tabIndex={-1} data-setting="object-dimensions">Pilih objek di kanvas atau Struktur / Layer untuk mengatur ukuran dan posisi.</p>;
+  if (!sel.length) return <GeneralProps embedded={embedded} header={header} category={category} />;
   const ids = sel.map((i) => i.id);
   const it = sel[0];
   const multi = sel.length > 1;
@@ -89,6 +105,13 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
         <button className="icon-btn" data-tip="Hapus (Del)" onClick={() => s.removeItems(ids)}><Trash2 size={16} /></button>
       </div>
       <div className="flex-1 overflow-y-auto">
+        {category === 'lighting' && <GeneralProps embedded={embedded} header={header} category={category} />}
+        {category === 'material' && <>
+          <MaterialPanel />
+          <GeneralProps embedded={embedded} header={header} category={category} />
+        </>}
+        {(!category || category === 'transform') && <>
+          {!multi && (BASE_TYPES.has(it.type) || it.type === 'corner_base') && <ConcreteCabinetSettings item={it} />}
         {!multi && (
           <Section title="Info" defaultOpen={!simple}>
             <Field label="Nama" inline><input className="input" value={it.name} onChange={(e) => s.patchItem(it.id, { name: e.target.value }, false)} onBlur={() => s.pushHistory()} /></Field>
@@ -98,9 +121,9 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
             {it.type !== 'island' && it.type !== 'bar' && <Field label="Dinding" inline><Select value={it.wallId ?? ''} onChange={(v) => s.moveToWall(it.id, v || null)} options={[{ value: '', label: 'Bebas (lepas)' }, ...s.walls.map((w) => ({ value: w.id, label: w.name }))]} /></Field>}
           </Section>
         )}
-        <Section title="Dimensi">
+        <Section title="Dimensi" setting="object-dimensions">
           <AspectDims item={it} ids={ids} />
-          {(it.type === 'wall' || it.type === 'tall' || it.type === 'fridge' || it.type === 'electronic' || it.type === 'hood') && <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Tinggi mengikuti Tinggi Total global ({s.settings.globalCabinetHeight} mm) — ubah di Preferences.</p>}
+          {(it.type === 'wall' || it.type === 'tall' || it.type === 'fridge' || it.type === 'electronic' || it.type === 'hood') && <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Tinggi mengikuti Tinggi Total global ({s.settings.globalCabinetHeight} mm) — ubah di Pengaturan Global Dapur.</p>}
         </Section>
         <Section title="Posisi">
           <Field label="X" inline><Num ids={ids} value={it.position.x} patch={(v) => ({ position: { x: v } })} step={10} /></Field>
@@ -110,30 +133,37 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
           <div className="flex gap-1">{[0, 90, 180, 270].map((a) => <button key={a} className="btn btn-secondary btn-sm flex-1" onClick={() => s.patchItems(ids, { rotationY: a })}>{a}°</button>)}</div>
           {it.wallId && <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Item menempel di dinding: geser X/Z akan mengurutkan ulang & merapatkan kabinet otomatis. Lepas dari dinding untuk posisi bebas.</p>}
         </Section>
-        <Section title="Material & Warna">
+        {!simple && <ConfigSection item={it} ids={ids} doorCount={doorCount} />}
+        </>}
+        {(!category || category === 'material') && <Section title="Material & Warna" setting="material-color">
           <Field label="Material Pintu" inline tour="door-material"><Select value={m.doorMaterial} onChange={(v) => s.patchItems(ids, { materials: { doorMaterial: v as DoorMaterial } })} options={(['HPL', 'Duco', 'PVC', 'ACP', 'Solid Wood', 'Glass'] as DoorMaterial[]).map((v) => ({ value: v, label: v }))} /></Field>
           <Color ids={ids} label="Warna Pintu" value={m.doorColor} patch={(hex) => ({ materials: { doorColor: hex } })} />
+          <VisualMaterialCatalog value={m.doorColor} onSelect={(material) => s.patchItems(ids, { materials: { doorColor: material.color, doorTextureDataUrl: material.imageDataUrl } })} />
           <Toggle label="Body sama ikut pintu" checked={m.bodyFollowsDoor} onChange={(v) => s.patchItems(ids, { materials: { bodyFollowsDoor: v } })} />
-          {!m.bodyFollowsDoor && <Color ids={ids} label="Warna Body" value={m.bodyColor} patch={(hex) => ({ materials: { bodyColor: hex } })} />}
+          {!m.bodyFollowsDoor && <><Color ids={ids} label="Warna Body" value={m.bodyColor} patch={(hex) => ({ materials: { bodyColor: hex } })} /><VisualMaterialCatalog value={m.bodyColor} onSelect={(material) => s.patchItems(ids, { materials: { bodyColor: material.color, bodyTextureDataUrl: material.imageDataUrl } })} /></>}
           <Toggle label="Sisi samping ikut warna pintu" checked={m.sidesFollowDoor} onChange={(v) => s.patchItems(ids, { materials: { sidesFollowDoor: v } })} />
           <Toggle label="Toe kick ikut warna pintu" checked={m.toeKickFollowsDoor} onChange={(v) => s.patchItems(ids, { materials: { toeKickFollowsDoor: v } })} />
           <Color ids={ids} tour="handle-color" label="Warna Handle" value={m.handleColor} patch={(hex) => ({ materials: { handleColor: hex } })} />
           {handleContrast < 4.5 && <div className="badge badge-warn"><AlertTriangle size={12} />Handle kurang kontras dengan pintu ({handleContrast.toFixed(1)}:1, min 4.5:1)</div>}
           <div className="flex gap-1"><button className="btn btn-secondary btn-sm flex-1" onClick={() => s.patchItems(ids, { materials: { handleColor: '#1A1A1A' } })}>Hitam Satin</button><button className="btn btn-secondary btn-sm flex-1" onClick={() => s.patchItems(ids, { materials: { handleColor: '#BDBDBD' } })}>Brushed Steel</button></div>
-        </Section>
-        {CT_TYPES.has(it.type) && !simple && (
+        </Section>}
+        {!category && CT_TYPES.has(it.type) && !simple && (
           <Section title="Countertop" defaultOpen={false}>
-            <Field label="Jenis" inline><Select value={s.settings.countertop.type} onChange={(v) => s.setCountertop({ type: v as CountertopType, color: null })} options={(Object.keys(COUNTERTOP_TYPES) as CountertopType[]).map((k) => ({ value: k, label: COUNTERTOP_TYPES[k].name }))} /></Field>
-            <ColorPicker label="Warna top table" value={countertopSwatch(s.settings.countertop.type, s.settings.countertop.color)} onChange={(hex, c) => { if (c) s.setCountertop({ color: hex }); }} />
+            <Field label="Jenis top table" inline><Select value={s.settings.countertop.finishType ?? 'marble_granite'} onChange={(v) => s.setCountertop({ finishType: v as 'plain' | 'marble_granite' | 'ceramic' })} options={[{ value: 'plain', label: 'Polos' }, { value: 'marble_granite', label: 'Marmer/Granit' }, { value: 'ceramic', label: 'Keramik' }]} /></Field>
+           <ColorPicker label="Warna top table" value={countertopSwatch(s.settings.countertop.type, s.settings.countertop.color)} onChange={(hex, c) => { if (c) s.setCountertop({ color: hex }); }} />
+           <VisualMaterialCatalog value={countertopSwatch(s.settings.countertop.type, s.settings.countertop.color)} onSelect={(material) => s.setCountertop({ color: material.color, textureDataUrl: material.imageDataUrl })} />
+          <Toggle label="Samakan Backsplash dengan Top Table" checked={s.settings.countertop.matchBacksplashToCountertop === true} onChange={(v) => s.setCountertop({ matchBacksplashToCountertop: v })} />
             <Field label="Tebal" inline><DragNumber value={s.settings.countertop.thickness} min={12} max={60} onChange={(v, c) => { if (c) s.setCountertop({ thickness: v }); }} /></Field>
-            <Field label="Overhang" inline><DragNumber value={s.settings.countertop.overhang} min={0} max={80} onChange={(v, c) => { if (c) s.setCountertop({ overhang: v }); }} /></Field>
-            <Toggle label="Backsplash" checked={s.settings.countertop.backsplash} onChange={(v) => s.setCountertop({ backsplash: v })} />
+            <Field label="Overhang" setting="overhang" inline><DragNumber value={s.settings.countertop.overhang} min={0} max={80} onChange={(v, c) => { if (c) s.setCountertop({ overhang: v }); }} /></Field>
+           <Toggle label="Backsplash" checked={s.settings.countertop.backsplash} onChange={(v) => s.setCountertop({ backsplash: v })} />
+           <Field label="Jenis backsplash" inline><Select value={s.settings.countertop.backsplashType ?? 'ceramic'} onChange={(v) => s.setCountertop({ backsplashType: v as 'plain' | 'marble_granite' | 'ceramic' })} options={[{ value: 'plain', label: 'Polos' }, { value: 'marble_granite', label: 'Marmer/Granit' }, { value: 'ceramic', label: 'Keramik' }]} /></Field>
             <Field label="Tinggi backsplash" inline><DragNumber value={s.settings.countertop.backsplashHeight} min={0} max={700} onChange={(v, c) => { if (c) s.setCountertop({ backsplashHeight: v }); }} /></Field>
-            <ColorPicker label="Warna backsplash" value={s.settings.countertop.backsplashColor} onChange={(hex, c) => { if (c) s.setCountertop({ backsplashColor: hex }); }} />
+           <ColorPicker label="Warna backsplash" value={s.settings.countertop.backsplashColor} onChange={(hex, c) => { if (c) s.setCountertop({ matchBacksplashToCountertop: false, backsplashColor: hex }); }} />
+          <VisualMaterialCatalog value={s.settings.countertop.backsplashColor} onSelect={(material) => s.setCountertop({ matchBacksplashToCountertop: false, backsplashColor: material.color, backsplashTextureDataUrl: material.imageDataUrl })} />
             <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Countertop kontinu sepanjang base cabinet pada dinding yang sama (pengaturan global proyek).</p>
           </Section>
         )}
-        {!simple && <ConfigSection item={it} ids={ids} doorCount={doorCount} />}
+        {(!category || category === 'lighting') && <>
         {(BASE_TYPES.has(it.type)) && doorCount > 0 && !cfg.openShelf && (
           <Section title="Layout Internal (aksesoris per pintu)">
             <Field label={doorCount === 2 ? 'Pintu Kiri' : 'Pintu'} inline tour="acc-left"><Select value={cfg.leftAccessory ?? 'shelf'} onChange={(v) => s.patchItems(ids, { config: { leftAccessory: v as Accessory } })} options={accOptions} /></Field>
@@ -153,7 +183,7 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
           </Section>
         )}
         {!simple && (
-          <Section title="Lampu LED" defaultOpen={false}>
+          <Section title="Lampu LED" defaultOpen={category === 'lighting'}>
             {isWallRow && <Toggle label="LED di bawah kabinet atas" hint="menyinari countertop" checked={led.underCabinet} onChange={(v) => s.patchItems(ids, { led: { underCabinet: v } })} />}
             {(isWallRow || it.type === 'tall' || it.type === 'electronic') && <Toggle label={it.type === 'electronic' ? 'LED di niche appliance' : 'LED di dalam kabinet atas'} checked={led.insideUpper} onChange={(v) => s.patchItems(ids, { led: { insideUpper: v } })} />}
             {(BASE_TYPES.has(it.type) || it.type === 'corner_base' || it.type === 'island') && <Toggle label="LED di dalam kabinet bawah" checked={led.insideBase} onChange={(v) => s.patchItems(ids, { led: { insideBase: v } })} />}
@@ -163,7 +193,8 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
             <Field label={`Intensitas ${led.intensity}%`}><input type="range" className="slider" min={0} max={100} value={led.intensity} style={{ background: 'linear-gradient(90deg,#333,#FFE8B0)' }} onChange={(e) => s.patchItems(ids, { led: { intensity: +e.target.value } }, false)} onPointerDown={() => s.pushHistory()} /></Field>
           </Section>
         )}
-        {!multi && !simple && (
+        </>}
+        {(!category || category === 'transform') && !multi && !simple && (
           <Section title="Validasi" defaultOpen={issues.length > 0}>
             {issues.length === 0 && handleContrast >= 4.5 && <div className="badge badge-ok">Tidak ada masalah</div>}
             {issues.map((w, i) => <div key={i} className={`badge ${w.level === 'warn' ? 'badge-warn' : 'badge-info'}`} style={{ whiteSpace: 'normal', textAlign: 'left' }}>{w.level === 'warn' ? <AlertTriangle size={12} /> : <Info size={12} />}{w.text}</div>)}
@@ -173,6 +204,25 @@ export function PropertiesPanel({ embedded }: { embedded?: boolean }) {
       </div>
     </div>
   );
+}
+
+function VisualMaterialCatalog({ value, onSelect }: { value: string; onSelect: (material: import('../../types').VisualMaterial) => void }) {
+  const s = useStore();
+  const [name, setName] = useState('');
+  const [color, setColor] = useState(value);
+  const [imageDataUrl, setImageDataUrl] = useState<string | undefined>();
+  const save = () => {
+    const cleanName = name.trim();
+    if (!cleanName || !/^#[\da-f]{6}$/i.test(color)) return;
+    s.setMaterialCatalog([...s.materialCatalog, { id: `mat_${Date.now()}`, name: cleanName, color: color.toUpperCase(), ...(imageDataUrl ? { imageDataUrl } : {}) }]);
+    setName(''); setImageDataUrl(undefined);
+  };
+  return <div className="flex flex-col gap-2 rounded-lg p-2" style={{ background: 'var(--bg-secondary)' }}>
+    <div className="text-[11px] font-semibold">Katalog finishing</div>
+    {!!s.materialCatalog.length && <div className="grid grid-cols-3 gap-1">{s.materialCatalog.map((material) => <button key={material.id} className="flex min-w-0 flex-col gap-1 rounded p-1 text-left" title={`${material.name} · ${material.color}`} onClick={() => onSelect(material)}><span className="h-8 w-full rounded" style={{ backgroundColor: material.color, backgroundImage: material.imageDataUrl ? `url(${material.imageDataUrl})` : undefined, backgroundSize: 'cover' }} /><span className="w-full truncate text-[10px]">{material.name}</span></button>)}</div>}
+    <input className="input" aria-label="Nama finishing" placeholder="Nama material" value={name} onChange={(event) => setName(event.target.value)} />
+    <div className="flex items-center gap-2"><input type="color" aria-label="Hex finishing" value={color} onChange={(event) => setColor(event.target.value)} /><span className="mono text-[11px]">{color.toUpperCase()}</span><label className="btn btn-secondary btn-sm ml-auto">Upload<input aria-label="Upload tekstur" type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => setImageDataUrl(typeof reader.result === 'string' ? reader.result : undefined); reader.readAsDataURL(file); }} /></label><button className="btn btn-primary btn-sm" onClick={save} disabled={!name.trim()}>Simpan</button></div>
+  </div>;
 }
 
 function AspectDims({ item, ids }: { item: Item; ids: string[] }) {
@@ -211,8 +261,17 @@ function ConfigSection({ item: it, ids, doorCount }: { item: Item; ids: string[]
   );
   const content = () => {
     if (BASE_TYPES.has(t)) return (<>
-      <Field label="Jumlah pintu" inline tour="door-count"><Select value={String(doorCount)} onChange={(v) => p({ doorCount: +v as 0 | 1 | 2 })} options={[{ value: '0', label: 'Tanpa pintu (laci)' }, { value: '1', label: '1 pintu' }, { value: '2', label: '2 pintu' }]} /></Field>
-      {doorCount === 1 && <Field label="Engsel" inline><Select value={cfg.hingeSide ?? 'left'} onChange={(v) => p({ hingeSide: v as 'left' | 'right' })} options={[{ value: 'left', label: 'Kiri' }, { value: 'right', label: 'Kanan' }]} /></Field>}
+      <Field label="Profil kabinet" inline tour="door-count"><Select value={doorCount === 1 ? (cfg.hingeSideSource === 'auto' ? 'auto' : cfg.hingeSide ?? 'left') : doorCount === 2 ? 'two' : cfg.drawerCount ? 'drawers' : 'open'} onChange={(v) => {
+        if (v === 'left' || v === 'right') p({ doorCount: 1, hingeSide: v, hingeSideSource: 'manual', drawerCount: 0, openShelf: false });
+        if (v === 'auto') p({ doorCount: 1, hingeSideSource: 'auto', drawerCount: 0, openShelf: false });
+        if (v === 'two') p({ doorCount: 2, drawerCount: 0, openShelf: false });
+        if (v === 'drawers') p({ doorCount: 0, drawerCount: cfg.drawerCount || 1, openShelf: false });
+        if (v === 'open') p({ doorCount: 0, drawerCount: 0, openShelf: true });
+      }} options={[
+        { value: 'left', label: '1 Pintu Kiri' }, { value: 'right', label: '1 Pintu Kanan' }, { value: 'auto', label: '1 Pintu · Engsel Otomatis' },
+        ...(it.dims.w >= 340 || doorCount === 2 ? [{ value: 'two', label: '2 Pintu' }] : []),
+        { value: 'drawers', label: 'Laci' }, { value: 'open', label: 'Tanpa Pintu' },
+      ]} /></Field>
       {t !== 'sink_base' && <Field label="Jumlah laci" inline><Select value={String(cfg.drawerCount ?? (t === 'drawer_base' ? 3 : t === 'cooktop_base' ? 1 : 0))} onChange={(v) => p({ drawerCount: +v })} options={[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n} laci` }))} /></Field>}
       <Toggle tour="open-shelf-toggle" label="Open shelf (tanpa pintu/laci)" checked={!!cfg.openShelf} onChange={(v) => p({ openShelf: v })} />
       {(cfg.leftAccessory === 'gas_rack' || cfg.rightAccessory === 'gas_rack') && <Field label="Akses gas" inline><Select value={cfg.gasAccessStyle ?? 'pull_out'} onChange={(v) => p({ gasAccessStyle: v as 'pull_out' | 'swing_door' | 'open_niche' })} options={[{ value: 'pull_out', label: 'Pull-out' }, { value: 'swing_door', label: 'Swing door' }, { value: 'open_niche', label: 'Open niche' }]} /></Field>}
@@ -264,7 +323,7 @@ function ConfigSection({ item: it, ids, doorCount }: { item: Item; ids: string[]
       <Field label="Stools" inline tour="island-stools"><Select value={String(cfg.stools ?? 0)} onChange={(v) => p({ stools: +v })} options={[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: n ? `${n} stool` : 'Tanpa stool' }))} /></Field>
     </>);
     if (t === 'bar') return (<>
-      <Field label="Overhang" inline><Num ids={ids} value={cfg.barOverhang ?? 300} min={150} max={450} patch={(v) => ({ config: { barOverhang: v } })} /></Field>
+      <Field label="Overhang" setting="overhang" inline><Num ids={ids} value={cfg.barOverhang ?? 300} min={150} max={450} patch={(v) => ({ config: { barOverhang: v } })} /></Field>
       <Toggle tour="bar-footrest" label="Foot rest pipa stainless Ø25" checked={cfg.footRest !== false} onChange={(v) => p({ footRest: v })} />
       <Field label="Stools" inline tour="island-stools"><Select value={String(cfg.stools ?? 0)} onChange={(v) => p({ stools: +v })} options={[0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n ? `${n} stool` : 'Tanpa stool' }))} /></Field>
       <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Sisi kiri dan kanan tertutup granit. Muka yang menghadap stool memakai aksen kisi kayu WPC.</p>
@@ -276,7 +335,27 @@ function ConfigSection({ item: it, ids, doorCount }: { item: Item; ids: string[]
 }
 
 // ─── Properti General: tampil saat tidak ada objek terpilih (klik area kosong) ───
-function GeneralProps({ embedded, header }: { embedded?: boolean; header: (t: string, s?: string) => React.ReactNode }) {
+function ConcreteCabinetSettings({ item }: { item: Item }) {
+  const patchItem = useStore((s) => s.patchItem);
+  const config = concreteConfig(item);
+  const enabled = item.config.concrete_existing !== undefined;
+  return <Section title="Konstruksi Meja Beton">
+    <Toggle label="Gunakan struktur beton pada kabinet ini" checked={enabled} onChange={(value) => patchItem(item.id, { config: { concrete_existing: value ? DEFAULT_CONCRETE_EXISTING : undefined } })} />
+    {enabled && <>
+      <Toggle label="Pengecoran baru (masuk HPP)" checked={!!config.cast} onChange={(value) => patchItem(item.id, { config: { concrete_existing: { ...config, cast: value ? DEFAULT_CONCRETE_CAST : undefined } } })} />
+      {config.cast && <>
+        <Field label="Diameter tulangan" inline><Num value={config.cast.rebarDiameterMm} min={6} max={25} unit="mm" ids={[item.id]} patch={(rebarDiameterMm) => ({ config: { concrete_existing: { ...config, cast: { ...config.cast!, rebarDiameterMm } } } })} /></Field>
+        <Field label="Jarak tulangan" inline><Num value={config.cast.rebarSpacingMm} min={50} max={400} unit="mm" ids={[item.id]} patch={(rebarSpacingMm) => ({ config: { concrete_existing: { ...config, cast: { ...config.cast!, rebarSpacingMm } } } })} /></Field>
+        <Toggle label="Tampilkan tulangan" checked={config.cast.showRebar} onChange={(showRebar) => patchItem(item.id, { config: { concrete_existing: { ...config, cast: { ...config.cast!, showRebar } } } })} />
+      </>}
+      <Field label="Tebal slab" inline><Num value={config.slabMm} min={150} max={200} unit="mm" ids={[item.id]} patch={(slabMm) => ({ config: { concrete_existing: { ...config, slabMm } } })} /></Field>
+      {config.postSides.length > 0 && <Field label="Tebal sekat" inline><Num value={config.postMm} min={50} max={250} unit="mm" ids={[item.id]} patch={(postMm) => ({ config: { concrete_existing: { ...config, postMm } } })} /></Field>}
+      {(['left', 'right'] as const).map((side) => <Toggle key={side} label={side === 'left' ? 'Sekat kiri' : 'Sekat kanan'} checked={config.postSides.includes(side)} onChange={(value) => patchItem(item.id, { config: { concrete_existing: { ...config, postSides: value ? [...config.postSides, side] : config.postSides.filter((entry) => entry !== side) } } })} />)}
+    </>}
+  </Section>;
+}
+
+function GeneralProps({ embedded, header, category }: { embedded?: boolean; header: (t: string, s?: string) => React.ReactNode; category?: SettingCategoryId }) {
   const s = useStore();
   const ct = s.settings.countertop;
   if (s.shareMode === 'view') {
@@ -303,7 +382,7 @@ function GeneralProps({ embedded, header }: { embedded?: boolean; header: (t: st
     <div className="flex flex-col h-full">
       {header('Properti General', 'Pengaturan global seluruh dapur')}
       <div className="flex-1 overflow-y-auto">
-        <Section title="Ringkasan Proyek" defaultOpen={false}>
+        {(!category || category === 'project') && <Section title="Ringkasan Proyek" setting="project-summary" defaultOpen={category === 'project'}>
           <div className="rounded-xl p-3" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
             <div className="flex flex-col gap-1 text-[13px]">
               {Object.entries(counts).map(([t, n]) => <div key={t} className="flex justify-between"><span>{TYPE_LABELS[t as Item['type']]}</span><span className="mono">{n}</span></div>)}
@@ -311,43 +390,70 @@ function GeneralProps({ embedded, header }: { embedded?: boolean; header: (t: st
               {!!s.items.length && <div className="flex justify-between pt-1 mt-1" style={{ borderTop: '1px solid var(--border)' }}><span>Total panjang base</span><span className="mono">{(baseLen / 1000).toFixed(2)} m</span></div>}
             </div>
           </div>
-        </Section>
-        <Section title="Pengaturan Global Dapur">
-          <Field label="Tinggi Total Kabinet" inline tour="global-height"><DragNumber value={s.settings.globalCabinetHeight} min={1800} max={3200} step={10} onDragStart={s.pushHistory} onChange={(v, c) => { if (c) s.setGlobalHeight(v); }} /></Field>
-          <Field label="Tinggi base" inline><DragNumber value={s.settings.baseHeight} min={700} max={1000} onChange={(v, c) => { if (c) s.setSettings({ baseHeight: v }); }} /></Field>
-          <Field label="Gap base–wall" inline><DragNumber value={s.settings.wallGap} min={400} max={700} onChange={(v, c) => { if (c) s.setSettings({ wallGap: v }); }} /></Field>
-          <Field label="Kedalaman wall" inline><DragNumber value={s.settings.wallDepth} min={280} max={400} onChange={(v, c) => { if (c) s.setSettings({ wallDepth: v }); }} /></Field>
-          <Field label="Toe kick" inline><DragNumber value={s.settings.toeKick} min={60} max={150} onChange={(v, c) => { if (c) s.setSettings({ toeKick: v }); }} /></Field>
-          <Field label="Snap gizmo" inline tour="snap-size"><Select value={String(s.snapSize)} onChange={(v) => s.ui({ snapSize: +v })} options={[{ value: '10', label: '1 cm' }, { value: '50', label: '5 cm' }, { value: '100', label: '10 cm' }]} /></Field>
+        </Section>}
+        {(!category || category === 'global') && <>
+          <Section title="Pengaturan Global Dapur">
+          <Field label="Total Tinggi Kabinet" setting="cabinet-total-height" inline tour="global-height" info="Tinggi dari lantai ke puncak kabinet. Kabinet atas menyesuaikan otomatis." ><DragNumber value={s.settings.globalCabinetHeight} min={1800} max={3200} step={10} onDragStart={s.pushHistory} onChange={(v, c) => { if (c) s.setGlobalHeight(v); }} /></Field>
+          <Field label="Kabinet Bawah" setting="base-height" inline info="Tinggi kabinet bawah. Nilai bawaan 850 mm; plint diatur terpisah."><DragNumber value={s.settings.baseHeight} min={700} max={1000} onChange={(v, c) => { if (c) s.setSettings({ baseHeight: v }); }} /></Field>
+          <Field label="Tinggi Backsplash / Jarak Kabinet" setting="wall-gap" inline info="Jarak antara kabinet bawah dan atas. Tinggi backsplash mengikuti angka ini."><DragNumber value={s.settings.wallGap} min={400} max={700} onChange={(v, c) => { if (c) s.setSettings({ wallGap: v }); }} /></Field>
+          <Field label="Tinggi Kabinet Atas" inline setting="upper-height" info="Tinggi yang tersisa setelah tinggi kabinet bawah dan jarak dikurangi dari total."><output>{wallHeightOf(s.settings)} mm</output></Field>
+          <Field label="Kedalaman Kabinet Atas" inline setting="wall-depth" info="Jarak dari bagian depan ke belakang kabinet atas."><DragNumber value={s.settings.wallDepth} min={280} max={400} onChange={(v, c) => { if (c) s.setSettings({ wallDepth: v }); }} /></Field>
+          <Field label="Plint / Kaki Kabinet Bawah (Toe Kick)" setting="toe-kick" inline info="Ruang kaki di bawah kabinet bawah. Tidak ditambahkan lagi ke tinggi kabinet bawah."><DragNumber value={s.settings.toeKick} min={60} max={150} onChange={(v, c) => { if (c) s.setSettings({ toeKick: v }); }} /></Field>
+          <Field label="Snap Gizmo" setting="snap-gizmo" inline tour="snap-size" info="Mengatur jarak langkah saat objek digeser dengan gizmo."><Select value={String(s.snapSize)} onChange={(v) => s.ui({ snapSize: +v })} options={[{ value: '10', label: '1 cm' }, { value: '50', label: '5 cm' }, { value: '100', label: '10 cm' }]} /></Field>
           <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Puncak kabinet atas = {Math.round(s.settings.globalCabinetHeight / 10)} cm. Dasar kabinet atas = puncak backsplash. Base tetap {Math.round(s.settings.baseHeight / 10)} cm.</p>
         </Section>
-        <Section title="Countertop & Backsplash">
-          <Field label="Jenis" inline tour="countertop-type"><Select value={ct.type} onChange={(v) => s.setCountertop({ type: v as CountertopType, color: null })} options={(Object.keys(COUNTERTOP_TYPES) as CountertopType[]).map((k) => ({ value: k, label: COUNTERTOP_TYPES[k].name }))} /></Field>
-          <ColorPicker label="Warna top table" value={countertopSwatch(ct.type, ct.color)} onChange={(hex, c) => { if (c) s.setCountertop({ color: hex }); }} />
-          <Field label="Tebal" inline><DragNumber value={ct.thickness} min={12} max={60} onChange={(v, c) => { if (c) s.setCountertop({ thickness: v }); }} /></Field>
-          <Field label="Overhang" inline><DragNumber value={ct.overhang} min={0} max={80} onChange={(v, c) => { if (c) s.setCountertop({ overhang: v }); }} /></Field>
-          <Toggle label="Backsplash subway tile" checked={ct.backsplash} onChange={(v) => s.setCountertop({ backsplash: v })} />
-          <Field label="Tinggi backsplash" inline><DragNumber value={ct.backsplashHeight} min={100} max={900} onChange={(v, c) => { if (c) s.setBacksplashHeight(v); }} /></Field>
-          <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Mengubah tinggi backsplash menaik/menurunkan dasar kabinet atas. Puncak kabinet atas tetap di {Math.round(s.settings.globalCabinetHeight / 10)} cm.</p>
-          <ColorPicker label="Warna backsplash" value={ct.backsplashColor} onChange={(hex, c) => { if (c) s.setCountertop({ backsplashColor: hex }); }} />
-        </Section>
         <GlobalCabinetSection />
+        <ConcreteKitchenSettings />
+        </>}
+        {(!category || category === 'material') && <>
+        <Section title="Countertop & Backsplash">
+          <Field label="Jenis top table" inline tour="countertop-type"><Select value={ct.finishType ?? 'marble_granite'} onChange={(v) => s.setCountertop({ finishType: v as 'plain' | 'marble_granite' | 'ceramic' })} options={[{ value: 'plain', label: 'Polos' }, { value: 'marble_granite', label: 'Marmer/Granit' }, { value: 'ceramic', label: 'Keramik' }]} /></Field>
+          <ColorPicker label="Warna top table" value={countertopSwatch(ct.type, ct.color)} onChange={(hex, c) => { if (c) s.setCountertop({ color: hex }); }} />
+          <VisualMaterialCatalog value={countertopSwatch(ct.type, ct.color)} onSelect={(material) => s.setCountertop({ color: material.color, textureDataUrl: material.imageDataUrl })} />
+          <Toggle label="Samakan Backsplash dengan Top Table" checked={ct.matchBacksplashToCountertop === true} onChange={(v) => s.setCountertop({ matchBacksplashToCountertop: v })} />
+          <Field label="Tebal" inline><DragNumber value={ct.thickness} min={12} max={60} onChange={(v, c) => { if (c) s.setCountertop({ thickness: v }); }} /></Field>
+          <Field label="Overhang" setting="overhang" inline info="Bagian top table yang menonjol melewati sisi kabinet."><DragNumber value={ct.overhang} min={0} max={80} onChange={(v, c) => { if (c) s.setCountertop({ overhang: v }); }} /></Field>
+          <Toggle label="Backsplash subway tile" checked={ct.backsplash} onChange={(v) => s.setCountertop({ backsplash: v })} />
+          <Field label="Jenis backsplash" inline><Select value={ct.backsplashType ?? 'ceramic'} onChange={(v) => s.setCountertop({ backsplashType: v as 'plain' | 'marble_granite' | 'ceramic' })} options={[{ value: 'plain', label: 'Polos' }, { value: 'marble_granite', label: 'Marmer/Granit' }, { value: 'ceramic', label: 'Keramik' }]} /></Field>
+          <Field label="Tinggi Backsplash / Jarak Kabinet" setting="wall-gap" inline info="Mengubah angka ini sekaligus memperbarui jarak kabinet atas."><DragNumber value={ct.backsplashHeight} min={100} max={900} onChange={(v, c) => { if (c) s.setBacksplashHeight(v); }} /></Field>
+          <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Mengubah tinggi backsplash menaik/menurunkan dasar kabinet atas. Puncak kabinet atas tetap di {Math.round(s.settings.globalCabinetHeight / 10)} cm.</p>
+          <ColorPicker label="Warna backsplash" value={ct.backsplashColor} onChange={(hex, c) => { if (c) s.setCountertop({ matchBacksplashToCountertop: false, backsplashColor: hex }); }} />
+          <VisualMaterialCatalog value={ct.backsplashColor} onSelect={(material) => s.setCountertop({ matchBacksplashToCountertop: false, backsplashColor: material.color, backsplashTextureDataUrl: material.imageDataUrl })} />
+        </Section>
         <Section title="Canvas & Ruangan">
           <ColorPicker label="Warna canvas / background" value={s.settings.appearance.canvasColor} onChange={(hex, c) => { if (c) s.setSettings({ appearance: { ...s.settings.appearance, canvasColor: hex } }); }} />
           <ColorPicker label="Warna dinding" value={s.settings.appearance.wallColor} onChange={(hex, c) => { if (c) s.setSettings({ appearance: { ...s.settings.appearance, wallColor: hex } }); }} />
           <ColorPicker label="Warna lantai" value={s.settings.appearance.floorColor} onChange={(hex, c) => { if (c) s.setSettings({ appearance: { ...s.settings.appearance, floorColor: hex } }); }} />
           <p className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>Warna dinding dan lantai di viewport 3D. Nilai ini tersimpan bersama proyek.</p>
         </Section>
-        <Section title="Tampilan">
+        <Section title="Produksi" setting="kerf">
+          <Field label="Kerf" inline info="Lebar bahan yang hilang pada setiap potongan mata gergaji."><span className="mono text-[12px]">{KERF} mm (rangka)</span></Field>
+        </Section>
+        </>}
+        {(!category || category === 'lighting') && <Section title="Tampilan" setting="lighting">
           <Toggle label="Grid lantai" checked={s.showGrid} onChange={(v) => s.ui({ showGrid: v })} />
-          <Toggle label="Shadows (bayangan)" checked={s.showShadows} onChange={(v) => s.ui({ showShadows: v })} />
-          <Toggle label="Orang (animasi)" hint="Memasak, mencuci, berjalan" checked={s.showPeople} onChange={(v) => s.setShowPeople(v)} />
+          <Toggle label="Shadows (bayangan)" checked={s.showShadows} onChange={s.setShowShadows} />
+          <Field label="Figur manusia" setting="people-controls" info="Pilih figur di kanvas untuk menyembunyikan atau menghapusnya."><Toggle label="Orang (animasi)" hint="Memasak, mencuci, berjalan" checked={s.showPeople} onChange={(v) => s.setShowPeople(v)} /></Field>
+          <Field label="Info kabinet" setting="cabinet-quick-settings" info="Tampilkan nama dan ukuran kabinet terpilih di kanvas."><Toggle label="Tampilkan nama dan dimensi" checked={s.showCabinetInfo} onChange={s.setShowCabinetInfo} /></Field>
           <Toggle label="X-Ray (pintu transparan)" checked={s.xray} onChange={(v) => s.ui({ xray: v })} />
           <Toggle label="Explode view" checked={s.explode} onChange={(v) => s.ui({ explode: v })} />
           <Field label={`Kecerahan viewport ${Math.round(s.brightness * 100)}%`} tour="brightness"><input type="range" className="slider" min={40} max={130} step={5} value={Math.round(s.brightness * 100)} style={{ background: 'linear-gradient(90deg,#333,#FFE8B0)' }} onChange={(e) => s.setBrightness(+e.target.value / 100)} /></Field>
-        </Section>
+        </Section>}
         {!embedded && <p className="p-4 text-[12px]" style={{ color: 'var(--text-tertiary)' }}>Klik objek di viewport untuk mengedit properti per-kabinet.</p>}
       </div>
     </div>
   );
+}
+
+function ConcreteKitchenSettings() {
+  const items = useStore((s) => s.items);
+  const patchItems = useStore((s) => s.patchItems);
+  const cabinets = items.filter((item) => BASE_TYPES.has(item.type) || item.type === 'corner_base');
+  const enabled = cabinets.length > 0 && cabinets.every((item) => item.config.concrete_existing);
+  return <Section title="Dapur Beton Eksisting" setting="concrete-kitchen">
+    {cabinets.length ? <Toggle label="Gunakan struktur beton pada semua kabinet bawah" checked={enabled} onChange={(value) => {
+      const ids = cabinets.filter((item) => Boolean(item.config.concrete_existing) !== value).map((item) => item.id);
+      if (ids.length) patchItems(ids, { config: { concrete_existing: value ? DEFAULT_CONCRETE_EXISTING : undefined } });
+    }} /> : <p className="label">Tambahkan kabinet bawah atau aktifkan opsi ini saat membuat dapur di generator.</p>}
+  </Section>;
 }

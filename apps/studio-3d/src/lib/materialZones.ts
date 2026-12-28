@@ -52,8 +52,14 @@ export function applyMaterialZones(patch: MaterialZonePatch): void {
         scopeDefaults: defaults,
         countertop: {
           ...settings.countertop,
-          ...(countertop === undefined ? {} : { color: countertop }),
-          ...(backsplash === undefined ? {} : { backsplashColor: backsplash, backsplash: true }),
+          ...(countertop === undefined ? {} : { color: countertop, matchBacksplashToCountertop: false }),
+          ...(backsplash !== undefined
+            ? {
+                backsplashColor: backsplash,
+                backsplash: true,
+                matchBacksplashToCountertop: false,
+              }
+            : {}),
         },
       },
       dirty: true,

@@ -1,5 +1,5 @@
 import { isWritablePath, type AssignedTeam, type KanbanCard, type KanbanCreate } from "./kanban";
-import { describeSelection, type EvidenceCheck, type FeatureNode, type LedgerModule, type Selection } from "./views";
+import { describeSelection, type EvidenceCheck, type FeatureNode, type LedgerModule, type PipeEdge, type PipeNode, type Selection } from "./views";
 
 export const fixModes = ["Orchestrator", "Code", "Debug"] as const;
 export const fixLabel = "🔧 Perbaiki / Buat Prompt";
@@ -84,7 +84,7 @@ export function draftForTarget(target: FixTarget, modules: readonly LedgerModule
   const pipe = selection.kind === "pipe" ? selection.item : undefined;
   const module = modules.find(item => item.code === details.moduleCode);
   const root = roots.find(item => item.moduleCode === details.moduleCode);
-  const failed = check ? [check] : details.checks.filter(item => !item.pass);
+  const failed = check ? (check.pass ? [] : [check]) : details.checks.filter(item => !item.pass);
   const remaining = module?.remainingItems.find(item => item.id === (issue?.id ?? check?.id ?? card?.featureNodeId));
   const criteria = remaining?.acceptanceCriteria ?? remaining?.nextAction;
   const cited = [issue?.evidence, remaining?.evidence, check?.detail].filter(Boolean).join(" ");
@@ -92,16 +92,23 @@ export function draftForTarget(target: FixTarget, modules: readonly LedgerModule
   const layer = issue?.layer ?? card?.layer ?? (selection.kind === "pipe" ? "system" : "product");
   const action = issue?.action ?? pipe?.nextAction;
   const directCriteria = [...(card?.acceptanceCriteria ?? []), ...(typeof criteria === "string" ? [criteria] : criteria ?? []), ...(action ? [action] : [])];
+  const failedCriteria = failed.map(item => `Tutup Fail ${item.id}: ${item.title}; lampirkan bukti verifikasi${item.detail ? ` (${item.detail})` : ""}.`);
+  const acceptanceCriteria = [...new Set([...directCriteria, ...failedCriteria])];
+  const context = issue?.context ?? remaining?.impact ?? check?.detail ?? pipe?.impact ?? details.description ??
+    `Verifikasi dan selesaikan target ${details.title} berdasarkan bukti yang tersedia.`;
+  const evidence = [issue?.evidence, remaining?.evidence, node?.capReason, node?.score == null ? undefined : `Skor jujur ${node.score}/100`,
+    ...failed.map(item => `${item.id}: ${item.detail ?? item.title}`)].filter(Boolean).join("\n") ||
+    `Target ${details.id} belum memiliki bukti tambahan; kumpulkan bukti verifikasi sebelum menyimpulkan hasil.`;
   return {
     id: issue?.id ?? check?.id ?? details.id,
     title: (issue?.title ?? check?.title ?? details.title).slice(0, 300),
     moduleCode: details.moduleCode || "custom", layer,
-    context: issue?.context ?? remaining?.impact ?? check?.detail ?? pipe?.impact ?? details.description ?? "",
-    evidence: [issue?.evidence, remaining?.evidence, node?.capReason, node?.score == null ? undefined : `Skor jujur ${node.score}/100`,
-      ...failed.map(item => `${item.id}: ${item.detail ?? item.title}`)].filter(Boolean).join("\n").slice(0, 6000),
+    context: context.slice(0, 6000),
+    evidence: evidence.slice(0, 6000),
     targetPaths: paths([...named.filter(path => !docs.has(path)), ...details.codePaths, ...(root?.codePaths ?? [])], repo).slice(0, 48),
     docPaths: paths([...details.docPaths, ...(module ? [module.docPath] : []), ...named, ...(root?.docPaths ?? []), ...(module?.contextualDocs ?? []).map(item => item.path)], docs).slice(0, 48),
-    acceptanceCriteria: [...new Set([...directCriteria, ...failed.map(item => `Tutup Fail ${item.id}: ${item.title}; lampirkan bukti verifikasi.`)])].slice(0, 48),
+    acceptanceCriteria: (acceptanceCriteria.length ? acceptanceCriteria :
+      [`Verifikasi target ${details.title} melalui entry point normal dan lampirkan bukti hasilnya.`]).slice(0, 48),
     mode: "Code", team: card?.assignedTeam ?? team, notes: "",
     priority: issue?.critical || remaining?.severity === "KRITIS" || pipe?.status === "BELUM NYAMBUNG" ? "P0_BLOCKER" : card?.priority ?? "P1_MVP",
   };
@@ -123,4 +130,58 @@ export function promptCard(draft: FixPromptDraft, code: string, existing?: Kanba
     targetPaths: draft.targetPaths, docPaths: draft.docPaths, columnStatus: existing?.columnStatus ?? "mvp_target",
     assignedTeam: draft.team, priority: draft.priority, agentExecutionPrompt: buildFixPrompt(draft),
   };
+}
+
+export type MasterPromptScope = "all" | "broken_pipeline" | "critical_blockers" | "module";
+
+export interface MasterPromptInput {
+  scope: MasterPromptScope;
+  modules: ReadonlyArray<Pick<LedgerModule, "code" | "remainingItems">>;
+  nodes: readonly PipeNode[];
+  edges: readonly (PipeEdge & { moduleCode?: string; moduleCodes?: readonly string[] })[];
+  cards: ReadonlyArray<{ cardCode?: string; id: string; title: string; columnStatus: string; moduleCode?: string; targetPaths?: string[] }>;
+  moduleCode?: string;
+}
+
+export function buildMasterMvpOrchestratorPrompt(input: MasterPromptInput): string {
+  const modules = input.modules.filter((module) => input.scope !== "module" || module.code === input.moduleCode);
+  const moduleBlockers = modules.flatMap((module) => module.remainingItems
+    .filter((item) => input.scope !== "critical_blockers" || item.severity === "KRITIS")
+    .map((item) => `- [${module.code} · ${item.id} · ${item.severity}] ${item.title}. Tindakan: ${item.nextAction ?? "Periksa bukti di ledger modul."}`));
+  const edges = input.edges.filter((edge) => {
+    if (input.scope === "critical_blockers") return false;
+    if (input.scope === "module") return edge.moduleCode === input.moduleCode || edge.moduleCodes?.includes(input.moduleCode ?? "");
+    return input.scope !== "broken_pipeline" || edge.status === "SEBAGIAN" || edge.status === "BELUM NYAMBUNG" || edge.status === "BELUM DICEK";
+  });
+  const edgeLines = edges.map((edge) => {
+    const from = input.nodes.find((node) => node.id === edge.from);
+    const to = input.nodes.find((node) => node.id === edge.to);
+    return `- ${from?.label ?? edge.from} → ${to?.label ?? edge.to} [${edge.status}]. Kontrak: ${edge.mechanism ?? "Belum tercatat."} Kekurangan: ${edge.missing ?? "Periksa bukti sambungan."}`;
+  });
+  const cards = input.cards.filter((card) => input.scope !== "module" || card.moduleCode === input.moduleCode)
+    .map((card) => `- ${card.cardCode ?? card.id} · ${card.columnStatus}: ${card.title}${card.targetPaths?.length ? ` (${card.targetPaths.join(", ")})` : ""}`);
+
+  return [
+    "# Master Orchestrator Prompt — Froyek menuju MVP",
+    "Bekerja berdasarkan kode dan bukti aktual. Jangan menghapus blocker, melewati Owner Gate, atau menyatakan produksi tanpa bukti live. Baca AGENTS.md dan dokumen modul terkait sebelum mengubah kode.",
+    "",
+    "## Wave 1 — Sambungkan pipeline putus dan blocker kode kritis",
+    ...(edgeLines.length ? edgeLines : ["- Tidak ada jalur sesuai cakupan."]),
+    ...(input.scope === "broken_pipeline" ? [] : moduleBlockers),
+    "",
+    "## Wave 2 — Selesaikan placeholder UI/fitur target MVP",
+    "- Lengkapi OwnerWizard langkah 2–3, posting jurnal payroll ke Finance V2, serta lampiran hasil 3D/Render ke Estimator dan RAB setelah kontraknya diverifikasi.",
+    "",
+    "## Wave 3 — Verifikasi E2E dan sinkronisasi Kanban",
+    "- Jalankan typecheck, tes jalur terdampak, build lokal, dan seluruh gate readiness yang diwajibkan AGENTS.md.",
+    "- Laporkan hasil melalui dev-os-reporter; lampirkan ringkasan perubahan, file, PR/commit, hasil gate, dan batasan yang belum diverifikasi.",
+    "- Kartu Kanban terkini:",
+    ...(cards.length ? cards : ["- Tidak ada kartu pada snapshot yang diberikan."]),
+    "",
+    "## Lampiran — Owner Gate manual",
+    "- 07-R2: pemilik menjalankan rotasi legacy JWT keys melalui prosedur Supabase resmi; jangan menempelkan secret ke prompt atau repo.",
+    "- 03-R1-DB: pemilik memverifikasi seed/migrasi yang memerlukan akses Supabase sebelum menutup gate.",
+    "- 09-R1: pemilik melakukan verifikasi manual sesuai dokumen modul 09.",
+    "- 03-R4: pemilik menjalankan gate audit RAB sesuai instruksi modul 03 dan melampirkan output nyata.",
+  ].join("\n");
 }

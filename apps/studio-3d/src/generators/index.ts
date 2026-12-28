@@ -43,7 +43,7 @@ export function genIsland(item: Item, ctx: GenCtx): Built {
     for (let i = 0; i < n; i++) {
       const hinge: 'left' | 'right' = i % 2 === 0 ? 'left' : 'right';
       const x0 = -w / 2 + GAP + i * (dw + GAP);
-      const D = makeDoor({ w: dw, h: dh, mat: m.door, hinge, handle: hs });
+      const D = makeDoor({ w: dw, h: dh, mat: m.door, hinge, handle: hs, leafId: `${item.id}:door-${i + 1}-${rotY === 0 ? 'front' : 'back'}` });
       D.pivot.position.set(hinge === 'left' ? x0 : x0 + dw, tk + GAP, zFace + T / 2);
       holder.add(D.pivot); anims.push(D.anim);
     }
@@ -54,7 +54,7 @@ export function genIsland(item: Item, ctx: GenCtx): Built {
   else g.add(boxMin(w - 2 * T, bodyH, T, m.door, -w / 2 + T, tk, -d / 2)); // panel belakang untuk area kaki
   const kneeOver = stools > 0 ? 250 : 0;
   const slabD = d + 2 * ct.overhang + kneeOver;
-  const slab = box(w + 2 * ct.overhang, ct.thickness, slabD, countertopMaterial(ctx.cache, ct.type, ct.color), 0, h + ct.thickness / 2, -kneeOver / 2);
+  const slab = box(w + 2 * ct.overhang, ct.thickness, slabD, countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl), 0, h + ct.thickness / 2, -kneeOver / 2);
   slab.userData.isCountertop = true; g.add(slab);
   for (let i = 0; i < stools; i++) {
     const x = stools === 1 ? 0 : -w / 2 + (w / (stools + 1)) * (i + 1);
@@ -74,7 +74,7 @@ export function genBar(item: Item, ctx: GenCtx): Built {
   const ct = ctx.settings.countertop;
   const supportD = d - overhang;
   const tk = ctx.settings.toeKick;
-  const stone = countertopMaterial(ctx.cache, ct.type, ct.color);
+  const stone = countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl);
   const frontZ = -d / 2 + supportD;
   // Penopang (panel kabinet) + toe kick. Sisi kiri-kanan ditutup granit sampai ujung overhang.
   const tkm = boxMin(w, tk, supportD - 50, m.toe, -w / 2, 0, -d / 2); g.add(tkm);
@@ -140,10 +140,10 @@ export function buildCustomShapes(shapes: CustomShape[], cache: MatCache): Built
     const mm = mesh(geo, mat);
     if (s.kind === 'torus') mm.rotation.x = Math.PI / 2;
     const pivot = new THREE.Group();
-    if (s.animation === 'swing') { pivot.position.set(s.x - s.w / 2, s.y, s.z); mm.position.set(s.w / 2, s.h / 2, 0); anims.push({ obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: -Math.PI / 2, duration: 0.6, delay: 0 }); }
-    else if (s.animation === 'liftup') { pivot.position.set(s.x, s.y + s.h, s.z); mm.position.set(0, -s.h / 2, 0); anims.push({ obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0 }); }
-    else if (s.animation === 'pullout') { pivot.position.set(s.x, s.y, s.z); mm.position.set(0, s.h / 2, 0); anims.push({ obj: pivot, prop: 'position', axis: 'z', closed: s.z, open: s.z + Math.max(100, s.d * 0.8), duration: 0.7, delay: 0 }); }
-    else if (s.animation === 'spin') { pivot.position.set(s.x, s.y, s.z); mm.position.set(0, s.h / 2, 0); anims.push({ obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: Math.PI * 2, duration: 3, delay: 0, spin: true }); }
+    if (s.animation === 'swing') { pivot.position.set(s.x - s.w / 2, s.y, s.z); mm.position.set(s.w / 2, s.h / 2, 0); anims.push({ obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: -Math.PI / 2, duration: 0.6, delay: 0, leafId: `${s.id}:swing` }); }
+    else if (s.animation === 'liftup') { pivot.position.set(s.x, s.y + s.h, s.z); mm.position.set(0, -s.h / 2, 0); anims.push({ obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0, leafId: `${s.id}:lift` }); }
+    else if (s.animation === 'pullout') { pivot.position.set(s.x, s.y, s.z); mm.position.set(0, s.h / 2, 0); anims.push({ obj: pivot, prop: 'position', axis: 'z', closed: s.z, open: s.z + Math.max(100, s.d * 0.8), duration: 0.7, delay: 0, leafId: `${s.id}:pullout` }); }
+    else if (s.animation === 'spin') { pivot.position.set(s.x, s.y, s.z); mm.position.set(0, s.h / 2, 0); anims.push({ obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: Math.PI * 2, duration: 3, delay: 0, spin: true, leafId: `${s.id}:spin` }); }
     else { pivot.position.set(s.x, s.y, s.z); mm.position.set(0, s.h / 2, 0); }
     if (s.animation === 'swing' || s.animation === 'liftup') mm.userData.isDoor = true;
     pivot.add(mm); g.add(pivot);

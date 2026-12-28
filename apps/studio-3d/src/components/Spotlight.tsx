@@ -2,13 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, Sparkles, X } from 'lucide-react';
 import { useStore } from '../store';
 import { FEATURES, searchFeatures, type FeatureDef } from '../lib/features';
+import { filterSettings } from '../lib/settingRegistry';
 
 // ─── Palet pencarian fitur ───
 export function SearchPalette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const results = searchFeatures(q);
+  const canEdit = useStore((s) => s.shareMode !== 'view' && !s.froyekSession.readOnly);
+  const interior = useStore((s) => s.designDomain === 'interior');
+  const settings: FeatureDef[] = canEdit && window.innerWidth >= 768 && q.trim()
+    ? filterSettings(q).filter((setting) => interior || setting.category === 'structure').map((setting) => ({
+        id: `setting-${setting.id}`,
+        label: setting.label,
+        hint: setting.info,
+        keywords: setting.keywords.join(' '),
+        target: '',
+        run: () => window.dispatchEvent(new CustomEvent('studio:open-setting', { detail: setting })),
+      }))
+    : [];
+  const results = [...settings, ...searchFeatures(q).filter((feature) => canEdit || feature.id === 'act-doors-toggle')];
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => { setActive(0); }, [q]);
   useEffect(() => {
