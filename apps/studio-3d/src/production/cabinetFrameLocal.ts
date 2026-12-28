@@ -2,6 +2,7 @@ import type { Item, ProdMethod, ProjectSettings, V3 } from '../types';
 import * as THREE from 'three';
 import { buildPapanPanels } from './engine-papan';
 import type { AcpLayer, Panel, ProductionPart, ProductionPartMaterial } from './types';
+import { cornerBaseDepth } from '../lib/concreteExisting';
 
 const PROFILE_DEFAULT = 20;
 const BAR_MATERIAL: ProductionPartMaterial = 'hollow_acp';
@@ -107,7 +108,7 @@ function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: P
   const xL = -w / 2 + profile / 2, xR = w / 2 - profile / 2;
   const zF = d / 2 - profile / 2, zB = -d / 2 + profile / 2;
   if (item.type === 'corner_base' || item.type === 'corner_wall') {
-    const armD = Math.min(w, d, item.type === 'corner_base' ? 600 : settings.wallDepth || 300);
+    const armD = Math.min(w, d, item.type === 'corner_base' ? cornerBaseDepth(w, d) : settings.wallDepth || 300);
     const side = -w / 2 + profile / 2;
     const backX = -w / 2 + armD;
     const backZ = -d / 2 + armD;

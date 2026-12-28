@@ -5,6 +5,7 @@ import { planPartCuts } from './cutlist';
 import { kitchenConcreteCosts } from './kitchenConcrete';
 import { DEFAULT_PRICES } from './prices';
 import { computeCountertopRuns } from '../generators/countertop';
+import { cornerBaseDepth } from '../lib/concreteExisting';
 
 export const SECTION_ORDER: { id: string; title: string; cat?: CostCategory }[] = [
   { id: 'material', title: 'Material Utama', cat: 'material' }, { id: 'hardware', title: 'Hardware', cat: 'hardware' },
@@ -86,7 +87,7 @@ export function computeHpp(bundle: ProductionBundle, items: Item[], settings: Pr
   let ctArea = runs.reduce((a, r) => a + ((r.end - r.start) * (r.depth + ct.overhang)) / 1e6, 0);
   let bsLen = runs.reduce((a, r) => a + (r.end - r.start), 0);
   for (const it of vis) {
-    if (it.type === 'corner_base') { ctArea += (it.dims.w * 600 + (it.dims.d - 600) * 600) / 1e6; bsLen += it.dims.w + it.dims.d - 600; }
+    if (it.type === 'corner_base') { const depth = cornerBaseDepth(it.dims.w, it.dims.d); ctArea += (it.dims.w * depth + (it.dims.d - depth) * depth) / 1e6; bsLen += it.dims.w + it.dims.d - depth; }
     if (it.type === 'island') ctArea += ((it.dims.w + 2 * ct.overhang) * (it.dims.d + 2 * ct.overhang + (it.config.stools ? 250 : 0))) / 1e6;
     if (it.type === 'bar') ctArea += (it.dims.w * it.dims.d) / 1e6;
   }

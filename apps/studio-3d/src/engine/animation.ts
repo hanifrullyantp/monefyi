@@ -17,6 +17,9 @@ export class AnimationController {
 
   register(id: string, list: Animatable[]) {
     this.unregister(id);
+    // Semua daun harus memiliki kunci yang stabil. Tanpa ini beberapa generator
+    // memakai fallback `door` yang sama dan target solver dapat saling menimpa.
+    list.forEach((a, index) => { a.leafId ??= `${id}:leaf-${index + 1}`; });
     this.entries.set(id, list);
     if (this.openSet.has(id)) for (const a of list) this.apply(a, true, 0, true);
     this.syncLedTriggers(id);

@@ -52,10 +52,10 @@ export function parseWizardCm(draft: string, min: number, max: number): number |
   return value >= min && value <= max ? value : null;
 }
 
-// Sudut base memakai kaki 900 mm pada kedua dinding yang bertemu di generator.
+// Sudut base memakai kaki 600 mm pada kedua dinding yang bertemu di generator.
 function usableWall(walls: Wall[], wall: Wall) {
   const junction = wallJunctions(walls, wall);
-  return { start: junction.atStart ? 900 : 0, end: wallVec(wall).length - (junction.atEnd ? 900 : 0) };
+  return { start: junction.atStart ? 600 : 0, end: wallVec(wall).length - (junction.atEnd ? 600 : 0) };
 }
 
 export function wizardApplianceRange(walls: Wall[], wall: Wall, width: number) {

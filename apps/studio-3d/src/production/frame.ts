@@ -2,6 +2,7 @@
 // Semua dimensi internal mm; tampilan UI dalam cm. Standar batang 6 m, waste 5%.
 import type { FrameMaterialId, Item, ProjectSettings, V3, Wall } from '../types';
 import { wallJunctions, wallVec } from '../engine/walls';
+import { cornerBaseDepth } from '../lib/concreteExisting';
 
 export type FrameRole = 'post' | 'midpost' | 'railTop' | 'railBottom' | 'crossTop' | 'crossBottom' | 'shelf' | 'doorV' | 'doorH';
 export type ProfileKey = '1530' | '1515' | '2040' | 'alu';
@@ -281,10 +282,10 @@ export function groupBlocks(items: Item[], walls: Wall[], s: ProjectSettings): F
         const depth = (() => {
           const tally = new Map<number, number>();
           for (const r of inBlock) {
-            const dVal = r.i.type === 'corner_base' ? 600 : r.i.type === 'corner_wall' ? s.wallDepth : r.i.dims.d;
+            const dVal = r.i.type === 'corner_base' ? cornerBaseDepth(r.i.dims.w, r.i.dims.d) : r.i.type === 'corner_wall' ? s.wallDepth : r.i.dims.d;
             tally.set(dVal, (tally.get(dVal) ?? 0) + r.i.dims.w);
           }
-          let best = inBlock[0].i.type === 'corner_base' ? 600 : inBlock[0].i.type === 'corner_wall' ? s.wallDepth : inBlock[0].i.dims.d;
+          let best = inBlock[0].i.type === 'corner_base' ? cornerBaseDepth(inBlock[0].i.dims.w, inBlock[0].i.dims.d) : inBlock[0].i.type === 'corner_wall' ? s.wallDepth : inBlock[0].i.dims.d;
           let bestW = -1;
           for (const [d, w] of tally) if (w > bestW || (w === bestW && d > best)) { best = d; bestW = w; }
           return best;

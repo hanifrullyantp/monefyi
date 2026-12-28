@@ -5,7 +5,7 @@ import { makeRoomWalls, placeOnWall, wallJunctions, wallVec } from './walls';
 import { STYLE_PRESETS } from '../lib/constants';
 import { uid } from '../lib/utils';
 
-const CORNER_BASE_LEG = 900, CORNER_WALL_LEG = 600;
+const CORNER_BASE_LEG = 600, CORNER_WALL_LEG = 600, CORNER_CLEARANCE = 20;
 
 const STRUCTURE_PRESETS = {
   'minimalis-hemat': { arrangement: 'doors', upper: 'full', upperToCeiling: false },
@@ -125,15 +125,21 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
   ] as const;
   for (const wall of walls) {
     const junction = wallJunctions(walls, wall);
-    const start = junction.atStart ? CORNER_BASE_LEG : 0;
-    const end = junction.atEnd ? CORNER_BASE_LEG : 0;
+    const cornerStart = junction.atStart ? CORNER_BASE_LEG : 0;
+    const cornerEnd = junction.atEnd ? CORNER_BASE_LEG : 0;
+    const start = cornerStart + (junction.atStart ? CORNER_CLEARANCE : 0);
+    const end = cornerEnd + (junction.atEnd ? CORNER_CLEARANCE : 0);
     const length = wallVec(wall).length;
     const onWall = appliances.filter(([, appliance]) => appliance.enabled && appliance.wallId === wall.id).map(([key, appliance, type, w]) => {
       const requested = key === 'fridge' && !input.manualAppliancePlacement && (junction.atStart || (junction.atEnd && !junction.atStart))
         ? length - end - w
         : appliance.fromCorner * 10;
       const maxOffset = length - end - w;
-      const offset = clampSlotOffset(requested, length, w, start, end);
+      // Manual slot offsets come from the Wizard's 600 mm corner boundary;
+      // keep them stable and add the small collision clearance only to auto placement.
+      const slotStart = input.manualAppliancePlacement ? cornerStart : start;
+      const slotEnd = input.manualAppliancePlacement ? cornerEnd : end;
+      const offset = clampSlotOffset(requested, length, w, slotStart, slotEnd);
       if (maxOffset < start) warnings.push(`${key} (${w} mm) tidak muat di ${wall.name} setelah menyisihkan sudut.`);
       else if (offset !== requested) warnings.push(`${key} digeser di ${wall.name} agar tetap berada di dalam dinding.`);
       return { key, type, w, offset };
@@ -152,7 +158,15 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
       onWall.sort((a, b) => a.offset - b.offset || a.key.localeCompare(b.key));
     }
     if (input.manualAppliancePlacement && !input.options.microwave) {
-      onWall.splice(0, onWall.length, ...resolveWallSlots(onWall, start, length - end));
+      onWall.splice(0, onWall.length, ...resolveWallSlots(onWall, cornerStart, length - cornerEnd));
+    }
+    if (!input.manualAppliancePlacement) {
+      for (const entry of onWall) {
+        if (junction.atStart && entry.offset >= cornerStart && entry.offset < start) entry.offset = start;
+        if (junction.atEnd && entry.offset + entry.w > length - cornerEnd && entry.offset + entry.w <= length - end) {
+          entry.offset = length - end - entry.w;
+        }
+      }
     }
     let cursor = start;
     const occupied: PlannedSlot[] = [];
@@ -272,7 +286,7 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
         items.push({ id: uid('CW'), type: cornerWall.type, dims: { w: cornerWall.w, h: 700, d: cornerWall.d }, name: 'Corner Wall L', wallId: wall.id, orderIndex: order++, position: { x: cornerWallPosition.x, y: 0, z: cornerWallPosition.z }, rotationY: cornerWallPosition.rotationY, materials: mat, config: { cornerDoorStyle: 'bifold', cornerOrientation: 'auto', parentId: cid }, led: ledCfg });
       }
     }
-    let baseCursor = j.atStart ? CORNER_BASE_LEG : 0;
+    let baseCursor = j.atStart && !input.manualAppliancePlacement ? CORNER_BASE_LEG + CORNER_CLEARANCE : j.atStart ? CORNER_BASE_LEG : 0;
     seq.forEach((s, idx) => {
       const id = uid('BC');
       const isTall = s.type === 'fridge' || s.type === 'electronic' || s.type === 'tall';

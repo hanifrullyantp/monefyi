@@ -597,7 +597,29 @@ export const useStore = create<EditorStore>()((set, get) => ({
     const result = resizeSharedDivider(s.items, leftId, rightId, delta);
     if (!result.appliedDelta) return 0;
     if (history) s.pushHistory();
-    set({ items: repackAll(result.items, s.walls, s.settings), dirty: true, explodeAmount: 0 });
+    const items = repackAll(result.items, s.walls, s.settings);
+    if (isProjectDocV1Enabled()) {
+      // Divider digeser lewat pointer berkali-kali. Proyeksikan setiap perubahan
+      // ke ProjectDoc agar sceneSource, autosave, dan panel tampak depan membaca
+      // pasangan lebar yang sama selama drag maupun setelahnya.
+      try {
+        const doc = fromProjectData({
+          ...s.toProjectData(),
+          settings: s.settings,
+          walls: s.walls,
+          cabinets: items,
+          dimensions: s.dimensions,
+          customComponents: s.customComponents,
+          materialCatalog: s.materialCatalog,
+          hiddenPeople: s.hiddenPeople,
+        }, { id: s.projectDoc?.meta.id, snapGizmoCm: Math.max(0.1, s.snapSize / 10) });
+        set({ items, projectDoc: doc, dirty: true, explodeAmount: 0 });
+      } catch {
+        set({ items, dirty: true, explodeAmount: 0 });
+      }
+    } else {
+      set({ items, dirty: true, explodeAmount: 0 });
+    }
     return result.appliedDelta;
   },
 

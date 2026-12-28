@@ -24,12 +24,18 @@ export function concreteOpening(item: Item) {
 
 export const CONCRETE_CORNER_DEPTH = 600;
 
+/** Kedalaman efektif corner base agar kaki 600 mm tetap memiliki muka pintu. */
+export function cornerBaseDepth(legA: number, legB: number): number {
+  return Math.min(CONCRETE_CORNER_DEPTH, Math.max(300, Math.min(legA, legB) - 120));
+}
+
 /** Bukaan pada kedua muka L, diukur dari siku bagian dalam menuju ujung. */
 export function concreteCornerOpenings(item: Item) {
   const { w, d } = item.dims;
   const opening = concreteOpening(item);
+  const cornerDepth = cornerBaseDepth(w, d);
   const leg = (length: number, side: ConcretePostSide) => {
-    const span = Math.max(0, length - CONCRETE_CORNER_DEPTH);
+    const span = Math.max(0, length - cornerDepth);
     const post = opening.postSides.includes(side) ? Math.min(opening.post, Math.max(0, span - 80)) : 0;
     return { side, end: length - post, width: span - post, post };
   };

@@ -5,7 +5,7 @@ import { buildPapanPanels } from './engine-papan';
 import { nestPanels } from './nesting';
 import { calcHardware } from './hardware';
 import { buildCabinetFrameLocal } from './cabinetFrameLocal';
-import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings, concreteOpening, concretePostX } from '../lib/concreteExisting';
+import { cornerBaseDepth, concreteCornerOpenings, concreteOpening, concretePostX } from '../lib/concreteExisting';
 
 const PREFIX: Record<Item['type'], string> = {
   base: 'BC', sink_base: 'SB', cooktop_base: 'CK', drawer_base: 'DB', dishwasher: 'DW', wall: 'WC', tall: 'TC', corner_base: 'CB', corner_wall: 'CW',
@@ -85,7 +85,7 @@ export function buildProduction(items: Item[], settings: ProjectSettings, defaul
     const opening = concreteOpening(item);
     const corner = item.type === 'corner_base' ? concreteCornerOpenings(item) : null;
     const { w, d } = item.dims;
-    const depth = CONCRETE_CORNER_DEPTH;
+    const depth = corner ? cornerBaseDepth(w, d) : d;
     const posts = corner ? [
       { side: corner.a.side, xMm: (w - corner.a.post) / 2, zMm: (depth - d) / 2, widthMm: corner.a.post, depthMm: depth },
       { side: corner.b.side, xMm: (depth - w) / 2, zMm: (d - corner.b.post) / 2, widthMm: depth, depthMm: corner.b.post },

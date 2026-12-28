@@ -94,9 +94,9 @@ function buildParametricFromItem(item: Item, ctx: GenCtx): Built | null {
   g.traverse((o) => {
     const ud = o.userData as { tag?: string; closedX?: number; openX?: number; openAngle?: number };
     if (ud.tag === 'door-sliding' && o.parent) {
-      anims.push({ obj: o, prop: 'position', axis: 'x', closed: ud.closedX ?? o.position.x, open: ud.openX ?? o.position.x, duration: 0.5, delay: 0 });
+      anims.push({ obj: o, prop: 'position', axis: 'x', closed: ud.closedX ?? o.position.x, open: ud.openX ?? o.position.x, duration: 0.5, delay: 0, leafId: `${item.id}:sliding-${anims.length + 1}` });
     } else if (o.name === 'door-swing-pivot' && o.children[0]) {
-      anims.push({ obj: o, prop: 'rotation', axis: 'y', closed: 0, open: (o.children[0].userData.openAngle as number) ?? -Math.PI * 0.53, duration: 0.6, delay: 0 });
+      anims.push({ obj: o, prop: 'rotation', axis: 'y', closed: 0, open: (o.children[0].userData.openAngle as number) ?? -Math.PI * 0.53, duration: 0.6, delay: 0, leafId: `${item.id}:swing-${anims.length + 1}` });
     }
   });
   return { group: g, animatables: anims };
@@ -167,8 +167,8 @@ function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, 
       if (drawers >= 3) { const first = Math.round(frontH * 0.22); heights.push(first); const rest = (frontH - first) / (drawers - 1); for (let i = 1; i < drawers; i++) heights.push(rest); }
       else for (let i = 0; i < drawers; i++) heights.push(frontH / drawers);
     } else for (let i = 0; i < drawers; i++) heights.push(Math.min(170, frontH / (drawers + 1)));
-    for (const dh of heights) {
-    const r = makeDrawer({ w: w - 2 * GAP, h: dh - GAP, d: d - T, frontMat: m.door, boxMat: m.interior, handle: hs });
+    for (const [drawerIndex, dh] of heights.entries()) {
+    const r = makeDrawer({ w: w - 2 * GAP, h: dh - GAP, d: d - T, frontMat: m.door, boxMat: m.interior, handle: hs, leafId: `${item.id}:drawer-${drawerIndex + 1}` });
       r.group.position.set(0, top - dh + GAP / 2, zFront);
       rebaseAnims([r.anim], r.group); g.add(r.group); anims.push(r.anim);
       top -= dh;
@@ -193,7 +193,7 @@ function buildFront(g: THREE.Group, anims: Animatable[], item: Item, m: MatSet, 
       g.add(built.group); anims.push(...built.animatables);
       if (built.ownFront) { built.group.position.y = frontY0 + GAP; return; }
     } else shelfNeeded = true;
-    const door = makeDoor({ w: dw, h: doorH, mat: m.door, hinge: side, handle: hs });
+    const door = makeDoor({ w: dw, h: doorH, mat: m.door, hinge: side, handle: hs, leafId: `${item.id}:door-${idx + 1}` });
     door.pivot.position.set(hingeX, frontY0 + GAP, zFront + T / 2);
     g.add(door.pivot); anims.push(door.anim);
   });
@@ -234,7 +234,7 @@ export function genBase(item: Item, ctx: GenCtx): Built {
     g.add(pivot);
     g.add(box(w - 2 * GAP, 56 - GAP, T, m.black, 0, tk + bodyH - 28, d / 2 + T / 2));
     for (let i = 0; i < 5; i++) g.add(box(10, 10, 2, ctx.cache.get('#38BDF8', { emissive: '#38BDF8', emissiveIntensity: 1 }), -w / 2 + 60 + i * 30, tk + bodyH - 28, d / 2 + T + 1));
-    anims.push({ obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: 85 * (Math.PI / 180), duration: 0.6, delay: 0 });
+    anims.push({ obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: 85 * (Math.PI / 180), duration: 0.6, delay: 0, leafId: `${item.id}:dishwasher` });
   } else {
     g.add(makeCarcass({ w, h: bodyH, d, body: m.body, side: m.side, y: tk }));
     const defaultDoors: 0 | 1 | 2 = item.type === 'drawer_base' ? 0 : w > 500 ? 2 : 1;
@@ -328,8 +328,8 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     if (lift) {
       const pw = doorCount === 2 ? (w - 3 * GAP) / 2 : w - 2 * GAP;
       const xs = doorCount === 2 ? [-w / 2 + GAP + pw / 2, w / 2 - GAP - pw / 2] : [0];
-      for (const x of xs) {
-        const ld = makeLiftDoor(pw, dh, m.door, hs);
+      for (const [index, x] of xs.entries()) {
+        const ld = makeLiftDoor(pw, dh, m.door, hs, false, `${item.id}:lift-${y0}-${index + 1}`);
         ld.pivot.position.set(x, y0 + th - GAP, tierDepth / 2 + T / 2);
         tg.add(ld.pivot); anims.push(ld.anim);
       }
@@ -340,13 +340,13 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     const edge = { profileEdge: 'bottom' as const };
     if (doorCount === 2) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, glass, openAngle: 110, ...edge });
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, glass, openAngle: 110, leafId: `${item.id}:door-${y0}-left`, ...edge });
       L.pivot.position.set(-w / 2 + GAP, y0 + GAP, tierDepth / 2 + T); tg.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, glass, openAngle: 110, ...edge });
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, glass, openAngle: 110, leafId: `${item.id}:door-${y0}-right`, ...edge });
       R.pivot.position.set(w / 2 - GAP, y0 + GAP, tierDepth / 2 + T); tg.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
-      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, glass, openAngle: 110, ...edge });
+      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, glass, openAngle: 110, leafId: `${item.id}:door-${y0}-single`, ...edge });
       D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, tierDepth / 2 + T); tg.add(D.pivot); anims.push(D.anim);
     }
   };
@@ -396,11 +396,11 @@ export function genTall(item: Item, ctx: GenCtx): Built {
     const dh = th - 2 * GAP;
     if (doorCount === 2) {
       const dw = (w - 3 * GAP) / 2;
-      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
-      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
+      const L = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'left', handle: hs, leafId: `${item.id}:door-${y0}-left` }); L.pivot.position.set(-w / 2 + GAP, y0 + GAP, zFront + T / 2); g.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh, mat: m.door, hinge: 'right', handle: hs, leafId: `${item.id}:door-${y0}-right` }); R.pivot.position.set(w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(R.pivot); anims.push(R.anim);
     } else {
       const side = cfg.hingeSide ?? 'left';
-      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
+      const D = makeDoor({ w: w - 2 * GAP, h: dh, mat: m.door, hinge: side, handle: hs, leafId: `${item.id}:door-${y0}-single` }); D.pivot.position.set(side === 'left' ? -w / 2 + GAP : w / 2 - GAP, y0 + GAP, zFront + T / 2); g.add(D.pivot); anims.push(D.anim);
     }
   };
   section(tk, split);

@@ -1,6 +1,6 @@
 // 3D Intero — Mesin Produksi METODE A: Papan (plywood) + HPL. Menghasilkan daftar panel per kabinet.
 import type { Item, ProjectSettings } from '../types';
-import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings, concreteOpening } from '../lib/concreteExisting';
+import { cornerBaseDepth, concreteCornerOpenings, concreteOpening } from '../lib/concreteExisting';
 import type { Edges, Panel, PanelBox, PanelKind, PanelMaterial } from './types';
 
 const T = 18, GAP = 2, BK = 5;
@@ -92,7 +92,7 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
   if (cfg.concrete_existing) {
     if (item.type === 'corner_base') {
       const { height, a, b } = concreteCornerOpenings(item);
-      const depth = CONCRETE_CORNER_DEPTH;
+      const depth = cornerBaseDepth(W, D);
       const doorH = height - 2 * GAP;
       const aw = a.width - 2 * GAP, bw = b.width - 2 * GAP;
       const faces = { grain: 'h' as const, hplFaces: 2, edges: ALL };

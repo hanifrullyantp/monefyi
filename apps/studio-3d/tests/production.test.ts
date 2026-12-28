@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PROJECTDOC_V1_FLAG } from '../src/projectdoc/flag';
 import { DEFAULT_LED, DEFAULT_MATERIALS, DEFAULT_SETTINGS } from '../src/lib/constants';
 import { briefToWizardInput, DEFAULT_ROOM_BRIEF } from '../src/ai/room-brief';
 import { generateLayout } from '../src/engine/layout-generator';
@@ -15,7 +16,9 @@ import { SceneController } from '../src/three/SceneController';
 import type { Item, Panel, Scenario } from '../src/types';
 import { genCorner } from '../src/generators/corner';
 import { MatCache } from '../src/generators/common';
+import { buildItem } from '../src/generators';
 import { wallHeightOf } from '../src/lib/cabinetLayout';
+import { wizardApplianceRange } from '../src/components/editor/Wizard';
 import * as THREE from 'three';
 
 function asItem(n: NewItemInput, i: number): Item {
@@ -109,6 +112,26 @@ describe('produksi', () => {
     expect(colors).toContain(0x123456);
   });
 
+  it('ID daun generator stabil dan unik untuk setiap item animasi', () => {
+    const item = asItem({ id: 'cabinet-stable', type: 'base', wallId: 'back', dims: { w: 900, h: 850, d: 600 }, config: { doorCount: 2 } }, 0);
+    const build = () => buildItem(item, { cache: new MatCache(), settings: DEFAULT_SETTINGS, items: [item], walls: [] });
+    const firstIds = build().animatables.map((animation) => animation.leafId);
+    const secondIds = build().animatables.map((animation) => animation.leafId);
+    expect(firstIds).toEqual(secondIds);
+    expect(firstIds.every((id) => id?.startsWith('cabinet-stable:'))).toBe(true);
+    expect(new Set(firstIds).size).toBe(firstIds.length);
+  });
+
+  it('corner base memakai kaki 600 mm dan wizard menyisihkan ruang yang sama', () => {
+    const walls = makeRoomWalls('L', { left: 3000, back: 3000, right: 0, front: 0 });
+    const layout = generateLayout({ ...briefToWizardInput(DEFAULT_ROOM_BRIEF), shape: 'L', lengths: { left: 300, back: 300, right: 0, front: 0 }, island: false }, DEFAULT_SETTINGS);
+    const corners = layout.items.filter((item) => item.type === 'corner_base');
+    expect(corners).toHaveLength(1);
+    expect(corners[0].dims.w).toBe(600);
+    const wall = walls.find((candidate) => candidate.id === corners[0].wallId)!;
+    expect(wizardApplianceRange(walls, wall, 600)?.min).toBe(60);
+  });
+
   it('panel sebesar lembar utuh tidak muat karena margin tepi', () => {
     const nest = nestPanels('ply18', [piece(1220, 2440)]);
     expect(nest.sheets).toHaveLength(0);
@@ -132,6 +155,25 @@ describe('produksi', () => {
       undo();
       expect(useStore.getState().items.map((it) => it.dims.w)).toEqual([600, 250]);
     } finally {
+      useStore.setState(initial, true);
+    }
+  });
+
+  it('menyinkronkan lebar divider ke ProjectDoc selama resize', () => {
+    const initial = useStore.getState();
+    const walls = makeRoomWalls('I', { back: 300, left: 240, right: 240, front: 300 });
+    const pair = [600, 400].map((w, i) => asItem({ type: 'base', wallId: walls[0].id, dims: { w, h: 850, d: 600 } }, i));
+    const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => '1' } });
+    try {
+      useStore.setState({ items: pair, walls, projectDoc: null, past: [], future: [] });
+      useStore.getState().resizeSharedDivider(pair[0].id, pair[1].id, 50, false);
+      const state = useStore.getState();
+      expect(state.items.map((item) => item.dims.w)).toEqual([650, 350]);
+      expect(state.projectDoc?.items.map((item) => item.dims.w * 10)).toEqual([650, 350]);
+    } finally {
+      if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
+      else Reflect.deleteProperty(globalThis, 'localStorage');
       useStore.setState(initial, true);
     }
   });

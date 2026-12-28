@@ -1162,8 +1162,13 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
     return dividerWalls.filter((wall) => !isFrontElevation || wall.id === dividerView).flatMap((wall) => rows.flatMap((row) => {
       const { dir } = wallVec(wall);
       const entries = wallItemsSorted(items, wall.id).filter((item) => rowOf(item) === row && item.visible !== false);
-      return entries.slice(0, -1).flatMap((left, index) => {
-        const right = entries[index + 1];
+      const ordered = [...entries].sort((a, b) => {
+        const aOffset = (a.position.x - wall.start.x) * dir.x + (a.position.z - wall.start.z) * dir.z;
+        const bOffset = (b.position.x - wall.start.x) * dir.x + (b.position.z - wall.start.z) * dir.z;
+        return aOffset - bOffset || a.orderIndex - b.orderIndex;
+      });
+      return ordered.slice(0, -1).flatMap((left, index) => {
+        const right = ordered[index + 1];
         const gap = (right.position.x - left.position.x) * dir.x + (right.position.z - left.position.z) * dir.z - (left.dims.w + right.dims.w) / 2;
         if (!left.visible || !right.visible || left.locked || right.locked || Math.abs(gap) > 2) return [];
         return [{ left, right, dir, row, id: left.id + ':' + right.id }];

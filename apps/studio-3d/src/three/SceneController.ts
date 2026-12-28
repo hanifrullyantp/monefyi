@@ -581,13 +581,15 @@ export class SceneController {
     const center = new THREE.Vector3(mx * S, (this.settings?.baseHeight ?? 2400) * S / 2, mz * S);
     this.camO.position.copy(center).add(new THREE.Vector3(nx, 0, nz).multiplyScalar(5));
     this.camO.up.set(0, 1, 0);
-    this.camO.near = 3.8;
-    this.camO.far = 5.7;
+    // Posisi kamera berada di depan dinding; batas clipping mencakup ruang dan kabinet.
+    this.camO.near = 0.01;
+    this.camO.far = 500;
     this.controls.target.copy(center);
     this.controls.enablePan = true;
     this.controls.enableZoom = true;
     this.controls.enableRotate = false;
     this.fitOrthographicView();
+    this.camO.updateProjectionMatrix();
     this.controls.update();
     this.invalidate(5);
   }

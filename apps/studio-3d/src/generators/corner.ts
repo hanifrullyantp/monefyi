@@ -7,7 +7,7 @@ import { genLazySusan } from './accessories';
 import { backsplashMaterial, countertopMaterial } from './countertop';
 import { detectCornerOrientation } from '../engine/walls';
 import { addKitchenConcrete } from './concrete';
-import { CONCRETE_CORNER_DEPTH, concreteCornerOpenings } from '../lib/concreteExisting';
+import { cornerBaseDepth, concreteCornerOpenings } from '../lib/concreteExisting';
 
 /** Shape L (bidang x,z): legA sepanjang +x, legB sepanjang +z, kedalaman D; inset = pengurangan di sisi depan. */
 export function lShape(legA: number, legB: number, D: number, inset = 0): THREE.Shape {
@@ -26,7 +26,9 @@ export function lPlate(shape: THREE.Shape, t: number, y0: number, mat: THREE.Mat
 export function genCorner(item: Item, ctx: GenCtx): Built {
   const isWall = item.type === 'corner_wall';
   const legA = item.dims.w, legB = item.dims.d, H = item.dims.h;
-  const D = isWall ? ctx.settings.wallDepth : CONCRETE_CORNER_DEPTH;
+  // Kaki corner planner dapat berukuran 600 mm. Kedalaman efektif menyisakan
+  // muka pintu minimum dan dipakai bersama modul produksi.
+  const D = isWall ? ctx.settings.wallDepth : cornerBaseDepth(legA, legB);
   const baseMats = matsFor(ctx.cache, item.materials);
   const m = item.materials.toeKickFollowsDoor || !item.materials.toeKickColor
     ? baseMats
@@ -45,13 +47,13 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     const handle = handleSpecFrom(item.materials, m.handle);
     const doorH = openingH - 2 * GAP;
     if (doorH > 0 && a.width > 2 * GAP) {
-      const door = makeDoor({ w: a.width - 2 * GAP, h: doorH, mat: m.door, hinge: 'right', handle });
+      const door = makeDoor({ w: a.width - 2 * GAP, h: doorH, mat: m.door, hinge: 'right', handle, leafId: `${item.id}:corner-a` });
       door.pivot.position.set(a.end - GAP, GAP, D - T / 2);
       c.add(door.pivot);
       anims.push(door.anim);
     }
     if (doorH > 0 && b.width > 2 * GAP) {
-      const door = makeDoor({ w: b.width - 2 * GAP, h: doorH, mat: m.door, hinge: 'left', handle });
+      const door = makeDoor({ w: b.width - 2 * GAP, h: doorH, mat: m.door, hinge: 'left', handle, leafId: `${item.id}:corner-b` });
       const side = new THREE.Group();
       side.rotation.y = Math.PI / 2;
       side.position.set(D - T / 2, GAP, b.end - GAP);
@@ -147,21 +149,21 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     }
     c.add(pivotA);
     const rad = Math.PI / 180;
-    anims.push({ obj: pivotA, prop: 'rotation', axis: 'y', closed: 0, open: 85 * rad, duration: 0.8, delay: 0, leafId: 'corner-a', phase: [0, 0.45], boxes: doorBoxes(Math.max(0, w1 - 4), doorH, 'x', -1, T - 2) });
-    anims.push({ obj: pivotB, prop: 'rotation', axis: 'y', closed: 0, open: 83 * rad, duration: 0.8, delay: 0.05, leafId: 'corner-b', phase: [0.45, 1], boxes: doorBoxes(Math.max(0, w2 - 4), doorH, 'z', 1, T - 2) });
+    anims.push({ obj: pivotA, prop: 'rotation', axis: 'y', closed: 0, open: 85 * rad, duration: 0.8, delay: 0, leafId: `${item.id}:corner-a`, phase: [0, 0.45], boxes: doorBoxes(Math.max(0, w1 - 4), doorH, 'x', -1, T - 2) });
+    anims.push({ obj: pivotB, prop: 'rotation', axis: 'y', closed: 0, open: 83 * rad, duration: 0.8, delay: 0.05, leafId: `${item.id}:corner-b`, phase: [0.45, 1], boxes: doorBoxes(Math.max(0, w2 - 4), doorH, 'z', 1, T - 2) });
   } else {
     // Dua pintu independen (atau satu pintu + panel tetap)
     const pivotA = makeDoorA();
     addHandleTo(pivotA, -(w1 - 45), handleY(doorH), T / 2, 0);
     c.add(pivotA);
-    anims.push({ obj: pivotA, prop: 'rotation', axis: 'y', closed: 0, open: 100 * (Math.PI / 180), duration: 0.6, delay: 0, leafId: 'corner-a', boxes: doorBoxes(w1, doorH, 'x') });
+    anims.push({ obj: pivotA, prop: 'rotation', axis: 'y', closed: 0, open: 100 * (Math.PI / 180), duration: 0.6, delay: 0, leafId: `${item.id}:corner-a`, boxes: doorBoxes(w1, doorH, 'x') });
     if (style === 'two' && w2 > 80) {
       const pivotB = new THREE.Group(); pivotB.position.set(D + T / 2, y0 + GAP, legB - GAP);
       const dmB = boxMin(T, panelH(w2), w2, m.door, -T / 2, panelY(w2), -w2); dmB.userData.isDoor = true; pivotB.add(dmB);
       addChannel(pivotB, w2, T / 2, 0, Math.PI / 2);
       addHandleTo(pivotB, T / 2, handleY(doorH), -(w2 - 45), Math.PI / 2);
       c.add(pivotB);
-      anims.push({ obj: pivotB, prop: 'rotation', axis: 'y', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0.05, leafId: 'corner-b', boxes: doorBoxes(w2, doorH, 'z', -1) });
+      anims.push({ obj: pivotB, prop: 'rotation', axis: 'y', closed: 0, open: -85 * (Math.PI / 180), duration: 0.6, delay: 0.05, leafId: `${item.id}:corner-b`, boxes: doorBoxes(w2, doorH, 'z', -1) });
     } else if (w2 > 0) {
       const fixed = boxMin(T, panelH(w2), T, m.door, D - T / 2, y0 + GAP + panelY(w2), D + GAP); c.add(fixed);
     }

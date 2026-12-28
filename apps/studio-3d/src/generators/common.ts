@@ -267,7 +267,7 @@ function handleY(pos: HandlePosition, h: number, L: number) {
 }
 
 // ─── Pintu swing ───
-export interface DoorOpts { w: number; h: number; mat: THREE.Material; hinge: 'left' | 'right'; handle?: HandleSpec | null; glass?: { frame: THREE.Material; glass: THREE.Material } | null; openAngle?: number; thick?: number; profileEdge?: 'top' | 'bottom'; handleX?: number }
+export interface DoorOpts { w: number; h: number; mat: THREE.Material; hinge: 'left' | 'right'; handle?: HandleSpec | null; glass?: { frame: THREE.Material; glass: THREE.Material } | null; openAngle?: number; thick?: number; profileEdge?: 'top' | 'bottom'; handleX?: number; leafId?: string }
 /** Pivot di sisi engsel, dengan z=0 tepat di muka depan daun. */
 export function makeDoor(o: DoorOpts): { pivot: THREE.Group; anim: Animatable } {
   const thick = o.thick ?? T;
@@ -310,11 +310,11 @@ export function makeDoor(o: DoorOpts): { pivot: THREE.Group; anim: Animatable } 
   ];
   const handle = localBounds(pivot, true);
   if (!handle.isEmpty() && handle.max.z > 0) boxes.push(leafBox(handle, 'handle'));
-  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: -dir * openAngle, duration: 0.6, delay: 0, boxes } };
+  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'y', closed: 0, open: -dir * openAngle, duration: 0.6, delay: 0, leafId: o.leafId, boxes } };
 }
 
 /** Pintu lift-up (engsel atas). Pivot di tepi atas pintu. */
-export function makeLiftDoor(w: number, h: number, mat: THREE.Material, handle: HandleSpec | null, down = false): { pivot: THREE.Group; anim: Animatable } {
+export function makeLiftDoor(w: number, h: number, mat: THREE.Material, handle: HandleSpec | null, down = false, leafId?: string): { pivot: THREE.Group; anim: Animatable } {
   const pivot = new THREE.Group();
   pivot.userData.isDoorPivot = true;
   const dir = down ? 1 : -1;
@@ -325,7 +325,7 @@ export function makeLiftDoor(w: number, h: number, mat: THREE.Material, handle: 
   ];
   const handleBounds = localBounds(pivot, true);
   if (!handleBounds.isEmpty() && handleBounds.max.z > 0) boxes.push(leafBox(handleBounds, 'handle'));
-  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: dir * THREE.MathUtils.degToRad(85), duration: 0.6, delay: 0, boxes } };
+  return { pivot, anim: { obj: pivot, prop: 'rotation', axis: 'x', closed: 0, open: dir * THREE.MathUtils.degToRad(85), duration: 0.6, delay: 0, leafId, boxes } };
 }
 
 // ─── Laci ───
@@ -342,7 +342,7 @@ export function addDrawerFront(g: THREE.Group, w: number, h: number, mat: THREE.
   g.add(hg);
 }
 
-export interface DrawerOpts { w: number; h: number; d: number; frontMat: THREE.Material; boxMat: THREE.Material; handle?: HandleSpec | null; travel?: number }
+export interface DrawerOpts { w: number; h: number; d: number; frontMat: THREE.Material; boxMat: THREE.Material; handle?: HandleSpec | null; travel?: number; leafId?: string }
 /** Origin: tengah-x, bawah laci, z = bidang depan carcass (front plate z∈[0,T], box ke -d). */
 export function makeDrawer(o: DrawerOpts): { group: THREE.Group; anim: Animatable } {
   const g = new THREE.Group();
@@ -354,7 +354,7 @@ export function makeDrawer(o: DrawerOpts): { group: THREE.Group; anim: Animatabl
   g.add(boxMin(wallT, bh, bd, o.boxMat, -bw / 2, 20, -bd));
   g.add(boxMin(wallT, bh, bd, o.boxMat, bw / 2 - wallT, 20, -bd));
   g.add(boxMin(bw, bh, wallT, o.boxMat, -bw / 2, 20, -bd));
-  return { group: g, anim: { obj: g, prop: 'position', axis: 'z', closed: g.position.z, open: g.position.z + Math.min(o.travel ?? Infinity, o.d * PULL_RATIO), duration: 0.5, delay: 0, boxes: bodyBoxes(g) } };
+  return { group: g, anim: { obj: g, prop: 'position', axis: 'z', closed: g.position.z, open: g.position.z + Math.min(o.travel ?? Infinity, o.d * PULL_RATIO), duration: 0.5, delay: 0, leafId: o.leafId, boxes: bodyBoxes(g) } };
 }
 
 // ─── Carcass ───
