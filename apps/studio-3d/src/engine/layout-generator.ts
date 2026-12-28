@@ -36,6 +36,61 @@ function clampSlotOffset(offset: number, length: number, width: number, start: n
   return Math.max(start, Math.min(Math.max(start, length - end - width), offset));
 }
 
+/** Menyelesaikan posisi appliance di satu dinding tanpa tumpang tindih.
+ * Item yang sedang dipindahkan mendapat prioritas posisi; item lain didorong
+ * ke ruang kosong terdekat. Jika urutan awal bertabrakan, dua item ditukar
+ * ketika pertukaran menghasilkan jarak dorong yang lebih kecil.
+ */
+export function resolveWallSlots<T extends { key: string; offset: number; w: number }>(entries: T[], start: number, end: number, priorityKey?: string): T[] {
+  const ordered = [...entries].sort((a, b) => a.offset - b.offset || a.key.localeCompare(b.key));
+  const priority = priorityKey ? ordered.find((entry) => entry.key === priorityKey) : undefined;
+  const others = priority ? ordered.filter((entry) => entry.key !== priority.key) : ordered;
+  const total = ordered.reduce((sum, entry) => sum + entry.w, 0);
+  if (total > end - start) {
+    let cursor = start;
+    return ordered.map((entry) => {
+      const offset = cursor;
+      cursor += entry.w;
+      return { ...entry, offset };
+    });
+  }
+
+  // Tanpa item prioritas, planner mempertahankan offset yang diminta dan hanya menggeser tabrakan.
+  if (!priority) {
+    const packed: T[] = [];
+    for (const entry of ordered) {
+      const overlapping = packed.find((placed) => entry.offset < placed.offset + placed.w && entry.offset + entry.w > placed.offset);
+      if (!overlapping) {
+        packed.push(entry);
+        continue;
+      }
+      const candidates = [
+        Math.max(start, Math.min(end - entry.w, overlapping.offset - entry.w)),
+        Math.max(start, Math.min(end - entry.w, overlapping.offset + overlapping.w)),
+      ];
+      const valid = candidates.filter((candidate) => packed.every((placed) => candidate + entry.w <= placed.offset || candidate >= placed.offset + placed.w));
+      const offset = valid.sort((a, b) => Math.abs(a - entry.offset) - Math.abs(b - entry.offset))[0] ?? candidates[1];
+      packed.push({ ...entry, offset });
+    }
+    return packed.sort((a, b) => a.offset - b.offset);
+  }
+
+  const priorityOffset = Math.max(start, Math.min(end - priority.w, priority.offset));
+  const packed = [{ ...priority, offset: priorityOffset }];
+  for (const entry of others) {
+    const candidates = [
+      Math.max(start, Math.min(end - entry.w, entry.offset)),
+      Math.max(start, Math.min(end - entry.w, priorityOffset - entry.w)),
+      Math.max(start, Math.min(end - entry.w, priorityOffset + priority.w)),
+    ];
+    const offset = candidates
+      .filter((candidate) => packed.every((placed) => candidate + entry.w <= placed.offset || candidate >= placed.offset + placed.w))
+      .sort((a, b) => Math.abs(a - entry.offset) - Math.abs(b - entry.offset))[0];
+    packed.push({ ...entry, offset: offset ?? candidates[1] });
+  }
+  return packed.sort((a, b) => a.offset - b.offset);
+}
+
 /** Merencanakan slot satu kali agar denah dan generator memakai posisi yang sama. */
 export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedSlot[]; warnings: string[] } {
   const lengths = { left: input.lengths.left * 10, back: input.lengths.back * 10, right: input.lengths.right * 10, front: input.lengths.front * 10 };
@@ -93,7 +148,12 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
         if (entry !== endFridge) entry.offset = Math.min(entry.offset, endFridge.offset - entry.w);
       }
     }
-    onWall.sort((a, b) => a.offset - b.offset || a.key.localeCompare(b.key));
+    if (input.options.microwave) {
+      onWall.sort((a, b) => a.offset - b.offset || a.key.localeCompare(b.key));
+    }
+    if (input.manualAppliancePlacement && !input.options.microwave) {
+      onWall.splice(0, onWall.length, ...resolveWallSlots(onWall, start, length - end));
+    }
     let cursor = start;
     const occupied: PlannedSlot[] = [];
     for (const entry of onWall) {
@@ -172,20 +232,38 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
   if (opt.airFryer) countertopAppliances.push('air_fryer');
   const upperAppliances: NonNullable<ItemConfig['upperAppliance']>[] = [];
   if (opt.oven) upperAppliances.push('oven');
-  if (opt.microwave && !planned.slots.some((slot) => slot.type === 'electronic')) upperAppliances.push('microwave');
-
+  if (opt.microwave && !planned.slots.some((slot) => slot.type === 'electronic')) {
+    upperAppliances.push('microwave');
+  }
   for (const wall of walls) {
     const j = wallJunctions(walls, wall);
 
     const wallSlots = planned.slots.filter((slot) => slot.wallId === wall.id && slot.row !== 'wall' && slot.type !== 'corner_base');
     const seq: { type: ItemType; w: number; config: ItemConfig; name?: string; offset: number }[] = [];
-    for (const slot of wallSlots.filter((slot) => slot.type !== 'corner_base')) {
+    for (const slot of wallSlots.filter((slot) => slot.type !== 'corner_base' && !(opt.microwave && slot.type === 'electronic'))) {
       const config: ItemConfig = slot.key === 'sink' ? { doorCount: structure.arrangement === 'drawers' ? 0 : 2, drawerCount: structure.arrangement === 'drawers' ? 2 : 0, leftAccessory: opt.dishRack ? 'dish_rack' : opt.spiceRack ? 'spice_rack' : 'shelf', rightAccessory: 'trash_bin' }
         : slot.key === 'cooktop' ? { doorCount: structure.arrangement === 'drawers' ? 0 : 2, drawerCount: 1, rightAccessory: opt.gasRack ? 'gas_rack' : 'shelf', gasType: '12kg', gasAccessStyle: 'swing_door' }
           : slot.key === 'fridge' ? { fridgeType: 'sbs', fridgeW: 900, fridgeH: 1750, fridgeD: 650 }
             : slot.key === 'electronic' ? { slot1: opt.dispenser ? 'dispenser' : opt.magiccom ? 'magiccom' : 'shelf', slot2: opt.microwave ? 'microwave' : 'shelf', electronicPreset: 'custom' } : {};
       const type = structure.arrangement === 'drawers' && slot.type === 'base' ? 'drawer_base' : slot.type;
       seq.push({ type, w: slot.w, config, offset: slot.offset, name: slot.key === 'sink' ? 'Sink Cabinet 80cm' : slot.key === 'cooktop' ? 'Cooktop Cabinet' : slot.key === 'fridge' ? 'Kulkas Side-by-Side' : slot.key === 'electronic' ? 'Electronic Cabinet' : undefined });
+    }
+    const electronicSlot = opt.microwave
+      ? wallSlots.find((slot) => slot.key === 'electronic')
+      : undefined;
+    if (electronicSlot) {
+      seq.push({
+        type: 'electronic',
+        w: electronicSlot.w,
+        offset: electronicSlot.offset,
+        name: 'Electronic Cabinet',
+        config: {
+          slot1: opt.dispenser ? 'dispenser' : opt.magiccom ? 'magiccom' : 'shelf',
+          slot2: 'microwave',
+          electronicPreset: 'custom',
+        },
+      });
+      seq.sort((a, b) => a.offset - b.offset);
     }
     // Emit: corner (jika junction di start) + base + wall child
     let order = 0;

@@ -106,6 +106,20 @@ function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: P
   };
   const xL = -w / 2 + profile / 2, xR = w / 2 - profile / 2;
   const zF = d / 2 - profile / 2, zB = -d / 2 + profile / 2;
+  if (item.type === 'corner_base' || item.type === 'corner_wall') {
+    const leg = Math.min(w, d);
+    const front = d / 2 - profile / 2;
+    const side = -w / 2 + profile / 2;
+    for (const x of [side, xR]) frame('P', box(x, (bottom + top) / 2, front, profile, top - bottom, profile), 'post');
+    for (const z of [zB, front]) frame('P', box(side, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
+    for (const y of [bottom + profile / 2, top - profile / 2]) {
+      frame('L', box(0, y, front, leg, profile, profile), 'cornerRail');
+      frame('L', box(side, y, 0, profile, profile, leg), 'cornerRail');
+      frame('X', box(xR, y, 0, profile, profile, d - profile), 'cross');
+      frame('X', box(0, y, zB, w - profile, profile, profile), 'cross');
+    }
+    return;
+  }
   for (const x of [xL, xR]) for (const z of [zF, zB]) frame('P', box(x, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
   if (item.type !== 'wall' && bottom > profile) {
     const py = bottom / 2;

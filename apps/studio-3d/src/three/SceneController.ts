@@ -1391,13 +1391,26 @@ export class SceneController {
       gsap.to(this.controls.target, { x: c.x * S, y: 0.9, z: c.z * S, duration: 0.7, ease: 'power3.inOut', onUpdate: () => this.invalidate(3) });
     } else this.setViewMode(this.viewMode, this.topSub);
   }
-  zoom(factor: number) {
+  zoom(factor: number, clientX?: number, clientY?: number) {
+    const before = clientX === undefined || clientY === undefined ? null : this.raycastPoint(clientX, clientY);
     if (this.camera === this.camP) {
       gsap.killTweensOf(this.camP.position);
       const dir = this.camP.position.clone().sub(this.controls.target);
       const len = THREE.MathUtils.clamp(dir.length() / factor, this.controls.minDistance, this.controls.maxDistance);
       const target = this.controls.target.clone().add(dir.normalize().multiplyScalar(len));
-      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.16, ease: 'power2.out', onUpdate: () => this.invalidate(3) });
+      const delta = before ? new THREE.Vector3(before.x, before.y, before.z).multiplyScalar(S).sub(this.controls.target) : null;
+      gsap.to(this.camP.position, { x: target.x, y: target.y, z: target.z, duration: 0.16, ease: 'power2.out', onUpdate: () => {
+        if (before && delta) {
+          const ray = new THREE.Raycaster();
+          const rect = this.renderer.domElement.getBoundingClientRect();
+          ray.setFromCamera(new THREE.Vector2(((clientX! - rect.left) / rect.width) * 2 - 1, -((clientY! - rect.top) / rect.height) * 2 + 1), this.camP);
+          const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(this.camP.getWorldDirection(new THREE.Vector3()), new THREE.Vector3(before.x * S, before.y * S, before.z * S));
+          const after = ray.ray.intersectPlane(plane, new THREE.Vector3());
+          if (after) { this.controls.target.copy(after.sub(delta)); }
+          this.controls.update();
+        }
+        this.invalidate(3);
+      } });
     } else {
       gsap.killTweensOf(this.camO, 'zoom');
       gsap.to(this.camO, { zoom: THREE.MathUtils.clamp(this.camO.zoom * factor, 0.2, 20), duration: 0.16, ease: 'power2.out', onUpdate: () => { this.camO.updateProjectionMatrix(); this.invalidate(3); } });

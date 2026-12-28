@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, Sparkles, Wand2, X } from 'lucide-react';
 import type { CountertopType, DoorMaterial, HandleType, KitchenShape, StructurePresetId, V2, Wall, WizardAppliance, WizardInput } from '../../types';
 import { COUNTERTOP_TYPES, HANDLE_TYPES, STYLE_PRESETS } from '../../lib/constants';
 import { commitGeneratedLayout } from '../../engine/commit-layout';
-import { generateLayout, islandCenter, planLayout } from '../../engine/layout-generator';
+import { generateLayout, islandCenter, planLayout, resolveWallSlots } from '../../engine/layout-generator';
 import { makeRoomWalls, nearestWall, offsetOnWall, placeOnWall, wallJunctions, wallVec } from '../../engine/walls';
 import { useStore } from '../../store';
 import { ColorPicker, Field, Modal, Select, Toggle, toast } from '../ui';
@@ -77,7 +77,7 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
     structurePreset: 'full-plafon',
     lengths: { left: side || 240, back: back || 360, right: side || 240, front: back || 360 }, island: /\bisland\b/i.test(prompt), islandDims: { w: 150, d: 90 }, islandPos: null,
     sink: defaultApp('back', 120), cooktop: defaultApp('back', 250), fridge: defaultApp('left', 20), electronic: defaultApp('back', 300, false),
-    options: { magiccom: true, dispenser: false, microwave: true, bar: false, dishRack: true, spiceRack: true, gasRack: true },
+    options: { magiccom: false, dispenser: false, microwave: false, bar: false, dishRack: true, spiceRack: true, gasRack: true },
     style: 'scandi', material: { doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'marble_putih', handleType: 'gola', handleColor: '#1A1A1A', led: true },
   });
   const [manual, setManual] = useState(false);
@@ -154,6 +154,12 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
   const setAppliance = (key: ApplianceKey, patch: Partial<WizardAppliance>) => {
     setInp((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
     clearError(key);
+  };
+  const changeGlobalHeight = (value: string) => {
+    setDimensions((current) => ({ ...current, height: value }));
+    const heightCm = parseWizardCm(value, DIMENSIONS.height.min, DIMENSIONS.height.max);
+    if (heightCm !== null) useStore.getState().setGlobalHeight(heightCm * 10);
+    clearError('height');
   };
   const changePlacement = (key: ApplianceKey, wallId: string, fromCorner: number) => {
     setOffsetDrafts((prev) => ({ ...prev, [key]: undefined }));
@@ -276,7 +282,16 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
       if (!wall || !range) return;
       const cm = Math.round(offsetOnWall(wall, x, z) - width / 2) / 10;
       const offset = Math.max(range.min, Math.min(range.max, cm));
-      setInp((prev) => ({ ...prev, manualAppliancePlacement: true, [def.key]: { ...prev[def.key], wallId: wall.id, fromCorner: offset } }));
+      setInp((prev) => {
+        const next = { ...prev, manualAppliancePlacement: true, [def.key]: { ...prev[def.key], wallId: wall.id, fromCorner: offset } };
+        const peers = APPLIANCES.filter((app) => app.key !== def.key && next[app.key].enabled && next[app.key].wallId === wall.id);
+        const resolved = resolveWallSlots([
+          { key: def.key, offset: offset * 10, w: width },
+          ...peers.map((app) => ({ key: app.key, offset: next[app.key].fromCorner * 10, w: appWidth(app) })),
+        ], range.min * 10, (range.max + width / 10) * 10, def.key);
+        for (const slot of resolved) if (slot.key !== def.key) next[slot.key] = { ...next[slot.key], fromCorner: slot.offset / 10 };
+        return next;
+      });
       setOffsetDrafts((prev) => ({ ...prev, [def.key]: undefined }));
       clearError(def.key);
     };
@@ -336,7 +351,8 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
     return (
       <Field key={key} label={label}>
         <input {...validationProps(key)} aria-label={label} inputMode="decimal" className="input mono" value={dimensions[key]} onChange={(e) => {
-          setDimensions({ ...dimensions, [key]: e.target.value });
+          if (key === 'height') changeGlobalHeight(e.target.value);
+          else setDimensions((current) => ({ ...current, [key]: e.target.value }));
           clearError(key);
         }} />
         {errorText(key)}
@@ -408,7 +424,7 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
               {SHAPES.map((sh) => <button key={sh.id} type="button" className="tile p-3 flex flex-col items-center gap-2" style={inp.shape === sh.id ? { borderColor: 'var(--brand-primary)', background: 'var(--bg-selected)' } : undefined} onClick={() => set({ shape: sh.id })}><svg width="72" height="66" viewBox="0 0 100 90"><path d={sh.path} fill={inp.shape === sh.id ? 'var(--brand-primary)' : 'var(--text-tertiary)'} opacity={0.85} /></svg><span className="text-[13px] font-bold">{sh.name}</span><span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{sh.desc}</span></button>)}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {WALL_FIELDS[inp.shape].map(dimensionField)}
+              <div className="col-span-full grid grid-cols-2 sm:grid-cols-4 gap-3">{WALL_FIELDS[inp.shape].map(dimensionField)}</div>
               {dimensionField('height')}
             </div>
             <div className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>

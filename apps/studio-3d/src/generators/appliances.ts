@@ -147,7 +147,12 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
   const silver = ctx.cache.get('#C8CCD0', { roughness: 0.35, metalness: 0.6 });
   const dark = ctx.cache.get('#8E9399', { roughness: 0.4, metalness: 0.5 });
   const zBack = -d / 2 + 20, zFront = zBack + fD;
-  g.add(boxMin(fW, fH, fD - 40, dark, -fW / 2, 0, zBack));
+   // Cangkang kulkas: ruang tengah benar-benar kosong agar interior terlihat saat pintu dibuka.
+   g.add(boxMin(fW, 35, fD - 40, dark, -fW / 2, 0, zBack));
+   g.add(boxMin(fW, 35, fD - 40, dark, -fW / 2, fH - 35, zBack));
+   g.add(boxMin(35, fH - 70, fD - 40, dark, -fW / 2, 35, zBack));
+   g.add(boxMin(35, fH - 70, fD - 40, dark, fW / 2 - 35, 35, zBack));
+   g.add(boxMin(fW - 70, fH - 70, 18, m.black, -fW / 2 + 35, 35, zBack));
   g.add(boxMin(fW, 60, fD - 40, m.black, -fW / 2, 0, zBack)); // plinth grille
   const doorT = 40, doorH = fH - 70;
   const hs = { type: 'bar' as const, length: Math.min(600, doorH * 0.6), mat: m.handle, position: 'middle' as const };

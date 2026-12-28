@@ -94,7 +94,7 @@ export function briefToWizardInput(brief: RoomBrief): WizardInput {
     cooktop: { enabled: brief.cooktop, wallId: 'back', fromCorner: Math.max(180, brief.lengthsCm.back - 110) },
     fridge: { enabled: brief.fridge, wallId: side, fromCorner: 20 },
     electronic: { enabled: false, wallId: 'back', fromCorner: 300 },
-    options: { magiccom: true, dispenser: false, microwave: true, bar: false, dishRack: true, spiceRack: true, gasRack: true },
+    options: { magiccom: false, dispenser: false, microwave: false, bar: false, dishRack: true, spiceRack: true, gasRack: true },
     style: 'scandi',
     material: {
       doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3',

@@ -993,7 +993,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
     const hit = ctl.raycastItem(e.clientX, e.clientY);
     const item = hit ? s.items.find((i) => i.id === hit.id) : undefined;
     if (s.shareMode === 'view' || s.froyekSession.readOnly) {
-      if (s.tool === 'zoom') ctl.zoom(e.altKey ? 0.75 : 1.35);
+      if (s.tool === 'zoom') ctl.zoom(e.altKey ? 0.75 : 1.35, e.clientX, e.clientY);
       else if (s.tool === 'select' && item) {
         s.setSelection([item.id]);
         s.toggleItemDoor(item.id);
@@ -1028,7 +1028,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
         } else if (!e.shiftKey) s.clearSelection();
         break;
       }
-      case 'zoom': ctl.zoom(e.altKey ? 0.75 : 1.35); break;
+      case 'zoom': ctl.zoom(e.altKey ? 0.75 : 1.35, e.clientX, e.clientY); break;
       case 'paint': {
         if (ctl.hitsCountertop(e.clientX, e.clientY)) {
           s.setCountertop({ color: s.paintColor });
