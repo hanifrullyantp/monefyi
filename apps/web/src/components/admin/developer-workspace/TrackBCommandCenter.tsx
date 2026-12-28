@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { isWritablePath, mergeKanbanCards, type AssignedTeam, type KanbanCard, type KanbanCreate, type KanbanPatch } from "../../../../../../packages/dev-os/src/kanban";
-import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
+import { appArtboards, buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
 import { cardUpdate, describeSelection, type DocumentItem, type Selection } from "../../../../../../packages/dev-os/src/views";
 import { getCanonicalReports } from "../../../../../../packages/dev-os/src/client";
 import TopTelemetryBar, { guides, type ViewId } from "./TopTelemetryBar";
@@ -248,7 +248,13 @@ export default function TrackBCommandCenter({ ledger, docs }: {
           revealId={reveal?.kind === "feature" ? reveal.item.id : undefined} onSelect={select} onFix={openFix} />}
         {view === "graph" && <PipeGraphView key={location?.revision} graphs={graphs} query={query} selectedId={selection?.kind === "pipe" ? selection.item.id : undefined}
           reveal={reveal?.kind === "pipe"} initialMode={reveal?.kind === "pipe" && !graphs.business.includes(reveal.item) ? "technical" : "business"}
-          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} />}
+          onSelect={item => select({ kind: "pipe", item })} onFix={openFix} connections={graphs.connections} onKanban={(connection, artboardId) => {
+            const board = appArtboards.find(item => item.id === artboardId);
+            const id = connection?.id ?? board?.id ?? "modul";
+            const title = connection?.title ?? board?.title ?? "Modul";
+            const targetPaths = [...new Set(connection?.paths ?? [])].filter(path => repoPaths.has(path) && isWritablePath(path)).slice(0, 48);
+            void create(title, [], { cardCode: `canvas-${id}`, featureNodeId: `canvas-${id}`, moduleCode: board?.moduleCode ?? "08", layer: "product", title, description: connection?.evidence ?? `Inspeksi modul ${board?.title ?? "aplikasi"}`, acceptanceCriteria: [], targetPaths, docPaths: [], columnStatus: "mvp_target", assignedTeam: draftTeam, priority: "P1_MVP", agentExecutionPrompt: "" });
+          }} />}
         {view === "kanban" && <KanbanBoardView key={location?.revision} cards={cards} query={query} pending={pending} onCreate={create}
           reveal={reveal?.kind === "card"} onFix={openFix}
           selectedCode={selection?.kind === "card" ? selection.item.cardCode : undefined}

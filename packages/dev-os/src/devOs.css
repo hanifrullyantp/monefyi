@@ -121,6 +121,37 @@
 .dev-os-graph-column button { position: relative; flex-direction: column; align-items: start; width: 100%; padding: 8px; overflow-wrap: anywhere; }
 .dev-os-graph-column button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--os-glow); background: #10231f; }
 .dev-os-graph-note { padding: 8px 10px; color: var(--os-muted); }
+.dev-os-figma { overflow: hidden; }
+.dev-os-figma-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dev-os-canvas-viewport { height: min(74vh, 780px); overflow: hidden; touch-action: none; background-color: #090D12; background-image: radial-gradient(#26303c 1px, transparent 1px); background-size: 18px 18px; }
+.dev-os-canvas-stage { position: relative; width: 1360px; height: 780px; transform-origin: top left; }
+.dev-os-canvas-wires { position: absolute; inset: 0; width: 1360px; height: 780px; overflow: visible; }
+.dev-os-canvas-wire { cursor: pointer; }
+.dev-os-canvas-wire path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; pointer-events: stroke; }
+.dev-os-canvas-wire.is-hover path { stroke-width: 4; stroke-dasharray: 8 6; animation: dev-os-flow .65s linear infinite; }
+.dev-os-connection-pill { padding: 3px 7px; border: 1px solid #354250; border-radius: 999px; color: #dbeafe; background: #111a24; font: 600 9px/1.5 var(--os-mono); white-space: nowrap; }
+.dev-os-artboard { position: absolute; display: block; padding: 0; text-align: start; overflow: visible; color: #e5edf6; background: #111820; border: 1px solid #344252; border-radius: 9px; box-shadow: 0 12px 24px #0007; cursor: pointer; }
+.dev-os-artboard:hover { border-color: #60a5fa; }
+.dev-os-artboard header { position: absolute; left: 0; right: 0; top: -29px; height: 25px; display: flex; align-items: center; gap: 6px; overflow: visible; font-size: 10px; white-space: nowrap; }
+.dev-os-artboard header small { color: #91a0af; overflow: hidden; text-overflow: ellipsis; }
+.dev-os-artboard header span { display: flex; align-items: center; gap: 3px; margin-left: auto; font: 9px var(--os-mono); }
+.dev-os-artboard header i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.dev-os-mini-ui { position: absolute; inset: 13px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: center; gap: 7px; padding: 9px; border-radius: 5px; background: #0b1117; border: 1px solid #273442; }
+.dev-os-mini-ui b { grid-column: 1/-1; color: #9dc8ff; font: 600 10px var(--os-mono); }
+.dev-os-mini-ui span { display: grid; min-height: 24px; place-items: center; padding: 3px; border: 1px solid #334353; border-radius: 4px; color: #b9c5d0; font-size: 9px; }
+.dev-os-mini-studio { grid-template-columns: repeat(3,1fr); }
+.dev-os-mini-studio span:last-child { grid-column: 1/-1; }
+.dev-os-contract-backdrop { position: fixed; z-index: 10000; inset: 0; display: grid; place-items: center; padding: 20px; background: #02060bd9; }
+.dev-os-contract { width: min(900px,100%); max-height: min(85vh,850px); overflow: auto; padding: 16px; color: var(--os-ink); background: var(--os-panel); border: 1px solid var(--os-border-strong); border-radius: 10px; box-shadow: 0 24px 80px #0009; }
+.dev-os-contract > header { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--os-border); padding-bottom: 10px; }
+.dev-os-contract > header h2 { font-size: 16px; }.dev-os-contract > header p { color: var(--os-muted); margin-top: 4px; }
+.dev-os-contract-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 14px 0; }
+.dev-os-contract-columns article { min-width: 0; padding: 12px; border: 1px solid var(--os-border); border-radius: 7px; }
+.dev-os-contract-columns h3 { margin-bottom: 8px; font-size: 12px; }.dev-os-contract-columns li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+.dev-os-contract footer { display: flex; flex-wrap: wrap; gap: 7px; border-top: 1px solid var(--os-border); padding-top: 12px; }
+.dev-os-port-row { width: 100%; margin: 3px 0; text-align: start; }
+@keyframes dev-os-flow { to { stroke-dashoffset: -14; } }
+@media (max-width: 760px) { .dev-os-contract-columns { grid-template-columns: 1fr; } .dev-os-canvas-viewport { height: 65vh; } }
 .dev-os-board { display: grid; grid-template-columns: repeat(5,minmax(150px,1fr)); gap: 8px; min-width: 790px; padding: 8px; }
 .dev-os-board-column { min-width: 0; background: var(--os-canvas); border: 1px solid var(--os-border); border-radius: 6px; padding: 5px; }
 .dev-os-board-column h3 {

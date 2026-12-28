@@ -6,7 +6,7 @@ import ledger from "@froyek-readiness";
 import workspace from "@froyek-workspace";
 import systemIndex from "@froyek-system-index";
 import docs from "@froyek-docs-bundle";
-import { buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
+import { appArtboards, buildPipeGraphs, indexedPaths } from "../../../../../../packages/dev-os/src/pipeGraph";
 import { buildFixPrompt, commandsForDraft, draftForTarget, promptCardCode } from "../../../../../../packages/dev-os/src/fixPrompt";
 import { buildPriorityAlerts } from "../../../../../../packages/dev-os/src/priorityAlerts";
 import { describeSelection, filterDocuments, getActivePipeNodes, getVisibleFeatureRows, type DocumentItem, type FeatureNode } from "../../../../../../packages/dev-os/src/views";
@@ -15,6 +15,23 @@ import { MarkdownBlocks } from "../ReadinessDocViewerModal";
 import { isWritablePath, mergeKanbanCards } from "../../../../../../packages/dev-os/src/kanban";
 
 describe("Dev OS phase 2 views", () => {
+  it("defines nine non-overlapping application artboards and routes every connector outside unrelated frames", () => {
+    expect(appArtboards).toHaveLength(9);
+    for (const [index, board] of appArtboards.entries()) {
+      for (const other of appArtboards.slice(index + 1)) {
+        const overlap = board.x < other.x + other.w && board.x + board.w > other.x && board.y < other.y + other.h && board.y + board.h > other.y;
+        expect(overlap, `${board.id} overlaps ${other.id}`).toBe(false);
+      }
+    }
+    const connections = buildPipeGraphs({ arrows: workspace.integrationArrows, workflow: workspace.workflowEdges,
+      relations: ledger.relations, modules: ledger.modules, index: systemIndex }).connections;
+    expect(connections).toHaveLength(11);
+    for (const connection of connections) {
+      expect(connection.feStatus).toBeTruthy();
+      expect(connection.beStatus).toBeTruthy();
+      for (const path of connection.paths) expect(indexedPaths(systemIndex).has(path)).toBe(true);
+    }
+  });
   it("keeps normal indexed paths including route groups, but rejects traversal and shell paths", () => {
     for (const path of ["apps/web/src/pages/Dashboard.tsx", "apps/landing/src/app/(admin)/[id]/page.tsx", "docs/Brand Guide.md"]) {
       expect(isWritablePath(path)).toBe(true);

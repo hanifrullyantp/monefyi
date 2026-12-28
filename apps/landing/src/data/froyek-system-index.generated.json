@@ -23,7 +23,7 @@
     ".github"
   ],
   "counts": {
-    "files": 4386,
+    "files": 4387,
     "documents": 288,
     "tests": 378,
     "migrations": 319,
@@ -2698,7 +2698,8 @@
       "status": "PARSIAL",
       "evidencePaths": [
         "agent-core/src/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "runtimeClaim": false
     },
@@ -2838,7 +2839,8 @@
         "apps/web/src/services/financeV2/receivableService.ts",
         "apps/web/src/services/financeV2/revenueForecastService.ts",
         "apps/web/src/services/financeV2/revenueRecognitionService.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "runtimeClaim": false
     },
@@ -3038,7 +3040,8 @@
         "my-supabase-project/supabase/rollbacks/20261206183000_a3_company_profile_rpc.rollback.sql",
         "my-supabase-project/supabase/rollbacks/20261206210000_a8_cs_client_portal_and_tickets.rollback.sql",
         "my-supabase-project/supabase/rollbacks/20261206220500_a11_autonomy_promotion_audit_and_rpc.rollback.sql",
-        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
+        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql",
+        "packages/dev-os/src/client.ts"
       ],
       "runtimeClaim": false
     },
@@ -3082,7 +3085,8 @@
       "status": "PARSIAL",
       "evidencePaths": [
         "agent-core/src/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "runtimeClaim": false
     },
@@ -3130,7 +3134,8 @@
         "apps/web/src/services/financeV2/receivableService.ts",
         "apps/web/src/services/financeV2/revenueForecastService.ts",
         "apps/web/src/services/financeV2/revenueRecognitionService.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "runtimeClaim": false
     },
@@ -9024,7 +9029,8 @@
       "runtimeClaim": false,
       "codePaths": [
         "agent-core/src/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -9187,7 +9193,8 @@
         "apps/web/src/services/financeV2/receivableService.ts",
         "apps/web/src/services/financeV2/revenueForecastService.ts",
         "apps/web/src/services/financeV2/revenueRecognitionService.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -9422,7 +9429,8 @@
         "my-supabase-project/supabase/rollbacks/20261206183000_a3_company_profile_rpc.rollback.sql",
         "my-supabase-project/supabase/rollbacks/20261206210000_a8_cs_client_portal_and_tickets.rollback.sql",
         "my-supabase-project/supabase/rollbacks/20261206220500_a11_autonomy_promotion_audit_and_rpc.rollback.sql",
-        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
+        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -9478,7 +9486,8 @@
       "runtimeClaim": false,
       "codePaths": [
         "agent-core/src/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -9532,7 +9541,8 @@
         "apps/web/src/services/financeV2/receivableService.ts",
         "apps/web/src/services/financeV2/revenueForecastService.ts",
         "apps/web/src/services/financeV2/revenueRecognitionService.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -9769,7 +9779,8 @@
       "runtimeClaim": false,
       "codePaths": [
         "agent-core/src/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -9932,7 +9943,8 @@
         "apps/web/src/services/financeV2/receivableService.ts",
         "apps/web/src/services/financeV2/revenueForecastService.ts",
         "apps/web/src/services/financeV2/revenueRecognitionService.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -10167,7 +10179,8 @@
         "my-supabase-project/supabase/rollbacks/20261206183000_a3_company_profile_rpc.rollback.sql",
         "my-supabase-project/supabase/rollbacks/20261206210000_a8_cs_client_portal_and_tickets.rollback.sql",
         "my-supabase-project/supabase/rollbacks/20261206220500_a11_autonomy_promotion_audit_and_rpc.rollback.sql",
-        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql"
+        "my-supabase-project/supabase/rollbacks/20261214070000_k2_admin_content_vault_settings_and_rpcs.rollback.sql",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -10223,7 +10236,8 @@
       "runtimeClaim": false,
       "codePaths": [
         "agent-core/src/answer/router.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -10277,7 +10291,8 @@
         "apps/web/src/services/financeV2/receivableService.ts",
         "apps/web/src/services/financeV2/revenueForecastService.ts",
         "apps/web/src/services/financeV2/revenueRecognitionService.ts",
-        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+        "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+        "packages/dev-os/src/client.ts"
       ],
       "missingEndpoints": [],
       "missingDeclaredPaths": [],
@@ -17371,17 +17386,20 @@
       "roots": [
         "agent-core/sop/",
         "agent-core/src/",
+        "apps/landing/src/components/admin/developer-command-center/",
+        "apps/web/src/components/admin/developer-workspace/",
         "docs/agent/PLAN-AGEN-FROYEK.md",
         "my-supabase-project/supabase/functions/_shared/agent/",
-        "my-supabase-project/supabase/functions/planner-agent-run/"
+        "my-supabase-project/supabase/functions/planner-agent-run/",
+        "packages/dev-os/src/"
       ],
       "counts": {
-        "files": 133,
-        "source": 131,
+        "files": 177,
+        "source": 173,
         "routes": 0,
-        "connections": 2,
+        "connections": 3,
         "documents": 34,
-        "tests": 0,
+        "tests": 1,
         "migrations": 0,
         "edgeFunctions": 48
       },
@@ -17476,6 +17494,42 @@
           "agent-core/src/writeArtifacts.ts",
           "agent-core/src/writeSopData.ts",
           "agent-core/src/yaml.ts",
+          "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
+          "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "apps/landing/src/components/admin/developer-command-center/DocsLibraryView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
+          "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
+          "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/LiveKanban.tsx",
+          "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+          "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+          "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+          "apps/web/src/components/admin/developer-workspace/AgentOpsTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/AutoReportStream.tsx",
+          "apps/web/src/components/admin/developer-workspace/DeveloperBacklogTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/DocsLibraryView.tsx",
+          "apps/web/src/components/admin/developer-workspace/FeatureTreeView.tsx",
+          "apps/web/src/components/admin/developer-workspace/FixPromptModal.tsx",
+          "apps/web/src/components/admin/developer-workspace/GapTruthMatrixTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/InspectorDrawer.tsx",
+          "apps/web/src/components/admin/developer-workspace/InteractiveWorkflowMapTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/KanbanBoardView.tsx",
+          "apps/web/src/components/admin/developer-workspace/ModuleRubricExplorerTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
+          "apps/web/src/components/admin/developer-workspace/PriorityAlerts.tsx",
+          "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBAgents.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBConnectionGraph.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBDocs.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBFeatureTree.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+          "apps/web/src/components/admin/developer-workspace/WorkspaceCockpitTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/workspaceUi.tsx",
           "docs/agent/PLAN-AGEN-FROYEK.md",
           "my-supabase-project/supabase/functions/_shared/agent/agentSpec.ts",
           "my-supabase-project/supabase/functions/_shared/agent/answer/capabilities.ts",
@@ -17524,7 +17578,15 @@
           "my-supabase-project/supabase/functions/_shared/agent/workspaceJson/patchFirewall.ts",
           "my-supabase-project/supabase/functions/_shared/agent/workspaceJson/schema.ts",
           "my-supabase-project/supabase/functions/planner-agent-run/deno.json",
-          "my-supabase-project/supabase/functions/planner-agent-run/index.ts"
+          "my-supabase-project/supabase/functions/planner-agent-run/index.ts",
+          "packages/dev-os/src/client.ts",
+          "packages/dev-os/src/devOs.css",
+          "packages/dev-os/src/devOsViews.css",
+          "packages/dev-os/src/fixPrompt.ts",
+          "packages/dev-os/src/kanban.ts",
+          "packages/dev-os/src/pipeGraph.ts",
+          "packages/dev-os/src/priorityAlerts.ts",
+          "packages/dev-os/src/views.ts"
         ],
         "source": [
           "agent-core/sop/bayar_hutang_pihak.yaml",
@@ -17611,6 +17673,42 @@
           "agent-core/src/writeArtifacts.ts",
           "agent-core/src/writeSopData.ts",
           "agent-core/src/yaml.ts",
+          "apps/landing/src/components/admin/developer-command-center/AutoReportStream.tsx",
+          "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
+          "apps/landing/src/components/admin/developer-command-center/DocsLibraryView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/FeatureTreeView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/FixPromptModal.tsx",
+          "apps/landing/src/components/admin/developer-command-center/InspectorDrawer.tsx",
+          "apps/landing/src/components/admin/developer-command-center/KanbanBoardView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/LiveKanban.tsx",
+          "apps/landing/src/components/admin/developer-command-center/PipeGraphView.tsx",
+          "apps/landing/src/components/admin/developer-command-center/PriorityAlerts.tsx",
+          "apps/landing/src/components/admin/developer-command-center/Section3LivePanels.tsx",
+          "apps/landing/src/components/admin/developer-command-center/TopTelemetryBar.tsx",
+          "apps/web/src/components/admin/developer-workspace/AgentOpsTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/AutoReportStream.tsx",
+          "apps/web/src/components/admin/developer-workspace/DeveloperBacklogTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/DocsLibraryView.tsx",
+          "apps/web/src/components/admin/developer-workspace/FeatureTreeView.tsx",
+          "apps/web/src/components/admin/developer-workspace/FixPromptModal.tsx",
+          "apps/web/src/components/admin/developer-workspace/GapTruthMatrixTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/InspectorDrawer.tsx",
+          "apps/web/src/components/admin/developer-workspace/InteractiveWorkflowMapTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/KanbanBoardView.tsx",
+          "apps/web/src/components/admin/developer-workspace/ModuleRubricExplorerTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/PipeGraphView.tsx",
+          "apps/web/src/components/admin/developer-workspace/PriorityAlerts.tsx",
+          "apps/web/src/components/admin/developer-workspace/TopTelemetryBar.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBAgents.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBCockpit.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBConnectionGraph.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBDocs.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBFeatureTree.tsx",
+          "apps/web/src/components/admin/developer-workspace/TrackBKanban.tsx",
+          "apps/web/src/components/admin/developer-workspace/WorkspaceCockpitTab.tsx",
+          "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx",
+          "apps/web/src/components/admin/developer-workspace/workspaceUi.tsx",
           "my-supabase-project/supabase/functions/_shared/agent/agentSpec.ts",
           "my-supabase-project/supabase/functions/_shared/agent/answer/capabilities.ts",
           "my-supabase-project/supabase/functions/_shared/agent/answer/knowledgeIndex.generated.ts",
@@ -17657,13 +17755,20 @@
           "my-supabase-project/supabase/functions/_shared/agent/workspaceJson/index.ts",
           "my-supabase-project/supabase/functions/_shared/agent/workspaceJson/patchFirewall.ts",
           "my-supabase-project/supabase/functions/_shared/agent/workspaceJson/schema.ts",
-          "my-supabase-project/supabase/functions/planner-agent-run/index.ts"
+          "my-supabase-project/supabase/functions/planner-agent-run/index.ts",
+          "packages/dev-os/src/client.ts",
+          "packages/dev-os/src/fixPrompt.ts",
+          "packages/dev-os/src/kanban.ts",
+          "packages/dev-os/src/pipeGraph.ts",
+          "packages/dev-os/src/priorityAlerts.ts",
+          "packages/dev-os/src/views.ts"
         ],
         "routes": [],
         "routeEntries": [],
         "connections": [
           "agent-core/src/answer/router.ts",
-          "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts"
+          "my-supabase-project/supabase/functions/_shared/agent/answer/router.ts",
+          "packages/dev-os/src/client.ts"
         ],
         "documents": [
           "PLAN_AGENT_100.md",
@@ -17751,7 +17856,9 @@
           "my-supabase-project/supabase/functions/planner-agent-run/deno.json",
           "my-supabase-project/supabase/functions/planner-agent-run/index.ts"
         ],
-        "tests": [],
+        "tests": [
+          "apps/web/src/components/admin/developer-workspace/devOsViews.test.tsx"
+        ],
         "migrations": []
       }
     },

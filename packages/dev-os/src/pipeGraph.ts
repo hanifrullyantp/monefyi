@@ -17,6 +17,22 @@ export interface SystemIndex {
   paths: { documents: string[]; migrations: string[]; tests: string[]; edgeFunctions: string[] };
   relations: IndexedRelation[];
 }
+export interface AppArtboard {
+  id: string; label: string; route: string; moduleCode: string; x: number; y: number; w: number; h: number;
+  title: string; features: string[]; inputs: string[]; outputs: string[];
+}
+export const appArtboards: AppArtboard[] = [
+  { id: "dashboard", label: "01 · Dashboard", route: "/app", moduleCode: "05", x: 36, y: 44, w: 220, h: 165, title: "Dashboard", features: ["Project", "Rp", "Metrik proyek", "Metrik kas"], inputs: ["project", "finance"], outputs: ["estimator"] },
+  { id: "estimator", label: "02 · Estimator & RAB", route: "/app/estimator · /app/rab", moduleCode: "04", x: 336, y: 36, w: 245, h: 205, title: "Estimator", features: ["Estimator", "Engine RAB"], inputs: ["dashboard", "studio"], outputs: ["denah", "project"] },
+  { id: "denah", label: "03 · Denah", route: "/app/rab", moduleCode: "03", x: 680, y: 44, w: 230, h: 165, title: "Denah 2D", features: ["Denah", "Ruang", "Auto-MEP"], inputs: ["estimator"], outputs: ["studio"] },
+  { id: "studio", label: "04 · 3D", route: "3d.froyek.com · /apps/studio-3d", moduleCode: "02", x: 1015, y: 44, w: 255, h: 175, title: "3D", features: ["Kitchen", "Interior", "Rumah", "ARsitek / AI Render"], inputs: ["denah"], outputs: ["estimator"] },
+  { id: "project", label: "05 · Project", route: "/app/projects", moduleCode: "05", x: 336, y: 330, w: 245, h: 165, title: "Project", features: ["Pagu RAP", "Jadwal CPM", "Progres lapangan"], inputs: ["estimator"], outputs: ["finance", "hrd"] },
+  { id: "finance", label: "07 · Finance", route: "/app/finance-v2", moduleCode: "06", x: 680, y: 330, w: 235, h: 165, title: "Finance", features: ["Kas", "Jurnal", "Termin", "Realisasi"], inputs: ["project", "hrd"], outputs: ["report", "dashboard"] },
+  { id: "report", label: "08 · Laporan Akhir", route: "Laba Rugi · Neraca · PDF", moduleCode: "06", x: 1015, y: 330, w: 255, h: 165, title: "Laporan Akhir", features: ["Laba Rugi", "Neraca", "Ekspor PDF"], inputs: ["finance"], outputs: ["ai"] },
+  { id: "hrd", label: "06 · HRD", route: "/app?tab=hr", moduleCode: "05", x: 515, y: 565, w: 235, h: 155, title: "HRD", features: ["Absensi", "Tukang", "Payroll"], inputs: ["project"], outputs: ["finance"] },
+  { id: "ai", label: "09 · AI", route: "planner-agent-run · Unified Agent", moduleCode: "08", x: 1015, y: 565, w: 255, h: 155, title: "AI", features: ["WA", "Telegram", "In-App", "Kanban"], inputs: ["report"], outputs: [] },
+];
+export interface AppConnection { id: string; from: string; to: string; title: string; protocol: string; feStatus: PipeStatus; beStatus: PipeStatus; paths: string[]; blockers: string[]; evidence: string }
 interface GraphSources {
   arrows: readonly Arrow[];
   workflow: readonly { id: string; arrowId: string | null; label: string }[];
@@ -213,5 +229,28 @@ export function buildPipeGraphs({ arrows, workflow, workflowNodes = [], relation
       }))],
     };
   });
-  return { business, technical };
+  const links = [
+    ["estimator-denah", "estimator", "denah", "C1", "State estimator → denah"], ["denah-studio", "denah", "studio", "rel-02-03", "Bridge 2D → 3D"],
+    ["studio-rab", "studio", "estimator", "rel-02-03", "Payload 3D → Engine RAB"], ["rab-project", "estimator", "project", "rel-04-05", "Estimator → proyek"],
+    ["project-finance", "project", "finance", "rel-05-06", "Data proyek → Finance V2"], ["project-hrd", "project", "hrd", "E2", "Proyek → SDM"],
+    ["hrd-finance", "hrd", "finance", "D5", "Payroll → jurnal"], ["finance-report", "finance", "report", "rel-06-08", "Finance → laporan"],
+    ["report-ai", "report", "ai", "rel-08-06", "Laporan → Unified Agent"], ["dashboard-estimator", "dashboard", "estimator", "A3", "Handoff proyek baru"],
+    ["finance-dashboard", "finance", "dashboard", "A5", "Agregasi metrik"],
+  ] as const;
+  const pathsSet = paths;
+  const connections: AppConnection[] = links.map(([id, from, to, evidenceId, title]) => {
+    const arrow = arrows.find(item => item.id === evidenceId);
+    const relation = relations.find(item => item.id === evidenceId);
+    const source = indexed.get(evidenceId);
+    const status = statusOf(source?.status ?? arrow?.status);
+    const evidence = evidenceById.get(evidenceId);
+    const paths = [...new Set([...(source?.codePaths ?? []), ...(evidence?.codePaths ?? [])])].filter(path => pathsSet.has(path));
+    const feStatus: PipeStatus = paths.some(path => /\.(tsx|ts|jsx|js)$/.test(path)) ? status : "BELUM DICEK";
+    const beStatus: PipeStatus = source?.tableDefinitions?.some(item => pathsSet.has(item.path)) || paths.some(path => /\.(sql|ts)$/.test(path)) ? status : status === "SIAP" ? "SEBAGIAN" : status;
+    const endpointCodes = [appArtboards.find(board => board.id === from)?.moduleCode, appArtboards.find(board => board.id === to)?.moduleCode];
+    const blockers = modules.filter(module => endpointCodes.includes(module.code)).flatMap(module => module.remainingItems.map(item => item.id));
+    return { id, from, to, title, protocol: relation?.protocol ?? arrow?.alur ?? "Belum dinyatakan di sumber kanonik", feStatus, beStatus, paths, blockers,
+      evidence: relation?.description ?? arrow?.ringkas ?? "Tidak ada bukti koneksi langsung di sumber kanonik." };
+  });
+  return { business, technical, connections };
 }
