@@ -119,27 +119,32 @@
                         "frontend": {
                           "rawScore": 72,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -179,27 +184,32 @@
                         "frontend": {
                           "rawScore": 72,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -239,27 +249,32 @@
                         "frontend": {
                           "rawScore": 72,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -299,27 +314,32 @@
                         "frontend": {
                           "rawScore": 72,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -359,27 +379,32 @@
                         "frontend": {
                           "rawScore": 72,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -419,27 +444,32 @@
                         "frontend": {
                           "rawScore": 72,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -458,27 +488,32 @@
                     "frontend": {
                       "rawScore": 72,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 80,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 78,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 78,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 78,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -492,27 +527,32 @@
                 "frontend": {
                   "rawScore": 72,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 80,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 78,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 78,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 78,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 }
               }
             }
@@ -526,27 +566,32 @@
             "frontend": {
               "rawScore": 72,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 80,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 78,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 78,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 78,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             }
           }
         }
@@ -560,27 +605,32 @@
         "frontend": {
           "rawScore": 72,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 80,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 78,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 78,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 78,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         }
       }
     },
@@ -653,27 +703,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -713,27 +768,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -773,27 +833,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -833,27 +898,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -893,27 +963,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -953,27 +1028,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -1013,27 +1093,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -1073,27 +1158,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -1133,27 +1223,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -1193,27 +1288,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -1253,27 +1353,32 @@
                         "frontend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 90,
                           "score": 90,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 91,
                           "score": 91,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -1292,27 +1397,32 @@
                     "frontend": {
                       "rawScore": 92,
                       "score": 92,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 90,
                       "score": 90,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 91,
                       "score": 91,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 94,
                       "score": 94,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 91,
                       "score": 91,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -1326,27 +1436,32 @@
                 "frontend": {
                   "rawScore": 92,
                   "score": 92,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 90,
                   "score": 90,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 91,
                   "score": 91,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 94,
                   "score": 94,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 91,
                   "score": 91,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 }
               }
             }
@@ -1360,27 +1475,32 @@
             "frontend": {
               "rawScore": 92,
               "score": 92,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 90,
               "score": 90,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 91,
               "score": 91,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 94,
               "score": 94,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 91,
               "score": 91,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             }
           }
         }
@@ -1394,27 +1514,32 @@
         "frontend": {
           "rawScore": 92,
           "score": 92,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 90,
           "score": 90,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 91,
           "score": 91,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 94,
           "score": 94,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 91,
           "score": 91,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         }
       }
     },
@@ -1441,6 +1566,10 @@
       "blockers": [
         {
           "id": "03-R4",
+          "layers": [
+            "database",
+            "testing"
+          ],
           "severity": "KRITIS",
           "title": "held-out accuracy and field actuals incomplete"
         }
@@ -1492,32 +1621,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1558,32 +1696,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1624,32 +1771,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1690,32 +1846,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1756,32 +1921,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1822,32 +1996,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1888,32 +2071,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -1954,32 +2146,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -2020,32 +2221,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -2086,32 +2296,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -2152,32 +2371,41 @@
                         "frontend": {
                           "rawScore": 65,
                           "score": 65,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 30,
                           "score": 30,
-                          "capReason": null
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 75,
                           "score": 68,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": true
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "03-R4",
+                          "layers": [
+                            "database",
+                            "testing"
+                          ],
                           "severity": "KRITIS",
                           "title": "held-out accuracy and field actuals incomplete"
                         }
@@ -2191,6 +2419,10 @@
                   "effectiveBlockers": [
                     {
                       "id": "03-R4",
+                      "layers": [
+                        "database",
+                        "testing"
+                      ],
                       "severity": "KRITIS",
                       "title": "held-out accuracy and field actuals incomplete"
                     }
@@ -2203,27 +2435,32 @@
                     "frontend": {
                       "rawScore": 65,
                       "score": 65,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 82,
                       "score": 68,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 30,
                       "score": 30,
-                      "capReason": null
+                      "capReason": "1 blocker KRITIS terbuka",
+                      "criticalBlocker": true
                     },
                     "systemInfra": {
                       "rawScore": 75,
                       "score": 68,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 75,
                       "score": 68,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": true
                     }
                   }
                 }
@@ -2231,6 +2468,10 @@
               "effectiveBlockers": [
                 {
                   "id": "03-R4",
+                  "layers": [
+                    "database",
+                    "testing"
+                  ],
                   "severity": "KRITIS",
                   "title": "held-out accuracy and field actuals incomplete"
                 }
@@ -2243,27 +2484,32 @@
                 "frontend": {
                   "rawScore": 65,
                   "score": 65,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 82,
                   "score": 68,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 30,
                   "score": 30,
-                  "capReason": null
+                  "capReason": "1 blocker KRITIS terbuka",
+                  "criticalBlocker": true
                 },
                 "systemInfra": {
                   "rawScore": 75,
                   "score": 68,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 75,
                   "score": 68,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": true
                 }
               }
             }
@@ -2271,6 +2517,10 @@
           "effectiveBlockers": [
             {
               "id": "03-R4",
+              "layers": [
+                "database",
+                "testing"
+              ],
               "severity": "KRITIS",
               "title": "held-out accuracy and field actuals incomplete"
             }
@@ -2283,27 +2533,32 @@
             "frontend": {
               "rawScore": 65,
               "score": 65,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 82,
               "score": 68,
-              "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 30,
               "score": 30,
-              "capReason": null
+              "capReason": "1 blocker KRITIS terbuka",
+              "criticalBlocker": true
             },
             "systemInfra": {
               "rawScore": 75,
               "score": 68,
-              "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 75,
               "score": 68,
-              "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": true
             }
           }
         }
@@ -2314,6 +2569,10 @@
       "effectiveBlockers": [
         {
           "id": "03-R4",
+          "layers": [
+            "database",
+            "testing"
+          ],
           "severity": "KRITIS",
           "title": "held-out accuracy and field actuals incomplete"
         }
@@ -2323,27 +2582,32 @@
         "frontend": {
           "rawScore": 65,
           "score": 65,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 82,
           "score": 68,
-          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 30,
           "score": 30,
-          "capReason": null
+          "capReason": "1 blocker KRITIS terbuka",
+          "criticalBlocker": true
         },
         "systemInfra": {
           "rawScore": 75,
           "score": 68,
-          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 75,
           "score": 68,
-          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "1 blocker KRITIS terbuka; Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": true
         }
       }
     },
@@ -2415,27 +2679,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 86,
                           "score": 86,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 93,
                           "score": 93,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -2475,27 +2744,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 86,
                           "score": 86,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 93,
                           "score": 93,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -2535,27 +2809,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 86,
                           "score": 86,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 93,
                           "score": 93,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -2595,27 +2874,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 86,
                           "score": 86,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 93,
                           "score": 93,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -2655,27 +2939,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 86,
                           "score": 86,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 93,
                           "score": 93,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -2715,27 +3004,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 86,
                           "score": 86,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 93,
                           "score": 93,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -2754,27 +3048,32 @@
                     "frontend": {
                       "rawScore": 94,
                       "score": 94,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 92,
                       "score": 92,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 92,
                       "score": 92,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 86,
                       "score": 86,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 93,
                       "score": 93,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -2788,27 +3087,32 @@
                 "frontend": {
                   "rawScore": 94,
                   "score": 94,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 92,
                   "score": 92,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 92,
                   "score": 92,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 86,
                   "score": 86,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 93,
                   "score": 93,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 }
               }
             }
@@ -2822,27 +3126,32 @@
             "frontend": {
               "rawScore": 94,
               "score": 94,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 92,
               "score": 92,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 92,
               "score": 92,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 86,
               "score": 86,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 93,
               "score": 93,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             }
           }
         }
@@ -2856,27 +3165,32 @@
         "frontend": {
           "rawScore": 94,
           "score": 94,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 92,
           "score": 92,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 92,
           "score": 92,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 86,
           "score": 86,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 93,
           "score": 93,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         }
       }
     },
@@ -2949,27 +3263,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3009,27 +3328,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3069,27 +3393,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3129,27 +3458,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3189,27 +3523,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3249,27 +3588,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3309,27 +3653,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3369,27 +3718,32 @@
                         "frontend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 80,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 82,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3408,27 +3762,32 @@
                     "frontend": {
                       "rawScore": 80,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 80,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 78,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 78,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 82,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -3442,27 +3801,32 @@
                 "frontend": {
                   "rawScore": 80,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 80,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 78,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 78,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 82,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 }
               }
             }
@@ -3476,27 +3840,32 @@
             "frontend": {
               "rawScore": 80,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 80,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 78,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 78,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 82,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             }
           }
         }
@@ -3510,27 +3879,32 @@
         "frontend": {
           "rawScore": 80,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 80,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 78,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 78,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 82,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         }
       }
     },
@@ -3603,27 +3977,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3663,27 +4042,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3723,27 +4107,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3783,27 +4172,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3843,27 +4237,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3903,27 +4302,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -3963,27 +4367,32 @@
                         "frontend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 94,
                           "score": 94,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 88,
                           "score": 88,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 92,
                           "score": 92,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 96,
                           "score": 96,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -4002,27 +4411,32 @@
                     "frontend": {
                       "rawScore": 94,
                       "score": 94,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 94,
                       "score": 94,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 88,
                       "score": 88,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 92,
                       "score": 92,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 96,
                       "score": 96,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -4036,27 +4450,32 @@
                 "frontend": {
                   "rawScore": 94,
                   "score": 94,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 94,
                   "score": 94,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 88,
                   "score": 88,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 92,
                   "score": 92,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 96,
                   "score": 96,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 }
               }
             }
@@ -4070,27 +4489,32 @@
             "frontend": {
               "rawScore": 94,
               "score": 94,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 94,
               "score": 94,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 88,
               "score": 88,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 92,
               "score": 92,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 96,
               "score": 96,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             }
           }
         }
@@ -4104,27 +4528,32 @@
         "frontend": {
           "rawScore": 94,
           "score": 94,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 94,
           "score": 94,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 88,
           "score": 88,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 92,
           "score": 92,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 96,
           "score": 96,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         }
       }
     },
@@ -4152,6 +4581,10 @@
       "blockers": [
         {
           "id": "07-R2",
+          "layers": [
+            "database",
+            "systemInfra"
+          ],
           "severity": "KRITIS",
           "title": "legacy JWT keys remain active"
         }
@@ -4202,33 +4635,42 @@
                       "layerScores": {
                         "frontend": {
                           "rawScore": 82,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 82,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 84,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 84,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "testing": {
                           "rawScore": 90,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 90,
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "07-R2",
+                          "layers": [
+                            "database",
+                            "systemInfra"
+                          ],
                           "severity": "KRITIS",
                           "title": "legacy JWT keys remain active"
                         }
@@ -4268,33 +4710,42 @@
                       "layerScores": {
                         "frontend": {
                           "rawScore": 82,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 82,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 84,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 84,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "testing": {
                           "rawScore": 90,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 90,
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "07-R2",
+                          "layers": [
+                            "database",
+                            "systemInfra"
+                          ],
                           "severity": "KRITIS",
                           "title": "legacy JWT keys remain active"
                         }
@@ -4334,33 +4785,42 @@
                       "layerScores": {
                         "frontend": {
                           "rawScore": 82,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 82,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 84,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 84,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "testing": {
                           "rawScore": 90,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 90,
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "07-R2",
+                          "layers": [
+                            "database",
+                            "systemInfra"
+                          ],
                           "severity": "KRITIS",
                           "title": "legacy JWT keys remain active"
                         }
@@ -4400,33 +4860,42 @@
                       "layerScores": {
                         "frontend": {
                           "rawScore": 82,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 82,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 84,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 84,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "testing": {
                           "rawScore": 90,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 90,
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "07-R2",
+                          "layers": [
+                            "database",
+                            "systemInfra"
+                          ],
                           "severity": "KRITIS",
                           "title": "legacy JWT keys remain active"
                         }
@@ -4466,33 +4935,42 @@
                       "layerScores": {
                         "frontend": {
                           "rawScore": 82,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 82,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 84,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 84,
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "systemInfra": {
                           "rawScore": 78,
                           "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "capReason": "1 blocker KRITIS terbuka",
+                          "criticalBlocker": true
                         },
                         "testing": {
                           "rawScore": 90,
-                          "score": 74,
-                          "capReason": "1 blocker KRITIS terbuka"
+                          "score": 90,
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [
                         {
                           "id": "07-R2",
+                          "layers": [
+                            "database",
+                            "systemInfra"
+                          ],
                           "severity": "KRITIS",
                           "title": "legacy JWT keys remain active"
                         }
@@ -4506,6 +4984,10 @@
                   "effectiveBlockers": [
                     {
                       "id": "07-R2",
+                      "layers": [
+                        "database",
+                        "systemInfra"
+                      ],
                       "severity": "KRITIS",
                       "title": "legacy JWT keys remain active"
                     }
@@ -4517,28 +4999,33 @@
                   "layerScores": {
                     "frontend": {
                       "rawScore": 82,
-                      "score": 74,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                      "score": 82,
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 84,
-                      "score": 74,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                      "score": 84,
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 78,
                       "score": 74,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                      "capReason": "1 blocker KRITIS terbuka",
+                      "criticalBlocker": true
                     },
                     "systemInfra": {
                       "rawScore": 78,
                       "score": 74,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                      "capReason": "1 blocker KRITIS terbuka",
+                      "criticalBlocker": true
                     },
                     "testing": {
                       "rawScore": 90,
-                      "score": 74,
-                      "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                      "score": 90,
+                      "capReason": null,
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -4546,6 +5033,10 @@
               "effectiveBlockers": [
                 {
                   "id": "07-R2",
+                  "layers": [
+                    "database",
+                    "systemInfra"
+                  ],
                   "severity": "KRITIS",
                   "title": "legacy JWT keys remain active"
                 }
@@ -4557,28 +5048,33 @@
               "layerScores": {
                 "frontend": {
                   "rawScore": 82,
-                  "score": 74,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                  "score": 82,
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 84,
-                  "score": 74,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                  "score": 84,
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 78,
                   "score": 74,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                  "capReason": "1 blocker KRITIS terbuka",
+                  "criticalBlocker": true
                 },
                 "systemInfra": {
                   "rawScore": 78,
                   "score": 74,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                  "capReason": "1 blocker KRITIS terbuka",
+                  "criticalBlocker": true
                 },
                 "testing": {
                   "rawScore": 90,
-                  "score": 74,
-                  "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+                  "score": 90,
+                  "capReason": null,
+                  "criticalBlocker": false
                 }
               }
             }
@@ -4586,6 +5082,10 @@
           "effectiveBlockers": [
             {
               "id": "07-R2",
+              "layers": [
+                "database",
+                "systemInfra"
+              ],
               "severity": "KRITIS",
               "title": "legacy JWT keys remain active"
             }
@@ -4597,28 +5097,33 @@
           "layerScores": {
             "frontend": {
               "rawScore": 82,
-              "score": 74,
-              "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+              "score": 82,
+              "capReason": null,
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 84,
-              "score": 74,
-              "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+              "score": 84,
+              "capReason": null,
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 78,
               "score": 74,
-              "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+              "capReason": "1 blocker KRITIS terbuka",
+              "criticalBlocker": true
             },
             "systemInfra": {
               "rawScore": 78,
               "score": 74,
-              "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+              "capReason": "1 blocker KRITIS terbuka",
+              "criticalBlocker": true
             },
             "testing": {
               "rawScore": 90,
-              "score": 74,
-              "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+              "score": 90,
+              "capReason": null,
+              "criticalBlocker": false
             }
           }
         }
@@ -4629,6 +5134,10 @@
       "effectiveBlockers": [
         {
           "id": "07-R2",
+          "layers": [
+            "database",
+            "systemInfra"
+          ],
           "severity": "KRITIS",
           "title": "legacy JWT keys remain active"
         }
@@ -4637,28 +5146,33 @@
       "layerScores": {
         "frontend": {
           "rawScore": 82,
-          "score": 74,
-          "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+          "score": 82,
+          "capReason": null,
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 84,
-          "score": 74,
-          "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+          "score": 84,
+          "capReason": null,
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 78,
           "score": 74,
-          "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+          "capReason": "1 blocker KRITIS terbuka",
+          "criticalBlocker": true
         },
         "systemInfra": {
           "rawScore": 78,
           "score": 74,
-          "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+          "capReason": "1 blocker KRITIS terbuka",
+          "criticalBlocker": true
         },
         "testing": {
           "rawScore": 90,
-          "score": 74,
-          "capReason": "1 blocker KRITIS terbuka; Tahap live membatasi skor maksimal 74"
+          "score": 90,
+          "capReason": null,
+          "criticalBlocker": false
         }
       }
     },
@@ -4730,27 +5244,32 @@
                         "frontend": {
                           "rawScore": 85,
                           "score": 85,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 81,
                           "score": 81,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 80,
                           "score": 80,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -4790,27 +5309,32 @@
                         "frontend": {
                           "rawScore": 85,
                           "score": 85,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 81,
                           "score": 81,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 80,
                           "score": 80,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -4850,27 +5374,32 @@
                         "frontend": {
                           "rawScore": 85,
                           "score": 85,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 81,
                           "score": 81,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 80,
                           "score": 80,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -4910,27 +5439,32 @@
                         "frontend": {
                           "rawScore": 85,
                           "score": 85,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 81,
                           "score": 81,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 80,
                           "score": 80,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -4970,27 +5504,32 @@
                         "frontend": {
                           "rawScore": 85,
                           "score": 85,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 81,
                           "score": 81,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 80,
                           "score": 80,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5030,27 +5569,32 @@
                         "frontend": {
                           "rawScore": 85,
                           "score": 85,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 81,
                           "score": 81,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 82,
                           "score": 82,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 80,
                           "score": 80,
-                          "capReason": null
+                          "capReason": null,
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5069,27 +5613,32 @@
                     "frontend": {
                       "rawScore": 85,
                       "score": 85,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 82,
                       "score": 82,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 81,
                       "score": 81,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 82,
                       "score": 82,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 80,
                       "score": 80,
-                      "capReason": null
+                      "capReason": null,
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -5103,27 +5652,32 @@
                 "frontend": {
                   "rawScore": 85,
                   "score": 85,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 82,
                   "score": 82,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 81,
                   "score": 81,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 82,
                   "score": 82,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 80,
                   "score": 80,
-                  "capReason": null
+                  "capReason": null,
+                  "criticalBlocker": false
                 }
               }
             }
@@ -5137,27 +5691,32 @@
             "frontend": {
               "rawScore": 85,
               "score": 85,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 82,
               "score": 82,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 81,
               "score": 81,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 82,
               "score": 82,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 80,
               "score": 80,
-              "capReason": null
+              "capReason": null,
+              "criticalBlocker": false
             }
           }
         }
@@ -5171,27 +5730,32 @@
         "frontend": {
           "rawScore": 85,
           "score": 85,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 82,
           "score": 82,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 81,
           "score": 81,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 82,
           "score": 82,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 80,
           "score": 80,
-          "capReason": null
+          "capReason": null,
+          "criticalBlocker": false
         }
       }
     },
@@ -5264,27 +5828,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5324,27 +5893,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5384,27 +5958,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5444,27 +6023,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5504,27 +6088,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5564,27 +6153,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5624,27 +6218,32 @@
                         "frontend": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "backend": {
                           "rawScore": 86,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "database": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "systemInfra": {
                           "rawScore": 70,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         },
                         "testing": {
                           "rawScore": 90,
                           "score": 68,
-                          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                          "criticalBlocker": false
                         }
                       },
                       "effectiveBlockers": [],
@@ -5663,27 +6262,32 @@
                     "frontend": {
                       "rawScore": 90,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "backend": {
                       "rawScore": 86,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "database": {
                       "rawScore": 90,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "systemInfra": {
                       "rawScore": 70,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     },
                     "testing": {
                       "rawScore": 90,
                       "score": 68,
-                      "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                      "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                      "criticalBlocker": false
                     }
                   }
                 }
@@ -5697,27 +6301,32 @@
                 "frontend": {
                   "rawScore": 90,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "backend": {
                   "rawScore": 86,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "database": {
                   "rawScore": 90,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "systemInfra": {
                   "rawScore": 70,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 },
                 "testing": {
                   "rawScore": 90,
                   "score": 68,
-                  "capReason": "Tahap local_tested membatasi skor maksimal 68"
+                  "capReason": "Tahap local_tested membatasi skor maksimal 68",
+                  "criticalBlocker": false
                 }
               }
             }
@@ -5731,27 +6340,32 @@
             "frontend": {
               "rawScore": 90,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "backend": {
               "rawScore": 86,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "database": {
               "rawScore": 90,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "systemInfra": {
               "rawScore": 70,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             },
             "testing": {
               "rawScore": 90,
               "score": 68,
-              "capReason": "Tahap local_tested membatasi skor maksimal 68"
+              "capReason": "Tahap local_tested membatasi skor maksimal 68",
+              "criticalBlocker": false
             }
           }
         }
@@ -5765,27 +6379,32 @@
         "frontend": {
           "rawScore": 90,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "backend": {
           "rawScore": 86,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "database": {
           "rawScore": 90,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "systemInfra": {
           "rawScore": 70,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         },
         "testing": {
           "rawScore": 90,
           "score": 68,
-          "capReason": "Tahap local_tested membatasi skor maksimal 68"
+          "capReason": "Tahap local_tested membatasi skor maksimal 68",
+          "criticalBlocker": false
         }
       }
     }
@@ -5796,15 +6415,15 @@
   "layerScores": {
     "frontend": {
       "rawScore": 83,
-      "score": 52,
+      "score": 79,
       "modulesWithEvidence": 9,
-      "capReason": "2 blocker KRITIS terbuka"
+      "capReason": "Tahap local_tested membatasi skor maksimal 68"
     },
     "backend": {
       "rawScore": 86,
-      "score": 52,
+      "score": 79,
       "modulesWithEvidence": 9,
-      "capReason": "2 blocker KRITIS terbuka"
+      "capReason": "Tahap local_tested membatasi skor maksimal 68"
     },
     "database": {
       "rawScore": 75,
@@ -5814,15 +6433,15 @@
     },
     "systemInfra": {
       "rawScore": 82,
-      "score": 52,
+      "score": 74,
       "modulesWithEvidence": 9,
-      "capReason": "2 blocker KRITIS terbuka"
+      "capReason": "1 blocker KRITIS terbuka"
     },
     "testing": {
       "rawScore": 85,
-      "score": 52,
+      "score": 74,
       "modulesWithEvidence": 9,
-      "capReason": "2 blocker KRITIS terbuka"
+      "capReason": "1 blocker KRITIS terbuka"
     }
   },
   "mvpReady": false,

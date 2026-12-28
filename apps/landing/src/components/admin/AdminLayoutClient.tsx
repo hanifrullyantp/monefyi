@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Menu,
   LayoutDashboard,
   Users,
   Megaphone,
@@ -37,6 +36,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
   const [isGlobalAiConfigOpen, setIsGlobalAiConfigOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const isReadinessRoute = pathname === "/admin/readiness";
   const isAdminSidebarOpen = useUIStore((s) => s.isAdminSidebarOpen);
   const adminTheme = useUIStore((s) => s.adminTheme);
   const isLoginRoute =
@@ -78,18 +78,26 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
       <ContentHydrator />
       <div
         className={cn(
-          "min-h-screen overflow-x-clip bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col relative transition-colors duration-200",
+          "bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col relative transition-colors duration-200",
+          isReadinessRoute ? "h-screen overflow-hidden" : "min-h-screen overflow-x-clip",
           adminTheme === "dark" && "dark"
         )}
       >
         {/* PWA Install Prompt Banner */}
-        {!pathname?.startsWith("/admin/readiness") && <AdminPwaInstallPrompt />}
+        {!isReadinessRoute && <AdminPwaInstallPrompt />}
         {/* Floating In-App System Toast */}
         <AdminInAppToast />
 
-        <div className="flex-1 flex relative">
+        <div className="flex-1 flex relative min-h-0">
           {/* Desktop Sidebar (Selalu ada: w-64 jika terbuka, w-16 icon-only jika ciut) */}
-          <div className="hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out">
+          <div
+            className={cn(
+              "hidden lg:flex flex-col fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out",
+              isReadinessRoute && !isAdminSidebarOpen && "-translate-x-full pointer-events-none"
+            )}
+            aria-hidden={isReadinessRoute && !isAdminSidebarOpen}
+            inert={isReadinessRoute && !isAdminSidebarOpen ? true : undefined}
+          >
             <Sidebar />
           </div>
 
@@ -112,18 +120,18 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
           {/* Main Content Area */}
           <div
             className={cn(
-              "flex-1 transition-all duration-300 ease-in-out min-w-0 pb-24 lg:pb-8",
-              isAdminSidebarOpen ? "lg:ml-64" : "lg:ml-16"
+              "flex-1 transition-all duration-300 ease-in-out min-w-0 min-h-0",
+              isReadinessRoute ? cn("flex flex-col overflow-hidden pb-[calc(3.25rem+env(safe-area-inset-bottom))] lg:pb-0", isAdminSidebarOpen ? "lg:ml-64" : "lg:ml-0") : "pb-24 lg:pb-8"
             )}
           >
             {/* Top Bar Terpadu: Nama Halaman, Status Koneksi API (Mayar, Meta, WA, AI), Test Koneksi */}
-            <AdminTopBar
-              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
-            />
+            <div className={isReadinessRoute ? "shrink-0 lg:hidden" : undefined}>
+              <AdminTopBar onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
+            </div>
             {/* Mayar Payment Gateway Status & Alert Banner */}
-            {!pathname?.startsWith("/admin/readiness") && <MayarStatusBanner />}
+            {!isReadinessRoute && <MayarStatusBanner />}
 
-            <main className="min-h-screen">{children}</main>
+            <main className={cn("min-h-0", isReadinessRoute && "flex-1 overflow-hidden")}>{children}</main>
           </div>
         </div>
 
@@ -156,7 +164,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
               <span>Ads</span>
             </Link>
 
-            <Link
+            {!isReadinessRoute && <Link
               href="/admin/crm"
               className={cn(
                 "flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl text-[9px] font-extrabold transition-all relative",
@@ -167,7 +175,7 @@ export function AdminLayoutClient({ children }: { children: React.ReactNode }) {
             >
               <Users className="w-4 h-4 mb-0.5" />
               <span>CRM</span>
-            </Link>
+            </Link>}
 
             <Link
               href="/admin/analytics"

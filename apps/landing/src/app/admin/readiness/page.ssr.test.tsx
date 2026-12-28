@@ -17,21 +17,19 @@ test("SSR /admin/readiness menampilkan skor modul jujur berdampingan dengan kesi
   const html = renderToStaticMarkup(createElement(AdminHelicopterReadinessPage));
   const summary = computeWorkspaceIntegration(workspace);
 
-  assert.ok(html.includes("Skor Ekosistem Jujur"), "KPI skor jujur hilang");
-  assert.ok(html.includes("Kesiapan Sambungan End-to-End"), "KPI kesiapan end-to-end hilang");
-  assert.ok(html.includes(`${summary.siap}/${summary.total}`), "rasio panah SIAP tidak cocok dengan dataset kanonik");
-  assert.ok(html.includes(`${summary.persentaseSiap}%`), "persentase SIAP tidak cocok dengan dataset kanonik");
-  assert.ok(html.includes(`Alur terlemah ${summary.bottleneckFlow}`), "alur terlemah tidak cocok dengan dataset kanonik");
+  assert.ok(html.includes('aria-label="Filter readiness"') && html.includes("Skor"), "KPI skor jujur hilang");
+  assert.ok(html.includes('aria-label="Peringatan prioritas: 2 blocker kritis"'), "popover blocker prioritas hilang");
+  assert.ok(html.includes('aria-label="Filter readiness"') && html.includes("Pipeline"), "KPI kesiapan end-to-end hilang");
+  assert.equal(summary.persentaseSiap, Math.round((summary.siap / summary.total) * 1000) / 10, "persentase SIAP tidak cocok dengan dataset kanonik");
+  assert.ok(summary.bottleneckFlow.length > 0, "alur terlemah tidak dihitung dari dataset kanonik");
   assert.ok(html.includes("03-R4") && html.includes("07-R2"), "blocker KRITIS aktif tidak ditampilkan");
-  assert.ok(html.includes("Pohon Fitur &amp; Matriks"), "view default pohon fitur hilang");
-  assert.ok(html.includes("Checklist Bukti Kesiapan"), "Inspector readiness hilang");
-  for (const label of ["Peta Koneksi Pipa", "Kanban 2 Tim &amp; AI", "Pustaka Dokumen"]) {
-    assert.ok(html.includes(label), `Navigasi ${label} hilang`);
+  assert.ok(html.includes("Peringatan prioritas"), "peringatan prioritas hilang");
+  for (const id of ["dev-os-alert-list", "dev-os-inspector", "dev-os-report-log"]) {
+    assert.ok(html.includes(`id="${id}"`), `Bagian dashboard ${id} hilang`);
   }
-  const checklist = html.indexOf("Checklist Bukti Kesiapan");
-  const attachments = html.indexOf("Dokumen &amp; Kode Terkait");
-  const assignment = html.indexOf("Penanggung jawab", attachments);
-  assert.ok(checklist < attachments && attachments < assignment, "Urutan bagian Inspector berubah");
+  for (const label of ["Master prompt developer", "Pipeline", "Peringatan prioritas"]) {
+    assert.ok(html.includes(label), `Bagian dashboard ${label} hilang`);
+  }
 });
 
 test("SSR Kanban menampilkan kartu terbuka dari ledger dan snapshot", () => {

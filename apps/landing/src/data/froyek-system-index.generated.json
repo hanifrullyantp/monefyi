@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4672,
+    "files": 4396,
     "documents": 288,
-    "tests": 386,
+    "tests": 387,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -682,6 +682,7 @@
       "my-supabase-project/supabase/functions/monefyi-admin-test-lab/index.ts",
       "my-supabase-project/supabase/migrations/20260810140000_admin_test_lab.sql",
       "my-supabase-project/supabase/migrations/20260810150000_admin_test_runs_and_presets.sql",
+      "packages/dev-os/src/fixPrompt.test.ts",
       "scripts/fixtures/accuracy-test-4month/README.md",
       "scripts/fixtures/accuracy-test-4month/budget-template.json",
       "scripts/fixtures/accuracy-test-4month/budgets-2026-05.json",
@@ -6619,6 +6620,10 @@
       },
       {
         "path": "my-supabase-project/supabase/migrations/20260810150000_admin_test_runs_and_presets.sql",
+        "kind": "test"
+      },
+      {
+        "path": "packages/dev-os/src/fixPrompt.test.ts",
         "kind": "test"
       },
       {
@@ -14033,8 +14038,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 216,
-        "source": 214,
+        "files": 211,
+        "source": 210,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -14052,14 +14057,9 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
-          "apps/studio-3d/api/_bundles/designs.mjs",
-          "apps/studio-3d/api/_bundles/mcp.mjs",
-          "apps/studio-3d/api/_bundles/oauth.mjs",
-          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
-          "apps/studio-3d/src/.DS_Store",
           "apps/studio-3d/src/App.tsx",
           "apps/studio-3d/src/admin/adminServerStore.ts",
           "apps/studio-3d/src/admin/adminToken.ts",
@@ -14270,10 +14270,6 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
-          "apps/studio-3d/api/_bundles/designs.mjs",
-          "apps/studio-3d/api/_bundles/mcp.mjs",
-          "apps/studio-3d/api/_bundles/oauth.mjs",
-          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
@@ -15933,7 +15929,7 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 502,
+        "files": 501,
         "source": 447,
         "routes": 2,
         "connections": 20,
@@ -15972,7 +15968,6 @@
           "apps/web/src/pages/rab/AhspImport.tsx",
           "my-supabase-project/supabase/.temp/cli-latest",
           "my-supabase-project/supabase/.temp/gotrue-version",
-          "my-supabase-project/supabase/.temp/linked-project.json",
           "my-supabase-project/supabase/.temp/pooler-url",
           "my-supabase-project/supabase/.temp/postgres-version",
           "my-supabase-project/supabase/.temp/project-ref",

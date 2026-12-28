@@ -49,7 +49,11 @@ describe("Dev OS phase 2 views", () => {
     expect(business.filter(chain => chain.group.startsWith("Workspace")).map(chain => chain.id)).toEqual(workspace.integrationArrows.map(arrow => arrow.id));
     expect(technical).toHaveLength(ledger.relations.length);
     const estimating = business.find(chain => chain.id === "estimasi")!;
-    expect([...getActivePipeNodes(estimating)].sort()).toEqual(["closing", "estimator", "quote", "rab", "studio"]);
+    expect([...getActivePipeNodes(estimating)].sort()).toEqual([
+      "estimate-back", "estimator", "house", "interior", "kitchen", "quote", "rab", "rab-back", "render", "share", "studio",
+    ]);
+    expect(estimating.edges).toContainEqual(expect.objectContaining({ from: "render", to: "rab-back", status: "BELUM NYAMBUNG" }));
+    expect(business.find(chain => chain.id === "akuisisi")?.edges).toContainEqual(expect.objectContaining({ from: "onboard", to: "dashboard" }));
     expect(estimating.edges.some(edge => edge.from === "dashboard" || edge.to === "dashboard")).toBe(false);
     expect(business.find(chain => chain.id === "operasi")?.edges.some(edge => edge.from === "dashboard" || edge.to === "dashboard")).toBe(false);
     expect(business.find(chain => chain.id === "operasi")?.edges).toContainEqual(expect.objectContaining({ from: "closing", to: "project" }));
