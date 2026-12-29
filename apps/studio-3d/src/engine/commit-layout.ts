@@ -1,7 +1,7 @@
 import type { EstimatorWizardLaunch } from '../lib/estimator-launch';
 import { useStore } from '../store';
-import type { WizardInput } from '../types';
-import { generateLayout } from './layout-generator';
+import type { ProjectSettings, WizardInput } from '../types';
+import { generateLayout, resolveVerticalSettings } from './layout-generator';
 import { isProjectDocV1Enabled } from '../projectdoc/flag';
 import { pushLog } from '../projectdoc/history';
 import { cancelDocArm, captureDoc, flushDocHistory } from '../projectdoc/session';
@@ -15,6 +15,25 @@ function captureLayoutDoc(kernelScene: ReturnType<typeof useStore.getState>['ker
     id: base.meta.id,
     snapGizmoCm: base.globals.snapGizmoCm,
   });
+}
+
+/** Simpan verticalConfig/warna 2-zona (settings) & aktifkan konstruksi rangka ACP untuk preset katalog ACP Doff. */
+function settingsForAcpCommit(input: WizardInput, settings: ProjectSettings): ProjectSettings {
+  let next = resolveVerticalSettings(input, settings);
+  const isAcp = input.material.doorMaterial === 'ACP' || !!input.catalogPresetId;
+  if (isAcp) {
+    const scenarios = next.production.scenarios.some((sc) => sc.method === 'rangka_acp')
+      ? next.production.scenarios
+      : [...next.production.scenarios, { id: 'sc-rangka-acp', name: 'Rangka ACP Doff', method: 'rangka_acp' as const, margin: 30, ppnOn: true, slots: {} }];
+    const activeScenario = next.production.scenarios.find((sc) => sc.id === next.production.activeScenario)?.method === 'rangka_acp'
+      ? next.production.activeScenario
+      : (scenarios.find((sc) => sc.method === 'rangka_acp')?.id ?? next.production.activeScenario);
+    next = {
+      ...next,
+      production: { ...next.production, scenarios, activeScenario, frameConstruction: 'hollow_acp' },
+    };
+  }
+  return next;
 }
 
 /** Buka muatan wizard estimator: mesin layout yang menulis koordinat, tinggi, dan sudut. */
@@ -61,7 +80,11 @@ export function commitGeneratedLayout(input: WizardInput, ceilingCm?: number | n
   st.setWalls(out.walls);
   st.setCountertop({ type: out.countertop });
   st.addItems(out.items);
-  if (ceilingCm && ceilingCm >= 180 && ceilingCm <= 320) useStore.getState().setGlobalHeight(ceilingCm * 10);
+  // verticalConfig Step 1 (tinggi/backsplash/double-stack/ceiling) sudah final di sini:
+  // jangan timpa dengan ceilingCm generik bila wizard sudah mengatur tinggi presisi sendiri.
+  const nextSettings = settingsForAcpCommit(input, useStore.getState().settings);
+  useStore.setState({ settings: nextSettings, dirty: true });
+  if (!input.verticalConfig && ceilingCm && ceilingCm >= 180 && ceilingCm <= 320) useStore.getState().setGlobalHeight(ceilingCm * 10);
   if (beforeDoc) {
     const afterDoc = captureLayoutDoc(useStore.getState().kernelScene);
     cancelDocArm();

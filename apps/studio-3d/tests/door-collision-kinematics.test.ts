@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { commitGeneratedLayout } from '../src/engine/commit-layout';
 import { generateLayout } from '../src/engine/layout-generator';
 import { placeOnWall } from '../src/engine/walls';
 import { AnimationController } from '../src/engine/animation';
 import { buildItem } from '../src/generators';
-import { MatCache, type LeafBox } from '../src/generators/common';
+import { MatCache, type Animatable, type LeafBox } from '../src/generators/common';
 import { computeSafeOpenTargets } from '../src/engine/door-motion';
 import { DEFAULT_MATERIALS, DEFAULT_SETTINGS } from '../src/lib/constants';
+import { useStore } from '../src/store';
 import type { Item, ProjectSettings, Wall, WizardInput } from '../src/types';
 
 const OPEN = [0, 0.25, 0.5, 0.75, 1];
@@ -18,21 +20,36 @@ const HANDLES = ['gola', 'bar', 'knob', 'j'] as const;
 type Pose = Map<string, number>;
 interface OBB { center: THREE.Vector3; axes: THREE.Vector3[]; half: number[] }
 
-function makeLKitchen(): { walls: Wall[]; items: Item[] } {
-  const input: WizardInput = {
-    shape: 'L', lengths: { left: 300, back: 300, right: 0, front: 0 }, island: false,
+function wizardInput(shape: 'I' | 'L', wallCabinets = false): WizardInput {
+  return {
+    shape, lengths: { left: 300, back: 300, right: 0, front: 0 }, island: false,
     islandDims: { w: 180, d: 90 },
     sink: { enabled: false, wallId: '', fromCorner: 0 },
     cooktop: { enabled: true, wallId: 'back', fromCorner: 110 },
     fridge: { enabled: false, wallId: '', fromCorner: 0 },
     electronic: { enabled: false, wallId: '', fromCorner: 0 },
-    options: { magiccom: false, dispenser: false, microwave: false, bar: false, dishRack: false, spiceRack: false, gasRack: true, wallCabinets: false, hood: false },
+    options: { magiccom: false, dispenser: false, microwave: false, bar: false, dishRack: false, spiceRack: false, gasRack: true, wallCabinets, hood: false },
     style: 'classic',
     material: { doorMaterial: 'Duco', doorColor: '#F5F5F3', bodyFollowsDoor: false, bodyColor: '#D7D3CB', countertop: 'quartz_white', handleType: 'gola', handleColor: '#888888', led: false },
   };
-  const generated = generateLayout(input, DEFAULT_SETTINGS);
+}
+
+function makeKitchen(shape: 'I' | 'L', wallCabinets = false): { walls: Wall[]; items: Item[] } {
+  const initial = useStore.getState();
+  try {
+    commitGeneratedLayout(wizardInput(shape, wallCabinets));
+    const { items, walls } = useStore.getState();
+    return { items, walls };
+  } finally {
+    useStore.setState(initial, true);
+  }
+}
+
+// Keep the isolated geometry fixture distinct from production Wizard placement.
+function makeLKitchen(): { walls: Wall[]; items: Item[] } {
+  const generated = generateLayout(wizardInput('L'), DEFAULT_SETTINGS);
   const wallOffsets = new Map<string, number>();
-  const items: Item[] = generated.items.map((item, index) => {
+  const items = generated.items.map((item, index): Item => {
     const wall = generated.walls.find((candidate) => candidate.id === item.wallId);
     const offset = wallOffsets.get(item.wallId ?? '') ?? 0;
     const placement = wall ? placeOnWall(wall, offset, item.dims.w, item.dims.d) : null;
@@ -45,12 +62,20 @@ function makeLKitchen(): { walls: Wall[]; items: Item[] } {
       colorLabel: null, createdAt: '',
     };
   });
-  const corner = items.find((item) => item.type === 'corner_base');
-  expect(corner, 'generator harus membuat corner_base untuk kaki L').toBeDefined();
-  expect(items.some((item) => item.type === 'cooktop_base' && item.config.rightAccessory === 'gas_rack')).toBe(true);
-  expect(items.some((item) => item.type === 'cooktop_base' && (item.config.drawerCount ?? 0) > 0)).toBe(true);
-  expect(generated.walls.length).toBeGreaterThanOrEqual(2);
   return { walls: generated.walls, items };
+}
+
+function testItem(id: string, x = 0, z = 0, w = 20, d = 20): Item {
+  return {
+    id, name: id, type: 'base', wallId: null, orderIndex: 0, position: { x, y: 0, z }, rotationY: 0,
+    dims: { w, h: 100, d }, materials: { ...DEFAULT_MATERIALS }, config: {}, led: { ...DEFAULT_SETTINGS.led },
+    visible: true, locked: false, colorLabel: null, createdAt: '',
+  };
+}
+
+function testMotion(obj: THREE.Object3D, leafId: string, patch: Partial<Animatable> = {}): Animatable {
+  return { obj, prop: 'rotation', axis: 'y', closed: 0, open: -Math.PI / 2, duration: 0.5, delay: 0, leafId,
+    boxes: [{ center: [30, 15, 0], half: [30, 15, 2], role: 'tip' }], ...patch };
 }
 
 function withCornerStyle(item: Item, style: typeof STYLES[number], handle: typeof HANDLES[number]): Item {
@@ -144,6 +169,126 @@ describe('door collision kinematics W1.5', () => {
     expect(overlap(box(0), box(15), 0)).toBe(true);
     expect(overlap(box(0), box(25), 0)).toBe(false);
   });
+
+  it('membatasi tiap daun dari engsel bercermin dan tetap membuka daun bebas', () => {
+    const cabinet = testItem('cabinet', 300, 200);
+    const stop = testItem('stop', 303, 235, 8, 10);
+    const root = new THREE.Group();
+    const mirror = new THREE.Group();
+    mirror.scale.x = -1;
+    mirror.position.x = 20;
+    const left = new THREE.Group();
+    const right = new THREE.Group();
+    right.position.x = 120;
+    root.add(mirror, right);
+    mirror.add(left);
+    const leftMotion = testMotion(left, 'mirror');
+    const rightMotion = testMotion(right, 'free');
+    const input = {
+      items: [cabinet, stop], entries: new Map([[cabinet.id, [leftMotion, rightMotion]]]), openIds: [],
+      requestIds: [cabinet.id], mode: 'single' as const,
+    };
+    const plan = computeSafeOpenTargets(input);
+    expect(plan.targets.get('cabinet:mirror')).toBeGreaterThan(leftMotion.open);
+    expect(plan.targets.get('cabinet:mirror')).toBeLessThan(0);
+    expect(plan.targets.get('cabinet:free')).toBeCloseTo(rightMotion.open);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.limited).toEqual([cabinet.id]);
+    expect(left.rotation.y).toBe(0);
+    stop.visible = false;
+    expect(computeSafeOpenTargets(input).targets.get('cabinet:mirror')).toBeCloseTo(leftMotion.open);
+  });
+
+  it('memakai box daun tetangga dan pose terbuka yang sudah dijadwalkan', () => {
+    const cabinet = testItem('cabinet');
+    const adjacent = testItem('adjacent', 100, 25);
+    const opening = testMotion(new THREE.Group(), 'swing');
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(10, 30, 8));
+    panel.position.y = 15;
+    const slide = testMotion(panel, 'slide', {
+      prop: 'position', axis: 'x', open: -75, boxes: undefined,
+    });
+    const input = {
+      items: [cabinet, adjacent], entries: new Map([[cabinet.id, [opening]], [adjacent.id, [slide]]]),
+      requestIds: [cabinet.id], mode: 'single' as const,
+    };
+    expect(computeSafeOpenTargets({ ...input, openIds: [] }).targets.get('cabinet:swing')).toBeCloseTo(opening.open);
+    const plan = computeSafeOpenTargets({ ...input, openIds: [adjacent.id], scheduled: new Map([['adjacent:slide', slide.open]]) });
+    expect(plan.targets.get('cabinet:swing')).toBeGreaterThan(opening.open);
+    expect(plan.limited).toEqual([cabinet.id]);
+    const independentlyBlocked = computeSafeOpenTargets({ ...input, openIds: [adjacent.id], requestIds: ['unknown'] });
+    expect(independentlyBlocked.targets.size).toBe(0);
+  });
+
+  it('membatasi laci dan flap sumbu X dan membaca ulang target setelah menutup', async () => {
+    const cabinet = testItem('cabinet');
+    const stop = testItem('stop', 0, 34, 18, 8);
+    const flap = testMotion(new THREE.Group(), 'flap', {
+      axis: 'x', open: Math.PI / 2, boxes: [{ center: [0, 30, 0], half: [4, 30, 2], role: 'root' }],
+    });
+    const drawer = testMotion(new THREE.Group(), 'drawer', {
+      prop: 'position', axis: 'z', open: 75, boxes: [{ center: [0, 70, 0], half: [5, 5, 4], role: 'body' }],
+    });
+    let updates = 0;
+    const controller = new AnimationController(() => { updates++; });
+    controller.register(cabinet.id, [flap, drawer]);
+    const items = [cabinet, stop];
+    try {
+      const opening = controller.setOpenItems(items, [], [cabinet.id, stop.id], true, 'all', true);
+      expect(controller.openIds).toEqual([cabinet.id]);
+      expect(updates).toBe(2);
+      expect((await opening)?.limited).toEqual([cabinet.id]);
+      expect(flap.obj.rotation.x).toBeGreaterThan(0);
+      expect(flap.obj.rotation.x).toBeLessThan(flap.open);
+      expect(drawer.obj.position.z).toBeGreaterThan(0);
+      expect(drawer.obj.position.z).toBeLessThan(drawer.open);
+      await controller.setOpenItems(items, [], [cabinet.id], false, 'single', true);
+      stop.visible = false;
+      await controller.setOpenItems(items, [], [cabinet.id], true, 'single', true);
+      expect(flap.obj.rotation.x).toBeCloseTo(flap.open);
+      expect(drawer.obj.position.z).toBeCloseTo(drawer.open);
+    } finally { controller.dispose(); }
+  });
+
+  it('menolak daun yang langsung mengenai dinding dan membatalkan hasil dari perintah lama', async () => {
+    const cabinet = testItem('cabinet');
+    const door = testMotion(new THREE.Group(), 'door');
+    const controller = new AnimationController();
+    controller.register(cabinet.id, [door]);
+    const wall = { id: 'front', name: 'Depan', start: { x: 100, z: 2 }, end: { x: -100, z: 2 } };
+    try {
+      const blocked = await controller.setOpenItems([cabinet], [wall], [cabinet.id], true, 'single', true);
+      expect(blocked?.blocked).toEqual([cabinet.id]);
+      expect(controller.openIds).toEqual([]);
+      const opening = controller.setOpenItems([cabinet], [], [cabinet.id], true);
+      expect(controller.openIds).toEqual([cabinet.id]);
+      expect(await controller.setOpenItems([cabinet], [], [], false, 'single', true)).toBeDefined();
+      await controller.setOpenItems([cabinet], [], [cabinet.id], false, 'single', true);
+      expect(await opening).toBeUndefined();
+      expect(controller.openIds).toEqual([]);
+      expect(door.obj.rotation.y).toBe(door.closed);
+    } finally { controller.dispose(); }
+  });
+
+  it.each(['I', 'L'] as const)('layout Wizard %s menempatkan kabinet atas dan masih bisa dibuka serentak', (shape) => {
+    const { items, walls } = makeKitchen(shape, true);
+    const upper = items.filter(({ type }) => type === 'wall' || type === 'corner_wall');
+    expect(upper.length).toBeGreaterThan(0);
+    expect(upper.every(({ position }) => position.y >= DEFAULT_SETTINGS.baseHeight)).toBe(true);
+    const scene = makeBuilt(items, walls, DEFAULT_SETTINGS);
+    const entries = new Map(scene.map(({ item, built }) => [item.id, built.animatables]));
+    const requestIds = items.filter(({ id }) => entries.get(id)?.some((anim) => !anim.spin)).map(({ id }) => id);
+    const plan = computeSafeOpenTargets({ items, walls, entries, openIds: [], requestIds, mode: 'all' });
+    expect(plan.blocked).toHaveLength(shape === 'L' ? 1 : 0);
+    expect(items.filter(({ id }) => plan.blocked.includes(id)).map(({ type }) => type)).toEqual(shape === 'L' ? ['base'] : []);
+    expect(upper.every(({ id }) => !plan.blocked.includes(id))).toBe(true);
+    expect(plan.targets.size).toBeGreaterThan(requestIds.length);
+    if (shape === 'L') {
+      const itemsWithoutCorner = items.filter(({ type }) => type !== 'corner_base');
+      const withoutCorner = computeSafeOpenTargets({ items: itemsWithoutCorner, walls, entries, openIds: [], requestIds: plan.blocked, mode: 'single' });
+      expect(withoutCorner.blocked).toEqual([]);
+    }
+  }, 30_000);
 
   it('fixture memakai hasil generator layout riil dan memiliki geometri nonvacuous', () => {
     const fixture = makeLKitchen();

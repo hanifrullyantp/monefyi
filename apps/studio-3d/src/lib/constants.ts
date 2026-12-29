@@ -119,6 +119,9 @@ export const DEFAULT_SETTINGS: ProjectSettings = {
     frameMaterial: 'galvanis_08', frameView: 'frame_acp', frameLabels: true, frameWelds: true, frameExplode: 0,
     hppRows: {},
   },
+  ceilingHeightMm: 2700,
+  ceilingFiller: false,
+  tallFollowsZone: 'lower',
 };
 
 export const LIBRARY: LibraryEntry[] = [

@@ -790,12 +790,12 @@ export const useStore = create<EditorStore>()((set, get) => ({
     }
     const selected = s.selectedIds.filter((id) => s.items.some((item) => item.id === id));
     if (!selected.length) return s;
-    const allOpen = selected.every((id) => s.openIds.includes(id));
-    return { openIntent: 'single', openIds: allOpen ? s.openIds.filter((id) => !selected.includes(id)) : [...new Set([...s.openIds, ...selected])] };
+    const shouldClose = selected.some((id) => s.openIds.includes(id));
+    return { openIntent: 'single', openIds: shouldClose ? s.openIds.filter((id) => !selected.includes(id)) : [...new Set([...s.openIds, ...selected])] };
   }),
   toggleOpenAll: () => {
     const { items, openIds, setOpenMode } = get();
-    if (items.length) setOpenMode(!items.every((item) => openIds.includes(item.id)));
+    if (items.length) setOpenMode(openIds.length === 0);
   },
   setOpenMode: (open) => set((s) => ({ openIntent: 'all', openIds: open ? s.items.map((item) => item.id) : [] })),
   setBrightness: (v) => { storage.set('intero_brightness', v); set({ brightness: v }); },
@@ -1050,33 +1050,25 @@ export const useStore = create<EditorStore>()((set, get) => ({
     if (!s.items.some((item) => item.id === id)) return s;
     return { openIntent: 'single', openIds: s.openIds.includes(id) ? s.openIds.filter((openId) => openId !== id) : [...s.openIds, id] };
   }),
-  toggleAllDoors: () => set((s) => {
-    const archDoorIds = s.designDomain === 'architecture'
-      ? (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id)
-      : [];
-    const cabinetIds = (s.houseScene?.furniture ?? [])
-      .filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l')
-      .map((f) => f.id);
-    const itemIds = s.designDomain === 'architecture' ? [] : s.items.map((i) => i.id);
-    if (!archDoorIds.length && !cabinetIds.length && !itemIds.length) return {};
-    const archOpen = archDoorIds.every((id) => s.openArchIds.includes(id));
-    const cabOpen = cabinetIds.every((id) => s.openCabinetIds.includes(id));
-    const itemOpen = itemIds.every((id) => s.openIds.includes(id));
-    const allOpen =
-      (archDoorIds.length === 0 || archOpen) &&
-      (cabinetIds.length === 0 || cabOpen) &&
-      (itemIds.length === 0 || itemOpen);
-    return {
-      openArchIds: archDoorIds.length
-        ? (allOpen ? s.openArchIds.filter((id) => !archDoorIds.includes(id)) : [...new Set([...s.openArchIds, ...archDoorIds])])
-        : s.openArchIds,
-      openCabinetIds: cabinetIds.length
-        ? (allOpen ? s.openCabinetIds.filter((id) => !cabinetIds.includes(id)) : [...new Set([...s.openCabinetIds, ...cabinetIds])])
-        : s.openCabinetIds,
-      openIds: itemIds.length ? (allOpen ? [] : itemIds) : s.openIds,
-      openIntent: itemIds.length ? 'all' : s.openIntent,
-    };
-  }),
+  toggleAllDoors: () => {
+    if (get().designDomain !== 'architecture') return get().toggleOpenAll();
+    set((s) => {
+      const archDoorIds = (s.houseScene?.openings ?? []).filter((o) => o.kind.startsWith('pintu')).map((o) => o.id);
+      const cabinetIds = (s.houseScene?.furniture ?? [])
+        .filter((f) => f.cabinetSpec || f.kind === 'lemari_pakaian' || f.kind === 'kitchen_set_i' || f.kind === 'kitchen_set_l')
+        .map((f) => f.id);
+      if (!archDoorIds.length && !cabinetIds.length) return {};
+      const shouldClose = archDoorIds.some((id) => s.openArchIds.includes(id)) || cabinetIds.some((id) => s.openCabinetIds.includes(id));
+      return {
+        openArchIds: archDoorIds.length
+          ? (shouldClose ? s.openArchIds.filter((id) => !archDoorIds.includes(id)) : [...new Set([...s.openArchIds, ...archDoorIds])])
+          : s.openArchIds,
+        openCabinetIds: cabinetIds.length
+          ? (shouldClose ? s.openCabinetIds.filter((id) => !cabinetIds.includes(id)) : [...new Set([...s.openCabinetIds, ...cabinetIds])])
+          : s.openCabinetIds,
+      };
+    });
+  },
   receiveRabSnapshot: (snap) => set((s) => ({
     houseScene: s.houseScene ? { ...s.houseScene, rabSnapshot: snap } : null,
     froyekSession: { ...s.froyekSession, rabLoading: false, lastSyncedAt: Date.now() },

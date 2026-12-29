@@ -4,8 +4,16 @@ import type { NewItemInput } from '../store';
 import { makeRoomWalls, placeOnWall, wallJunctions, wallVec } from './walls';
 import { STYLE_PRESETS } from '../lib/constants';
 import { uid } from '../lib/utils';
+import { ACP_DOOR_MATERIAL, getAcpCatalogModel, getAcpColorPreset, type AcpColorId } from '../lib/acpCatalogPresets';
 
 const CORNER_BASE_LEG = 600, CORNER_WALL_LEG = 600, CORNER_CLEARANCE = 20;
+/** Tipe item yang mengikuti Zona Atas ACP Doff (wall/corner_wall/hood). */
+const ACP_UPPER_TYPES: ItemType[] = ['wall', 'corner_wall', 'hood'];
+/** Tipe item yang mengikuti Zona Bawah &amp; Tall ACP Doff (base, corner_base, island, bar, tall, fridge, electronic). */
+const ACP_LOWER_TYPES: ItemType[] = [
+  'base', 'sink_base', 'cooktop_base', 'drawer_base', 'dishwasher', 'corner_base',
+  'island', 'bar', 'tall', 'fridge', 'electronic',
+];
 
 const STRUCTURE_PRESETS = {
   'minimalis-hemat': { arrangement: 'doors', upper: 'full', upperToCeiling: false },
@@ -117,8 +125,23 @@ export function planLayout(input: WizardInput): { walls: Wall[]; slots: PlannedS
       }
     }
   }
+  // Model katalog 02/04/09: electronic cabinet otomatis ke ujung dinding bila sisa ruang >= 600mm.
+  const catalogModel = input.catalogPresetId ? getAcpCatalogModel(input.catalogPresetId) : undefined;
+  if (!input.manualAppliancePlacement && catalogModel?.flags?.electronicTowerAtEnd && applianceInput.electronic.enabled) {
+    const wall = walls.find((candidate) => candidate.id === applianceInput.electronic.wallId);
+    if (wall) {
+      const junction = wallJunctions(walls, wall);
+      const length = wallVec(wall).length;
+      const end = junction.atEnd ? CORNER_BASE_LEG : 0;
+      if (length - end - BASE_APPLIANCE_WIDTHS.electronic >= 0 && length >= BASE_APPLIANCE_WIDTHS.electronic + end) {
+        applianceInput.electronic.fromCorner = (length - end - BASE_APPLIANCE_WIDTHS.electronic) / 10;
+      }
+    }
+  }
+  // Model katalog 08 (Apartment Compact): sink dikecilkan jadi 600mm bila dinding utama sempit (< 2.0 m).
+  const sinkWidth = catalogModel?.flags?.compactSink600WhenTight && input.lengths.back <= 200 ? 600 : BASE_APPLIANCE_WIDTHS.sink;
   const appliances = [
-    ['sink', applianceInput.sink, 'sink_base' as ItemType, BASE_APPLIANCE_WIDTHS.sink],
+    ['sink', applianceInput.sink, 'sink_base' as ItemType, sinkWidth],
     ['cooktop', applianceInput.cooktop, 'cooktop_base' as ItemType, BASE_APPLIANCE_WIDTHS.cooktop],
     ['fridge', applianceInput.fridge, 'fridge' as ItemType, BASE_APPLIANCE_WIDTHS.fridge],
     ['electronic', applianceInput.electronic, 'electronic' as ItemType, BASE_APPLIANCE_WIDTHS.electronic],
@@ -217,7 +240,65 @@ function fillWidths(gap: number): number[] {
   return out;
 }
 
-export function generateLayout(input: WizardInput, settings: ProjectSettings): { walls: Wall[]; items: NewItemInput[]; countertop: ProjectSettings['countertop']['type']; warnings: string[] } {
+/** Tinggi tingkat 2 kabinet atas (mm) sesuai mode `verticalConfig.tier2HeightMode`. */
+const TIER2_HEIGHT_MM: Record<400 | 500 | 600, number> = { 400: 400, 500: 500, 600: 600 };
+
+/**
+ * Menggabungkan `verticalConfig` Step 1 (tinggi kabinet bawah, backsplash,
+ * kabinet atas 600/700/800/1000/Full, double-stack, ceiling filler) ke
+ * `ProjectSettings` efektif yang dipakai generator. Tanpa `verticalConfig`,
+ * `settings` asli dikembalikan apa adanya (kompatibel mundur).
+ */
+export function resolveVerticalSettings(input: WizardInput, settings: ProjectSettings): ProjectSettings {
+  const vc = input.verticalConfig;
+  if (!vc) return settings;
+  const baseHeight = vc.baseTopMm;
+  const wallGap = vc.backsplashMm;
+  const upperHeightMm = vc.upperMode === 'full'
+    ? Math.max(300, (vc.ceilingHeightMm || settings.globalCabinetHeight) - baseHeight - wallGap)
+    : vc.upperMode;
+  const globalCabinetHeight = baseHeight + wallGap + upperHeightMm;
+  return {
+    ...settings,
+    baseHeight,
+    wallGap,
+    globalCabinetHeight,
+    ceilingHeightMm: vc.ceilingHeightMm,
+    countertop: {
+      ...settings.countertop,
+      backsplash: true,
+      backsplashAuto: false,
+      backsplashHeight: wallGap,
+    },
+  };
+}
+
+/** Bagian config kabinet atas untuk double-stack & ceiling filler sesuai `verticalConfig`. */
+function verticalWallConfig(input: WizardInput, upperHeightMm: number): Partial<ItemConfig> {
+  const vc = input.verticalConfig;
+  if (!vc) return {};
+  const cfg: Partial<ItemConfig> = {};
+  if (vc.doubleStack) {
+    const tier2Height = vc.tier2HeightMode === 'full' ? Math.max(300, upperHeightMm) : TIER2_HEIGHT_MM[vc.tier2HeightMode];
+    cfg.doubleStack = true;
+    cfg.wallTier1HeightMm = Math.max(200, upperHeightMm - tier2Height);
+    cfg.wallTier2HeightMm = tier2Height;
+    cfg.upperTierHeight = tier2Height;
+    cfg.wallTier2DepthMm = Math.min(600, Math.max(500, vc.tier2DepthMm));
+  }
+  if (vc.ceilingFiller) cfg.ceilingFiller = true;
+  return cfg;
+}
+
+/** Kaki kabinet sudut bawah (mm) otomatis ketika tier-2 double-stack lebih dalam dari standar — tanpa overlap/gap. */
+function cornerLegForVerticalConfig(input: WizardInput): number {
+  const vc = input.verticalConfig;
+  if (!vc?.doubleStack) return CORNER_BASE_LEG;
+  return Math.max(CORNER_BASE_LEG, vc.tier2DepthMm + 180);
+}
+
+export function generateLayout(input: WizardInput, rawSettings: ProjectSettings): { walls: Wall[]; items: NewItemInput[]; countertop: ProjectSettings['countertop']['type']; warnings: string[] } {
+  const settings = resolveVerticalSettings(input, rawSettings);
   const planned = planLayout(input);
   const walls = planned.walls;
   const style = STYLE_PRESETS.find((s) => s.id === input.style);
@@ -229,7 +310,7 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
     ? { doorMaterial: style.doorMaterial, doorColor: style.doorColor, bodyFollowsDoor: style.bodyFollowsDoor, bodyColor: style.bodyColor, handleType: style.handleType, handleColor: style.handleColor }
     : { doorMaterial: input.material.doorMaterial, doorColor: input.material.doorColor, bodyFollowsDoor: input.material.bodyFollowsDoor, bodyColor: input.material.bodyColor, handleType: input.material.handleType, handleColor: input.material.handleColor };
   const ledOn = input.material.led;
-  const countertop = input.material.countertop;
+  const countertop = (input.catalogPresetId && getAcpCatalogModel(input.catalogPresetId)?.countertop) || input.material.countertop;
   const items: NewItemInput[] = [];
   const opt = input.options;
   const wantWall = opt.wallCabinets !== false;
@@ -246,14 +327,15 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
     const j = wallJunctions(walls, wall);
 
     const wallSlots = planned.slots.filter((slot) => slot.wallId === wall.id && slot.row !== 'wall' && slot.type !== 'corner_base');
-    const seq: { type: ItemType; w: number; config: ItemConfig; name?: string; offset: number }[] = [];
+    const seq: { type: ItemType; w: number; config: ItemConfig; name?: string; offset: number; isFiller?: boolean }[] = [];
     for (const slot of wallSlots.filter((slot) => slot.type !== 'corner_base' && !(opt.microwave && slot.type === 'electronic'))) {
       const config: ItemConfig = slot.key === 'sink' ? { doorCount: structure.arrangement === 'drawers' ? 0 : 2, drawerCount: structure.arrangement === 'drawers' ? 2 : 0, leftAccessory: opt.dishRack ? 'dish_rack' : opt.spiceRack ? 'spice_rack' : 'shelf', rightAccessory: 'trash_bin' }
         : slot.key === 'cooktop' ? { doorCount: structure.arrangement === 'drawers' ? 0 : 2, drawerCount: 1, rightAccessory: opt.gasRack ? 'gas_rack' : 'shelf', gasType: '12kg', gasAccessStyle: 'swing_door' }
           : slot.key === 'fridge' ? { fridgeType: 'sbs', fridgeW: 900, fridgeH: 1750, fridgeD: 650 }
             : slot.key === 'electronic' ? { slot1: opt.dispenser ? 'dispenser' : opt.magiccom ? 'magiccom' : 'shelf', slot2: opt.microwave ? 'microwave' : 'shelf', electronicPreset: 'custom' } : {};
       const type = structure.arrangement === 'drawers' && slot.type === 'base' ? 'drawer_base' : slot.type;
-      seq.push({ type, w: slot.w, config, offset: slot.offset, name: slot.key === 'sink' ? 'Sink Cabinet 80cm' : slot.key === 'cooktop' ? 'Cooktop Cabinet' : slot.key === 'fridge' ? 'Kulkas Side-by-Side' : slot.key === 'electronic' ? 'Electronic Cabinet' : undefined });
+      const isFiller = slot.key.startsWith('fill-') || slot.key.startsWith('filler-');
+      seq.push({ type, w: slot.w, config, offset: slot.offset, name: slot.key === 'sink' ? 'Sink Cabinet 80cm' : slot.key === 'cooktop' ? 'Cooktop Cabinet' : slot.key === 'fridge' ? 'Kulkas Side-by-Side' : slot.key === 'electronic' ? 'Electronic Cabinet' : undefined, isFiller });
     }
     const electronicSlot = opt.microwave
       ? wallSlots.find((slot) => slot.key === 'electronic')
@@ -275,6 +357,10 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
     // Emit: corner (jika junction di start) + base + wall child
     let order = 0;
     const ledCfg = ledOn ? { underCabinet: true } : {};
+    const vc = input.verticalConfig;
+    const upperHeightMm = vc ? settings.globalCabinetHeight - settings.baseHeight - settings.wallGap : 700;
+    const cornerWallLeg = cornerLegForVerticalConfig(input);
+    const cornerWallCfg = verticalWallConfig(input, upperHeightMm);
     if (j.atStart) {
       const cid = uid('CB');
       const cornerBase = planned.slots.find((slot) => slot.key === `corner-base-${wall.id}`)!;
@@ -282,8 +368,8 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
       const cornerBasePosition = placeOnWall(wall, cornerBase.offset, cornerBase.w, cornerBase.d);
       items.push({ id: cid, type: cornerBase.type, dims: { w: cornerBase.w, h: settings.baseHeight, d: cornerBase.d }, name: 'Corner Base L', wallId: wall.id, orderIndex: order++, position: { x: cornerBasePosition.x, y: 0, z: cornerBasePosition.z }, rotationY: cornerBasePosition.rotationY, materials: mat, config: { cornerDoorStyle: 'bifold', lazySusan: true, cornerOrientation: 'auto', concrete_existing: input.concreteExisting } });
       if (wantWall) {
-        const cornerWallPosition = placeOnWall(wall, cornerWall.offset, cornerWall.w, cornerWall.d);
-        items.push({ id: uid('CW'), type: cornerWall.type, dims: { w: cornerWall.w, h: 700, d: cornerWall.d }, name: 'Corner Wall L', wallId: wall.id, orderIndex: order++, position: { x: cornerWallPosition.x, y: 0, z: cornerWallPosition.z }, rotationY: cornerWallPosition.rotationY, materials: mat, config: { cornerDoorStyle: 'bifold', cornerOrientation: 'auto', parentId: cid }, led: ledCfg });
+        const cornerWallPosition = placeOnWall(wall, cornerWall.offset, cornerWallLeg, cornerWallLeg);
+        items.push({ id: uid('CW'), type: cornerWall.type, dims: { w: cornerWallLeg, h: vc ? upperHeightMm : 700, d: cornerWallLeg }, name: 'Corner Wall L', wallId: wall.id, orderIndex: order++, position: { x: cornerWallPosition.x, y: 0, z: cornerWallPosition.z }, rotationY: cornerWallPosition.rotationY, materials: mat, config: { cornerDoorStyle: 'bifold', cornerOrientation: 'auto', parentId: cid, ...cornerWallCfg }, led: ledCfg });
       }
     }
     let baseCursor = j.atStart && !input.manualAppliancePlacement ? CORNER_BASE_LEG + CORNER_CLEARANCE : j.atStart ? CORNER_BASE_LEG : 0;
@@ -297,7 +383,7 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
       if (s.offset > baseCursor) s.config.wallGapBeforeMm = s.offset - baseCursor;
       baseCursor = s.offset + s.w;
       const placed = placeOnWall(wall, s.offset, s.w, 600);
-      items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? settings.globalCabinetHeight : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, position: { x: placed.x, y: 0, z: placed.z }, rotationY: placed.rotationY, materials: mat, config: s.config });
+      items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? settings.globalCabinetHeight : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, position: { x: placed.x, y: 0, z: placed.z }, rotationY: placed.rotationY, materials: mat, config: isTall ? { ...s.config, ...(vc?.ceilingFiller ? { ceilingFiller: true } : {}) } : { ...s.config, ...(s.isFiller ? { autoFillPantryCandidate: true } : {}) } });
       if (isTall || s.type === 'custom') return;
       let ww = s.w;
       if (j.atStart && idx === 0) ww += CORNER_BASE_LEG - CORNER_WALL_LEG;
@@ -305,11 +391,11 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
       if (s.type === 'cooktop_base') {
         if (wantHood) items.push({ id: uid('HD'), type: 'hood', dims: { w: ww, h: 1050, d: settings.wallDepth }, name: `Cooker Hood ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: { hoodHeight: 70, parentId: id }, led: { underCabinet: true } });
       } else if (wantWall) {
-        const cfg: ItemConfig = { doorCount: ww > 600 ? 2 : 1, parentId: id };
+        const cfg: ItemConfig = { doorCount: ww > 600 ? 2 : 1, parentId: id, ...cornerWallCfg };
         if (ww >= 560 && s.type !== 'sink_base' && upperAppliances.length) cfg.upperAppliance = upperAppliances.shift();
         if (s.type === 'sink_base') cfg.glassDoor = structure.upper === 'glass-accent';
         if (structure.upper === 'open-shelf') cfg.openShelf = true;
-        const upperHeight = structure.upperToCeiling ? Math.max(700, settings.globalCabinetHeight - 300) : 700;
+        const upperHeight = vc ? upperHeightMm : structure.upperToCeiling ? Math.max(700, settings.globalCabinetHeight - 300) : 700;
         items.push({ id: uid('WC'), type: 'wall', dims: { w: ww, h: upperHeight, d: cfg.upperAppliance ? Math.max(450, settings.wallDepth) : settings.wallDepth }, name: cfg.upperAppliance === 'oven' ? 'Kabinet Atas Oven' : cfg.upperAppliance === 'microwave' ? 'Kabinet Atas Microwave' : `Wall Cabinet ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: cfg, led: ledCfg });
       }
     });
@@ -326,7 +412,92 @@ export function generateLayout(input: WizardInput, settings: ProjectSettings): {
       items.push({ id: uid('BR'), type: 'bar', dims: { w: iw, h: 1100, d: 600 }, name: 'Meja Bar', wallId: null, position: { x: cx, y: 0, z: cz + idp / 2 + 300 }, rotationY: 0, materials: mat, config: { barOverhang: 300, footRest: true, stools: 3 } });
     }
   }
-  return { walls, items: items.map((item) => ({ ...item, config: { hingeSideSource: 'auto', ...item.config } })), countertop, warnings: planned.warnings };
+  const withZoneColors = applyAcpZoneColors(input, items);
+  const withModelRules = applyAcpModelRules(input, withZoneColors);
+  return { walls, items: withModelRules.map((item) => ({ ...item, config: { hingeSideSource: 'auto', ...item.config } })), countertop, warnings: planned.warnings };
+}
+
+/** Materials untuk satu AcpColorId — dipakai saat mewarnai item hasil generate (bukan via applyMaterialZones). */
+function acpMaterialsFor(colorId: AcpColorId | string | undefined): Partial<Materials> | null {
+  const preset = getAcpColorPreset(colorId);
+  if (!preset) return null;
+  return {
+    doorMaterial: ACP_DOOR_MATERIAL,
+    doorColor: preset.hex,
+    bodyFollowsDoor: preset.bodyFollowsDoor,
+    sidesFollowDoor: preset.sidesFollowDoor,
+    toeKickFollowsDoor: preset.toeKickFollowsDoor,
+    interiorColor: preset.interiorColor,
+    acpColorId: preset.id,
+  };
+}
+
+/**
+ * Menerapkan warna 2-zona ACP Doff ke item hasil generate: `upperColorId` pada
+ * wall/corner_wall/hood, `lowerColorId` pada base, corner_base, tall, fridge,
+ * electronic, island, bar (sesuai `tallFollowsZone`).
+ */
+function applyAcpZoneColors(input: WizardInput, items: NewItemInput[]): NewItemInput[] {
+  const { upperColorId, lowerColorId } = input;
+  if (!upperColorId && !lowerColorId) return items;
+  const upperMaterials = acpMaterialsFor(upperColorId);
+  const lowerMaterials = acpMaterialsFor(lowerColorId);
+  const tallTypes: ItemType[] = ['tall', 'fridge', 'electronic'];
+  const upperTypes = input.tallFollowsZone === 'upper' ? [...ACP_UPPER_TYPES, ...tallTypes] : ACP_UPPER_TYPES;
+  const lowerTypes = input.tallFollowsZone === 'upper' ? ACP_LOWER_TYPES.filter((t) => !tallTypes.includes(t)) : ACP_LOWER_TYPES;
+  return items.map((item) => {
+    if (upperMaterials && upperTypes.includes(item.type)) return { ...item, materials: { ...item.materials, ...upperMaterials } };
+    if (lowerMaterials && lowerTypes.includes(item.type)) return { ...item, materials: { ...item.materials, ...lowerMaterials } };
+    return item;
+  });
+}
+
+/**
+ * Aturan tambahan per model katalog `01`-`10` (lihat acpCatalogPresets.ts):
+ * - 02/04/09: electronic tower otomatis di ujung dinding bila sisa ruang >= 600mm.
+ * - 06: peninsula mini bar — bar tegak lurus + open shelf LED pada satu wall cabinet.
+ * - 07: J-Pull — handle gola/flush & countertop granit hitam.
+ * - 08: oven tanam di bawah cooktop + sink 600mm bila dinding sempit.
+ * - 09: slot pengisi (filler) satu sisi >= 450mm dikonversi menjadi tall pantry plafon penuh.
+ */
+function applyAcpModelRules(input: WizardInput, items: NewItemInput[]): NewItemInput[] {
+  const model = input.catalogPresetId ? getAcpCatalogModel(input.catalogPresetId) : undefined;
+  let next = items;
+
+  if (model?.flags?.handleType === 'j') {
+    next = next.map((item) => ({ ...item, materials: { ...item.materials, handleType: 'gola' } }));
+  }
+
+  if (model?.flags?.underCounterOven) {
+    next = next.map((item) => (item.name === 'Cooktop Cabinet' ? { ...item, config: { ...item.config, underCounterOven: true } } : item));
+  }
+
+  if (model?.flags?.accentOpenUpperShelf) {
+    let assigned = false;
+    next = next.map((item) => {
+      if (assigned || item.type !== 'wall') return item;
+      assigned = true;
+      return { ...item, config: { ...item.config, openShelf: true } };
+    });
+  }
+
+  if (model?.flags?.peninsulaMiniBar) {
+    next = next.map((item) => (item.type === 'bar' ? { ...item, rotationY: ((item.rotationY ?? 0) + 90) % 360, config: { ...item.config, stools: 2 } } : item));
+  }
+
+  if (model?.flags?.autoFillSideWithTallPantry) {
+    next = next.map((item) => {
+      if (!item.config?.autoFillPantryCandidate || item.dims.w < 450) return item;
+      return { ...item, type: 'tall', name: 'Tall Pantry', config: { ...item.config, ceilingFiller: true } };
+    });
+  }
+
+  // Bersihkan flag sementara generator — tidak pernah disimpan pada item final.
+  return next.map((item) => {
+    if (!item.config?.autoFillPantryCandidate) return item;
+    const { autoFillPantryCandidate: _discard, ...rest } = item.config;
+    return { ...item, config: rest };
+  });
 }
 
 export const ACCESSORY_FOR_OPTION: Record<string, Accessory> = { dishRack: 'dish_rack', spiceRack: 'spice_rack', gasRack: 'gas_rack' };

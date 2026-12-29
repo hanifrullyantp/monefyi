@@ -61,11 +61,16 @@ function addAcpSandwich(out: ProductionPart[], item: Item, tag: string, n: { val
   face(-outerSign, 'acp_inner');
 }
 
-function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, acp = false, profile = PROFILE_DEFAULT) {
+function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Panel[], n: { value: number }, settings: ProjectSettings, acp = false, profile = PROFILE_DEFAULT) {
   for (const p of panels) {
     if (!p.box) continue;
     const b = { ...p.box };
-    const limit = item.dims;
+    // Batas depth mengikuti wallTier2DepthMm bila lebih besar dari item.dims.d (Lapis 2
+    // kabinet atas menonjol maju); batas tinggi mengikuti totalH yang mencakup Tutup
+    // Plafon Mati bila aktif, agar panel tidak terpotong ke 300 mm.
+    const maxDepth = Math.max(item.dims.d, item.config.wallTier2DepthMm ?? 0);
+    const totalH = item.config.ceilingFiller ? Math.max(item.dims.h, settings.ceilingHeightMm ?? 2700) : item.dims.h;
+    const limit = { w: item.dims.w, h: totalH, d: maxDepth };
     b.sx = Math.min(b.sx, limit.w); b.sy = Math.min(b.sy, limit.h); b.sz = Math.min(b.sz, limit.d);
     b.cx = Math.max(-limit.w / 2 + b.sx / 2, Math.min(limit.w / 2 - b.sx / 2, b.cx));
     b.cy = Math.max(b.sy / 2, Math.min(limit.h - b.sy / 2, b.cy));
@@ -93,7 +98,8 @@ function splitRail(out: ProductionPart[], item: Item, tag: string, n: { value: n
 function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: ProjectSettings, n: { value: number }, seen: Set<string>, profile: number) {
   const { w, h, d } = item.dims;
   const tk = item.config.plinthMm ?? item.config.toeKickHeight ?? settings.toeKick;
-  const top = h;
+  // Top rangka mengikuti totalH (termasuk Tutup Plafon Mati bila aktif).
+  const top = item.config.ceilingFiller ? Math.max(h, settings.ceilingHeightMm ?? 2700) : h;
   const bottom = item.type === 'wall' ? 0 : tk;
   const frame = (code: string, b: ReturnType<typeof box>, role: string) => {
     const p = rot(v(b.cx, b.cy, b.cz), item.rotationY);
@@ -182,11 +188,11 @@ export function buildCabinetFrameLocal(items: Item[], settings: ProjectSettings,
     const tag = tags?.[item.id] ?? item.id;
     const panels = buildPapanPanels(item, settings, tag);
     if (item.config.concrete_existing) {
-      panelParts(out, item, tag, panels, n);
+      panelParts(out, item, tag, panels, n, settings);
       continue;
     }
     const hollow = constructionOf(item, settings, options) === 'hollow_acp';
-    panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, hollow, profile);
+    panelParts(out, item, tag, panels.filter((p) => !hollow || (p.box && p.kind !== 'drawerbox')), n, settings, hollow, profile);
     if (hollow) hollowParts(out, item, tag, settings, n, seen, profile);
   }
   const counts = new Map<string, number>();

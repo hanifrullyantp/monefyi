@@ -66,7 +66,10 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
 
   const tk = isWall ? 0 : (cfg.toeKickHeight ?? ctx.settings.toeKick);
   const corniceH = isWall && cfg.cornice ? (cfg.corniceHeight ?? 50) : 0;
-  const y0 = tk, bodyH = H - corniceH - tk;
+  // Meja bawah s/d atas top table pas settings.baseHeight (H): karkas corner_base
+  // berhenti ct.thickness di bawah puncak agar slab L-shape duduk tepat di Y = H.
+  const ctThickness = !isWall && !cfg.concrete_existing ? ctx.settings.countertop.thickness : 0;
+  const y0 = tk, bodyH = H - corniceH - tk - ctThickness;
   // Toe kick L tertutup
   if (tk > 0) c.add(lPlate(lShape(legA, legB, D, 50), tk, 0, m.toe));
   // Pelat bawah & atas L
@@ -78,6 +81,29 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     c.add(lPlate(lShape(legA, legB, D + cornW), corniceH * 0.6, H - corniceH, m.door));
     c.add(lPlate(lShape(legA, legB, D + cornW + 18), corniceH * 0.4, H - corniceH * 0.4, m.door));
     if (cfg.corniceLight) addLed(g, ctx.cache, item, legA - 60, 0, H - corniceH - 6, -legB / 2 + D - 30, 'down');
+  }
+  // Soffit ACP Doff 2 Lapis (corner_wall) — menutup celah ketika Lapis 2 lebih
+  // dalam dari D standar, rata dengan muka pintu Tier 1 pada kedua kaki L
+  // (backplate/carcass utama tetap di D standar seperti genWall — tidak menembus dinding).
+  if (isWall && cfg.doubleStack && cfg.wallTier2DepthMm && cfg.wallTier2DepthMm > D) {
+    const tier1H = Math.max(0, Math.min(cfg.wallTier1HeightMm ?? bodyH - (cfg.wallTier2HeightMm ?? cfg.upperTierHeight ?? 350), bodyH));
+    const overhang = cfg.wallTier2DepthMm - D;
+    // Kaki A (sepanjang legA, muka z = D): soffit horizontal menjorok ke +z.
+    c.add(boxMin(legA, T, overhang, m.door, 0, y0 + tier1H - T, D));
+    // Kaki B (sepanjang legB, muka x = D): soffit horizontal menjorok ke +x.
+    c.add(boxMin(overhang, T, legB, m.door, D, y0 + tier1H - T, 0));
+  }
+  // Tutup Plafon Mati (corner_wall) — BUKAN pintu: fascia ACP Doff L-shape rata
+  // muka pintu dari puncak kabinet (H) s/d settings.ceilingHeightMm. 0 engsel/handle/Animatable.
+  if (isWall && cfg.ceilingFiller) {
+    const ceilingY = ctx.settings.ceilingHeightMm ?? 2700;
+    const fillH = ceilingY - H;
+    if (fillH > 1) {
+      c.add(lPlate(lShape(legA, legB, D), T, H, m.body));
+      const fascia = lPlate(lShape(legA, legB, D), fillH - T, H + T, m.door);
+      fascia.userData.isCeilingFiller = true;
+      c.add(fascia);
+    }
   }
   // Panel belakang
   c.add(boxMin(legA, bodyH, BACK_T, m.interior, 0, y0, 0));
@@ -181,13 +207,16 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
   // Countertop L flat + backsplash (corner base)
   if (!isWall) {
     const ct = ctx.settings.countertop;
-    const slab = lPlate(lShape(legA, legB, D + ct.overhang), ct.thickness, H, countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl));
+    // Permukaan atas slab tepat di Y = H (settings.baseHeight); bottom slab di H - ct.thickness.
+    const slabY0 = H - ct.thickness;
+    const slab = lPlate(lShape(legA, legB, D + ct.overhang), ct.thickness, slabY0, countertopMaterial(ctx.cache, ct.type, ct.color, ct.textureDataUrl));
     slab.userData.isCountertop = true; c.add(slab);
     const bsH = !ct.backsplash ? 0 : ct.backsplashAuto ? Math.max(100, ctx.settings.baseHeight + ctx.settings.wallGap - H - ct.thickness) : ct.backsplashHeight;
     if (bsH > 0) {
       const bm = backsplashMaterial(ctx.cache, ct.backsplashColor, ct.backsplashTextureDataUrl);
-      c.add(boxMin(legA, bsH, 10, bm, 0, H + ct.thickness, 0));
-      c.add(boxMin(10, bsH, legB, bm, 0, H + ct.thickness, 0));
+      // Backsplash mulai di Y = baseHeight (= H untuk corner_base saat ini).
+      c.add(boxMin(legA, bsH, 10, bm, 0, H, 0));
+      c.add(boxMin(10, bsH, legB, bm, 0, H, 0));
     }
   }
   if (isWall && item.led.underCabinet) { addLed(g, ctx.cache, item, legA - 60, 0, -6, -legB / 2 + D - 40, 'down'); }

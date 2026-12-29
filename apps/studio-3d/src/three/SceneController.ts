@@ -96,7 +96,7 @@ export class SceneController {
   camera: THREE.Camera;
   controls: OrbitControls;
   transform: TransformControls;
-  readonly anim = new AnimationController();
+  readonly anim = new AnimationController(() => this.invalidate(3));
   readonly isMobile: boolean;
 
   private built = new Map<string, BuiltEntry>();
@@ -801,7 +801,7 @@ export class SceneController {
     this.root.remove(e.group);
     this.disposeObject(e.group);
     e.cache.dispose();
-    this.anim.unregister(id); this.anim.detachGroup(id);
+    this.anim.unregister(id, keepHelper); this.anim.detachGroup(id);
     this.built.delete(id);
     if (!keepHelper) { const h = this.selHelpers.get(id); if (h) { this.scene.remove(h); h.dispose(); this.selHelpers.delete(id); } }
   }
@@ -1558,10 +1558,10 @@ export class SceneController {
   // ─── Mode animasi ───
   markInteract() { this.lastInteract = performance.now(); this.idleRotating = false; this.invalidate(6); }
   setOpenAll(open: boolean) { this.anim.setOpenAll(open); }
+  getOpenItemIds() { return this.anim.openIds; }
   setOpenItems(ids: string[], open: boolean, mode: 'single' | 'all' = 'single', instant = false) {
     return this.anim.setOpenItems(this.items, this.walls, ids, open, mode, instant);
   }
-  reconcileOpenItems(ids: string[]) { this.anim.reconcileOpenIds(ids); }
   setXray(on: boolean) { this.xray = on; for (const e of this.built.values()) setGroupOpacity(e.group, on ? 0.28 : null, true); this.applyViewVisibility(); }
   setExplodeMode(on: boolean) { this.exploded = on; for (const e of this.built.values()) setExplode(e.group, on); }
   setProductionExplode(amount: number, selectedIds: string[], selectedOnly: boolean) {

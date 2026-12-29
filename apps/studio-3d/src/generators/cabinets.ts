@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Accessory, Item, ProjectSettings, Wall } from '../types';
 import {
   type Animatable, type Built, type HandleSpec, type MatCache, type MatSet, BACK_T, GAP, T,
-  box, boxMin, cyl, handleSpecFrom, makeCarcass, makeDoor, makeDrawer, makeLedStrip, makeLiftDoor, makeToeKick, matsFor, sphere, torus,
+  addCeilingBulkhead, box, boxMin, cyl, handleSpecFrom, makeCarcass, makeDoor, makeDrawer, makeLedStrip, makeLiftDoor, makeToeKick, matsFor, sphere, torus,
 } from './common';
 import { type AccBuilt, genCutleryDrawer, genDishRack, genGasRack, genSpiceRack, genTrashBin } from './accessories';
 import {
@@ -214,7 +214,10 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   const tk = cfg.toeKickHeight ?? ctx.settings.toeKick;
   const ct = cfg.concrete_existing ? 0 : ctx.settings.countertop.thickness;
   if (!cfg.concrete_existing) g.add(makeToeKick(w, d, tk, m.toe));
-  const bodyH = h - tk;
+  // Meja bawah s/d atas top table pas settings.baseHeight (h): karkas berhenti
+  // `ct.thickness` di bawah puncak agar slab countertop (genCountertopRun/genCorner)
+  // duduk tepat di Y = h, bukan menonjol h + ct.thickness.
+  const bodyH = cfg.concrete_existing ? h - tk : h - tk - ct;
 
   const concrete = addKitchenConcrete(g, item, ctx.cache);
   if (cfg.concrete_existing) {
@@ -277,6 +280,15 @@ export function genBase(item: Item, ctx: GenCtx): Built {
     });
     for (let i = 0; i < 4; i++) g.add(cyl(14, 14, 14, m.steel, -pw / 2 + 60 + i * 44, py + 11, pd / 2 - 35, 16));
   }
+  // Oven tanam di bawah meja (cooktop_base + cfg.underCounterOven)
+  if (item.type === 'cooktop_base' && cfg.underCounterOven) {
+    const oven = genOven(ctx.cache, m, Math.min(w - 2 * T - 20, 560), Math.min(bodyH - 40, 560), Math.min(d - 40, 560));
+    oven.group.name = 'Oven Bawah Meja';
+    oven.group.userData.productionAppliance = true;
+    oven.group.position.set(0, tk + 20, d / 2 - T - 10);
+    g.add(oven.group);
+    if (oven.anim) anims.push(oven.anim);
+  }
   // LED
   if (cfg.countertopAppliance === 'magiccom') {
     const appliance = genMagicComTray(ctx.cache, m, w - 20, d);
@@ -330,7 +342,9 @@ export function genWall(item: Item, ctx: GenCtx): Built {
       const xs = doorCount === 2 ? [-w / 2 + GAP + pw / 2, w / 2 - GAP - pw / 2] : [0];
       for (const [index, x] of xs.entries()) {
         const ld = makeLiftDoor(pw, dh, m.door, hs, false, `${item.id}:lift-${y0}-${index + 1}`);
-        ld.pivot.position.set(x, y0 + th - GAP, tierDepth / 2 + T / 2);
+        // Z pivot konsisten dengan pintu swing: tierDepth/2 + T (relatif terhadap tg
+        // yang sudah digeser maju (tierDepth - d) / 2 untuk Lapis 2).
+        ld.pivot.position.set(x, y0 + th - GAP, tierDepth / 2 + T);
         tg.add(ld.pivot); anims.push(ld.anim);
       }
       return;
@@ -363,8 +377,18 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     return { group: g, animatables: anims };
   }
   tier(0, mainH, mainLift, d);
-  if (upperH > 0) tier(mainH, bodyH - mainH, true, cfg.wallTier2DepthMm ?? d);
+  if (upperH > 0) {
+    const tier2Depth = cfg.wallTier2DepthMm ?? d;
+    tier(mainH, bodyH - mainH, true, tier2Depth);
+    // Soffit ACP Doff menutup bagian bawah Lapis 2 yang menonjol ke depan
+    // (selisih tier2Depth vs d), rata dengan muka pintu Tier 1.
+    if (tier2Depth > d) {
+      const overhang = tier2Depth - d;
+      g.add(box(w, T, overhang, m.door, 0, mainH - T / 2, d / 2 + overhang / 2));
+    }
+  }
   addCornice(g, item, ctx, m, w, h, d);
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: h, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body });
   if (item.led.underCabinet) addLed(g, ctx.cache, item, w - 40, 0, -6, d / 2 - 50, 'down');
   if (item.led.insideUpper) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, mainH - T - 8, d / 2 - 50, 'down');
   return { group: g, animatables: anims };
@@ -406,6 +430,7 @@ export function genTall(item: Item, ctx: GenCtx): Built {
   section(tk, split);
   section(tk + split, bodyH - split);
   addCornice(g, item, ctx, m, w, h, d);
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: h, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: zFront, door: m.door, body: m.body });
   if (item.led.insideUpper) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, h - corniceH - T - 8, d / 2 - 60, 'down');
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   return { group: g, animatables: anims };

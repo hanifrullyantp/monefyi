@@ -1,7 +1,7 @@
 // 3D Intero — Appliance: Oven, Microwave, Dispenser, Magic Com tray, Coffee, Kulkas (incl. side-by-side), Electronic Cabinet multi-combo, Cooker Hood + filler
 import * as THREE from 'three';
 import type { Item, Slot1, Slot2 } from '../types';
-import { type Animatable, type Built, type MatCache, type MatSet, GAP, T, box, boxMin, cyl, handleSpecFrom, makeCarcass, makeDoor, makeLiftDoor, makeToeKick, matsFor, sphere } from './common';
+import { type Animatable, type Built, type MatCache, type MatSet, GAP, T, addCeilingBulkhead, box, boxMin, cyl, handleSpecFrom, makeCarcass, makeDoor, makeLiftDoor, makeToeKick, matsFor, sphere } from './common';
 import { type GenCtx, addCornice, addLed, rebaseAnims } from './cabinets';
 
 export const OVEN = { w: 440, h: 290, d: 320 };
@@ -198,6 +198,7 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
       }
     } else g.add(box(w - 2 * GAP, fillerH - 2 * GAP, T, m.door, 0, fillerY + fillerH / 2, d / 2 + T / 2));
   }
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body });
   addCornice(g, item, ctx, m, w, h, d);
   return { group: g, animatables: anims };
 }
@@ -269,6 +270,7 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
   for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (slot2 !== 'door') nicheLed(s2y + s2h);
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: zFront, door: m.door, body: m.body });
   addCornice(g, item, ctx, m, w, h, d);
   return { group: g, animatables: anims };
 }
@@ -314,6 +316,14 @@ export function genHood(item: Item, ctx: GenCtx): Built {
       const ld = makeLiftDoor(w - 2 * GAP, dh, m.door, hsp, false, `${item.id}:hood-lift`); ld.pivot.position.set(0, effH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
     }
   }
+  // Soffit ACP Doff 2 Lapis — menutup celah ketika Lapis 2 kabinet atas
+  // bersebelahan lebih dalam dari d standar, rata dengan muka pintu filler hood
+  // (muka belakang/backplate hood tetap di d standar — tidak menembus dinding).
+  if (cfg.doubleStack && cfg.wallTier2DepthMm && cfg.wallTier2DepthMm > d) {
+    const overhang = cfg.wallTier2DepthMm - d;
+    g.add(box(w, T, overhang, m.door, 0, fillerY + fillerH - T / 2, d / 2 + overhang / 2));
+  }
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body });
   addCornice(g, item, ctx, m, w, h, d);
   return { group: g, animatables: anims };
 }

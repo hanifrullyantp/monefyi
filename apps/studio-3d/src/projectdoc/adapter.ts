@@ -127,6 +127,9 @@ function configToDoc(config: ItemConfig): ProjectItem['config'] {
     corniceLight: config.corniceLight,
     doorType: config.doorType === 'swing' || config.doorType === 'liftup' ? config.doorType : undefined,
     doubleStack: config.doubleStack,
+    ceilingFiller: config.ceilingFiller,
+    underCounterOven: config.underCounterOven,
+    acpColorId: config.acpColorId,
     upperTierHeightCm: config.upperTierHeight === undefined ? undefined : mmToCm(config.upperTierHeight),
     wallTier1HeightMm: config.wallTier1HeightMm,
     wallTier2HeightMm: config.wallTier2HeightMm,
@@ -177,6 +180,9 @@ function configToLive(config: ProjectItem['config']): ItemConfig {
     corniceLight: config.corniceLight,
     doorType: config.doorType,
     doubleStack: config.doubleStack,
+    ceilingFiller: config.ceilingFiller,
+    underCounterOven: config.underCounterOven,
+    acpColorId: config.acpColorId,
     upperTierHeight: config.upperTierHeightCm === undefined ? undefined : cmToMm(config.upperTierHeightCm),
     wallTier1HeightMm: config.wallTier1HeightMm,
     wallTier2HeightMm: config.wallTier2HeightMm,
@@ -341,6 +347,17 @@ export function fromProjectData(data: ProjectData, opts?: { id?: string; snapGiz
       dimensions: data.dimensions,
       customComponents: data.customComponents,
       ...(data.kernelScene ? { kernelScene: data.kernelScene } : {}),
+      ...((data.settings.ceilingHeightMm !== undefined || data.settings.ceilingFiller !== undefined || data.settings.upperColorId !== undefined || data.settings.lowerColorId !== undefined || data.settings.tallFollowsZone !== undefined)
+        ? {
+          settingsExt: {
+            ceilingHeightMm: data.settings.ceilingHeightMm,
+            ceilingFiller: data.settings.ceilingFiller,
+            upperColorId: data.settings.upperColorId,
+            lowerColorId: data.settings.lowerColorId,
+            tallFollowsZone: data.settings.tallFollowsZone,
+          },
+        }
+        : {}),
     },
   });
 }
@@ -371,6 +388,11 @@ export function toProjectData(doc: ProjectDoc): ProjectData {
     appearance: doc.preserved.appearance,
     production: doc.preserved.production as ProjectSettings['production'],
     scopeDefaults: doc.preserved.scopeDefaults as ProjectSettings['scopeDefaults'],
+    ...(doc.preserved.settingsExt?.ceilingHeightMm !== undefined ? { ceilingHeightMm: doc.preserved.settingsExt.ceilingHeightMm } : {}),
+    ...(doc.preserved.settingsExt?.ceilingFiller !== undefined ? { ceilingFiller: doc.preserved.settingsExt.ceilingFiller } : {}),
+    ...(doc.preserved.settingsExt?.upperColorId !== undefined ? { upperColorId: doc.preserved.settingsExt.upperColorId } : {}),
+    ...(doc.preserved.settingsExt?.lowerColorId !== undefined ? { lowerColorId: doc.preserved.settingsExt.lowerColorId } : {}),
+    ...(doc.preserved.settingsExt?.tallFollowsZone !== undefined ? { tallFollowsZone: doc.preserved.settingsExt.tallFollowsZone } : {}),
   };
 
   const walls: Wall[] = doc.room.walls.map((wall) => ({

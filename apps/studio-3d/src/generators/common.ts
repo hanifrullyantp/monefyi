@@ -4,6 +4,7 @@ import type { HandlePosition, HandleType, Item, LedTemp, Materials } from '../ty
 import { PULL_RATIO } from '../engine/door-motion';
 import { DOOR_MATERIALS, LED_TEMPS } from '../lib/constants';
 import { isDark } from '../lib/utils';
+import { getAcpColorPreset } from '../lib/acpCatalogPresets';
 
 export const T = 18;      // tebal plywood
 export const BACK_T = 5;  // tebal HDF belakang
@@ -166,8 +167,12 @@ export function floorTexture(base = '#D9D2C7'): THREE.Texture {
 export interface MatSet { door: THREE.MeshStandardMaterial; body: THREE.MeshStandardMaterial; side: THREE.MeshStandardMaterial; toe: THREE.MeshStandardMaterial; handle: THREE.MeshStandardMaterial; interior: THREE.MeshStandardMaterial; glass: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial; steel: THREE.MeshStandardMaterial; black: THREE.MeshStandardMaterial; chrome: THREE.MeshStandardMaterial }
 export function matsFor(cache: MatCache, m: Materials): MatSet {
   const spec = DOOR_MATERIALS[m.doorMaterial] ?? DOOR_MATERIALS.HPL;
-  const doorMap = m.doorTextureDataUrl ? imageTexture(m.doorTextureDataUrl) : spec.grain ? grainTexture() : null;
-  const door = cache.get(m.doorTextureDataUrl ? '#FFFFFF' : m.doorColor, { roughness: spec.roughness, metalness: spec.metalness, map: doorMap });
+  const acpPreset = m.doorMaterial === 'ACP' ? getAcpColorPreset(m.acpColorId) : undefined;
+  const acpRoughness = acpPreset?.roughness ?? spec.roughness;
+  const acpMetalness = acpPreset?.metalness ?? spec.metalness;
+  const acpWoodGrain = acpPreset?.woodGrain;
+  const doorMap = m.doorTextureDataUrl ? imageTexture(m.doorTextureDataUrl) : acpWoodGrain ? grainTexture() : spec.grain ? grainTexture() : null;
+  const door = cache.get(m.doorTextureDataUrl ? '#FFFFFF' : m.doorColor, { roughness: acpRoughness, metalness: acpMetalness, map: doorMap });
   const bodyColor = m.bodyFollowsDoor ? m.doorColor : m.bodyColor;
   const bodyTexture = m.bodyFollowsDoor ? m.doorTextureDataUrl : m.bodyTextureDataUrl;
   const body = cache.get(bodyTexture ? '#FFFFFF' : bodyColor, { roughness: 0.6, metalness: 0.02, map: bodyTexture ? imageTexture(bodyTexture) : null });
@@ -375,6 +380,25 @@ export function makeCarcass(o: CarcassOpts): THREE.Group {
 /** Toe kick BOX tertutup di semua sisi (depan, kiri, kanan, belakang). */
 export function makeToeKick(w: number, d: number, h: number, mat: THREE.Material, inset = 50): THREE.Mesh {
   return boxMin(w, h, d - inset, mat, -w / 2, 0, -d / 2);
+}
+
+/**
+ * Tutup Plafon Mati (ceilingFiller) — BUKAN pintu. Rangka + fascia ACP Doff rata
+ * muka pintu (zFace + T), dari puncak kabinet (topY) s/d settings.ceilingHeightMm.
+ * 0 engsel, 0 handle, 0 Animatable: hanya mesh statis ditambahkan ke grup `g`.
+ */
+export function addCeilingBulkhead(g: THREE.Group, o: { w: number; d: number; topY: number; ceilingY: number; zFace: number; door: THREE.Material; body: THREE.Material }): void {
+  const fillH = o.ceilingY - o.topY;
+  if (fillH <= 1) return;
+  // Rangka kotak (body): top, bottom seam, dan dua sisi.
+  g.add(boxMin(o.w, T, o.d, o.body, -o.w / 2, o.topY, -o.d / 2));
+  g.add(boxMin(T, fillH, o.d, o.body, -o.w / 2, o.topY, -o.d / 2));
+  g.add(boxMin(T, fillH, o.d, o.body, o.w / 2 - T, o.topY, -o.d / 2));
+  g.add(boxMin(o.w - 2 * T, fillH, BACK_T, o.body, -o.w / 2 + T, o.topY, -o.d / 2));
+  // Fascia depan ACP Doff, rata muka pintu di zFace + T.
+  const fascia = boxMin(o.w, fillH, T, o.door, -o.w / 2, o.topY, o.zFace);
+  fascia.userData.isCeilingFiller = true;
+  g.add(fascia);
 }
 
 // ─── LED strip ───

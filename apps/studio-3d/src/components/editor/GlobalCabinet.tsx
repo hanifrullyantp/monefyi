@@ -3,6 +3,7 @@ import { useStore, inScope, type ItemPatch } from '../../store';
 import type { DoorMaterial, HandleType, Item, ItemScope } from '../../types';
 import { COLOR_PRESETS, HANDLE_TYPES } from '../../lib/constants';
 import { ColorPicker, DragNumber, Field, Section, Select, Toggle } from '../ui';
+import { AcpTwoToneQuickControls } from './AcpTwoToneQuickControls';
 
 const SCOPE_LABEL: Record<ItemScope, string> = { wall: 'Kabinet atas', base: 'Kabinet bawah', all: 'Semua' };
 const DOOR_MATERIALS: DoorMaterial[] = ['HPL', 'Duco', 'PVC', 'ACP', 'Solid Wood', 'Glass'];
@@ -27,6 +28,7 @@ export function GlobalCabinetSection() {
 
   return (
     <Section title="Properti Global Kabinet">
+      <AcpTwoToneQuickControls />
       <div className="seg w-full">
         {(['wall', 'base', 'all'] as ItemScope[]).map((sc) => (
           <button key={sc} type="button" className={`flex-1 ${scope === sc ? 'active' : ''}`} onClick={() => setScope(sc)}>{SCOPE_LABEL[sc]}</button>

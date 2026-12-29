@@ -121,25 +121,28 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
     sceneRef.current = ctl;
     const s0 = st();
     let doorSyncSeq = 0;
-    let sceneOpenIds = [...s0.openIds];
     const syncOpenDoors = async (desiredIds: string[], mode: 'single' | 'all', instant = false) => {
       const seq = ++doorSyncSeq;
-      const desired = [...new Set(desiredIds)];
-      const previous = sceneOpenIds;
-      const removed = previous.filter((id) => !desired.includes(id));
-      const added = desired.filter((id) => !previous.includes(id));
+      const desired = new Set(desiredIds);
+      const opened = ctl.getOpenItemIds();
+      const removed = opened.filter((id) => !desired.has(id));
+      const added = [...desired].filter((id) => !opened.includes(id));
       if (removed.length) await ctl.setOpenItems(removed, false, mode, instant);
       if (seq !== doorSyncSeq) return;
       const plan = added.length ? await ctl.setOpenItems(added, true, mode, instant) : undefined;
       if (seq !== doorSyncSeq || (added.length > 0 && !plan)) return;
-      const rejected = new Set([...(plan?.closeFirst ?? []), ...(plan?.blocked ?? [])]);
-      sceneOpenIds = desired;
-      if (rejected.size) {
-        sceneOpenIds = sceneOpenIds.filter((id) => !rejected.has(id));
-        ctl.reconcileOpenItems(sceneOpenIds);
-        const current = st().openIds;
-        if (current.length !== sceneOpenIds.length || current.some((id) => !sceneOpenIds.includes(id))) st().ui({ openIds: sceneOpenIds });
+      const blocked = plan?.blocked.length ?? 0;
+      const limited = plan?.limited.length ?? 0;
+      if (!instant && (blocked || limited)) {
+        const notices = [];
+        if (blocked) notices.push(`${blocked} kabinet tidak dapat dibuka`);
+        if (limited) notices.push(`${limited} kabinet terbuka sebagian`);
+        toast(`${notices.join(', ')} karena terhalang`, 'warning');
       }
+      const actual = new Set(ctl.getOpenItemIds());
+      const current = st().openIds;
+      const safeIds = current.filter((id) => actual.has(id));
+      if (safeIds.length !== current.length) st().ui({ openIds: safeIds });
     };
     try {
     ctl.setNavigationSpeed(s0.canvasPreferences.zoomSpeed, s0.canvasPreferences.orbitSpeed);
@@ -701,8 +704,9 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
     const ro = new ResizeObserver(() => ctl.resize());
     if (hostRef.current) ro.observe(hostRef.current);
     requestAnimationFrame(() => ctl.resize());
-    return () => { unsub(); ro.disconnect(); if (e2eHook && (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ === e2eHook) delete (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__; if (structuralHook && (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__ === structuralHook) delete (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__; if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
+    return () => { doorSyncSeq++; unsub(); ro.disconnect(); if (e2eHook && (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__ === e2eHook) delete (window as Window & { __FROYEK_SELECTION_E2E__?: ArchitectureSelectionE2EHook }).__FROYEK_SELECTION_E2E__; if (structuralHook && (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__ === structuralHook) delete (window as Window & { __FROYEK_STRUCTURAL_LAYERS_E2E__?: StructuralLayersE2EHook }).__FROYEK_STRUCTURAL_LAYERS_E2E__; if (frameCleanup) frameCleanup(); if (kernelGroup) { ctl.setKernelScene(null); disposeThreeGroup(kernelGroup); kernelGroup = null; } ctl.dispose(); sceneRef.current = null; };
     } catch {
+      doorSyncSeq++;
       setWebglError(true);
       try { ctl.dispose(); } catch { /* abaikan */ }
       sceneRef.current = null;
@@ -1146,9 +1150,9 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
   const hudDoorIds = archActive && archScene
     ? archScene.furniture.filter((f) => selectedArchIds.includes(f.id)).map((f) => f.id)
     : selectedIds.filter((id) => items.some((i) => i.id === id));
-  const hudAllOpen = hudDoorIds.length > 0 && (archActive
-    ? hudDoorIds.every((id) => openCabinetIds.includes(id))
-    : hudDoorIds.every((id) => openItemIds.includes(id)));
+  const hudDoorsOpen = archActive
+    ? hudDoorIds.length > 0 && hudDoorIds.every((id) => openCabinetIds.includes(id))
+    : hudDoorIds.some((id) => openItemIds.includes(id));
   const toggleHudDoors = () => {
     useStore.getState().toggleOpenMode();
   };
@@ -1398,7 +1402,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
                 onClick={toggleHudDoors}
                 style={{ height: 28, padding: '0 8px', fontSize: 11 }}
               >
-                <DoorOpen size={13} /> {hudAllOpen ? 'Tutup Pintu' : 'Buka Pintu'}
+                <DoorOpen size={13} /> {hudDoorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}
               </button>
               <button type="button" className="icon-btn" style={{ width: 26, height: 26 }} title="Duplikat kabinet" onClick={() => {
                 const st = useStore.getState();
@@ -1430,7 +1434,7 @@ export function Viewport({ toolbarDockRef = { current: null } }: { toolbarDockRe
           </div>
           <div className="divider-v" />
           <button type="button" className="btn btn-sm btn-secondary" data-testid="hud-toggle-cabinet-door" onClick={toggleHudDoors} style={{ height: 28, padding: '0 8px', fontSize: 11 }}>
-            <DoorOpen size={13} /> {hudAllOpen ? 'Tutup Pintu' : 'Buka Pintu'}
+            <DoorOpen size={13} /> {hudDoorsOpen ? 'Tutup Pintu' : 'Buka Pintu'}
           </button>
           <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label="Lepas pilihan" onClick={() => useStore.getState().clearSelection()}><X size={13} /></button>
         </div>

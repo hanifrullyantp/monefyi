@@ -256,8 +256,8 @@ export function UnifiedToolDock({ viewOnly = false }: { viewOnly?: boolean }) {
   const archCabinetIds = (s.houseScene?.furniture ?? []).filter((item) => item.cabinetSpec || ['lemari_pakaian', 'kitchen_set_i', 'kitchen_set_l'].includes(item.kind)).map((item) => item.id);
   const hasDoors = isArch ? archDoorIds.length + archCabinetIds.length > 0 : s.items.length > 0;
   const open = hasDoors && (isArch
-    ? archDoorIds.every((id) => s.openArchIds.includes(id)) && archCabinetIds.every((id) => s.openCabinetIds.includes(id))
-    : s.items.every((item) => s.openIds.includes(item.id)));
+    ? archDoorIds.some((id) => s.openArchIds.includes(id)) || archCabinetIds.some((id) => s.openCabinetIds.includes(id))
+    : s.openIds.length > 0);
   const doorLabel = open ? 'Tutup pintu' : 'Buka pintu';
 
   return (
