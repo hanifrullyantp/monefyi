@@ -14,6 +14,25 @@ const rot = (p: V3, deg: number): V3 => {
   return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
 };
 
+/**
+ * Elevasi dunia dasar item. Untuk kabinet gantung (wall/hood/corner_wall), item.position.y
+ * bisa 0 bila belum di-set via heightsForType — fallback ke baseHeight+wallGap. Untuk item
+ * yang berdiri dari lantai (tall/fridge/electronic/base/dll.), 0 adalah nilai valid.
+ */
+function worldYOf(item: Item, settings: ProjectSettings): number {
+  const isHanging = item.type === 'wall' || item.type === 'hood' || item.type === 'corner_wall';
+  if (!isHanging) return item.position.y;
+  return item.position.y > 0 ? item.position.y : (settings.baseHeight + settings.wallGap);
+}
+
+/** fillH Tutup Plafon = Math.max(0, ceilingY - (worldY + item.dims.h)) — BUKAN ceilingY - item.dims.h. */
+function ceilingFillHOf(item: Item, settings: ProjectSettings): number {
+  if (!item.config.ceilingFiller) return 0;
+  const ceilingY = settings.ceilingHeightMm ?? 2700;
+  return Math.max(0, ceilingY - (worldYOf(item, settings) + item.dims.h));
+}
+
+
 export interface CabinetFrameOptions {
   construction?: 'auto' | 'hollow_acp' | 'multiplek18';
   profileMm?: 20 | 25;
@@ -66,15 +85,20 @@ function panelParts(out: ProductionPart[], item: Item, tag: string, panels: Pane
     if (!p.box) continue;
     const b = { ...p.box };
     // Batas depth mengikuti wallTier2DepthMm bila lebih besar dari item.dims.d (Lapis 2
-    // kabinet atas menonjol maju); batas tinggi mengikuti totalH yang mencakup Tutup
-    // Plafon Mati bila aktif, agar panel tidak terpotong ke 300 mm.
+    // kabinet atas menonjol maju); batas tinggi mengikuti totalH = item.dims.h + fillH
+    // (fillH dihitung dari elevasi dunia, BUKAN ceilingY - item.dims.h) agar panel tidak
+    // terpotong ke 300 mm.
     const maxDepth = Math.max(item.dims.d, item.config.wallTier2DepthMm ?? 0);
-    const totalH = item.config.ceilingFiller ? Math.max(item.dims.h, settings.ceilingHeightMm ?? 2700) : item.dims.h;
+    const totalH = item.dims.h + ceilingFillHOf(item, settings);
     const limit = { w: item.dims.w, h: totalH, d: maxDepth };
+    // Clamp b.cz asimetris dari punggung dinding -item.dims.d / 2 sampai
+    // -item.dims.d / 2 + maxDepth + 22, supaya pintu Lapis 2 (cz lebih maju, mis. ≈ +459)
+    // tidak terdorong mundur ke batas simetris lama (mis. +300) saat maxDepth > item.dims.d.
     b.sx = Math.min(b.sx, limit.w); b.sy = Math.min(b.sy, limit.h); b.sz = Math.min(b.sz, limit.d);
     b.cx = Math.max(-limit.w / 2 + b.sx / 2, Math.min(limit.w / 2 - b.sx / 2, b.cx));
     b.cy = Math.max(b.sy / 2, Math.min(limit.h - b.sy / 2, b.cy));
-    b.cz = Math.max(-limit.d / 2 + b.sz / 2, Math.min(limit.d / 2 - b.sz / 2, b.cz));
+    b.cz = Math.max(-item.dims.d / 2 + b.sz / 2, Math.min(-item.dims.d / 2 + maxDepth + 22 - b.sz / 2, b.cz));
+
     if (acp) {
       const axis = b.sx <= b.sy && b.sx <= b.sz ? 'x' : b.sy <= b.sz ? 'y' : 'z';
       addAcpSandwich(out, item, tag, n, p.code, b, p.kind, { w: p.w, h: p.h, d: 4 }, profile, axis);
@@ -98,9 +122,14 @@ function splitRail(out: ProductionPart[], item: Item, tag: string, n: { value: n
 function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: ProjectSettings, n: { value: number }, seen: Set<string>, profile: number) {
   const { w, h, d } = item.dims;
   const tk = item.config.plinthMm ?? item.config.toeKickHeight ?? settings.toeKick;
-  // Top rangka mengikuti totalH (termasuk Tutup Plafon Mati bila aktif).
-  const top = item.config.ceilingFiller ? Math.max(h, settings.ceilingHeightMm ?? 2700) : h;
+  // Top rangka = h + fillH (totalH), fillH dihitung dari elevasi dunia (worldYOf), konsisten
+  // dengan panelParts — BUKAN ceilingY - h langsung.
+  const top = h + ceilingFillHOf(item, settings);
+  // Majukan rangka Lapis 2 sesuai maxDepth (wallTier2DepthMm bila lebih dalam dari d standar)
+  // agar rangka hollow mengikuti muka pintu Lapis 2, bukan tertinggal di d standar.
+  const maxDepth = Math.max(d, item.config.wallTier2DepthMm ?? 0);
   const bottom = item.type === 'wall' ? 0 : tk;
+
   const frame = (code: string, b: ReturnType<typeof box>, role: string) => {
     const p = rot(v(b.cx, b.cy, b.cz), item.rotationY);
     const ca = Math.abs(Math.cos(item.rotationY * Math.PI / 180)), sa = Math.abs(Math.sin(item.rotationY * Math.PI / 180));
@@ -133,7 +162,22 @@ function hollowParts(out: ProductionPart[], item: Item, tag: string, settings: P
     }
     return;
   }
-  for (const x of [xL, xR]) for (const z of [zF, zB]) frame('P', box(x, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
+  const hasTier2 = item.type === 'wall' && (item.config.doubleStack || item.config.wallTier2HeightMm || item.config.upperTierHeight) && maxDepth > d;
+  const tier2SplitY = item.config.wallTier1HeightMm ?? h - (item.config.wallTier2HeightMm ?? item.config.upperTierHeight ?? 350);
+  if (hasTier2 && tier2SplitY > bottom + profile && tier2SplitY < top - profile) {
+    // Majukan rangka Lapis 2 (post zF) sesuai maxDepth, bukan d standar, agar sejajar muka
+    // pintu Lapis 2 — post dipecah di tier2SplitY: Lapis 1 tetap di zF (d standar), Lapis 2
+    // digeser ke zF2 (maxDepth).
+    const zF2 = maxDepth / 2 - profile / 2;
+    for (const x of [xL, xR]) {
+      frame('P', box(x, (bottom + tier2SplitY) / 2, zF, profile, tier2SplitY - bottom, profile), 'post');
+      frame('P', box(x, (bottom + tier2SplitY) / 2, zB, profile, tier2SplitY - bottom, profile), 'post');
+      frame('P', box(x, (tier2SplitY + top) / 2, zF2, profile, top - tier2SplitY, profile), 'post');
+      frame('P', box(x, (tier2SplitY + top) / 2, zB, profile, top - tier2SplitY, profile), 'post');
+    }
+  } else {
+    for (const x of [xL, xR]) for (const z of [zF, zB]) frame('P', box(x, (bottom + top) / 2, z, profile, top - bottom, profile), 'post');
+  }
   if (item.type !== 'wall' && bottom > profile) {
     const py = bottom / 2;
     for (const z of [zF, zB]) frame('PL', box(0, py, z, w, profile, profile), 'plinth');

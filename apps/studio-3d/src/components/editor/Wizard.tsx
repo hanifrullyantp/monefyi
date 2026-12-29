@@ -106,7 +106,8 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
     upperMode: 600 as 600 | 700 | 800 | 1000 | 'full',
     doubleStack: false,
     tier2HeightMode: 600 as 400 | 500 | 600 | 'full',
-    tier2DepthMm: 500,
+    tier2DepthMm: 600,
+
     ceilingFiller: false,
   });
   const [acpColors, setAcpColors] = useState<{ upperColorId: AcpColorId; lowerColorId: AcpColorId; countertopColor?: string; backsplashColor?: string }>({
@@ -269,9 +270,16 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
       : { ...inp, style: skip ? 'scandi' : manual ? null : inp.style, verticalConfig };
     if (name !== state.projectName) state.setProjectName(name);
     const count = commitGeneratedLayout(input, height, (warnings) => warnings.forEach((warning) => toast(warning, 'error')));
+    if (designMode === 'catalog') {
+      // Sembunyikan patung orang secara default pada hasil generate katalog agar tidak
+      // menutupi sink & kompor; user tetap bisa menyalakannya dari menu Lihat (showPeople
+      // adalah toggle global on/off — hiddenPeople bertipe string[] untuk per-individu).
+      useStore.setState({ showPeople: false });
+    }
     if (designMode === 'catalog' && (acpColors.countertopColor || acpColors.backsplashColor)) {
       applyAcpTwoTone({ countertopColor: acpColors.countertopColor, backsplashColor: acpColors.backsplashColor });
     }
+
     toast(`Layout dapur ${inp.shape}-shape dibuat: ${count} komponen`, 'success');
     onClose();
   };
@@ -458,11 +466,30 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="col-span-full grid grid-cols-2 sm:grid-cols-4 gap-3">{WALL_FIELDS[inp.shape].map(dimensionField)}</div>
-              {dimensionField('height')}
               <Field label="Tinggi Plafon (cm)">
                 <input aria-label="Tinggi Plafon (cm)" inputMode="decimal" className="input mono" value={ceilingText} onChange={(e) => setCeilingText(e.target.value)} />
               </Field>
             </div>
+            {(() => {
+              // Info ringkas live — pengganti dimensionField('height') lama yang menimpa
+              // globalCabinetHeight ke 240cm. Puncak kabinet dihitung dari verticalConfig
+              // Step 3 (vcfg) mengikuti rumus yang sama dengan resolveVerticalSettings.
+              const ceilingMm = (Number(ceilingText) || 270) * 10;
+              const tier1H = vcfg.upperMode === 'full' ? Math.max(300, ceilingMm - vcfg.baseTopMm - vcfg.backsplashMm) : vcfg.upperMode;
+              let totalUpperH = tier1H;
+              if (vcfg.doubleStack && vcfg.upperMode !== 'full') {
+                const tier2H = vcfg.tier2HeightMode === 'full' ? Math.max(250, ceilingMm - vcfg.baseTopMm - vcfg.backsplashMm - tier1H) : vcfg.tier2HeightMode;
+                totalUpperH = tier1H + tier2H;
+              }
+              const puncakKabinetMm = vcfg.baseTopMm + vcfg.backsplashMm + totalUpperH;
+              return (
+                <div className="rounded-xl p-3 text-[12px] font-bold flex items-center justify-between" style={{ border: '1px solid var(--border)', background: 'var(--bg-secondary)' }}>
+                  <span>Puncak Kabinet: {Math.round(puncakKabinetMm / 10)} cm</span>
+                  <span>Plafon: {Math.round(ceilingMm / 10)} cm</span>
+                </div>
+              );
+            })()}
+
             <section className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
               <span className="text-[12px] font-bold">Aturan Tinggi &amp; Lapis Kabinet</span>
               <Field label="Kabinet Bawah s/d Top Table" inline>

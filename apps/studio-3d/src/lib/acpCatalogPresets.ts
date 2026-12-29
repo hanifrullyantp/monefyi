@@ -21,6 +21,8 @@ export interface AcpColorPreset {
   roughness: number;
   metalness: number;
   woodGrain?: 'oak' | 'walnut';
+  /** Warna handle gola/J-pull yang serasi — menghindari sabuk hitam #1A1A1A tebal di pintu terang/kayu. */
+  recommendedHandleColor: string;
 }
 
 /** 6 Pilihan Warna ACP Doff — frameless, body/sisi/toe-kick mengikuti pintu. */
@@ -29,33 +31,40 @@ export const ACP_CATALOG_COLORS: Record<AcpColorId, AcpColorPreset> = {
     id: 'asphalt', name: 'Asphalt', subtitle: 'Matte Charcoal', hex: '#383B3F',
     doorMaterial: 'ACP', bodyFollowsDoor: true, sidesFollowDoor: true, toeKickFollowsDoor: true,
     interiorColor: '#F5F5F3', roughness: 0.74, metalness: 0.08,
+    recommendedHandleColor: '#232528',
   },
   dark_champagne: {
     id: 'dark_champagne', name: 'Dark Champagne', subtitle: 'Matte Bronze', hex: '#8B7D6E',
     doorMaterial: 'ACP', bodyFollowsDoor: true, sidesFollowDoor: true, toeKickFollowsDoor: true,
     interiorColor: '#F5F5F3', roughness: 0.64, metalness: 0.22,
+    recommendedHandleColor: '#665B4F',
   },
   silver: {
     id: 'silver', name: 'Silver', subtitle: 'Matte Silver', hex: '#B3B7BC',
     doorMaterial: 'ACP', bodyFollowsDoor: true, sidesFollowDoor: true, toeKickFollowsDoor: true,
     interiorColor: '#F5F5F3', roughness: 0.62, metalness: 0.26,
+    recommendedHandleColor: '#8E9399',
   },
   white_doff: {
     id: 'white_doff', name: 'White Doff', subtitle: 'Matte White', hex: '#F2F2EE',
     doorMaterial: 'ACP', bodyFollowsDoor: true, sidesFollowDoor: true, toeKickFollowsDoor: true,
     interiorColor: '#F5F5F3', roughness: 0.76, metalness: 0.04,
+    recommendedHandleColor: '#DCDCD6',
   },
   light_wood: {
     id: 'light_wood', name: 'Light Wood', subtitle: 'Matte Oak', hex: '#C8A882',
     doorMaterial: 'ACP', bodyFollowsDoor: true, sidesFollowDoor: true, toeKickFollowsDoor: true,
     interiorColor: '#F5F5F3', roughness: 0.75, metalness: 0.04, woodGrain: 'oak',
+    recommendedHandleColor: '#9E805E',
   },
   dark_wood: {
     id: 'dark_wood', name: 'Dark Wood', subtitle: 'Matte Walnut', hex: '#684A36',
     doorMaterial: 'ACP', bodyFollowsDoor: true, sidesFollowDoor: true, toeKickFollowsDoor: true,
     interiorColor: '#F5F5F3', roughness: 0.74, metalness: 0.05, woodGrain: 'walnut',
+    recommendedHandleColor: '#473122',
   },
 };
+
 
 export const ACP_CATALOG_COLOR_IDS: AcpColorId[] = ['asphalt', 'dark_champagne', 'silver', 'white_doff', 'light_wood', 'dark_wood'];
 

@@ -163,7 +163,10 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
         c.add('CNR', 'Cornice Kanan', 'other', D + cornW, corniceH, 'ply18', { hplFaces: 1, box: bx(W / 2 + cornW / 2, h - corniceH / 2, cornW / 4, T, corniceH, D + cornW) });
       }
       if (cfg.ceilingFiller) {
-        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        // Tutup Plafon wall: worldY (elevasi dunia kabinet gantung) + h, bukan h saja.
+        const ceilingY = s.ceilingHeightMm ?? 2700;
+        const worldY = item.position.y > 0 ? item.position.y : (s.baseHeight + s.wallGap);
+        const fillH = Math.max(0, ceilingY - (worldY + h));
         if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
       }
       break;
@@ -176,7 +179,9 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       doorSet(c, { W, D, y0: tk, frontH: split, doors, prefix: 'DL' });
       doorSet(c, { W, D, y0: tk + split, frontH: bodyH - split, doors, prefix: 'DU' });
       if (cfg.ceilingFiller) {
-        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        // Tall berdiri dari lantai: worldY = item.position.y (0 valid, tanpa fallback wall/hood).
+        const ceilingY = s.ceilingHeightMm ?? 2700;
+        const fillH = Math.max(0, ceilingY - (item.position.y + h));
         if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
       }
       break;
@@ -188,10 +193,14 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
         doorSet(c, { W, D, y0: canopyH, frontH: fillerH, doors: W > 700 && fillerH - 2 * GAP > 120 ? 2 : 1, prefix: 'DF' });
       }
       if (cfg.ceilingFiller) {
-        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        // Hood adalah kabinet gantung: fallback worldY ke baseHeight+wallGap bila position.y belum di-set.
+        const ceilingY = s.ceilingHeightMm ?? 2700;
+        const worldY = item.position.y > 0 ? item.position.y : (s.baseHeight + s.wallGap);
+        const fillH = Math.max(0, ceilingY - (worldY + h));
         if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
       }
       break;
+
     }
     case 'fridge': {
       const fH = Math.min(cfg.fridgeH ?? 1750, h - 60), fillerY = fH + 40, fillerH = h - fillerY, iw = W - 2 * T;
@@ -204,9 +213,12 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
         doorSet(c, { W, D, y0: fillerY, frontH: fillerH, doors: fillerH > 150 && W > 650 ? 2 : 1, prefix: 'DF' });
       }
       if (cfg.ceilingFiller) {
-        const ceilingY = s.ceilingHeightMm ?? 2700, fillH2 = ceilingY - h;
+        // Fridge berdiri dari lantai: worldY = item.position.y (0 valid).
+        const ceilingY = s.ceilingHeightMm ?? 2700;
+        const fillH2 = Math.max(0, ceilingY - (item.position.y + h));
         if (fillH2 > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH2, 'ply18', { hplFaces: 1, box: bx(0, h + fillH2 / 2, D / 2 + T / 2, W, fillH2, T) });
       }
+
       break;
     }
     case 'electronic': {
@@ -223,9 +235,12 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       if (slot1 !== 'dispenser') doorSet(c, { W, D, y0: tk, frontH: s1y - tk, doors, prefix: 'DL' });
       doorSet(c, { W, D, y0: topY, frontH: h - topY, doors, prefix: 'DU' });
       if (cfg.ceilingFiller) {
-        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        // Electronic berdiri dari lantai: worldY = item.position.y (0 valid).
+        const ceilingY = s.ceilingHeightMm ?? 2700;
+        const fillH = Math.max(0, ceilingY - (item.position.y + h));
         if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
       }
+
       break;
     }
     case 'island': {
@@ -286,12 +301,16 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
         c.add('TK2', 'Toe Kick B', 'toe', legB - Dc, tk, 'ply18', { hplFaces: toeHpl, box: bx(ox + Dc - 50, tk / 2, oz + Dc + (legB - Dc) / 2, T, tk, legB - Dc) });
       }
       if (isWall && cfg.ceilingFiller) {
-        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - H;
+        // Corner_wall adalah kabinet gantung: fallback worldY ke baseHeight+wallGap bila belum di-set.
+        const ceilingY = s.ceilingHeightMm ?? 2700;
+        const worldY = item.position.y > 0 ? item.position.y : (s.baseHeight + s.wallGap);
+        const fillH = Math.max(0, ceilingY - (worldY + H));
         if (fillH > 1) {
           c.add('CFA', 'Fascia Tutup Plafon A', 'toe', legA, fillH, 'ply18', { hplFaces: 1, box: bx(ox + legA / 2, H + fillH / 2, oz + Dc + T / 2, legA, fillH, T) });
           c.add('CFB', 'Fascia Tutup Plafon B', 'toe', legB - Dc, fillH, 'ply18', { hplFaces: 1, box: bx(ox + Dc + T / 2, H + fillH / 2, oz + Dc + (legB - Dc) / 2, T, fillH, legB - Dc) });
         }
       }
+
       break;
     }
     default: break; // custom: tidak ada panel otomatis

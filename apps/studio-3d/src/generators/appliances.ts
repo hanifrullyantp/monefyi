@@ -198,7 +198,9 @@ export function genFridge(item: Item, ctx: GenCtx): Built {
       }
     } else g.add(box(w - 2 * GAP, fillerH - 2 * GAP, T, m.door, 0, fillerY + fillerH / 2, d / 2 + T / 2));
   }
-  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body });
+  // Fridge berdiri dari lantai: worldY = item.position.y (0 valid, tanpa fallback wall/hood).
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body, worldY: item.position.y });
+
   addCornice(g, item, ctx, m, w, h, d);
   return { group: g, animatables: anims };
 }
@@ -270,7 +272,9 @@ export function genElectronic(item: Item, ctx: GenCtx): Built {
   for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (slot2 !== 'door') nicheLed(s2y + s2h);
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
-  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: zFront, door: m.door, body: m.body });
+  // Electronic berdiri dari lantai: worldY = item.position.y (0 valid, tanpa fallback wall/hood).
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: zFront, door: m.door, body: m.body, worldY: item.position.y });
+
   addCornice(g, item, ctx, m, w, h, d);
   return { group: g, animatables: anims };
 }
@@ -284,8 +288,9 @@ export function genHood(item: Item, ctx: GenCtx): Built {
   const anims: Animatable[] = [];
   const corniceH = cfg.cornice ? (cfg.corniceHeight ?? 50) : 0;
   const effH = h - corniceH;
-  // Canopy tipis di bawah filler — TANPA leher/cerobong; filler menutup penuh sampai hood
-  const canopyH = Math.min(150, Math.max(40, cfg.hoodHeight ?? 70));
+  // Visor stainless SLIM: 40mm persis di y ∈ [0, 40] — garis bawah hood rata di y = 0,
+  // sejajar dasar Wall Cabinet kiri-kanannya (tidak menggantung jauh di bawah seperti canopy lama 150mm).
+  const canopyH = 40;
   const canopyD = Math.max(d + 150, 480);
   const canopyZ = canopyD / 2 - d / 2;
   g.add(box(w, canopyH, canopyD, m.steel, 0, canopyH / 2, canopyZ));
@@ -301,10 +306,45 @@ export function genHood(item: Item, ctx: GenCtx): Built {
     g.add(cyl(22, 22, 4, ctx.cache.get('#FFF1D6', { emissive: '#FFE8B0', emissiveIntensity: lampOn ? 2.2 : 0.3 }), lx, -2, lz, 16));
     if (lampOn) { const pl = new THREE.PointLight(0xFFE8B0, 3 * (item.led.intensity / 100), 1.8, 2); pl.position.set(lx, -30, lz); pl.userData.isLed = true; pl.userData.baseIntensity = pl.intensity; g.add(pl); }
   }
-  // Filler penuh: dari atas canopy sampai puncak wall cabinet (dikurangi cornice)
+  // Filler penuh: kabinet filler hood mulai dari y = 40 (atas visor slim) sampai puncak
+  // wall cabinet (dikurangi cornice) — garis bawah hood tetap rata di y = 0.
   for (const appliance of g.children) appliance.userData.productionAppliance = true;
   const fillerY = canopyH, fillerH = effH - canopyH;
-  if (fillerH > 40) {
+  const tier2H = cfg.doubleStack ? (cfg.wallTier2HeightMm ?? 0) : 0;
+
+  if (tier2H > 0 && fillerH > tier2H) {
+    // Lapis 1: karkas + pintu filler standar setinggi mainH = effH - tier2H.
+    const mainH = fillerH - tier2H;
+    g.add(makeCarcass({ w, h: mainH, d, body: m.body, side: m.side, y: fillerY }));
+    const hsp = handleSpecFrom(item.materials, m.handle);
+    const dh1 = mainH - 2 * GAP;
+    if (w > 700 && dh1 > 120) {
+      const dw = (w - 3 * GAP) / 2;
+      const L = makeDoor({ w: dw, h: dh1, mat: m.door, hinge: 'left', handle: hsp, leafId: `${item.id}:hood-left` }); L.pivot.position.set(-w / 2 + GAP, fillerY + GAP, d / 2 + T / 2); g.add(L.pivot); anims.push(L.anim);
+      const R = makeDoor({ w: dw, h: dh1, mat: m.door, hinge: 'right', handle: hsp, leafId: `${item.id}:hood-right` }); R.pivot.position.set(w / 2 - GAP, fillerY + GAP, d / 2 + T / 2); g.add(R.pivot); anims.push(R.anim);
+    } else if (dh1 > 40) {
+      const ld = makeLiftDoor(w - 2 * GAP, dh1, m.door, hsp, false, `${item.id}:hood-lift`); ld.pivot.position.set(0, fillerY + mainH - GAP, d / 2 + T / 2); g.add(ld.pivot); anims.push(ld.anim);
+    }
+    // Lapis 2: karkas + pintu lift-up di atas Lapis 1 (y0 = mainH relatif fillerY), kedalaman
+    // tier2D = cfg.wallTier2DepthMm ?? d, digeser maju z = (tier2D - d) / 2 + soffit bawah ACP.
+    const tier2D = cfg.wallTier2DepthMm ?? d;
+    const y0 = fillerY + mainH;
+    const zOffset = (tier2D - d) / 2;
+    const tier2Group = new THREE.Group();
+    tier2Group.position.z = zOffset;
+    tier2Group.add(makeCarcass({ w, h: tier2H, d: tier2D, body: m.body, side: m.side, y: y0 }));
+    g.add(tier2Group);
+    const dh2 = tier2H - 2 * GAP;
+    if (dh2 > 40) {
+      const ld2 = makeLiftDoor(w - 2 * GAP, dh2, m.door, hsp, false, `${item.id}:hood-tier2-lift`);
+      ld2.pivot.position.set(0, y0 + tier2H - GAP, zOffset + tier2D / 2 + T / 2); g.add(ld2.pivot); anims.push(ld2.anim);
+    }
+
+    // Soffit bawah ACP Lapis 2 — menutup celah antara Lapis 1 (d standar) & Lapis 2 (tier2D lebih dalam).
+    if (tier2D > d) {
+      g.add(box(w, T, tier2D - d, m.door, 0, y0 - T / 2, d / 2 + (tier2D - d) / 2));
+    }
+  } else if (fillerH > 40) {
     g.add(makeCarcass({ w, h: fillerH, d, body: m.body, side: m.side, y: fillerY }));
     const hsp = handleSpecFrom(item.materials, m.handle);
     const dh = fillerH - 2 * GAP;
@@ -319,11 +359,17 @@ export function genHood(item: Item, ctx: GenCtx): Built {
   // Soffit ACP Doff 2 Lapis — menutup celah ketika Lapis 2 kabinet atas
   // bersebelahan lebih dalam dari d standar, rata dengan muka pintu filler hood
   // (muka belakang/backplate hood tetap di d standar — tidak menembus dinding).
-  if (cfg.doubleStack && cfg.wallTier2DepthMm && cfg.wallTier2DepthMm > d) {
+  // Catatan: untuk kasus doubleStack dengan tier2H > 0 di atas, soffit tier2 sudah dibuat
+  // di dalam blok lapis-2; blok ini menangani sisa kasus (mis. tier2DepthMm tanpa tier2HeightMm).
+  if (cfg.doubleStack && tier2H <= 0 && cfg.wallTier2DepthMm && cfg.wallTier2DepthMm > d) {
     const overhang = cfg.wallTier2DepthMm - d;
     g.add(box(w, T, overhang, m.door, 0, fillerY + fillerH - T / 2, d / 2 + overhang / 2));
   }
-  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body });
+  // Hood adalah kabinet gantung: fallback worldY ke baseHeight+wallGap bila position.y belum di-set.
+  // zFace bergeser maju (tier2D - d) / 2 saat doubleStack agar Tutup Plafon rata dengan pintu Lapis 2.
+  const hoodTier2D = cfg.doubleStack ? (cfg.wallTier2DepthMm ?? d) : d;
+  const hoodZFace = d / 2 + (cfg.doubleStack ? (hoodTier2D - d) / 2 : 0);
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: effH, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: hoodZFace, door: m.door, body: m.body, worldY: item.position.y > 0 ? item.position.y : (ctx.settings.baseHeight + ctx.settings.wallGap) });
   addCornice(g, item, ctx, m, w, h, d);
   return { group: g, animatables: anims };
 }

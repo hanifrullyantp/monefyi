@@ -77,14 +77,18 @@ export function commitGeneratedLayout(input: WizardInput, ceilingCm?: number | n
   const beforeDocPast = st.docPast;
   const beforeDocFuture = st.docFuture;
   st.newProject(st.projectName);
+  // Settings (verticalConfig/warna 2-zona/frameConstruction) WAJIB diterapkan SEBELUM
+  // setWalls/setCountertop/addItems, agar heightsForType di store.ts membaca
+  // globalCabinetHeight/wallTier*Mm yang baru — bukan nilai lama (mis. 2400/620) yang
+  // memaksa corner_wall/hood/fridge menjulang sendiri terpisah dari wall.
+  const nextSettings = settingsForAcpCommit(input, useStore.getState().settings);
+  useStore.setState({ settings: nextSettings, dirty: true });
+  // verticalConfig Step 1 (tinggi/backsplash/double-stack/ceiling) sudah final di sini:
+  // jangan timpa dengan ceilingCm generik bila wizard sudah mengatur tinggi presisi sendiri.
+  if (!input.verticalConfig && ceilingCm && ceilingCm >= 180 && ceilingCm <= 320) useStore.getState().setGlobalHeight(ceilingCm * 10);
   st.setWalls(out.walls);
   st.setCountertop({ type: out.countertop });
   st.addItems(out.items);
-  // verticalConfig Step 1 (tinggi/backsplash/double-stack/ceiling) sudah final di sini:
-  // jangan timpa dengan ceilingCm generik bila wizard sudah mengatur tinggi presisi sendiri.
-  const nextSettings = settingsForAcpCommit(input, useStore.getState().settings);
-  useStore.setState({ settings: nextSettings, dirty: true });
-  if (!input.verticalConfig && ceilingCm && ceilingCm >= 180 && ceilingCm <= 320) useStore.getState().setGlobalHeight(ceilingCm * 10);
   if (beforeDoc) {
     const afterDoc = captureLayoutDoc(useStore.getState().kernelScene);
     cancelDocArm();

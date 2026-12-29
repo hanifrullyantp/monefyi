@@ -240,9 +240,12 @@ function snapshotOf(s: Snapshot): Snapshot {
 function heightsForType(type: ItemType, dims: { w: number; h: number; d: number }, s: ProjectSettings) {
   const d = { ...dims };
   let y = 0;
-  if (type === 'wall' || type === 'corner_wall' || type === 'hood') { y = wallBottomOf(s); if (type !== 'wall' || d.h > wallHeightOf(s)) d.h = wallHeightOf(s); if (type === 'hood') d.h = wallHeightOf(s); }
+  // wall, corner_wall, hood WAJIB selalu identik: y = wallBottomOf(s), h = wallHeightOf(s).
+  // Jangan bergantung pada d.h lama (mis. 700/2400) — settings sudah final saat fungsi ini dipanggil
+  // (commit-layout.ts menerapkan settingsForAcpCommit SEBELUM addItems), jadi globalCabinetHeight/
+  // wallTier*Mm sudah sesuai nextSettings dan wallHeightOf(s)/wallBottomOf(s) sudah benar.
+  if (type === 'wall' || type === 'corner_wall' || type === 'hood') { y = wallBottomOf(s); d.h = wallHeightOf(s); }
   if (type === 'tall' || type === 'fridge' || type === 'electronic') d.h = s.globalCabinetHeight;
-  if (type === 'wall' && d.h === 700) d.h = wallHeightOf(s);
   return { dims: d, y };
 }
 

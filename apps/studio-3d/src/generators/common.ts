@@ -384,11 +384,15 @@ export function makeToeKick(w: number, d: number, h: number, mat: THREE.Material
 
 /**
  * Tutup Plafon Mati (ceilingFiller) — BUKAN pintu. Rangka + fascia ACP Doff rata
- * muka pintu (zFace + T), dari puncak kabinet (topY) s/d settings.ceilingHeightMm.
- * 0 engsel, 0 handle, 0 Animatable: hanya mesh statis ditambahkan ke grup `g`.
+ * muka pintu (zFace + T), dari puncak kabinet (elevasi dunia worldY + topY) s/d
+ * settings.ceilingHeightMm. 0 engsel, 0 handle, 0 Animatable: hanya mesh statis
+ * ditambahkan ke grup `g` (mesh digambar di koordinat LOKAL topY, hanya fillH yang
+ * dihitung dari elevasi dunia agar benar saat item.position.y > 0, mis. wall/hood/corner_wall
+ * dengan worldY = baseHeight + wallGap = 1450mm — bukan topY lokal 600mm).
  */
-export function addCeilingBulkhead(g: THREE.Group, o: { w: number; d: number; topY: number; ceilingY: number; zFace: number; door: THREE.Material; body: THREE.Material }): void {
-  const fillH = o.ceilingY - o.topY;
+export function addCeilingBulkhead(g: THREE.Group, o: { w: number; d: number; topY: number; ceilingY: number; zFace: number; door: THREE.Material; body: THREE.Material; worldY?: number }): void {
+  const worldY = o.worldY ?? 0;
+  const fillH = Math.max(0, o.ceilingY - (worldY + o.topY));
   if (fillH <= 1) return;
   // Rangka kotak (body): top, bottom seam, dan dua sisi.
   g.add(boxMin(o.w, T, o.d, o.body, -o.w / 2, o.topY, -o.d / 2));
@@ -400,6 +404,7 @@ export function addCeilingBulkhead(g: THREE.Group, o: { w: number; d: number; to
   fascia.userData.isCeilingFiller = true;
   g.add(fascia);
 }
+
 
 // ─── LED strip ───
 export function ledHex(temp: LedTemp) { return LED_TEMPS.find((t) => t.value === temp)?.hex ?? 0xFFF4E5; }

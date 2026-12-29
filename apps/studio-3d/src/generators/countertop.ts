@@ -68,7 +68,10 @@ export function computeCountertopRuns(items: Item[], walls: Wall[]): CountertopR
 function bsHeight(settings: ProjectSettings) {
   const ct = settings.countertop;
   if (!ct.backsplash) return 0;
-  if (ct.backsplashAuto) return Math.max(100, settings.baseHeight + settings.wallGap - settings.baseHeight - ct.thickness);
+  // backsplashAuto: tinggi otomatis = wallGap (celah antara meja & kabinet atas).
+  // !backsplashAuto: ikuti ct.backsplashHeight (600/700/800mm) agar menyentuh dasar kabinet atas
+  // tanpa menabrak — bukan rumus turunan baseHeight yang bisa salah bila wallGap berubah.
+  if (ct.backsplashAuto) return Math.max(100, settings.wallGap);
   return ct.backsplashHeight;
 }
 export function genCountertopRun(run: CountertopRun, settings: ProjectSettings, cache: MatCache): THREE.Group {
@@ -82,28 +85,34 @@ export function genCountertopRun(run: CountertopRun, settings: ProjectSettings, 
   const slabMaterial = countertopMaterial(cache, ct.type, ct.color, ct.textureDataUrl, ct.finishType);
   const cutouts = [...(run.cutouts ?? [])].sort((a, b) => a.start - b.start);
   let cursor = 0;
+  // Permukaan ATAS meja tepat di Y = settings.baseHeight (850mm): posisi Y pusat slab diturunkan
+  // ke baseHeight - thickness/2 (bukan + thickness/2) agar rata tanpa patahan dengan slab
+  // Corner Base L dan menempel rapat di atas karkas bawah.
+  const slabY = settings.baseHeight - ct.thickness / 2;
   for (const cutout of cutouts) {
     const cutStart = Math.max(0, cutout.start - run.start), cutEnd = Math.min(L, cutout.end - run.start);
     if (cutStart > cursor) {
-      const slab = box(cutStart - cursor, ct.thickness, depth, slabMaterial, (cursor + cutStart) / 2 - L / 2, settings.baseHeight + ct.thickness / 2, 0);
+      const slab = box(cutStart - cursor, ct.thickness, depth, slabMaterial, (cursor + cutStart) / 2 - L / 2, slabY, 0);
       slab.userData.isCountertop = true;
       g.add(slab);
     }
     cursor = Math.max(cursor, cutEnd);
   }
   if (cursor < L) {
-    const slab = box(L - cursor, ct.thickness, depth, slabMaterial, (cursor + L) / 2 - L / 2, settings.baseHeight + ct.thickness / 2, 0);
+    const slab = box(L - cursor, ct.thickness, depth, slabMaterial, (cursor + L) / 2 - L / 2, slabY, 0);
     slab.userData.isCountertop = true;
     g.add(slab);
   }
   for (const cutout of cutouts) {
     const cutStart = Math.max(run.start, cutout.start), cutEnd = Math.min(run.end, cutout.end);
-    const well = box(cutEnd - cutStart, 8, cutout.depth, cache.get('#111827', { roughness: 0.4 }), (cutStart + cutEnd) / 2 - run.start - L / 2, settings.baseHeight - 4, -Math.max(0, depth - cutout.depth) / 2);
+    const well = box(cutEnd - cutStart, 8, cutout.depth, cache.get('#111827', { roughness: 0.4 }), (cutStart + cutEnd) / 2 - run.start - L / 2, settings.baseHeight - ct.thickness - 4, -Math.max(0, depth - cutout.depth) / 2);
     well.userData.isSinkCutout = true; g.add(well);
   }
   // tepi depan sedikit lebih gelap (edge profile)
   if (bsH > 0) {
-    const bs = box(L, bsH, 10, backsplashMaterial(cache, ct.backsplashColor, ct.backsplashTextureDataUrl, ct.backsplashType), 0, settings.baseHeight + ct.thickness + bsH / 2, -depth / 2 + 5);
+    // Backsplash mulai tepat dari Y = settings.baseHeight (permukaan atas meja), bukan dari
+    // baseHeight + thickness, agar tidak ada celah dengan permukaan meja yang sudah diturunkan.
+    const bs = box(L, bsH, 10, backsplashMaterial(cache, ct.backsplashColor, ct.backsplashTextureDataUrl, ct.backsplashType), 0, settings.baseHeight + bsH / 2, -depth / 2 + 5);
     bs.userData.isBacksplash = true;
     bs.castShadow = false; g.add(bs);
   }

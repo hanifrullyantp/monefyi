@@ -213,7 +213,8 @@ function partsFrom(materials: Materials, catalog: ProjectMaterial[]): ProjectIte
   const doorId = materialId(materials.doorMaterial, materials.doorColor);
   upsertMaterial(catalog, { id: doorId, nama: `${materials.doorMaterial} ${materials.doorColor}`, tipe: materials.doorMaterial, warna: materials.doorColor, tekstur: null });
   return {
-    door: { materialId: doorId, tipe: materials.doorMaterial, warna: materials.doorColor, ...(materials.doorTextureDataUrl ? { teksturDataUrl: materials.doorTextureDataUrl } : {}) },
+    door: { materialId: doorId, tipe: materials.doorMaterial, warna: materials.doorColor, ...(materials.doorTextureDataUrl ? { teksturDataUrl: materials.doorTextureDataUrl } : {}), ...(materials.acpColorId ? { acpColorId: materials.acpColorId } : {}) },
+
     body: { warna: materials.bodyColor, ikutPintu: materials.bodyFollowsDoor, ...(materials.bodyTextureDataUrl ? { teksturDataUrl: materials.bodyTextureDataUrl } : {}) },
     side: { ikutPintu: materials.sidesFollowDoor },
     toe: { warna: materials.toeKickColor, ikutPintu: materials.toeKickFollowsDoor },
@@ -232,6 +233,7 @@ function materialsFrom(item: ProjectItem): Materials {
     doorMaterial: (item.parts.door.tipe ?? 'HPL') as Materials['doorMaterial'],
     doorColor: item.parts.door.warna ?? '#C9A97A',
     ...(item.parts.door.teksturDataUrl ? { doorTextureDataUrl: item.parts.door.teksturDataUrl } : {}),
+    ...(item.parts.door.acpColorId ? { acpColorId: item.parts.door.acpColorId } : {}),
     bodyFollowsDoor: item.parts.body.ikutPintu ?? false,
     bodyColor: item.parts.body.warna ?? '#F2F2F0',
     ...(item.parts.body.teksturDataUrl ? { bodyTextureDataUrl: item.parts.body.teksturDataUrl } : {}),

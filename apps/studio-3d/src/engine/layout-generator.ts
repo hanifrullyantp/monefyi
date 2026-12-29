@@ -254,10 +254,17 @@ export function resolveVerticalSettings(input: WizardInput, settings: ProjectSet
   if (!vc) return settings;
   const baseHeight = vc.baseTopMm;
   const wallGap = vc.backsplashMm;
-  const upperHeightMm = vc.upperMode === 'full'
-    ? Math.max(300, (vc.ceilingHeightMm || settings.globalCabinetHeight) - baseHeight - wallGap)
-    : vc.upperMode;
-  const globalCabinetHeight = baseHeight + wallGap + upperHeightMm;
+  const ceilingMm = vc.ceilingHeightMm || settings.globalCabinetHeight;
+  // tier1H = tinggi Lapis 1 (sendiri jika bukan double-stack, atau dasar tumpukan jika double-stack).
+  const tier1H = vc.upperMode === 'full' ? Math.max(300, ceilingMm - baseHeight - wallGap) : vc.upperMode;
+  // Saat doubleStack aktif (dan upperMode bukan 'full'), Lapis 2 DITUMPUK DI ATAS Lapis 1:
+  // totalUpperH = tier1H + tier2H (bukan upperHeightMm - tier2Height).
+  let totalUpperH = tier1H;
+  if (vc.doubleStack && vc.upperMode !== 'full') {
+    const tier2H = vc.tier2HeightMode === 'full' ? Math.max(250, ceilingMm - baseHeight - wallGap - tier1H) : TIER2_HEIGHT_MM[vc.tier2HeightMode];
+    totalUpperH = tier1H + tier2H;
+  }
+  const globalCabinetHeight = baseHeight + wallGap + totalUpperH;
   return {
     ...settings,
     baseHeight,
@@ -279,11 +286,14 @@ function verticalWallConfig(input: WizardInput, upperHeightMm: number): Partial<
   if (!vc) return {};
   const cfg: Partial<ItemConfig> = {};
   if (vc.doubleStack) {
-    const tier2Height = vc.tier2HeightMode === 'full' ? Math.max(300, upperHeightMm) : TIER2_HEIGHT_MM[vc.tier2HeightMode];
+    // tier1H = tinggi Lapis 1 (dasar tumpukan); upperHeightMm di sini adalah totalUpperH (tier1H + tier2H)
+    // yang sudah dihitung resolveVerticalSettings, sehingga tier1H harus diturunkan ulang dari rumus yang sama.
+    const tier1H = vc.upperMode === 'full' ? upperHeightMm : vc.upperMode;
+    const tier2H = vc.tier2HeightMode === 'full' ? Math.max(250, upperHeightMm - tier1H) : TIER2_HEIGHT_MM[vc.tier2HeightMode];
     cfg.doubleStack = true;
-    cfg.wallTier1HeightMm = Math.max(200, upperHeightMm - tier2Height);
-    cfg.wallTier2HeightMm = tier2Height;
-    cfg.upperTierHeight = tier2Height;
+    cfg.wallTier1HeightMm = tier1H;
+    cfg.wallTier2HeightMm = tier2H;
+    cfg.upperTierHeight = tier2H;
     cfg.wallTier2DepthMm = Math.min(600, Math.max(500, vc.tier2DepthMm));
   }
   if (vc.ceilingFiller) cfg.ceilingFiller = true;
@@ -331,7 +341,7 @@ export function generateLayout(input: WizardInput, rawSettings: ProjectSettings)
     for (const slot of wallSlots.filter((slot) => slot.type !== 'corner_base' && !(opt.microwave && slot.type === 'electronic'))) {
       const config: ItemConfig = slot.key === 'sink' ? { doorCount: structure.arrangement === 'drawers' ? 0 : 2, drawerCount: structure.arrangement === 'drawers' ? 2 : 0, leftAccessory: opt.dishRack ? 'dish_rack' : opt.spiceRack ? 'spice_rack' : 'shelf', rightAccessory: 'trash_bin' }
         : slot.key === 'cooktop' ? { doorCount: structure.arrangement === 'drawers' ? 0 : 2, drawerCount: 1, rightAccessory: opt.gasRack ? 'gas_rack' : 'shelf', gasType: '12kg', gasAccessStyle: 'swing_door' }
-          : slot.key === 'fridge' ? { fridgeType: 'sbs', fridgeW: 900, fridgeH: 1750, fridgeD: 650 }
+          : slot.key === 'fridge' ? { fridgeType: 'sbs', fridgeW: 900, fridgeH: Math.min(1750, settings.globalCabinetHeight - 260), fridgeD: 650 }
             : slot.key === 'electronic' ? { slot1: opt.dispenser ? 'dispenser' : opt.magiccom ? 'magiccom' : 'shelf', slot2: opt.microwave ? 'microwave' : 'shelf', electronicPreset: 'custom' } : {};
       const type = structure.arrangement === 'drawers' && slot.type === 'base' ? 'drawer_base' : slot.type;
       const isFiller = slot.key.startsWith('fill-') || slot.key.startsWith('filler-');
@@ -383,13 +393,20 @@ export function generateLayout(input: WizardInput, rawSettings: ProjectSettings)
       if (s.offset > baseCursor) s.config.wallGapBeforeMm = s.offset - baseCursor;
       baseCursor = s.offset + s.w;
       const placed = placeOnWall(wall, s.offset, s.w, 600);
-      items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? settings.globalCabinetHeight : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, position: { x: placed.x, y: 0, z: placed.z }, rotationY: placed.rotationY, materials: mat, config: isTall ? { ...s.config, ...(vc?.ceilingFiller ? { ceilingFiller: true } : {}) } : { ...s.config, ...(s.isFiller ? { autoFillPantryCandidate: true } : {}) } });
+      // Housing kulkas: jaga tinggi minimal 1850mm bila globalCabinetHeight lebih rendah,
+      // agar puncak housing + kabinet over-fridge tetap rata satu garis dengan Wall Cabinet/
+      // Corner Wall L/Cooker Hood saat globalCabinetHeight >= 2000 (fridgeH sudah disesuaikan di atas).
+      const tallH = s.type === 'fridge' ? Math.max(settings.globalCabinetHeight, 1850) : settings.globalCabinetHeight;
+      items.push({ id, type: s.type, dims: { w: s.w, h: isTall ? tallH : settings.baseHeight, d: 600 }, name: s.name, wallId: wall.id, orderIndex: order++, position: { x: placed.x, y: 0, z: placed.z }, rotationY: placed.rotationY, materials: mat, config: isTall ? { ...s.config, ...(vc?.ceilingFiller ? { ceilingFiller: true } : {}) } : { ...s.config, ...(s.isFiller ? { autoFillPantryCandidate: true } : {}) } });
       if (isTall || s.type === 'custom') return;
       let ww = s.w;
-      if (j.atStart && idx === 0) ww += CORNER_BASE_LEG - CORNER_WALL_LEG;
-      if (j.atEnd && idx === seq.length - 1) ww += CORNER_BASE_LEG - CORNER_WALL_LEG;
+      // Saat cornerWallLeg (dinamis untuk double-stack tier2Depth besar) > CORNER_WALL_LEG standar,
+      // kurangi lebar Wall Cabinet/Hood tetangga sudut sebesar selisihnya agar baris atas tetap
+      // rapat 0mm overlap dan 0mm gap dengan Corner Wall L yang lebih lebar.
+      if (j.atStart && idx === 0) ww += CORNER_BASE_LEG - cornerWallLeg;
+      if (j.atEnd && idx === seq.length - 1) ww += CORNER_BASE_LEG - cornerWallLeg;
       if (s.type === 'cooktop_base') {
-        if (wantHood) items.push({ id: uid('HD'), type: 'hood', dims: { w: ww, h: 1050, d: settings.wallDepth }, name: `Cooker Hood ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: { hoodHeight: 70, parentId: id }, led: { underCabinet: true } });
+        if (wantHood) items.push({ id: uid('HD'), type: 'hood', dims: { w: ww, h: vc ? upperHeightMm : 700, d: settings.wallDepth }, name: `Cooker Hood ${Math.round(ww / 10)}cm`, wallId: wall.id, orderIndex: order++, materials: mat, config: { hoodHeight: 70, parentId: id, ...cornerWallCfg }, led: { underCabinet: true } });
       } else if (wantWall) {
         const cfg: ItemConfig = { doorCount: ww > 600 ? 2 : 1, parentId: id, ...cornerWallCfg };
         if (ww >= 560 && s.type !== 'sink_base' && upperAppliances.length) cfg.upperAppliance = upperAppliances.shift();
@@ -413,7 +430,7 @@ export function generateLayout(input: WizardInput, rawSettings: ProjectSettings)
     }
   }
   const withZoneColors = applyAcpZoneColors(input, items);
-  const withModelRules = applyAcpModelRules(input, withZoneColors);
+  const withModelRules = applyAcpModelRules(input, withZoneColors, settings);
   return { walls, items: withModelRules.map((item) => ({ ...item, config: { hingeSideSource: 'auto', ...item.config } })), countertop, warnings: planned.warnings };
 }
 
@@ -429,8 +446,10 @@ function acpMaterialsFor(colorId: AcpColorId | string | undefined): Partial<Mate
     toeKickFollowsDoor: preset.toeKickFollowsDoor,
     interiorColor: preset.interiorColor,
     acpColorId: preset.id,
+    handleColor: preset.recommendedHandleColor,
   };
 }
+
 
 /**
  * Menerapkan warna 2-zona ACP Doff ke item hasil generate: `upperColorId` pada
@@ -454,18 +473,26 @@ function applyAcpZoneColors(input: WizardInput, items: NewItemInput[]): NewItemI
 
 /**
  * Aturan tambahan per model katalog `01`-`10` (lihat acpCatalogPresets.ts):
- * - 02/04/09: electronic tower otomatis di ujung dinding bila sisa ruang >= 600mm.
- * - 06: peninsula mini bar — bar tegak lurus + open shelf LED pada satu wall cabinet.
- * - 07: J-Pull — handle gola/flush & countertop granit hitam.
- * - 08: oven tanam di bawah cooktop + sink 600mm bila dinding sempit.
+ * - 02/04/09: electronic tower otomatis di ujung dinding bila sisa ruang >= 600mm (di planLayout).
+ * - 06: peninsula mini bar — tambahkan/putar unit bar tegak lurus di ujung terbuka.
+ * - 07: J-Pull sewarna pintu & countertop granit hitam.
+ * - 08: oven tanam di bawah cooktop (dirender di genBase, cabinets.ts).
  * - 09: slot pengisi (filler) satu sisi >= 450mm dikonversi menjadi tall pantry plafon penuh.
  */
-function applyAcpModelRules(input: WizardInput, items: NewItemInput[]): NewItemInput[] {
+function applyAcpModelRules(input: WizardInput, items: NewItemInput[], settings: ProjectSettings): NewItemInput[] {
   const model = input.catalogPresetId ? getAcpCatalogModel(input.catalogPresetId) : undefined;
   let next = items;
 
+  // Model 07 (Seamless Handleless L): J-Pull sewarna pintu — bukan 'gola' hitam tebal.
   if (model?.flags?.handleType === 'j') {
-    next = next.map((item) => ({ ...item, materials: { ...item.materials, handleType: 'gola' } }));
+    const upperPreset = getAcpColorPreset(model.upperColorId);
+    const lowerPreset = getAcpColorPreset(model.lowerColorId);
+    next = next.map((item) => {
+      const isUpper = ACP_UPPER_TYPES.includes(item.type);
+      const preset = isUpper ? upperPreset : lowerPreset;
+      const handleColor = preset?.hex ?? item.materials?.doorColor ?? item.materials?.handleColor;
+      return { ...item, materials: { ...item.materials, handleType: 'j', ...(handleColor ? { handleColor } : {}) } };
+    });
   }
 
   if (model?.flags?.underCounterOven) {
@@ -481,15 +508,48 @@ function applyAcpModelRules(input: WizardInput, items: NewItemInput[]): NewItemI
     });
   }
 
+  // Model 02/04/09: electronic tower otomatis di ujung dinding sudah ditangani oleh planLayout
+  // (lihat pengecekan catalogModel?.flags?.electronicTowerAtEnd di atas, sebelum slot dihitung).
+
+  // Model 06: peninsula mini bar — bila belum ada item 'bar', tambahkan otomatis tegak lurus
+  // di ujung terbuka dinding dapur (dekat island bila ada, atau dinding terakhir).
   if (model?.flags?.peninsulaMiniBar) {
-    next = next.map((item) => (item.type === 'bar' ? { ...item, rotationY: ((item.rotationY ?? 0) + 90) % 360, config: { ...item.config, stools: 2 } } : item));
+    const hasBar = next.some((item) => item.type === 'bar');
+    if (!hasBar) {
+      const anchor = next.find((item) => item.type === 'island') ?? next.find((item) => item.wallId);
+      const ax = anchor?.position?.x ?? 0;
+      const az = anchor?.position?.z ?? 0;
+      const ad = anchor?.type === 'island' ? anchor.dims.d : 600;
+      next = [...next, {
+        id: uid('BR'),
+        type: 'bar',
+        dims: { w: 1300, h: 850, d: 600 },
+        name: 'Meja Bar',
+        wallId: null,
+        position: { x: ax, y: 0, z: az + ad / 2 + 300 },
+        rotationY: 90,
+        materials: next[0]?.materials ?? {},
+        config: { barOverhang: 300, footRest: true, stools: 2 },
+      }];
+    } else {
+      next = next.map((item) => (item.type === 'bar' ? { ...item, rotationY: ((item.rotationY ?? 0) + 90) % 360, config: { ...item.config, stools: 2 } } : item));
+    }
   }
 
+  // Model 09: filler (base >= 450mm) dikonversi menjadi tall pantry plafon penuh dengan
+  // dims.h = settings.globalCabinetHeight; hapus wall anak (parentId === item.id) di atasnya
+  // agar tidak bertumpuk.
   if (model?.flags?.autoFillSideWithTallPantry) {
+    const convertedIds = new Set<string>();
     next = next.map((item) => {
-      if (!item.config?.autoFillPantryCandidate || item.dims.w < 450) return item;
-      return { ...item, type: 'tall', name: 'Tall Pantry', config: { ...item.config, ceilingFiller: true } };
+      if (!item.config?.autoFillPantryCandidate || item.dims.w < 450 || !item.id) return item;
+      convertedIds.add(item.id);
+      return { ...item, type: 'tall', name: 'Tall Pantry', dims: { ...item.dims, h: settings.globalCabinetHeight }, config: { ...item.config, ceilingFiller: true } };
     });
+
+    if (convertedIds.size) {
+      next = next.filter((item) => !(item.config?.parentId && convertedIds.has(item.config.parentId) && item.type === 'wall'));
+    }
   }
 
   // Bersihkan flag sementara generator — tidak pernah disimpan pada item final.
@@ -498,6 +558,7 @@ function applyAcpModelRules(input: WizardInput, items: NewItemInput[]): NewItemI
     const { autoFillPantryCandidate: _discard, ...rest } = item.config;
     return { ...item, config: rest };
   });
+
 }
 
 export const ACCESSORY_FOR_OPTION: Record<string, Accessory> = { dishRack: 'dish_rack', spiceRack: 'spice_rack', gasRack: 'gas_rack' };

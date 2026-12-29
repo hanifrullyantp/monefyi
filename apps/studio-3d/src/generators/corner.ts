@@ -93,18 +93,52 @@ export function genCorner(item: Item, ctx: GenCtx): Built {
     // Kaki B (sepanjang legB, muka x = D): soffit horizontal menjorok ke +x.
     c.add(boxMin(overhang, T, legB, m.door, D, y0 + tier1H - T, 0));
   }
-  // Tutup Plafon Mati (corner_wall) — BUKAN pintu: fascia ACP Doff L-shape rata
-  // muka pintu dari puncak kabinet (H) s/d settings.ceilingHeightMm. 0 engsel/handle/Animatable.
+  // Karkas + pintu lift-up L-shape Lapis 2 (corner_wall, doubleStack) — ditumpuk di atas
+  // Lapis 1 (y0wall2 = tier1H), kedalaman lengan D2 = min(legA-120, legB-120, tier2DepthMm ?? D1)
+  // agar tidak melebihi kaki L yang tersedia, plus soffit bawah L-shape (sudah ditambahkan di atas).
+  if (isWall && cfg.doubleStack && (cfg.wallTier2HeightMm ?? 0) > 0) {
+    const tier1H = Math.max(0, Math.min(cfg.wallTier1HeightMm ?? bodyH - (cfg.wallTier2HeightMm ?? cfg.upperTierHeight ?? 350), bodyH));
+    const tier2H = cfg.wallTier2HeightMm ?? 0;
+    const D2 = Math.max(200, Math.min(legA - 120, legB - 120, cfg.wallTier2DepthMm ?? D));
+    const y0wall2 = y0 + tier1H;
+    c.add(lPlate(lShape(legA, legB, D2), T, y0wall2, m.body));
+    c.add(lPlate(lShape(legA, legB, D2), T, y0wall2 + tier2H - T, m.body));
+    c.add(boxMin(legA, tier2H - 2 * T, BACK_T, m.interior, 0, y0wall2 + T, 0));
+    c.add(boxMin(BACK_T, tier2H - 2 * T, legB, m.interior, 0, y0wall2 + T, 0));
+    c.add(boxMin(T, tier2H - 2 * T, D2, m.side, legA - T, y0wall2 + T, 0));
+    c.add(boxMin(D2, tier2H - 2 * T, T, m.side, 0, y0wall2 + T, legB - T));
+    // Pintu lift-up L-shape Lapis 2 (satu panel menutupi kedua kaki, mengangkat ke atas).
+    const liftH = tier2H - 2 * GAP;
+    if (liftH > 40) {
+      const liftPlate = lPlate(lShape(legA - 2 * GAP, legB - 2 * GAP, D2), T, 0, m.door);
+      liftPlate.userData.isDoor = true;
+      const liftPivot = new THREE.Group();
+      liftPivot.position.set(GAP, y0wall2 + tier2H - GAP, D2 + T / 2);
+      liftPlate.position.set(0, 0, -D2 - T / 2);
+      liftPivot.add(liftPlate);
+      c.add(liftPivot);
+      anims.push({ obj: liftPivot, prop: 'rotation', axis: 'x', closed: 0, open: -100 * (Math.PI / 180), duration: 0.6, delay: 0.1, leafId: `${item.id}:corner-tier2-lift` });
+    }
+  }
+
+  // Tutup Plafon Mati (corner_wall) — BUKAN pintu: fascia ACP Doff L-shape rata muka pintu
+  // dari puncak kabinet (elevasi dunia worldY + H) s/d settings.ceilingHeightMm. Mesh lokal
+  // tetap digambar relatif H (lokal), tapi fillH dihitung dari elevasi dunia agar benar saat
+  // item.position.y > 0 (mis. worldY = 1450 untuk corner_wall standar), bukan 2700 - 600.
   if (isWall && cfg.ceilingFiller) {
     const ceilingY = ctx.settings.ceilingHeightMm ?? 2700;
-    const fillH = ceilingY - H;
+    const worldY = item.position.y > 0 ? item.position.y : (ctx.settings.baseHeight + ctx.settings.wallGap);
+    const fillH = Math.max(0, ceilingY - (worldY + H));
+    // doubleStack: Tutup Plafon memakai kedalaman lengan L tier2D agar rata dengan pintu Lapis 2.
+    const fillerD = cfg.doubleStack ? Math.max(D, cfg.wallTier2DepthMm ?? D) : D;
     if (fillH > 1) {
-      c.add(lPlate(lShape(legA, legB, D), T, H, m.body));
-      const fascia = lPlate(lShape(legA, legB, D), fillH - T, H + T, m.door);
+      c.add(lPlate(lShape(legA, legB, fillerD), T, H, m.body));
+      const fascia = lPlate(lShape(legA, legB, fillerD), fillH - T, H + T, m.door);
       fascia.userData.isCeilingFiller = true;
       c.add(fascia);
     }
   }
+
   // Panel belakang
   c.add(boxMin(legA, bodyH, BACK_T, m.interior, 0, y0, 0));
   c.add(boxMin(BACK_T, bodyH, legB, m.interior, 0, y0, 0));

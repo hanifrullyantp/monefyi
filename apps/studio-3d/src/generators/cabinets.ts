@@ -249,7 +249,10 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   // Sink
   const applianceStart = g.children.length;
   if (item.type === 'sink_base') {
-    const bw = concrete?.cutout?.w ?? Math.max(1, Math.min(w - 160, 760)), bd = concrete?.cutout?.d ?? Math.max(1, d - 240), bh = 190, topY = h + ct;
+    // Rim/bowl/keran duduk tepat di permukaan atas meja Y = h (850mm), bukan h + ct (870mm):
+    // slab countertop sudah diturunkan ke baseHeight - ct.thickness/2 di countertop.ts agar
+    // permukaan atasnya persis di Y = h.
+    const bw = concrete?.cutout?.w ?? Math.max(1, Math.min(w - 160, 760)), bd = concrete?.cutout?.d ?? Math.max(1, d - 240), bh = 190, topY = h;
     const rim = box(bw + 60, 3, bd + 60, m.steel, 0, topY + 1.5, -20); g.add(rim);
     g.add(boxMin(bw, 3, bd, m.steel, -bw / 2, topY - bh, -20 - bd / 2));
     g.add(boxMin(3, bh, bd, m.steel, -bw / 2, topY - bh, -20 - bd / 2));
@@ -266,7 +269,8 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   }
   // Cooktop 4 tungku
   if (item.type === 'cooktop_base') {
-    const pw = Math.min(w - 60, 760), pd = d - 120, py = h + ct + 4;
+    // Pelat kaca/tungku duduk tepat di Y = h (permukaan atas meja), bukan h + ct + 4.
+    const pw = Math.min(w - 60, 760), pd = d - 120, py = h + 4;
     const glass = ctx.cache.get('#0B0B0D', { roughness: 0.08, metalness: 0.3 });
     g.add(box(pw, 8, pd, glass, 0, py, 0));
     g.add(box(pw + 10, 4, pd + 10, m.steel, 0, py - 4, 0));
@@ -291,16 +295,18 @@ export function genBase(item: Item, ctx: GenCtx): Built {
   }
   // LED
   if (cfg.countertopAppliance === 'magiccom') {
+    // Magic Com duduk tepat di permukaan atas meja Y = h, bukan h + ct.
     const appliance = genMagicComTray(ctx.cache, m, w - 20, d);
     appliance.group.name = 'Magic Com';
-    appliance.group.position.set(0, h + ct, d / 2 - 20);
+    appliance.group.position.set(0, h, d / 2 - 20);
     rebaseAnims([appliance.anim], appliance.group);
     g.add(appliance.group); anims.push(appliance.anim);
   } else if (cfg.countertopAppliance === 'air_fryer') {
     const appliance = genAirFryer(m);
-    appliance.position.y = h + ct;
+    appliance.position.y = h;
     g.add(appliance);
   }
+
   for (const appliance of g.children.slice(applianceStart)) appliance.userData.productionAppliance = true;
   if (item.led.insideBase) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, h - T - 8, d / 2 - 60, 'down');
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
@@ -388,7 +394,14 @@ export function genWall(item: Item, ctx: GenCtx): Built {
     }
   }
   addCornice(g, item, ctx, m, w, h, d);
-  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: h, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: d / 2, door: m.door, body: m.body });
+  // Tutup Plafon: wall/hood/corner_wall adalah kabinet gantung — elevasi dunia (worldY) tidak
+  // selalu item.position.y (bisa 0 bila belum di-set via heightsForType), fallback ke baseHeight+wallGap.
+  // zFace bergeser maju (tier2Depth - d) / 2 saat doubleStack agar rata dengan pintu Lapis 2.
+  const wallTier2Depth = cfg.doubleStack ? (cfg.wallTier2DepthMm ?? d) : d;
+  const wallZFace = d / 2 + (cfg.doubleStack ? (wallTier2Depth - d) / 2 : 0);
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: h, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: wallZFace, door: m.door, body: m.body, worldY: item.position.y > 0 ? item.position.y : (ctx.settings.baseHeight + ctx.settings.wallGap) });
+
+
   if (item.led.underCabinet) addLed(g, ctx.cache, item, w - 40, 0, -6, d / 2 - 50, 'down');
   if (item.led.insideUpper) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, mainH - T - 8, d / 2 - 50, 'down');
   return { group: g, animatables: anims };
@@ -430,7 +443,9 @@ export function genTall(item: Item, ctx: GenCtx): Built {
   section(tk, split);
   section(tk + split, bodyH - split);
   addCornice(g, item, ctx, m, w, h, d);
-  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: h, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: zFront, door: m.door, body: m.body });
+  // Tall berdiri dari lantai: worldY = item.position.y (0 valid, tanpa fallback wall/hood).
+  if (cfg.ceilingFiller) addCeilingBulkhead(g, { w, d, topY: h, ceilingY: ctx.settings.ceilingHeightMm ?? 2700, zFace: zFront, door: m.door, body: m.body, worldY: item.position.y });
+
   if (item.led.insideUpper) addLed(g, ctx.cache, item, w - 2 * T - 20, 0, h - corniceH - T - 8, d / 2 - 60, 'down');
   if (item.led.plinth) addLed(g, ctx.cache, item, w - 20, 0, 10, d / 2 - 62, 'down');
   return { group: g, animatables: anims };

@@ -81,6 +81,8 @@ export const partSchema = z.object({
   panjangCm: z.number().nonnegative().optional(),
   posisi: z.string().optional(),
   softClose: z.boolean().optional(),
+  /** ID preset warna ACP Doff (acpCatalogPresets.ts) — dipakai pada parts.door untuk round-trip warna 2-zona. */
+  acpColorId: z.string().optional(),
 });
 
 export const customShapeSchema = z.object({

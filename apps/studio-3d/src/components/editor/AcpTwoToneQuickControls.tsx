@@ -4,15 +4,20 @@ import { useStore } from '../../store';
 import { applyAcpTwoTone } from '../../lib/materialZones';
 import { ACP_CATALOG_COLORS, ACP_CATALOG_COLOR_IDS, type AcpColorId } from '../../lib/acpCatalogPresets';
 
+/** Opsi "2 Lapis": Off (1 lapis) atau kedalaman Lapis 2 50/55/60cm — menulis ke wallTier2DepthMm. */
+const TIER2_DEPTH_OPTIONS = [0, 500, 550, 600] as const;
+
 /**
  * Kontrol cepat ganti 2-warna ACP Doff secara live, dipasang di bagian atas
  * `MaterialPanel.tsx` & `GlobalCabinet.tsx`: 6 swatch Atas + 6 swatch Bawah/Tall
- * + Tukar Warna + Backsplash (60/70/80) + 2 Lapis (50/55/60) + Tutup Plafon.
+ * + Tukar Warna + Backsplash (60/70/80) + 2 Lapis (Off/50/55/60) + Tutup Plafon.
  */
 export function AcpTwoToneQuickControls() {
   const applyScope = useStore((s) => s.applyScope);
   const setBacksplashHeight = useStore((s) => s.setBacksplashHeight);
+  const setGlobalHeight = useStore((s) => s.setGlobalHeight);
   const items = useStore((s) => s.items);
+  const settings = useStore((s) => s.settings);
   const first = items.find((i) => i.type === 'wall') ?? items[0];
   const [upper, setUpper] = useState<AcpColorId>('asphalt');
   const [lower, setLower] = useState<AcpColorId>('asphalt');
@@ -20,6 +25,25 @@ export function AcpTwoToneQuickControls() {
   const pickUpper = (id: AcpColorId) => { setUpper(id); applyAcpTwoTone({ upperColorId: id }); };
   const pickLower = (id: AcpColorId) => { setLower(id); applyAcpTwoTone({ lowerColorId: id }); };
   const swap = () => { const nextUpper = lower, nextLower = upper; setUpper(nextUpper); setLower(nextLower); applyAcpTwoTone({ upperColorId: nextUpper, lowerColorId: nextLower }); };
+
+  // tier1H saat ini (Lapis 1, dari globalCabinetHeight sebelum tier2 ditambahkan/dilepas).
+  const currentTier1H = first?.config.doubleStack
+    ? (first.config.wallTier1HeightMm ?? settings.globalCabinetHeight - settings.baseHeight - settings.wallGap)
+    : settings.globalCabinetHeight - settings.baseHeight - settings.wallGap;
+  const pickTier2Depth = (depthMm: number) => {
+    if (depthMm <= 0) {
+      // 1 Lapis (Off): lepas doubleStack, globalCabinetHeight kembali ke tier1H saja.
+      applyScope('wall', { config: { doubleStack: false, wallTier2HeightMm: undefined, wallTier2DepthMm: undefined, upperTierHeight: undefined } });
+      setGlobalHeight(settings.baseHeight + settings.wallGap + currentTier1H);
+      return;
+    }
+    // 2 Lapis aktif: tier2H default 500mm bila belum pernah diset; wallTier2DepthMm = depthMm
+    // (BUKAN wallTier2HeightMm — depth adalah kedalaman lengan, bukan tinggi Lapis 2).
+    const tier2H = first?.config.wallTier2HeightMm ?? first?.config.upperTierHeight ?? 500;
+    applyScope('wall', { config: { doubleStack: true, wallTier1HeightMm: currentTier1H, wallTier2HeightMm: tier2H, upperTierHeight: tier2H, wallTier2DepthMm: depthMm } });
+    // Sinkronkan globalCabinetHeight & tinggi item wall/corner_wall/hood: totalUpperH = tier1H + tier2H.
+    setGlobalHeight(settings.baseHeight + settings.wallGap + currentTier1H + tier2H);
+  };
 
   const Swatches = ({ active, onPick }: { active: AcpColorId; onPick: (id: AcpColorId) => void }) => (
     <div className="flex flex-wrap gap-1.5">
@@ -57,8 +81,8 @@ export function AcpTwoToneQuickControls() {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>2 Lapis</span>
-          <select className="input" style={{ height: 30 }} defaultValue="600" onChange={(e) => applyScope('wall', { config: { doubleStack: true, wallTier2HeightMm: Number(e.target.value), upperTierHeight: Number(e.target.value) } })}>
-            {[500, 550, 600].map((mm) => <option key={mm} value={mm}>{mm / 10} cm</option>)}
+          <select className="input" style={{ height: 30 }} value={first?.config.doubleStack ? (first.config.wallTier2DepthMm ?? 600) : 0} onChange={(e) => pickTier2Depth(Number(e.target.value))}>
+            {TIER2_DEPTH_OPTIONS.map((mm) => <option key={mm} value={mm}>{mm === 0 ? '1 Lapis (Off)' : `2 Lapis ${mm / 10} cm`}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1">

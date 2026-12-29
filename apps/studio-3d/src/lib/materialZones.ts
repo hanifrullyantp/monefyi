@@ -2,6 +2,8 @@ import { DEFAULT_MATERIALS } from './constants';
 import { scopeOfType, useStore } from '../store';
 import type { ItemScope, ItemType, Materials } from '../types';
 import { ACP_DOOR_MATERIAL, getAcpColorPreset, type AcpColorId } from './acpCatalogPresets';
+import { isProjectDocV1Enabled } from '../projectdoc/flag';
+import { flushDocHistory } from '../projectdoc/session';
 
 export type MaterialZone = 'upper_door' | 'lower_door' | 'carcass' | 'countertop' | 'backsplash' | 'toe_kick';
 export type MaterialZonePatch = Partial<Record<MaterialZone, string>>;
@@ -74,9 +76,11 @@ export function applyMaterialZones(patch: MaterialZonePatch): void {
       dirty: true,
     };
   });
+  if (isProjectDocV1Enabled()) flushDocHistory();
 }
 
 export interface AcpTwoToneOptions {
+
   /** Preset warna ACP Doff untuk zona atas (wall/corner_wall/hood). */
   upperColorId?: AcpColorId | string;
   /** Preset warna ACP Doff untuk zona bawah &amp; tall (base, corner_base, island, bar, tall, fridge, electronic). */
@@ -114,8 +118,10 @@ export function applyAcpTwoTone(opts: AcpTwoToneOptions): void {
         toeKickFollowsDoor: preset.toeKickFollowsDoor,
         interiorColor: preset.interiorColor,
         acpColorId: colorId,
+        handleColor: preset.recommendedHandleColor,
       }
     : {};
+
 
   useStore.getState().pushHistory();
   useStore.setState(({ items, settings }) => {
@@ -152,4 +158,5 @@ export function applyAcpTwoTone(opts: AcpTwoToneOptions): void {
       dirty: true,
     };
   });
+  if (isProjectDocV1Enabled()) flushDocHistory();
 }

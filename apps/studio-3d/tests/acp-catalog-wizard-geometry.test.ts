@@ -168,25 +168,34 @@ describe('ACP Doff — Kabinet Atas 60/70/80/100/Full & 2 Lapis (50-60cm)', () =
 describe('ACP Doff — Tutup Plafon Bukan Pintu', () => {
   const ceilingHeightMm = 2700;
 
-  it('genWall: puncak visual mencapai 2700mm, animatables identik, 0 hinge tambahan', () => {
+  it('genWall: puncak DUNIA mencapai 2700mm (worldY + box.max.y lokal), animatables identik, 0 hinge tambahan', () => {
     const withFiller = genWall(item('wall', { w: 800, h: 1000, d: 330 }, { ceilingFiller: true }), { cache: new MatCache(), settings: { ...DEFAULT_SETTINGS, ceilingHeightMm }, items: [], walls: [] });
     const withoutFiller = genWall(item('wall', { w: 800, h: 1000, d: 330 }, { ceilingFiller: false }), { cache: new MatCache(), settings: { ...DEFAULT_SETTINGS, ceilingHeightMm }, items: [], walls: [] });
     const box = bounds(withFiller.group);
-    expect(box.max.y).toBeCloseTo(ceilingHeightMm, 6);
+    // item.position.y = 0 pada fixture (belum di-set via heightsForType) → worldY fallback ke
+    // baseHeight+wallGap = 1450. fillH = 2700 - (1450+1000) = 250, jadi box.max.y lokal = 1250,
+    // dan puncak DUNIA = worldY + box.max.y = 1450 + 1250 = 2700 (BUKAN 2700 - 1000 = 1700 lokal
+    // yang dulu di-assert langsung sebagai box.max.y — itu 4150mm bila dihitung dari posisi dunia
+    // sebenarnya 1450mm, bug yang sedang diperbaiki).
+    const worldY = 1450;
+    expect(box.max.y).toBeCloseTo(1250, 6);
+    expect(worldY + box.max.y).toBeCloseTo(ceilingHeightMm, 6);
     expect(withFiller.animatables.length).toBe(withoutFiller.animatables.length);
   });
 
-  it('genHood & genCorner: puncak visual mencapai 2700mm tanpa menambah animatables', () => {
+  it('genHood & genCorner: puncak DUNIA mencapai 2700mm tanpa menambah animatables', () => {
+    const worldY = 1450;
     const hoodWith = genHood(item('hood', { w: 800, h: 1000, d: 330 }, { ceilingFiller: true }), { cache: new MatCache(), settings: { ...DEFAULT_SETTINGS, ceilingHeightMm }, items: [], walls: [] });
     const hoodWithout = genHood(item('hood', { w: 800, h: 1000, d: 330 }, { ceilingFiller: false }), { cache: new MatCache(), settings: { ...DEFAULT_SETTINGS, ceilingHeightMm }, items: [], walls: [] });
-    expect(bounds(hoodWith.group).max.y).toBeCloseTo(ceilingHeightMm, 6);
+    expect(worldY + bounds(hoodWith.group).max.y).toBeCloseTo(ceilingHeightMm, 6);
     expect(hoodWith.animatables.length).toBe(hoodWithout.animatables.length);
 
     const cornerWith = genCorner(item('corner_wall', { w: 600, h: 1000, d: 330 }, { ceilingFiller: true }), { cache: new MatCache(), settings: { ...DEFAULT_SETTINGS, ceilingHeightMm }, items: [], walls: [] });
     const cornerWithout = genCorner(item('corner_wall', { w: 600, h: 1000, d: 330 }, { ceilingFiller: false }), { cache: new MatCache(), settings: { ...DEFAULT_SETTINGS, ceilingHeightMm }, items: [], walls: [] });
-    expect(bounds(cornerWith.group).max.y).toBeCloseTo(ceilingHeightMm, 6);
+    expect(worldY + bounds(cornerWith.group).max.y).toBeCloseTo(ceilingHeightMm, 6);
     expect(cornerWith.animatables.length).toBe(cornerWithout.animatables.length);
   });
+
 
   it('buildProduction(...).hardware: jumlah hinge tidak bertambah saat ceilingFiller aktif', () => {
     const settings = { ...DEFAULT_SETTINGS, ceilingHeightMm, production: { ...DEFAULT_SETTINGS.production, frameConstruction: 'hollow_acp' as const } };
@@ -265,5 +274,93 @@ describe('ACP Doff — 10 Preset Katalog, Crop Gambar, Ganti 2-Warna Live & Proj
       const restored = sceneSource(useStore.getState()).items.map((i) => i.materials.doorColor);
       expect(restored).toEqual(beforeColors);
     });
+  });
+});
+
+describe('ACP Doff — Batch 3: Ratakan Puncak, Meja 850mm, Tutup Plafon fillH, ProjectDoc acpColorId', () => {
+  it('commitGeneratedLayout dengan verticalConfig 850/600/600: puncak dunia wall/corner_wall/hood/fridge sama persis 2050mm', () => {
+    const input = baseWizardInput({
+      verticalConfig: { baseTopMm: 850, backsplashMm: 600, upperMode: 600, doubleStack: false, tier2HeightMode: 600, tier2DepthMm: 600, ceilingHeightMm: 2700, ceilingFiller: false },
+    });
+    withCommittedLayout(input, (state) => {
+      const relevant = state.items.filter((i) => i.type === 'wall' || i.type === 'corner_wall' || i.type === 'hood' || i.type === 'fridge');
+      expect(relevant.length).toBeGreaterThan(0);
+      for (const i of relevant) {
+        const top = i.position.y + i.dims.h;
+        expect(top).toBeCloseTo(2050, 6);
+      }
+    });
+  });
+
+  it('genCountertopRun: Box3.max.y slab Top Table tepat 850 (bukan 870) — backsplash diabaikan', async () => {
+    const { genCountertopRun } = await import('../src/generators/countertop');
+    const wall = { id: 'back', name: 'back', start: { x: 0, z: 0 }, end: { x: 2000, z: 0 } };
+    const run = { wall, start: 0, end: 800, depth: 600, cutouts: [] };
+    const group = genCountertopRun(run, DEFAULT_SETTINGS, new MatCache());
+    // Hanya slab Top Table (userData.isCountertop === true, bukan isBacksplash/isSinkCutout)
+    // — backsplash auto (wallGap=600) menjulang jauh lebih tinggi dan akan mendominasi
+    // Box3 gabungan bila tidak difilter.
+    const slabMeshes: THREE.Object3D[] = [];
+    group.traverse((obj) => { if (obj.userData.isCountertop && !obj.userData.isBacksplash && !obj.userData.isSinkCutout && (obj as THREE.Mesh).isMesh) slabMeshes.push(obj); });
+
+    expect(slabMeshes.length).toBeGreaterThan(0);
+    const slabBox = new THREE.Box3();
+    for (const mesh of slabMeshes) { mesh.updateMatrixWorld(true); slabBox.union(new THREE.Box3().setFromObject(mesh)); }
+    expect(slabBox.max.y).toBeCloseTo(850, 6);
+    expect(slabBox.max.y).not.toBeCloseTo(870, 1);
+  });
+
+  it('doubleStack tier1=600/tier2=500/tier2Depth=600: tinggi wall/corner_wall/hood = 1100mm, Tutup Plafon ke 2700mm → puncak dunia tepat 2700mm (bukan 4150mm)', () => {
+    const settings = { ...DEFAULT_SETTINGS, ceilingHeightMm: 2700 };
+    const cfg = { doubleStack: true, wallTier1HeightMm: 600, wallTier2HeightMm: 500, wallTier2DepthMm: 600, ceilingFiller: true };
+    for (const type of ['wall', 'corner_wall', 'hood'] as const) {
+      const dims = type === 'corner_wall' ? { w: 600, h: 1100, d: 330 } : { w: 800, h: 1100, d: 330 };
+      const it = { ...item(type, dims, cfg), position: { x: 0, y: 1450, z: 0 } };
+      expect(it.dims.h).toBe(1100);
+      const built = type === 'wall' ? genWall(it, { ...ctx(), settings }) : type === 'hood' ? genHood(it, { ...ctx(), settings }) : genCorner(it, { ...ctx(), settings });
+      const box = bounds(built.group);
+      // puncak dunia = item.position.y (1450) + Box3.max.y local (fascia Tutup Plafon mencapai 2700 - 1450 = 1250 lokal)
+      expect(1450 + box.max.y).toBeCloseTo(2700, 1);
+      expect(1450 + box.max.y).not.toBeCloseTo(4150, 1);
+    }
+  });
+
+  it('applyAcpTwoTone dengan projectdoc_v1 aktif: items.materials.acpColorId & handleColor senada, pulih 1x undo()', () => {
+    const originalGet = globalThis.localStorage?.getItem;
+    const store = new Map<string, string>();
+    (globalThis as { localStorage?: Storage }).localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => store.clear(),
+      key: () => null,
+      length: 0,
+    } as Storage;
+    try {
+      localStorage.setItem('projectdoc_v1', '1');
+      withCommittedLayout(baseWizardInput({ catalogPresetId: '01', upperColorId: 'asphalt', lowerColorId: 'asphalt' }), () => {
+        const before = sceneSource(useStore.getState()).items.map((i) => i.materials.acpColorId);
+        applyAcpTwoTone({ upperColorId: 'light_wood', lowerColorId: 'dark_wood' });
+        const after = sceneSource(useStore.getState());
+        const upperItems = after.items.filter((i) => i.type === 'wall' || i.type === 'corner_wall' || i.type === 'hood');
+        const lowerItems = after.items.filter((i) => i.type === 'fridge' || i.type === 'base' || i.type === 'sink_base' || i.type === 'cooktop_base' || i.type === 'corner_base');
+        expect(upperItems.length).toBeGreaterThan(0);
+        expect(lowerItems.length).toBeGreaterThan(0);
+        for (const i of upperItems) {
+          expect(i.materials.acpColorId).toBe('light_wood');
+          expect(i.materials.handleColor?.toUpperCase()).toBe(ACP_CATALOG_COLORS.light_wood.recommendedHandleColor.toUpperCase());
+        }
+        for (const i of lowerItems) {
+          expect(i.materials.acpColorId).toBe('dark_wood');
+          expect(i.materials.handleColor?.toUpperCase()).toBe(ACP_CATALOG_COLORS.dark_wood.recommendedHandleColor.toUpperCase());
+        }
+        useStore.getState().undo();
+        const restored = sceneSource(useStore.getState()).items.map((i) => i.materials.acpColorId);
+        expect(restored).toEqual(before);
+      });
+    } finally {
+      if (originalGet) store.clear();
+      localStorage.removeItem('projectdoc_v1');
+    }
   });
 });
