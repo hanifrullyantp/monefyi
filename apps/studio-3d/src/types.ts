@@ -53,6 +53,8 @@ export interface Materials {
   handlePosition: HandlePosition;
   softClose: boolean;
   interiorColor?: string;
+  /** ID preset warna ACP Doff (lihat acpCatalogPresets.ts) ketika doorMaterial === 'ACP'. */
+  acpColorId?: string;
 }
 
 export interface LedConfig {
@@ -131,6 +133,14 @@ export interface ItemConfig {
   corniceWidth?: number;   // overhang topi (mm)
   corniceLight?: boolean;  // lampu di bawah topi
   doorType?: 'swing' | 'liftup' | 'flap_down'; // swing = buka samping, liftup = pull-up, flap_down = rebah bawah
+  /** Tutup plafon mati (bukan pintu) dari puncak kabinet s/d settings.ceilingHeightMm. */
+  ceilingFiller?: boolean;
+  /** Internal: slot filler dari generator yang layak dikonversi jadi tall pantry (model '09' ACP Doff). Dibersihkan setelah dipakai. */
+  autoFillPantryCandidate?: boolean;
+  /** Oven tanam di bawah meja (cooktop_base). */
+  underCounterOven?: boolean;
+  /** Override warna ACP Doff per item (mengacu AcpColorId pada acpCatalogPresets.ts). */
+  acpColorId?: string;
   doubleStack?: boolean;
   upperTierHeight?: number;
   wallTier1HeightMm?: number;
@@ -261,6 +271,16 @@ export interface ProjectSettings {
   production: ProductionSettings;
   /** Default properti per cakupan — diterapkan juga ke komponen yang ditambahkan nanti. */
   scopeDefaults?: Partial<Record<ItemScope, ScopeDefault>>;
+  /** Tinggi plafon ruangan (mm) — batas atas Tutup Plafon Mati. Default 2700. */
+  ceilingHeightMm?: number;
+  /** Aktifkan Tutup Plafon Mati global pada kabinet yang mendukungnya. */
+  ceilingFiller?: boolean;
+  /** Preset warna ACP Doff global untuk kabinet atas (two-tone). */
+  upperColorId?: string;
+  /** Preset warna ACP Doff global untuk kabinet bawah (two-tone). */
+  lowerColorId?: string;
+  /** Kabinet tall mengikuti palet zona 'lower' (bawah) atau 'upper' (atas). Default 'lower'. */
+  tallFollowsZone?: 'lower' | 'upper';
 }
 
 export interface SceneAppearance {
@@ -367,6 +387,25 @@ export interface WizardInput {
   material: {
     doorMaterial: DoorMaterial; doorColor: string; bodyFollowsDoor: boolean; bodyColor: string;
     countertop: CountertopType; handleType: HandleType; handleColor: string; led: boolean;
+  };
+  /** ID preset katalog ACP Doff terpilih (lihat acpCatalogPresets.ts), bila wizard dimulai dari katalog. */
+  catalogPresetId?: string;
+  /** Preset warna ACP Doff untuk kabinet atas (two-tone). */
+  upperColorId?: string;
+  /** Preset warna ACP Doff untuk kabinet bawah (two-tone). */
+  lowerColorId?: string;
+  /** Kabinet tall mengikuti palet zona 'lower' atau 'upper'. Default 'lower'. */
+  tallFollowsZone?: 'lower' | 'upper';
+  /** Konfigurasi vertikal meja bawah/atas/plafon untuk preset katalog ACP Doff. */
+  verticalConfig?: {
+    baseTopMm: number;
+    backsplashMm: number;
+    upperMode: 600 | 700 | 800 | 1000 | 'full';
+    doubleStack: boolean;
+    tier2HeightMode: 400 | 500 | 600 | 'full';
+    tier2DepthMm: number;
+    ceilingHeightMm: number;
+    ceilingFiller: boolean;
   };
 }
 

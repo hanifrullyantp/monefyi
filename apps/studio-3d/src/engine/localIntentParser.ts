@@ -1,5 +1,6 @@
 import { COLOR_PRESETS } from '../lib/constants';
 import type { MaterialZone } from '../lib/materialZones';
+import { ACP_CATALOG_COLORS } from '../lib/acpCatalogPresets';
 
 export type LocalIntent =
   | { kind: 'doubleStack'; enabled: boolean }
@@ -7,7 +8,19 @@ export type LocalIntent =
   | { kind: 'materialZone'; zone: MaterialZone; color: string }
   | { kind: 'selectedDoorColor'; color: string };
 
+// 6 warna resmi ACP Doff (katalog ACP Doff) — dicek lebih dulu agar "asphalt doff",
+// "dark champagne", "silver doff", dll. tidak ketiban entri generik di bawah.
+const ACP_DOFF_COLOR_MAP = [
+  { keys: ['asphalt doff', 'asphalt', 'matte charcoal'], hex: ACP_CATALOG_COLORS.asphalt.hex, name: 'Asphalt Doff' },
+  { keys: ['dark champagne doff', 'dark champagne', 'champagne doff', 'matte bronze'], hex: ACP_CATALOG_COLORS.dark_champagne.hex, name: 'Dark Champagne Doff' },
+  { keys: ['silver doff', 'matte silver'], hex: ACP_CATALOG_COLORS.silver.hex, name: 'Silver Doff' },
+  { keys: ['white doff', 'putih doff', 'matte white', 'matte pure white'], hex: ACP_CATALOG_COLORS.white_doff.hex, name: 'White Doff' },
+  { keys: ['light wood doff', 'light wood', 'kayu terang doff', 'matte oak', 'matte natural oak'], hex: ACP_CATALOG_COLORS.light_wood.hex, name: 'Light Wood Doff' },
+  { keys: ['dark wood doff', 'dark wood', 'kayu gelap doff', 'matte walnut'], hex: ACP_CATALOG_COLORS.dark_wood.hex, name: 'Dark Wood Doff' },
+];
+
 const COLOR_MAP = [
+  ...ACP_DOFF_COLOR_MAP,
   { keys: ['putih', 'white', 'ivory', 'alabaster', 'susu'], hex: '#F5F2EB', name: 'Putih Hangat (Warm White)' },
   { keys: ['hitam', 'black', 'charcoal', 'arang', 'matte black', 'gelap'], hex: '#23262A', name: 'Charcoal Black' },
   { keys: ['kayu muda', 'kayu muda oak', 'oak', 'natural oak', 'jati muda', 'maple', 'ash'], hex: '#C9A97A', name: 'Natural Oak' },

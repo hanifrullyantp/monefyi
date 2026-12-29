@@ -132,20 +132,39 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
     }
     case 'wall': {
       const corniceH = cfg.cornice ? (cfg.corniceHeight ?? 50) : 0, cornW = cfg.corniceWidth ?? 40;
-      const upperH = cfg.doubleStack ? Math.min(cfg.upperTierHeight ?? 350, h - corniceH - 300) : 0;
-      const mainH = h - corniceH - upperH;
+      const hasExplicitTiers = cfg.wallTier1HeightMm !== undefined || cfg.wallTier2HeightMm !== undefined;
+      const upperRequested = cfg.wallTier2HeightMm ?? (cfg.doubleStack ? cfg.upperTierHeight ?? 350 : 0);
+      const bodyHRaw = h - corniceH;
+      const upperH = hasExplicitTiers || cfg.doubleStack ? Math.max(0, Math.min(upperRequested, bodyHRaw)) : 0;
+      const mainH = upperH > 0 ? Math.max(0, Math.min(bodyHRaw - upperH, cfg.wallTier1HeightMm ?? bodyHRaw - upperH)) : bodyHRaw;
       const doors = cfg.doorCount ?? (W > 600 ? 2 : 1);
       const lift = cfg.doorType === 'liftup' || (cfg.doorType === undefined && !!cfg.liftUp);
       carcass(c, { W, D, y0: 0, H: mainH, top: 'full', sideHpl, shelves: mainH > 500 ? 1 : 0 });
       doorSet(c, { W, D, y0: 0, frontH: mainH, doors, prefix: lift ? 'DL' : 'DR', lift });
       if (upperH > 0) {
-        carcass(c, { W, D, y0: mainH, H: upperH, top: 'full', sideHpl, px: 'U' });
-        doorSet(c, { W, D, y0: mainH, frontH: upperH, doors, prefix: 'DU', lift: true });
+        // Panel Lapis 2: kedalaman wallTier2DepthMm (500–600mm), bergeser maju agar
+        // punggung tetap di dinding (z=-D/2) — sesuai offset 3D (genWall).
+        const tier2D = cfg.wallTier2DepthMm ?? D;
+        const zOffset = (tier2D - D) / 2;
+        const c2 = new Collector(item, tag);
+        carcass(c2, { W, D: tier2D, y0: mainH, H: upperH, top: 'full', sideHpl, px: 'U' });
+        doorSet(c2, { W, D: tier2D, y0: mainH, frontH: upperH, doors, prefix: 'DU', lift: true });
+        for (const panel of c2.panels) if (panel.box) panel.box.cz += zOffset;
+        c.panels.push(...c2.panels);
+        if (tier2D > D) {
+          // Soffit ACP Doff menutup bagian bawah Lapis 2 yang menonjol (kind: 'toe'
+          // agar hardware.ts tidak menambah engsel/handle).
+          c.add('SOF', 'Soffit Lapis 2', 'toe', W, tier2D - D, 'ply18', { hplFaces: 1, box: bx(0, mainH - T / 2, D / 2 + (tier2D - D) / 2, W, T, tier2D - D) });
+        }
       }
       if (corniceH > 0) {
         c.add('CNF', 'Cornice Depan', 'other', W + cornW, corniceH, 'ply18', { hplFaces: 1, box: bx(0, h - corniceH / 2, D / 2 + cornW / 4, W + cornW, corniceH, T) });
         c.add('CNL', 'Cornice Kiri', 'other', D + cornW, corniceH, 'ply18', { hplFaces: 1, box: bx(-W / 2 - cornW / 2, h - corniceH / 2, cornW / 4, T, corniceH, D + cornW) });
         c.add('CNR', 'Cornice Kanan', 'other', D + cornW, corniceH, 'ply18', { hplFaces: 1, box: bx(W / 2 + cornW / 2, h - corniceH / 2, cornW / 4, T, corniceH, D + cornW) });
+      }
+      if (cfg.ceilingFiller) {
+        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
       }
       break;
     }
@@ -156,6 +175,10 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       const split = Math.min(1250, bodyH * 0.55), doors = cfg.doorCount ?? (W > 600 ? 2 : 1);
       doorSet(c, { W, D, y0: tk, frontH: split, doors, prefix: 'DL' });
       doorSet(c, { W, D, y0: tk + split, frontH: bodyH - split, doors, prefix: 'DU' });
+      if (cfg.ceilingFiller) {
+        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
+      }
       break;
     }
     case 'hood': {
@@ -163,6 +186,10 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       if (fillerH > 40) {
         carcass(c, { W, D, y0: canopyH, H: fillerH, top: 'full', sideHpl });
         doorSet(c, { W, D, y0: canopyH, frontH: fillerH, doors: W > 700 && fillerH - 2 * GAP > 120 ? 2 : 1, prefix: 'DF' });
+      }
+      if (cfg.ceilingFiller) {
+        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
       }
       break;
     }
@@ -175,6 +202,10 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       if (fillerH > 60) {
         c.add('FB', 'Dasar Filler', 'bottom', iw, D, 'ply18', { edges: FRONT_W, box: bx(0, fillerY + T / 2, 0, iw, T, D) });
         doorSet(c, { W, D, y0: fillerY, frontH: fillerH, doors: fillerH > 150 && W > 650 ? 2 : 1, prefix: 'DF' });
+      }
+      if (cfg.ceilingFiller) {
+        const ceilingY = s.ceilingHeightMm ?? 2700, fillH2 = ceilingY - h;
+        if (fillH2 > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH2, 'ply18', { hplFaces: 1, box: bx(0, h + fillH2 / 2, D / 2 + T / 2, W, fillH2, T) });
       }
       break;
     }
@@ -191,6 +222,10 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       const doors = W > 650 ? 2 : 1;
       if (slot1 !== 'dispenser') doorSet(c, { W, D, y0: tk, frontH: s1y - tk, doors, prefix: 'DL' });
       doorSet(c, { W, D, y0: topY, frontH: h - topY, doors, prefix: 'DU' });
+      if (cfg.ceilingFiller) {
+        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - h;
+        if (fillH > 1) c.add('CFF', 'Fascia Tutup Plafon', 'toe', W, fillH, 'ply18', { hplFaces: 1, box: bx(0, h + fillH / 2, D / 2 + T / 2, W, fillH, T) });
+      }
       break;
     }
     case 'island': {
@@ -249,6 +284,13 @@ export function buildPapanPanels(item: Item, s: ProjectSettings, tag: string): P
       if (!isWall && tk > 0) {
         c.add('TK1', 'Toe Kick A', 'toe', legA, tk, 'ply18', { hplFaces: toeHpl, box: bx(ox + legA / 2, tk / 2, oz + Dc - 50, legA, tk, T) });
         c.add('TK2', 'Toe Kick B', 'toe', legB - Dc, tk, 'ply18', { hplFaces: toeHpl, box: bx(ox + Dc - 50, tk / 2, oz + Dc + (legB - Dc) / 2, T, tk, legB - Dc) });
+      }
+      if (isWall && cfg.ceilingFiller) {
+        const ceilingY = s.ceilingHeightMm ?? 2700, fillH = ceilingY - H;
+        if (fillH > 1) {
+          c.add('CFA', 'Fascia Tutup Plafon A', 'toe', legA, fillH, 'ply18', { hplFaces: 1, box: bx(ox + legA / 2, H + fillH / 2, oz + Dc + T / 2, legA, fillH, T) });
+          c.add('CFB', 'Fascia Tutup Plafon B', 'toe', legB - Dc, fillH, 'ply18', { hplFaces: 1, box: bx(ox + Dc + T / 2, H + fillH / 2, oz + Dc + (legB - Dc) / 2, T, fillH, legB - Dc) });
+        }
       }
       break;
     }

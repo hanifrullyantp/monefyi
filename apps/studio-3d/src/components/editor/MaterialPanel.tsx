@@ -5,6 +5,7 @@ import { COLOR_PRESETS } from '../../lib/constants';
 import { ColorPicker, Field, Section, Select, Toggle } from '../ui';
 import { hexToHsl, hslToHex } from '../../lib/utils';
 import { applyMaterialZones } from '../../lib/materialZones';
+import { AcpTwoToneQuickControls } from './AcpTwoToneQuickControls';
 
 const METALS = [
   { name: 'Asphalt', hex: '#5A5F66' }, { name: 'Graphite', hex: '#3B3F45' }, { name: 'Charcoal', hex: '#2E3135' },
@@ -46,6 +47,7 @@ export function MaterialPanel() {
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
+        <div className="p-3"><AcpTwoToneQuickControls /></div>
         <Section title="Bahan pintu">
           <Field label="Material" inline><Select value={m.doorMaterial} onChange={(v) => apply({ materials: { doorMaterial: v as DoorMaterial } })} options={(['HPL', 'Duco', 'PVC', 'ACP', 'Solid Wood', 'Glass'] as DoorMaterial[]).map((v) => ({ value: v, label: v }))} /></Field>
           <ColorPicker label="Warna" value={m.doorColor} onChange={(hex, c) => { if (c) apply({ materials: { doorColor: hex } }); }} />

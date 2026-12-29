@@ -12,6 +12,9 @@ import { parseModelPreset, requestModelPreset, type ModelPreset } from '../../li
 import { commitNumberText } from '../../lib/utils';
 import { DEFAULT_CONCRETE_CAST } from '../../production/kitchenConcrete';
 import { DEFAULT_CONCRETE_EXISTING } from '../../lib/concreteExisting';
+import { AcpCatalogPicker } from './AcpCatalogPicker';
+import { type AcpColorId } from '../../lib/acpCatalogPresets';
+import { applyAcpTwoTone } from '../../lib/materialZones';
 
 const SHAPES: { id: KitchenShape; name: string; desc: string; path: string }[] = [
   { id: 'I', name: 'Lurus (I)', desc: 'Satu dinding', path: 'M10 20 H90 V34 H10 Z' },
@@ -81,6 +84,7 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
     style: 'scandi', material: { doorMaterial: 'HPL', doorColor: '#C9A97A', bodyFollowsDoor: false, bodyColor: '#F5F5F3', countertop: 'marble_putih', handleType: 'gola', handleColor: '#1A1A1A', led: true },
   });
   const [manual, setManual] = useState(false);
+  const [designMode, setDesignMode] = useState<'catalog' | 'preset' | 'manual'>('catalog');
   const [presetPrompt, setPresetPrompt] = useState('');
   const [presetBusy, setPresetBusy] = useState(false);
   const [presetError, setPresetError] = useState('');
@@ -95,6 +99,19 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
   }));
   const [offsetDrafts, setOffsetDrafts] = useState<Partial<Record<ApplianceKey, string>>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [ceilingText, setCeilingText] = useState('270');
+  const [vcfg, setVcfg] = useState({
+    baseTopMm: 850,
+    backsplashMm: 600,
+    upperMode: 600 as 600 | 700 | 800 | 1000 | 'full',
+    doubleStack: false,
+    tier2HeightMode: 600 as 400 | 500 | 600 | 'full',
+    tier2DepthMm: 500,
+    ceilingFiller: false,
+  });
+  const [acpColors, setAcpColors] = useState<{ upperColorId: AcpColorId; lowerColorId: AcpColorId; countertopColor?: string; backsplashColor?: string }>({
+    upperColorId: 'asphalt', lowerColorId: 'asphalt',
+  });
   const fieldPrefix = useId();
   const formRef = useRef<HTMLDivElement>(null);
   const planDrag = useRef<{ key: DragKey; pointerId: number; offset: V2 } | null>(null);
@@ -236,9 +253,25 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
     for (let i = 0; i < msgs.length; i++) { setProgress({ pct: Math.round(((i + 1) / msgs.length) * 100), msg: msgs[i] }); await new Promise((r) => setTimeout(r, 260)); }
     const state = useStore.getState();
     if (state.shareMode === 'view') { onClose(); return; }
-    const input = { ...inp, style: skip ? 'scandi' : manual ? null : inp.style };
+    const ceilingMm = (Number(ceilingText) || 270) * 10;
+    const verticalConfig = {
+      baseTopMm: vcfg.baseTopMm,
+      backsplashMm: vcfg.backsplashMm,
+      upperMode: vcfg.upperMode,
+      doubleStack: vcfg.doubleStack,
+      tier2HeightMode: vcfg.tier2HeightMode,
+      tier2DepthMm: vcfg.tier2DepthMm,
+      ceilingHeightMm: ceilingMm,
+      ceilingFiller: vcfg.ceilingFiller,
+    };
+    const input: WizardInput = designMode === 'catalog'
+      ? { ...inp, material: { ...inp.material, doorMaterial: 'ACP' }, upperColorId: acpColors.upperColorId, lowerColorId: acpColors.lowerColorId, verticalConfig }
+      : { ...inp, style: skip ? 'scandi' : manual ? null : inp.style, verticalConfig };
     if (name !== state.projectName) state.setProjectName(name);
     const count = commitGeneratedLayout(input, height, (warnings) => warnings.forEach((warning) => toast(warning, 'error')));
+    if (designMode === 'catalog' && (acpColors.countertopColor || acpColors.backsplashColor)) {
+      applyAcpTwoTone({ countertopColor: acpColors.countertopColor, backsplashColor: acpColors.backsplashColor });
+    }
     toast(`Layout dapur ${inp.shape}-shape dibuat: ${count} komponen`, 'success');
     onClose();
   };
@@ -399,7 +432,7 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
   const summary = useMemo(() => step === 3 ? generateLayout(inp, useStore.getState().settings) : null, [inp, step]);
 
   return (
-    <Modal onClose={step === 4 ? undefined : onClose} width={760} tour="wizard-modal">
+    <Modal onClose={step === 4 ? undefined : onClose} width={step === 3 ? 1060 : 780} tour="wizard-modal">
       <div ref={formRef} className="p-6 flex flex-col gap-5">
         <div className="flex items-center gap-3">
           <span className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'var(--brand-primary)', color: '#fff' }}><Wand2 size={20} /></span>
@@ -426,7 +459,64 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="col-span-full grid grid-cols-2 sm:grid-cols-4 gap-3">{WALL_FIELDS[inp.shape].map(dimensionField)}</div>
               {dimensionField('height')}
+              <Field label="Tinggi Plafon (cm)">
+                <input aria-label="Tinggi Plafon (cm)" inputMode="decimal" className="input mono" value={ceilingText} onChange={(e) => setCeilingText(e.target.value)} />
+              </Field>
             </div>
+            <section className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
+              <span className="text-[12px] font-bold">Aturan Tinggi &amp; Lapis Kabinet</span>
+              <Field label="Kabinet Bawah s/d Top Table" inline>
+                <input aria-label="Kabinet Bawah s/d Top Table (mm)" inputMode="decimal" className="input mono" value={vcfg.baseTopMm} onChange={(e) => setVcfg((p) => ({ ...p, baseTopMm: Number(e.target.value) || p.baseTopMm }))} />
+              </Field>
+              <div className="flex flex-col gap-1.5">
+                <span className="label">Tinggi Backsplash</span>
+                <div className="seg">
+                  {[600, 700, 800].map((mm) => (
+                    <button key={mm} type="button" className={vcfg.backsplashMm === mm ? 'active' : ''} onClick={() => setVcfg((p) => ({ ...p, backsplashMm: mm }))}>{mm / 10} cm{mm === 600 ? ' (Default)' : ''}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="label">Tinggi Kabinet Atas</span>
+                <div className="seg flex-wrap">
+                  {([600, 700, 800, 1000, 'full'] as const).map((mode) => (
+                    <button key={mode} type="button" className={vcfg.upperMode === mode ? 'active' : ''} onClick={() => setVcfg((p) => ({ ...p, upperMode: mode }))}>{mode === 'full' ? 'Full Plafon' : `${mode / 10} cm${mode === 600 ? ' (Default)' : ''}`}</button>
+                  ))}
+                </div>
+              </div>
+              <Toggle label="Kabinet Atas 2 Lapis" checked={vcfg.doubleStack} onChange={(v) => setVcfg((p) => ({ ...p, doubleStack: v }))} />
+              {vcfg.doubleStack && (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="label">Tebal Lapis Paling Atas</span>
+                    <div className="seg">
+                      {[500, 550, 600].map((mm) => (
+                        <button key={mm} type="button" className={vcfg.tier2DepthMm === mm ? 'active' : ''} onClick={() => setVcfg((p) => ({ ...p, tier2DepthMm: mm }))}>{mm / 10} cm{mm === 600 ? ' (Default)' : ''}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="label">Tinggi Lapis Atas</span>
+                    <div className="seg flex-wrap">
+                      {([400, 500, 600, 'full'] as const).map((mode) => (
+                        <button key={mode} type="button" className={vcfg.tier2HeightMode === mode ? 'active' : ''} onClick={() => setVcfg((p) => ({ ...p, tier2HeightMode: mode }))}>{mode === 'full' ? 'Full' : `${mode / 10} cm${mode === 600 ? ' (Default)' : ''}`}</button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+              <Toggle
+                label="Tutup Plafon (Ditutup Panel Mati Tanpa Pintu)"
+                hint={(() => {
+                  const ceiling = Number(ceilingText) * 10 || 2700;
+                  const upperH = vcfg.upperMode === 'full' ? 0 : vcfg.upperMode;
+                  const gap = Math.max(0, ceiling - vcfg.baseTopMm - vcfg.backsplashMm - upperH);
+                  return `Sisa celah ke plafon: ${Math.round(gap / 10)} cm`;
+                })()}
+                checked={vcfg.ceilingFiller}
+                onChange={(v) => setVcfg((p) => ({ ...p, ceilingFiller: v }))}
+              />
+            </section>
             <div className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
               <Toggle label="Tambahkan Island" hint="Meja tengah dengan kabinet 4 sisi" checked={inp.island} onChange={(v) => set({ island: v })} />
               {inp.island && <div className="grid grid-cols-2 gap-3">{dimensionField('islandW')}{dimensionField('islandD')}</div>}
@@ -465,31 +555,58 @@ export function Wizard({ onClose, prompt = '' }: { onClose: () => void; prompt?:
         )}
         {step === 3 && (
           <div className="flex flex-col gap-4">
-            <div className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
-              <div className="flex items-center gap-2"><Sparkles size={16} style={{ color: 'var(--brand-primary)' }} /><span className="text-[13px] font-bold">Model Desain</span></div>
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="btn btn-secondary cursor-pointer"><input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) loadPresetFile(file); e.currentTarget.value = ''; }} />Upload JSON Preset</label>
-                <input className="input flex-1 min-w-[180px]" placeholder="Contoh: dapur japandi kayu hangat..." value={presetPrompt} onChange={(e) => setPresetPrompt(e.target.value)} />
-                <button type="button" className="btn btn-secondary" disabled={presetBusy || !presetPrompt.trim()} onClick={createPresetWithAi}>{presetBusy ? 'Membuat…' : 'Buat Preset Baru dengan AI'}</button>
-              </div>
-              {inp.modelPreset && <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Aktif: <b>{inp.modelPreset.name}</b> — {inp.modelPreset.desc}</p>}
-              {presetError && <p className="text-[11px]" style={{ color: 'var(--danger, #dc2626)' }}>{presetError}</p>}
+            <div className="seg self-start">
+              <button className={designMode === 'catalog' ? 'active' : ''} onClick={() => setDesignMode('catalog')}>Katalog ACP Doff</button>
+              <button className={designMode === 'preset' ? 'active' : ''} onClick={() => { setDesignMode('preset'); setManual(false); }}>Preset Style</button>
+              <button className={designMode === 'manual' ? 'active' : ''} onClick={() => { setDesignMode('manual'); setManual(true); }}>Manual</button>
             </div>
-            <div className="seg self-start"><button className={!manual ? 'active' : ''} onClick={() => setManual(false)}>Preset Style</button><button className={manual ? 'active' : ''} onClick={() => setManual(true)}>Manual</button></div>
-            {!manual ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {STYLE_PRESETS.map((p) => <button key={p.id} type="button" className="tile p-3 flex flex-col gap-2" style={inp.style === p.id ? { borderColor: 'var(--brand-primary)', background: 'var(--bg-selected)' } : undefined} onClick={() => set({ style: p.id })}><div className="flex gap-1"><span className="w-8 h-8 rounded-lg" style={{ background: p.doorColor }} /><span className="w-8 h-8 rounded-lg" style={{ background: p.bodyColor }} /><span className="w-8 h-8 rounded-lg" style={{ background: COUNTERTOP_TYPES[p.countertop].base, border: '1px solid var(--border)' }} /><span className="w-8 h-8 rounded-lg" style={{ background: p.handleColor }} /></div><span className="text-[13px] font-bold">{p.name}</span><span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{p.desc}</span></button>)}
-              </div>
-            ) : (
-              <div className="grid sm:grid-cols-2 gap-4">
-                <Field label="Material pintu"><Select value={inp.material.doorMaterial} onChange={(v) => set({ material: { ...inp.material, doorMaterial: v as DoorMaterial } })} options={(['HPL', 'Duco', 'PVC', 'ACP', 'Solid Wood', 'Glass'] as DoorMaterial[]).map((v) => ({ value: v, label: v }))} /></Field>
-                <ColorPicker label="Warna pintu" value={inp.material.doorColor} onChange={(hex) => set({ material: { ...inp.material, doorColor: hex } })} />
-                <Field label="Countertop"><Select value={inp.material.countertop} onChange={(v) => set({ material: { ...inp.material, countertop: v as CountertopType } })} options={(Object.keys(COUNTERTOP_TYPES) as CountertopType[]).map((k) => ({ value: k, label: COUNTERTOP_TYPES[k].name }))} /></Field>
-                <Field label="Handle"><Select value={inp.material.handleType} onChange={(v) => set({ material: { ...inp.material, handleType: v as HandleType } })} options={(Object.keys(HANDLE_TYPES) as HandleType[]).map((k) => ({ value: k, label: HANDLE_TYPES[k] }))} /></Field>
-                <ColorPicker label="Warna handle" value={inp.material.handleColor} onChange={(hex) => set({ material: { ...inp.material, handleColor: hex } })} />
-                <div className="flex flex-col gap-3 pt-5"><Toggle label="Material body sama ikut pintu" checked={inp.material.bodyFollowsDoor} onChange={(v) => set({ material: { ...inp.material, bodyFollowsDoor: v } })} /><Toggle label="LED strip under-cabinet" checked={inp.material.led} onChange={(v) => set({ material: { ...inp.material, led: v } })} /></div>
-                {!inp.material.bodyFollowsDoor && <ColorPicker label="Warna body" value={inp.material.bodyColor} onChange={(hex) => set({ material: { ...inp.material, bodyColor: hex } })} />}
-              </div>
+            {designMode === 'catalog' && (
+              <AcpCatalogPicker
+                shape={inp.shape}
+                selection={{ catalogPresetId: inp.catalogPresetId, ...acpColors }}
+                onChange={(patch) => {
+                  setAcpColors((prev) => ({ ...prev, ...patch }));
+                  set({
+                    catalogPresetId: patch.catalogPresetId ?? inp.catalogPresetId,
+                    upperColorId: patch.upperColorId ?? acpColors.upperColorId,
+                    lowerColorId: patch.lowerColorId ?? acpColors.lowerColorId,
+                    material: { ...inp.material, doorMaterial: 'ACP', countertop: inp.material.countertop },
+                  });
+                }}
+                onApplyModelSuggestion={(model) => {
+                  if (model.flags?.suggestDoubleStack) setVcfg((p) => ({ ...p, doubleStack: true }));
+                  if (model.flags?.suggestCeilingFiller) setVcfg((p) => ({ ...p, ceilingFiller: true }));
+                }}
+              />
+            )}
+            {designMode !== 'catalog' && (
+              <>
+                <div className="rounded-xl p-3 flex flex-col gap-3" style={{ border: '1px solid var(--border)' }}>
+                  <div className="flex items-center gap-2"><Sparkles size={16} style={{ color: 'var(--brand-primary)' }} /><span className="text-[13px] font-bold">Model Desain</span></div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="btn btn-secondary cursor-pointer"><input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) loadPresetFile(file); e.currentTarget.value = ''; }} />Upload JSON Preset</label>
+                    <input className="input flex-1 min-w-[180px]" placeholder="Contoh: dapur japandi kayu hangat..." value={presetPrompt} onChange={(e) => setPresetPrompt(e.target.value)} />
+                    <button type="button" className="btn btn-secondary" disabled={presetBusy || !presetPrompt.trim()} onClick={createPresetWithAi}>{presetBusy ? 'Membuat…' : 'Buat Preset Baru dengan AI'}</button>
+                  </div>
+                  {inp.modelPreset && <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Aktif: <b>{inp.modelPreset.name}</b> — {inp.modelPreset.desc}</p>}
+                  {presetError && <p className="text-[11px]" style={{ color: 'var(--danger, #dc2626)' }}>{presetError}</p>}
+                </div>
+                {!manual ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {STYLE_PRESETS.map((p) => <button key={p.id} type="button" className="tile p-3 flex flex-col gap-2" style={inp.style === p.id ? { borderColor: 'var(--brand-primary)', background: 'var(--bg-selected)' } : undefined} onClick={() => set({ style: p.id })}><div className="flex gap-1"><span className="w-8 h-8 rounded-lg" style={{ background: p.doorColor }} /><span className="w-8 h-8 rounded-lg" style={{ background: p.bodyColor }} /><span className="w-8 h-8 rounded-lg" style={{ background: COUNTERTOP_TYPES[p.countertop].base, border: '1px solid var(--border)' }} /><span className="w-8 h-8 rounded-lg" style={{ background: p.handleColor }} /></div><span className="text-[13px] font-bold">{p.name}</span><span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{p.desc}</span></button>)}
+                  </div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <Field label="Material pintu"><Select value={inp.material.doorMaterial} onChange={(v) => set({ material: { ...inp.material, doorMaterial: v as DoorMaterial } })} options={(['HPL', 'Duco', 'PVC', 'ACP', 'Solid Wood', 'Glass'] as DoorMaterial[]).map((v) => ({ value: v, label: v }))} /></Field>
+                    <ColorPicker label="Warna pintu" value={inp.material.doorColor} onChange={(hex) => set({ material: { ...inp.material, doorColor: hex } })} />
+                    <Field label="Countertop"><Select value={inp.material.countertop} onChange={(v) => set({ material: { ...inp.material, countertop: v as CountertopType } })} options={(Object.keys(COUNTERTOP_TYPES) as CountertopType[]).map((k) => ({ value: k, label: COUNTERTOP_TYPES[k].name }))} /></Field>
+                    <Field label="Handle"><Select value={inp.material.handleType} onChange={(v) => set({ material: { ...inp.material, handleType: v as HandleType } })} options={(Object.keys(HANDLE_TYPES) as HandleType[]).map((k) => ({ value: k, label: HANDLE_TYPES[k] }))} /></Field>
+                    <ColorPicker label="Warna handle" value={inp.material.handleColor} onChange={(hex) => set({ material: { ...inp.material, handleColor: hex } })} />
+                    <div className="flex flex-col gap-3 pt-5"><Toggle label="Material body sama ikut pintu" checked={inp.material.bodyFollowsDoor} onChange={(v) => set({ material: { ...inp.material, bodyFollowsDoor: v } })} /><Toggle label="LED strip under-cabinet" checked={inp.material.led} onChange={(v) => set({ material: { ...inp.material, led: v } })} /></div>
+                    {!inp.material.bodyFollowsDoor && <ColorPicker label="Warna body" value={inp.material.bodyColor} onChange={(hex) => set({ material: { ...inp.material, bodyColor: hex } })} />}
+                  </div>
+                )}
+              </>
             )}
             {summary && (
               <section className="rounded-xl p-3 text-xs" style={{ border: '1px solid var(--border)' }} aria-label="Ringkasan layout">

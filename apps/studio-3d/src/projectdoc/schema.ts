@@ -135,6 +135,9 @@ export const itemConfigSchema = z.object({
   corniceLight: z.boolean().optional(),
   doorType: z.enum(['swing', 'liftup']).optional(),
   doubleStack: z.boolean().optional(),
+  ceilingFiller: z.boolean().optional(),
+  underCounterOven: z.boolean().optional(),
+  acpColorId: z.string().optional(),
   upperTierHeightCm: z.number().optional(),
   wallTier1HeightMm: z.number().optional(),
   wallTier2HeightMm: z.number().optional(),
@@ -253,6 +256,14 @@ export const projectDocSchema = z.object({
     dimensions: z.unknown(),
     customComponents: z.unknown(),
     kernelScene: z.unknown().optional(),
+    /** Perluasan ProjectSettings di luar `globals` (cm) — round-trip apa adanya. */
+    settingsExt: z.object({
+      ceilingHeightMm: z.number().optional(),
+      ceilingFiller: z.boolean().optional(),
+      upperColorId: z.string().optional(),
+      lowerColorId: z.string().optional(),
+      tallFollowsZone: z.enum(['lower', 'upper']).optional(),
+    }).optional(),
   }),
 });
 export type ProjectDoc = z.infer<typeof projectDocSchema>;
