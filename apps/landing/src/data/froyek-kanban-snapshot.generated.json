@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-30T01:04:40.597Z",
+  "updatedAt": "2026-12-30T15:14:04.529Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -272,15 +272,17 @@
         "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md"
       ],
       "columnStatus": "needs_audit",
-      "assignedTeam": "team_2",
-      "assigneeName": "Tim Studio Integration",
+      "assignedTeam": "ai_agent",
+      "assigneeName": "Orchestrator",
       "priority": "P1_MVP",
       "honestScoreBefore": 91,
       "targetScoreAfter": 95,
       "agentExecutionPrompt": "Audit Studio handoff end-to-end dengan payload non-secret, negative tests untuk expiry/replay/origin, lalu verifikasi migration dan Edge Function live sebelum menutup kartu.",
-      "lastAgentSummary": "Implementasi lokal terdeteksi; status deploy/RLS live belum dibuktikan.",
+      "lastAgentSummary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
       "lastCommitSha": null,
-      "sortOrder": 80
+      "sortOrder": 80,
+      "updatedAt": "2026-12-30T15:14:04.529Z",
+      "reportPath": "data/readiness/dev-admin-report.json"
     },
     {
       "id": "track-e-dev-admin-governance",

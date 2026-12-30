@@ -1,40 +1,30 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-ce19eb0f3c46dff9",
+  "id": "track-e-9a7c2a4a14275f17",
   "track": "E",
-  "generatedAt": "2026-12-30T01:04:40.597Z",
-  "actor": "OpenCode — dev-os-reporter",
-  "summary": "Deploy export statis Moleculab macfyi main d8d7e970 ke interoproject/planner-lp2; froyek.com /, /moleculab/, /moleculab/lab/CO2, /moleculab/predict/CO2 dan aset JS HTTP 200. Skor tetap: bundle memakai Supabase placeholder; autentikasi belum diverifikasi.",
+  "generatedAt": "2026-12-30T15:14:04.529Z",
+  "actor": "Orchestrator",
+  "summary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
   "moduleCodes": [
-    "01"
+    "07"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/next.config.ts",
-    "apps/landing/public/moleculab/index.html",
-    "docs/readiness/modules/01-akuisisi-onboarding.md"
+    "my-supabase-project/supabase/functions/studio-handoff/index.ts"
   ],
   "evidence": [
     {
-      "path": "apps/landing/public/moleculab/index.html",
-      "claim": "Artefak export lokal; lokal saja tidak membuktikan deploy.",
+      "path": "my-supabase-project/supabase/functions/studio-handoff/index.ts",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "Build export Moleculab",
-      "command": "npm run build:macfyi",
+      "name": "uji-handoff-e2e-v2",
+      "command": "UJI_USER_SUFFIX=c814d0 node tmp/uji-handoff-e2e-v2.mjs",
       "status": "passed",
       "exitCode": 0,
-      "output": "Next.js build dan TypeScript sukses, 64/64 halaman statis"
-    },
-    {
-      "name": "HTTP publik froyek.com",
-      "command": "curl --location https://froyek.com{/,/moleculab/,/moleculab/lab/CO2,/moleculab/predict/CO2}",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Keempat rute dan aset JS sampel HTTP 200 setelah promosi dpl_h5cdGkk6g5eVEbWbUifovYmZprSC"
+      "output": "RINGKASAN: 10/10 lulus"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -43,16 +33,44 @@
     "mode": "verify-auto",
     "gates": "verified_by_command_results"
   },
-  "featureIds": [],
+  "featureIds": [
+    "08.mvp.05"
+  ],
   "kanban": {
-    "id": "track-e-dev-admin-governance",
-    "cardCode": "TRACK-E-DEV-ADMIN",
-    "columnStatus": "in_progress",
+    "id": "00000000-0000-4000-8000-000000000008",
+    "cardCode": "D-P1-STUDIO-HANDOFF",
+    "featureNodeId": "02.integration.studio-handoff",
+    "moduleCode": "02",
+    "layer": "backend",
+    "title": "Verifikasi deploy Studio handoff dan hash envelope",
+    "description": "Deal context dan one-time Studio handoff sudah ada sebagai migration lokal; bukti RLS dan deploy live untuk handoff masih perlu dikonfirmasi.",
+    "acceptanceCriteria": [
+      "Handoff hanya menerima target origin Studio yang diizinkan",
+      "Opaque code tidak disimpan, hanya hash yang persisten",
+      "Expiry dan single-use session guard terbukti pada test negatif",
+      "Edge Function dan migration yang terkait terdeploy serta diverifikasi live",
+      "Handoff Estimator ke Studio dan kembali ke RAB mempertahankan envelope yang sama"
+    ],
+    "targetPaths": [
+      "my-supabase-project/supabase/migrations/20261223100000_unified_manager_deals.sql",
+      "my-supabase-project/supabase/functions/studio-handoff/",
+      "apps/web/src/services/manager/studioHandoff.test.ts"
+    ],
+    "docPaths": [
+      "docs/readiness/modules/02-studio-3d-ai.md",
+      "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md"
+    ],
+    "columnStatus": "needs_audit",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — dev-os-reporter",
-    "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Deploy export statis Moleculab macfyi main d8d7e970 ke interoproject/planner-lp2; froyek.com /, /moleculab/, /moleculab/lab/CO2, /moleculab/predict/CO2 dan aset JS HTTP 200. Skor tetap: bundle memakai Supabase placeholder; autentikasi belum diverifikasi.",
-    "updatedAt": "2026-12-30T01:04:40.597Z",
+    "assigneeName": "Orchestrator",
+    "priority": "P1_MVP",
+    "honestScoreBefore": 91,
+    "targetScoreAfter": 95,
+    "agentExecutionPrompt": "Audit Studio handoff end-to-end dengan payload non-secret, negative tests untuk expiry/replay/origin, lalu verifikasi migration dan Edge Function live sebelum menutup kartu.",
+    "lastAgentSummary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
+    "lastCommitSha": null,
+    "sortOrder": 80,
+    "updatedAt": "2026-12-30T15:14:04.529Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -4058,6 +4076,117 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-9a7c2a4a14275f17",
+      "track": "E",
+      "generatedAt": "2026-12-30T15:14:04.529Z",
+      "actor": "Orchestrator",
+      "summary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
+      "moduleCodes": [
+        "07"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "my-supabase-project/supabase/functions/studio-handoff/index.ts"
+      ],
+      "evidence": [
+        {
+          "path": "my-supabase-project/supabase/functions/studio-handoff/index.ts",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "uji-handoff-e2e-v2",
+          "command": "UJI_USER_SUFFIX=c814d0 node tmp/uji-handoff-e2e-v2.mjs",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "RINGKASAN: 10/10 lulus"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [
+        "08.mvp.05"
+      ],
+      "kanban": {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "cardCode": "D-P1-STUDIO-HANDOFF",
+        "featureNodeId": "02.integration.studio-handoff",
+        "moduleCode": "02",
+        "layer": "backend",
+        "title": "Verifikasi deploy Studio handoff dan hash envelope",
+        "description": "Deal context dan one-time Studio handoff sudah ada sebagai migration lokal; bukti RLS dan deploy live untuk handoff masih perlu dikonfirmasi.",
+        "acceptanceCriteria": [
+          "Handoff hanya menerima target origin Studio yang diizinkan",
+          "Opaque code tidak disimpan, hanya hash yang persisten",
+          "Expiry dan single-use session guard terbukti pada test negatif",
+          "Edge Function dan migration yang terkait terdeploy serta diverifikasi live",
+          "Handoff Estimator ke Studio dan kembali ke RAB mempertahankan envelope yang sama"
+        ],
+        "targetPaths": [
+          "my-supabase-project/supabase/migrations/20261223100000_unified_manager_deals.sql",
+          "my-supabase-project/supabase/functions/studio-handoff/",
+          "apps/web/src/services/manager/studioHandoff.test.ts"
+        ],
+        "docPaths": [
+          "docs/readiness/modules/02-studio-3d-ai.md",
+          "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md"
+        ],
+        "columnStatus": "needs_audit",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator",
+        "priority": "P1_MVP",
+        "honestScoreBefore": 91,
+        "targetScoreAfter": 95,
+        "agentExecutionPrompt": "Audit Studio handoff end-to-end dengan payload non-secret, negative tests untuk expiry/replay/origin, lalu verifikasi migration dan Edge Function live sebelum menutup kartu.",
+        "lastAgentSummary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
+        "lastCommitSha": null,
+        "sortOrder": 80,
+        "updatedAt": "2026-12-30T15:14:04.529Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
