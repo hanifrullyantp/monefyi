@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 5310,
+    "files": 5313,
     "documents": 290,
-    "tests": 402,
+    "tests": 403,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -597,6 +597,7 @@
       "apps/web/src/services/dashboardService.test.ts",
       "apps/web/src/services/developerWorkspaceTrackBService.test.ts",
       "apps/web/src/services/entitlementService.test.ts",
+      "apps/web/src/services/estimatorEngineAdapter.test.ts",
       "apps/web/src/services/estimatorProjectSync.test.ts",
       "apps/web/src/services/financeV2/__tests__/f0AccountingCorrectness.test.ts",
       "apps/web/src/services/financeV2/__tests__/keuanganWiring.test.ts",
@@ -6322,6 +6323,10 @@
       },
       {
         "path": "apps/web/src/services/entitlementService.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/services/estimatorEngineAdapter.test.ts",
         "kind": "test"
       },
       {

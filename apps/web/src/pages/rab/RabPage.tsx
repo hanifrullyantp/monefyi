@@ -10,6 +10,7 @@ import '@rab-module/ui/workspace.css';
 import AhspImport from './AhspImport';
 import Froyek3DStudioModal from '../../components/studio3d/Froyek3DStudioModal';
 import type { FroyekSyncStatus } from '../../services/froyek3dBridge';
+import { runEstimatorEngines } from '../../services/estimatorEngineAdapter';
 import { rabAppState, rabProjectToEstimationDraft, type RabAppState, type RabCatalogItem } from '../../services/rabService';
 import { fetchLiveRabPriceData, publishReferencesStatusSupabase } from '../../services/rabPriceService';
 import { deleteRawRabFileFromPrivateBucket, parseRabUploadFile, saveRabUploadSessionRemote } from '../../services/rabUploadService';
@@ -49,6 +50,12 @@ function RabWorkspace() {
     applyBack: (scene: HouseSceneV1) => void;
   } | null>(null);
   const [studioModalOpen, setStudioModalOpen] = useState(false);
+  const [engineSummary, setEngineSummary] = useState<{
+    columns: number;
+    rebarKg: number;
+    mepPoints: number;
+    dxfSheets: number;
+  } | null>(null);
   const [studioSyncSummary, setStudioSyncSummary] = useState<{
     status: FroyekSyncStatus;
     projectName: string;
@@ -78,6 +85,14 @@ function RabWorkspace() {
             >
               3D Studio · {studioSyncSummary.projectName} (Rev #{studioSyncSummary.revision})
             </button>
+          )}
+          {engineSummary && (
+            <span
+              data-testid="rab-engine-summary"
+              className="inline-flex items-center rounded-full border border-[#E5EAE8] bg-[#F8FAF9] px-2.5 py-0.5 text-[11px] font-medium text-slate-700"
+            >
+              Engine: {engineSummary.columns} kolom · {engineSummary.rebarKg} kg tulangan · {engineSummary.mepPoints} titik MEP · {engineSummary.dxfSheets} lembar DXF
+            </span>
           )}
           {managerBrief && (
             <span className="inline-flex max-w-[min(100%,36rem)] items-center truncate rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900" title={managerBrief}>
@@ -182,6 +197,17 @@ function RabWorkspace() {
           onCreateQuotation={async (updatedProject, rab) => {
             if (updatedProject.houseScene) {
               studioRequest.applyBack(updatedProject.houseScene as HouseSceneV1);
+              try {
+                const engines = runEstimatorEngines(updatedProject, updatedProject.houseScene as HouseSceneV1);
+                setEngineSummary({
+                  columns: engines.structural.columns.length,
+                  rebarKg: Math.round(engines.rebarTotalKg),
+                  mepPoints: engines.mep.electrical.pointCount,
+                  dxfSheets: engines.dedSheets.length,
+                });
+              } catch {
+                setEngineSummary(null);
+              }
             }
             if (!user) throw new Error('Pengguna belum masuk.');
             const items = rab.items.map((it) => ({
