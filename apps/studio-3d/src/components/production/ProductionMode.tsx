@@ -8,6 +8,7 @@ import { buildFrame } from '../../production/frame';
 import { planPartCuts, totalBuy } from '../../production/cutlist';
 import { hppTotals } from '../../production/hpp2';
 import { overallProgress } from '../../production/status';
+import { isHouseDomain, isInteriorDomain, isKitchenDomain, PRODUCTION_GUARD_MESSAGES, resolveProductionDomain } from '../../production/productionGuard';
 import { downloadBlob } from '../../lib/utils';
 import { useIsMobile } from '../ui';
 import { CuttingTab } from './CuttingTab';
@@ -39,7 +40,10 @@ export function ProductionMode() {
   const worstWaste = bundle.nests.reduce((a, n) => Math.max(a, n.wastePct), 0);
   const progress = overallProgress(s.items.map((i) => i.config.prodStatus));
   const methodLabel = scenario.method === 'papan_hpl' ? 'Papan + HPL' : 'Rangka + ACP';
-  const isArchitecture = s.designDomain === 'architecture' && Boolean(s.houseScene);
+  const domainState = resolveProductionDomain({ designDomain: s.designDomain, houseScene: s.houseScene, items: s.items });
+  const houseReady = isHouseDomain(domainState) && domainState.scene === 'ready';
+  const housePending = isHouseDomain(domainState) && domainState.scene === 'pending';
+  const showCabinetControls = isKitchenDomain(domainState) || isInteriorDomain(domainState);
   const structuralStatus = !s.houseScene?.structural ? 'missing' : s.houseScene.sourceGeometryHash !== s.houseScene.meta.geometryHash ? 'stale' : 'ready';
   const structural = s.houseScene?.structural;
   const foundationVolume = structural?.foundations.reduce((sum, foundation) => sum + ((foundation.topWidth + foundation.bottomWidth) / 2) * foundation.height * Math.hypot(foundation.end.x - foundation.start.x, foundation.end.z - foundation.start.z), 0) ?? 0;
@@ -66,7 +70,7 @@ export function ProductionMode() {
             <KpiChip label="Est. HPP" value={rows.length ? fmtRp(totals.estTotal) : '—'} sub={rows.length ? `${rows.length} item` : 'buka tab HPP'} />
             <KpiChip label="Harga Jual" value={rows.length ? fmtRp(totals.sellFinal) : '—'} sub={`margin ${scenario.margin}%${scenario.ppnOn ? ' + PPN' : ''}`} tone="ok" />
             <KpiChip label="Progres" value={`${progress}%`} sub="status produksi" />
-            {!isArchitecture && <div className="flex items-center gap-1" data-testid="interior-production-controls">
+            {showCabinetControls && <div className="flex items-center gap-1" data-testid="interior-production-controls">
               <span className="text-[10px] font-semibold">Visual:</span>
               {(['solid', 'frame', 'frame_acp', 'exploded'] as const).map((view) => <button key={view} type="button" className={`btn btn-sm ${prod.frameView === view ? 'pill-active' : 'btn-ghost'}`} data-testid={`production-view-${view}`} onClick={() => {
                 if (view === 'exploded' && !s.explodeAmount) s.setExplodeView(150, false);
@@ -85,7 +89,7 @@ export function ProductionMode() {
           <span className="badge shrink-0 hidden sm:inline-flex" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)', color: 'var(--text-secondary)', fontSize: 11 }}>{methodLabel}</span>
           <button className="btn btn-sm btn-secondary shrink-0" style={{ height: 28, padding: '0 10px' }} onClick={() => s.setAppMode('design')}><ChevronLeft size={14} />Desain</button>
         </div>
-        {isArchitecture && (
+        {houseReady && (
           <div className="flex flex-wrap items-center gap-2 px-3 py-2" data-testid="engineering-layer-panel" style={{ borderTop: '1px solid var(--border)', pointerEvents: 'auto' }}>
             <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-secondary)' }}>Struktur 3D</span>
             {structural && <>
@@ -112,7 +116,14 @@ export function ProductionMode() {
         )}
       </div>
 
-      {rangka && (
+      {housePending && (
+        <div className="flex flex-1 items-center justify-center p-6">
+          <div className="panel rounded-2xl p-5 text-center max-w-sm" role="status" data-testid="house-production-pending" style={{ pointerEvents: 'auto' }}>
+            {PRODUCTION_GUARD_MESSAGES.housePending}
+          </div>
+        </div>
+      )}
+      {rangka && !housePending && (
         <div className="flex-1 min-h-0 relative" style={{ pointerEvents: 'none' }}>
           {!s.items.length ? (
             <div className="absolute inset-0 flex items-center justify-center p-6"><div className="panel rounded-2xl p-5 text-center max-w-sm" style={{ pointerEvents: 'auto' }}><Gauge size={28} style={{ color: 'var(--text-tertiary)' }} className="mx-auto mb-2" /><b>Belum ada kabinet</b><p className="text-[12.5px] mt-1" style={{ color: 'var(--text-secondary)' }}>Kembali ke Mode Desain atau jalankan Magic Generator untuk membuat layout, lalu rangka akan tampil di sini.</p><button className="btn btn-primary btn-sm mt-3" onClick={() => s.setAppMode('design')}>Kembali ke Desain</button></div></div>
@@ -123,10 +134,10 @@ export function ProductionMode() {
           )}
         </div>
       )}
-      {rangka && !isArchitecture && s.explodeAmount > 0 && <button type="button" className="fixed bottom-5 right-5 z-[80] btn btn-primary shadow-xl" data-testid="reassemble-explode" style={{ pointerEvents: 'auto' }} onClick={() => s.setExplodeView(0)}>Rakit Kembali (Tutup Urai)</button>}
-      {!isArchitecture && (tab === 'rangka' || tab === 'cutting') && (bundle.parts ?? []).length > 0 && <div className="fixed right-4 bottom-16 z-[80] max-h-44 overflow-auto rounded-lg p-2 text-[10px]" data-testid="production-part-codes" style={{ pointerEvents: 'auto', background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>{(bundle.parts ?? []).map((part) => <div key={part.id} className="mono">{part.code} · {part.itemTag} · {part.kind}</div>)}</div>}
-      {tab === 'cutting' && <div className="flex-1 min-h-0"><CuttingTab items={s.items} frame={frame} bundle={bundle} methodLabel={methodLabel} /></div>}
-      {tab === 'hpp' && <div className="flex-1 min-h-0"><HppTab items={s.items} walls={s.walls} settings={s.settings} scenario={scenario} /></div>}
+      {rangka && showCabinetControls && s.explodeAmount > 0 && <button type="button" className="fixed bottom-5 right-5 z-[80] btn btn-primary shadow-xl" data-testid="reassemble-explode" style={{ pointerEvents: 'auto' }} onClick={() => s.setExplodeView(0)}>Rakit Kembali (Tutup Urai)</button>}
+      {showCabinetControls && (tab === 'rangka' || tab === 'cutting') && (bundle.parts ?? []).length > 0 && <div className="fixed right-4 bottom-16 z-[80] max-h-44 overflow-auto rounded-lg p-2 text-[10px]" data-testid="production-part-codes" style={{ pointerEvents: 'auto', background: 'var(--bg-panel)', border: '1px solid var(--border)' }}>{(bundle.parts ?? []).map((part) => <div key={part.id} className="mono">{part.code} · {part.itemTag} · {part.kind}</div>)}</div>}
+      {tab === 'cutting' && !housePending && <div className="flex-1 min-h-0"><CuttingTab items={s.items} frame={frame} bundle={bundle} methodLabel={methodLabel} /></div>}
+      {tab === 'hpp' && !housePending && <div className="flex-1 min-h-0"><HppTab items={s.items} walls={s.walls} settings={s.settings} scenario={scenario} /></div>}
     </div>
   );
 }
