@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T15:48:12.830Z",
-  "updatedBy": "Orchestrator",
+  "updatedAt": "2026-12-30T15:56:05.154Z",
+  "updatedBy": "OpenCode — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -4435,6 +4435,13 @@
       "moduleCode": "07",
       "agent": "OpenCode — dev-os-reporter",
       "summary": "Perbaikan Edge Function studio-handoff: aksi save_context dari origin Studio tidak lagi ditolak HANDOFF_INVALID. callerOrigin hanya diteruskan bila pemanggil origin web, sedangkan gerbang isAllowedSaveCallerOrigin tetap menolak pemanggil lain. Fungsi sudah di-deploy ke proyek Supabase dan diuji E2E 10/10 lulus (create, exchange, session, save_context revisi naik, revisi basi ditolak 409, revisi dan design tersimpan di DB). Tes unit studioHandoff 7/7 lulus. Skor readiness tidak berubah.",
+      "scoreAfter": 52
+    },
+    {
+      "date": "2026-12-30",
+      "moduleCode": "02",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "Gelombang 4: code-splitting bundel studio-3d. vite.config.ts menambahkan manualChunks (vendor-three, vendor-react) hanya pada build non-singlefile; HouseWizardModal, Blueprint2DModal, dan KernelModelerModal diubah ke React.lazy + Suspense fallback null (ketiganya sudah return null saat tertutup, jadi tidak ada perubahan perilaku terlihat). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip), turun 26,3% mentah / 23,2% gzip. Mode VITE_SINGLEFILE diverifikasi tetap menghasilkan satu index.html. Typecheck exit 0, 431 tes studio-3d lulus, build normal dan singlefile exit 0. Tetap lokal, belum deploy; skor readiness tidak berubah.",
       "scoreAfter": 52
     }
   ]

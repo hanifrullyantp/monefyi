@@ -8,12 +8,14 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const isSinglefile = process.env.VITE_SINGLEFILE === '1';
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    ...(process.env.VITE_SINGLEFILE === '1' ? [viteSingleFile()] : []),
+    ...(isSinglefile ? [viteSingleFile()] : []),
   ],
   resolve: {
     alias: {
@@ -24,5 +26,19 @@ export default defineConfig({
     proxy: {
       "/api": { target: "http://localhost:8787", changeOrigin: true },
     },
+  },
+  build: {
+    // Code-splitting bundel utama (Gelombang 4): vite-plugin-singlefile butuh
+    // satu chunk, jadi manualChunks hanya aktif saat build normal (non-singlefile).
+    rollupOptions: isSinglefile
+      ? {}
+      : {
+          output: {
+            manualChunks: {
+              "vendor-three": ["three"],
+              "vendor-react": ["react", "react-dom"],
+            },
+          },
+        },
   },
 });

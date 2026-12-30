@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { DoorOpen, Eye, Link2, MoveDiagonal2, GripHorizontal, X, ClipboardList, CookingPot, Layers as LayersIcon, Ruler, Palette, Lightbulb } from 'lucide-react';
 import { useStore } from '../../store';
 import { TopToolbar, fileActions } from './TopToolbar';
@@ -44,9 +44,10 @@ import { StartupModal } from './StartupModal';
 
 import { ArchInspectorPanel } from '../architecture/ArchInspectorPanel';
 import { RabLiveHud } from '../architecture/RabLiveHud';
-import { HouseWizardModal } from '../architecture/HouseWizardModal';
-import { Blueprint2DModal } from '../architecture/Blueprint2DModal';
-import { KernelModelerModal } from '../kernel/KernelModelerModal';
+// Code-splitting (Gelombang 4): modal besar dimuat saat pertama dibuka, bukan di bundle utama.
+const HouseWizardModal = lazy(() => import('../architecture/HouseWizardModal').then((m) => ({ default: m.HouseWizardModal })));
+const Blueprint2DModal = lazy(() => import('../architecture/Blueprint2DModal').then((m) => ({ default: m.Blueprint2DModal })));
+const KernelModelerModal = lazy(() => import('../kernel/KernelModelerModal').then((m) => ({ default: m.KernelModelerModal })));
 import { ImportJsonModal } from '../architecture/ImportJsonModal';
 import { McpInstallModal } from '../architecture/McpInstallModal';
 import { parseFroyekLaunchParams } from '../../architecture/bridgeRuntime';
@@ -489,9 +490,17 @@ export function Editor({ onBackToLanding }: { onBackToLanding: () => void }) {
       {mobileV2 && <MobileDrawers legacyActions={false} />}
       {isMobile && !mobileV2 && <MobileChrome />}
       {s.showWizard && <Wizard prompt={s.startupPrompt} onClose={() => s.ui({ showWizard: false, startupPrompt: '' })} />}
-      {s.showHouseWizard && <HouseWizardModal prompt={s.startupPrompt} />}
-      <Blueprint2DModal />
-      <KernelModelerModal />
+      {s.showHouseWizard && (
+        <Suspense fallback={null}>
+          <HouseWizardModal prompt={s.startupPrompt} />
+        </Suspense>
+      )}
+      <Suspense fallback={null}>
+        <Blueprint2DModal />
+      </Suspense>
+      <Suspense fallback={null}>
+        <KernelModelerModal />
+      </Suspense>
       <ImportJsonModal />
       <McpInstallModal />
       <AiAssistant open={s.showAiChat} onClose={() => s.ui({ showAiChat: false })} />
