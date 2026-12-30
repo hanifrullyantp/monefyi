@@ -37,3 +37,8 @@ apps/studio-3d/public/downloads/
 # frames and the derived page are reproducible and must not enter the release.
 scripts/hero-prerender/hero-frames/
 scripts/hero-prerender/hero-prerender.html
+
+# Rahasia lokal & worktree agen
+kilo-secret-env*
+.worktrees/
+.kilo/worktrees/
