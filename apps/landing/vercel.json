@@ -7,6 +7,20 @@
   "regions": [
     "sin1"
   ],
+  "rewrites": [
+    {
+      "source": "/inez/_next/:path*",
+      "destination": "https://monefyi.com/inez/_next/:path*"
+    },
+    {
+      "source": "/magnetic",
+      "destination": "https://monefyi.com/inez"
+    },
+    {
+      "source": "/magnetic/:path*",
+      "destination": "https://monefyi.com/inez/:path*"
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/mayar-health",
