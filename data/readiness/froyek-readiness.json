@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T15:14:04.529Z",
+  "updatedAt": "2026-12-30T15:48:12.830Z",
   "updatedBy": "Orchestrator",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -2102,6 +2102,13 @@
         {
           "date": "2026-12-30",
           "agent": "Orchestrator",
+          "summary": "Deploy studio-handoff (commit 61de9909) ke proyek Supabase zzwqfmdyncxbolestkqp terverifikasi: kode ter-deploy identik byte-untuk-byte dengan sumber lokal. Uji E2E v2 pasca-deploy 10/10 lulus: create, exchange, session, save_context dari origin Studio (revisi 1->2), revisi basi ditolak 409, design tersimpan di DB. Data uji (deal + keanggotaan) sudah dihapus. Perbaikan ini tetap local_presence_only untuk kode repo; yang terverifikasi live adalah perilaku Edge Function di server.",
+          "scoreAfter": null,
+          "reportId": "track-e-d356dc0a769eb7e7"
+        },
+        {
+          "date": "2026-12-30",
+          "agent": "Orchestrator",
           "summary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
           "scoreAfter": null,
           "reportId": "track-e-9a7c2a4a14275f17"
@@ -3442,6 +3449,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-30",
+      "moduleCode": "07",
+      "agent": "Orchestrator",
+      "summary": "[Track E] Deploy studio-handoff (commit 61de9909) ke proyek Supabase zzwqfmdyncxbolestkqp terverifikasi: kode ter-deploy identik byte-untuk-byte dengan sumber lokal. Uji E2E v2 pasca-deploy 10/10 lulus: create, exchange, session, save_context dari origin Studio (revisi 1->2), revisi basi ditolak 409, design tersimpan di DB. Data uji (deal + keanggotaan) sudah dihapus. Perbaikan ini tetap local_presence_only untuk kode repo; yang terverifikasi live adalah perilaku Edge Function di server.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-d356dc0a769eb7e7"
+    },
     {
       "date": "2026-12-30",
       "moduleCode": "07",

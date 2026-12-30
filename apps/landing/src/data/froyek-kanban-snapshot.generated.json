@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-30T15:14:04.529Z",
+  "updatedAt": "2026-12-30T15:48:12.830Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -278,10 +278,10 @@
       "honestScoreBefore": 91,
       "targetScoreAfter": 95,
       "agentExecutionPrompt": "Audit Studio handoff end-to-end dengan payload non-secret, negative tests untuk expiry/replay/origin, lalu verifikasi migration dan Edge Function live sebelum menutup kartu.",
-      "lastAgentSummary": "Perbaikan studio-handoff: save_context dari origin Studio tidak lagi HANDOFF_INVALID. Uji E2E v2 10/10 lulus pada proyek Supabase; deploy commit 61de9909 belum diverifikasi.",
+      "lastAgentSummary": "Deploy studio-handoff (commit 61de9909) ke proyek Supabase zzwqfmdyncxbolestkqp terverifikasi: kode ter-deploy identik byte-untuk-byte dengan sumber lokal. Uji E2E v2 pasca-deploy 10/10 lulus: create, exchange, session, save_context dari origin Studio (revisi 1->2), revisi basi ditolak 409, design tersimpan di DB. Data uji (deal + keanggotaan) sudah dihapus. Perbaikan ini tetap local_presence_only untuk kode repo; yang terverifikasi live adalah perilaku Edge Function di server.",
       "lastCommitSha": null,
       "sortOrder": 80,
-      "updatedAt": "2026-12-30T15:14:04.529Z",
+      "updatedAt": "2026-12-30T15:48:12.830Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {
