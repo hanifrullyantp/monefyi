@@ -1,30 +1,42 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-d356dc0a769eb7e7",
+  "id": "track-e-42a1561ae1ecae1f",
   "track": "E",
-  "generatedAt": "2026-12-30T15:48:12.830Z",
+  "generatedAt": "2026-12-30T15:56:52.564Z",
   "actor": "Orchestrator",
-  "summary": "Deploy studio-handoff (commit 61de9909) ke proyek Supabase zzwqfmdyncxbolestkqp terverifikasi: kode ter-deploy identik byte-untuk-byte dengan sumber lokal. Uji E2E v2 pasca-deploy 10/10 lulus: create, exchange, session, save_context dari origin Studio (revisi 1->2), revisi basi ditolak 409, design tersimpan di DB. Data uji (deal + keanggotaan) sudah dihapus. Perbaikan ini tetap local_presence_only untuk kode repo; yang terverifikasi live adalah perilaku Edge Function di server.",
+  "summary": "Gelombang 4 (code-splitting): vite.config.ts studio-3d menambah manualChunks vendor-three/vendor-react (hanya build non-singlefile); HouseWizardModal, Blueprint2DModal, KernelModelerModal jadi React.lazy+Suspense tanpa mengubah perilaku terlihat (semua sudah return null saat tertutup). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip): -26,3% mentah / -23,2% gzip. Verifikasi: typecheck exit 0, 431 tes studio-3d lulus, build normal dan VITE_SINGLEFILE=1 keduanya exit 0 (mode singlefile tetap satu index.html). DXF belum dibuka di AutoCAD/aplikasi CAD (butuh manusia, belum ada akses alat tersebut). Blocker KRITIS modul 03 tetap terbuka.",
   "moduleCodes": [
-    "07"
+    "02"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "my-supabase-project/supabase/functions/studio-handoff/index.ts"
+    "apps/studio-3d/vite.config.ts",
+    "apps/studio-3d/src/components/editor/Editor.tsx"
   ],
   "evidence": [
     {
-      "path": "my-supabase-project/supabase/functions/studio-handoff/index.ts",
+      "path": "apps/studio-3d/vite.config.ts",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/studio-3d/src/components/editor/Editor.tsx",
       "status": "local_presence_only"
     }
   ],
   "tests": [
     {
-      "name": "uji-handoff-e2e-v2 (pasca-deploy)",
-      "command": "UJI_USER_SUFFIX=c814d0 node tmp/uji-handoff-e2e-v2.mjs",
+      "name": "vite build (baseline vs sesudah)",
+      "command": "cd apps/studio-3d && npx vite build",
       "status": "passed",
       "exitCode": 0,
-      "output": "RINGKASAN: 10/10 lulus; deploy diverifikasi identik dengan commit 61de9909"
+      "output": "Chunk utama: 2.525.339 B -> 1.860.627 B (gzip 754,52 KB -> 579,44 KB)"
+    },
+    {
+      "name": "vitest studio-3d",
+      "command": "cd apps/studio-3d && npx vitest run",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "Test Files 74 passed, Tests 431 passed"
     }
   ],
   "reportPath": "data/readiness/dev-admin-report.json",
@@ -33,44 +45,16 @@
     "mode": "verify-auto",
     "gates": "verified_by_command_results"
   },
-  "featureIds": [
-    "08.mvp.05"
-  ],
+  "featureIds": [],
   "kanban": {
-    "id": "00000000-0000-4000-8000-000000000008",
-    "cardCode": "D-P1-STUDIO-HANDOFF",
-    "featureNodeId": "02.integration.studio-handoff",
-    "moduleCode": "02",
-    "layer": "backend",
-    "title": "Verifikasi deploy Studio handoff dan hash envelope",
-    "description": "Deal context dan one-time Studio handoff sudah ada sebagai migration lokal; bukti RLS dan deploy live untuk handoff masih perlu dikonfirmasi.",
-    "acceptanceCriteria": [
-      "Handoff hanya menerima target origin Studio yang diizinkan",
-      "Opaque code tidak disimpan, hanya hash yang persisten",
-      "Expiry dan single-use session guard terbukti pada test negatif",
-      "Edge Function dan migration yang terkait terdeploy serta diverifikasi live",
-      "Handoff Estimator ke Studio dan kembali ke RAB mempertahankan envelope yang sama"
-    ],
-    "targetPaths": [
-      "my-supabase-project/supabase/migrations/20261223100000_unified_manager_deals.sql",
-      "my-supabase-project/supabase/functions/studio-handoff/",
-      "apps/web/src/services/manager/studioHandoff.test.ts"
-    ],
-    "docPaths": [
-      "docs/readiness/modules/02-studio-3d-ai.md",
-      "docs/plans/MASTER-ECOSYSTEM-UNIFIED-MANAGER-3D.md"
-    ],
-    "columnStatus": "needs_audit",
+    "id": "track-e-dev-admin-governance",
+    "cardCode": "TRACK-E-DEV-ADMIN",
+    "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
     "assigneeName": "Orchestrator",
-    "priority": "P1_MVP",
-    "honestScoreBefore": 91,
-    "targetScoreAfter": 95,
-    "agentExecutionPrompt": "Audit Studio handoff end-to-end dengan payload non-secret, negative tests untuk expiry/replay/origin, lalu verifikasi migration dan Edge Function live sebelum menutup kartu.",
-    "lastAgentSummary": "Deploy studio-handoff (commit 61de9909) ke proyek Supabase zzwqfmdyncxbolestkqp terverifikasi: kode ter-deploy identik byte-untuk-byte dengan sumber lokal. Uji E2E v2 pasca-deploy 10/10 lulus: create, exchange, session, save_context dari origin Studio (revisi 1->2), revisi basi ditolak 409, design tersimpan di DB. Data uji (deal + keanggotaan) sudah dihapus. Perbaikan ini tetap local_presence_only untuk kode repo; yang terverifikasi live adalah perilaku Edge Function di server.",
-    "lastCommitSha": null,
-    "sortOrder": 80,
-    "updatedAt": "2026-12-30T15:48:12.830Z",
+    "title": "Track E · Developer Admin Evidence",
+    "lastAgentSummary": "Gelombang 4 (code-splitting): vite.config.ts studio-3d menambah manualChunks vendor-three/vendor-react (hanya build non-singlefile); HouseWizardModal, Blueprint2DModal, KernelModelerModal jadi React.lazy+Suspense tanpa mengubah perilaku terlihat (semua sudah return null saat tertutup). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip): -26,3% mentah / -23,2% gzip. Verifikasi: typecheck exit 0, 431 tes studio-3d lulus, build normal dan VITE_SINGLEFILE=1 keduanya exit 0 (mode singlefile tetap satu index.html). DXF belum dibuka di AutoCAD/aplikasi CAD (butuh manusia, belum ada akses alat tersebut). Blocker KRITIS modul 03 tetap terbuka.",
+    "updatedAt": "2026-12-30T15:56:52.564Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -1531,6 +1515,101 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-42a1561ae1ecae1f",
+      "track": "E",
+      "generatedAt": "2026-12-30T15:56:52.564Z",
+      "actor": "Orchestrator",
+      "summary": "Gelombang 4 (code-splitting): vite.config.ts studio-3d menambah manualChunks vendor-three/vendor-react (hanya build non-singlefile); HouseWizardModal, Blueprint2DModal, KernelModelerModal jadi React.lazy+Suspense tanpa mengubah perilaku terlihat (semua sudah return null saat tertutup). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip): -26,3% mentah / -23,2% gzip. Verifikasi: typecheck exit 0, 431 tes studio-3d lulus, build normal dan VITE_SINGLEFILE=1 keduanya exit 0 (mode singlefile tetap satu index.html). DXF belum dibuka di AutoCAD/aplikasi CAD (butuh manusia, belum ada akses alat tersebut). Blocker KRITIS modul 03 tetap terbuka.",
+      "moduleCodes": [
+        "02"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/studio-3d/vite.config.ts",
+        "apps/studio-3d/src/components/editor/Editor.tsx"
+      ],
+      "evidence": [
+        {
+          "path": "apps/studio-3d/vite.config.ts",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/studio-3d/src/components/editor/Editor.tsx",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "vite build (baseline vs sesudah)",
+          "command": "cd apps/studio-3d && npx vite build",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Chunk utama: 2.525.339 B -> 1.860.627 B (gzip 754,52 KB -> 579,44 KB)"
+        },
+        {
+          "name": "vitest studio-3d",
+          "command": "cd apps/studio-3d && npx vitest run",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "Test Files 74 passed, Tests 431 passed"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "Orchestrator",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Gelombang 4 (code-splitting): vite.config.ts studio-3d menambah manualChunks vendor-three/vendor-react (hanya build non-singlefile); HouseWizardModal, Blueprint2DModal, KernelModelerModal jadi React.lazy+Suspense tanpa mengubah perilaku terlihat (semua sudah return null saat tertutup). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip): -26,3% mentah / -23,2% gzip. Verifikasi: typecheck exit 0, 431 tes studio-3d lulus, build normal dan VITE_SINGLEFILE=1 keduanya exit 0 (mode singlefile tetap satu index.html). DXF belum dibuka di AutoCAD/aplikasi CAD (butuh manusia, belum ada akses alat tersebut). Blocker KRITIS modul 03 tetap terbuka.",
+        "updatedAt": "2026-12-30T15:56:52.564Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

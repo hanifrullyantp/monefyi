@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-30T15:48:12.830Z",
+  "updatedAt": "2026-12-30T15:56:52.564Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -289,10 +289,10 @@
       "cardCode": "TRACK-E-DEV-ADMIN",
       "columnStatus": "in_progress",
       "assignedTeam": "ai_agent",
-      "assigneeName": "OpenCode — dev-os-reporter",
+      "assigneeName": "Orchestrator",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Deploy export statis Moleculab macfyi main d8d7e970 ke interoproject/planner-lp2; froyek.com /, /moleculab/, /moleculab/lab/CO2, /moleculab/predict/CO2 dan aset JS HTTP 200. Skor tetap: bundle memakai Supabase placeholder; autentikasi belum diverifikasi.",
-      "updatedAt": "2026-12-30T01:04:40.597Z",
+      "lastAgentSummary": "Gelombang 4 (code-splitting): vite.config.ts studio-3d menambah manualChunks vendor-three/vendor-react (hanya build non-singlefile); HouseWizardModal, Blueprint2DModal, KernelModelerModal jadi React.lazy+Suspense tanpa mengubah perilaku terlihat (semua sudah return null saat tertutup). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip): -26,3% mentah / -23,2% gzip. Verifikasi: typecheck exit 0, 431 tes studio-3d lulus, build normal dan VITE_SINGLEFILE=1 keduanya exit 0 (mode singlefile tetap satu index.html). DXF belum dibuka di AutoCAD/aplikasi CAD (butuh manusia, belum ada akses alat tersebut). Blocker KRITIS modul 03 tetap terbuka.",
+      "updatedAt": "2026-12-30T15:56:52.564Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {
