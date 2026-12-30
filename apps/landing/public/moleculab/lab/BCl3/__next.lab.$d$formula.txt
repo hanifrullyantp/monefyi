@@ -1,0 +1,5 @@
+1:"$Sreact.fragment"
+2:I[39756,["/moleculab/_next/static/chunks/09-i0ov_7q207.js","/moleculab/_next/static/chunks/0n4z.7yu76je-.js","/moleculab/_next/static/chunks/14y.g_-f27g.m.js","/moleculab/_next/static/chunks/10yja9pppslbk.js","/moleculab/_next/static/chunks/0wwazlz_5xhc_.js","/moleculab/_next/static/chunks/01x54djlrcxur.js"],"default"]
+3:I[37457,["/moleculab/_next/static/chunks/09-i0ov_7q207.js","/moleculab/_next/static/chunks/0n4z.7yu76je-.js","/moleculab/_next/static/chunks/14y.g_-f27g.m.js","/moleculab/_next/static/chunks/10yja9pppslbk.js","/moleculab/_next/static/chunks/0wwazlz_5xhc_.js","/moleculab/_next/static/chunks/01x54djlrcxur.js"],"default"]
+4:[]
+0:{"rsc":["$","$1","c",{"children":[null,["$","$L2",null,{"parallelRouterKey":"children","template":["$","$L3",null,{}]}]]}],"isPartial":false,"staleTime":300,"varyParams":"$W4","buildId":"s8lFSodUCMd1rBHWcJD9i"}

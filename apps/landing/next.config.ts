@@ -153,6 +153,13 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     const lp = landingBasePath;
+    const moleculabRewrites = [
+      { source: "/moleculab", destination: "/moleculab/index.html" },
+      {
+        source: "/moleculab/:path((?!.*\\.[a-zA-Z0-9]+$).+)",
+        destination: "/moleculab/:path/index.html",
+      },
+    ];
     const bonusMiniRewrites = [
       {
         source: "/bonus/mini/:path((?!.*\\.[a-zA-Z0-9]+$).*)",
@@ -209,7 +216,7 @@ const nextConfig: NextConfig = {
       };
     }
     return {
-      beforeFiles: [...froyekHomeRewrites, ...bonusMiniRewrites],
+      beforeFiles: [...froyekHomeRewrites, ...bonusMiniRewrites, ...moleculabRewrites],
       afterFiles: [
         { source: lp, destination: `${plannerLandingOrigin}${lp}` },
         { source: `${lp}/:path*`, destination: `${plannerLandingOrigin}${lp}/:path*` },
