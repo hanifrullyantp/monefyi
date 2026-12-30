@@ -13,6 +13,10 @@
       "destination": "https://monefyi-inez.vercel.app/inez/_next/:path*"
     },
     {
+      "source": "/inez/:path*",
+      "destination": "https://monefyi-inez.vercel.app/inez/:path*"
+    },
+    {
       "source": "/magnetic",
       "destination": "https://monefyi-inez.vercel.app/inez"
     },

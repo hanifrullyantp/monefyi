@@ -1,68 +1,26 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-6bc0f7793d2db359",
+  "id": "track-e-3309bde7cb3ce790",
   "track": "E",
-  "generatedAt": "2026-12-28T23:16:45.872Z",
-  "actor": "OpenCode — dev-os-reporter",
-  "summary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
+  "generatedAt": "2026-12-30T02:55:52.540Z",
+  "actor": "OpenCode",
+  "summary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
   "moduleCodes": [
-    "08"
+    "01"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/src/components/admin/developer-command-center/DeveloperCommandCenter.tsx",
-    "apps/web/src/components/admin/AdminHelicopterReadinessTab.tsx",
-    "apps/web/src/components/admin/developer-workspace/TrackBCommandCenter.tsx",
-    "docs/readiness/modules/08-agen-manajer-otonom.md",
-    "packages/dev-os/src/devOs.css",
-    "packages/dev-os/src/devOsViews.css",
-    "scripts/check-dev-os-e2e.mjs"
+    "apps/landing/vercel.json",
+    "docs/readiness/modules/01-akuisisi-onboarding.md"
   ],
   "evidence": [
     {
-      "path": "scripts/check-dev-os-e2e.mjs",
-      "claim": "Empat kombinasi Playwright lokal lulus.",
-      "capReason": "Browser lokal, sesi/API Landing disimulasikan; belum ada bukti sesi Super Admin produksi atau penulisan Kanban ke Supabase.",
+      "path": "apps/landing/vercel.json",
+      "claim": "Rewrite /inez/:path* tersedia lokal",
       "status": "local_presence_only"
     }
   ],
-  "tests": [
-    {
-      "name": "Playwright Landing dan Web",
-      "command": "node scripts/check-dev-os-e2e.mjs --serve + runner Chrome",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "4/4 lulus pada 1440×900 dan 1280×800; pageErrors: [], overlaps: []. Font eksternal diblokir dan peringatan key Kanban tercatat pada Web."
-    },
-    {
-      "name": "Unit Web",
-      "command": "npm --prefix apps/web test -- src/components/admin/developer-workspace",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "19/19 lulus"
-    },
-    {
-      "name": "Landing SSR, batas data klien, API dan telemetri",
-      "command": "tsx --test page.ssr.test.tsx client-data-boundary.test.ts route.test.ts devTelemetry.test.ts",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "11/11 lulus"
-    },
-    {
-      "name": "Typecheck Web dan Landing",
-      "command": "npm run typecheck pada setiap aplikasi",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Lulus"
-    },
-    {
-      "name": "Build Web dan Landing",
-      "command": "npm --prefix apps/web run build; next build --webpack (Landing)",
-      "status": "passed",
-      "exitCode": 0,
-      "output": "Lulus; Vite mencatat peringatan Rollup dan ukuran chunk."
-    }
-  ],
+  "tests": [],
   "reportPath": "data/readiness/dev-admin-report.json",
   "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
   "verification": {
@@ -75,10 +33,10 @@
     "cardCode": "TRACK-E-DEV-ADMIN",
     "columnStatus": "in_progress",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode — dev-os-reporter",
+    "assigneeName": "OpenCode",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
-    "updatedAt": "2026-12-28T23:16:45.872Z",
+    "lastAgentSummary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
+    "updatedAt": "2026-12-30T02:55:52.540Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -1140,6 +1098,83 @@
           "exitCode": 0
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-3309bde7cb3ce790",
+      "track": "E",
+      "generatedAt": "2026-12-30T02:55:52.540Z",
+      "actor": "OpenCode",
+      "summary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
+      "moduleCodes": [
+        "01"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/landing/vercel.json",
+        "docs/readiness/modules/01-akuisisi-onboarding.md"
+      ],
+      "evidence": [
+        {
+          "path": "apps/landing/vercel.json",
+          "claim": "Rewrite /inez/:path* tersedia lokal",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "in_progress",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
+        "updatedAt": "2026-12-30T02:55:52.540Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"

@@ -29,6 +29,8 @@
 
 ## Riwayat Update Agent
 
+- **2026-12-30 — Rute QR Magnetic (skor tetap 77/100):** Menambahkan rewrite untuk URL `/inez/*` yang dipakai QR peserta dan presenter, dengan origin Inez yang sudah dipakai `main`. Bukti saat dicatat masih lokal; penerapan produksi menunggu verifikasi.
+
 - **2026-12-28 — Perombakan UI /admin/readiness (skor tetap):** data dipindah ke API khusus Super Admin, tab Ringkasan baru, kanvas Alur React Flow, perbaikan tampilan ponsel. Lokal: tsc, 29 tes, next build lulus. Belum diuji dengan login/Supabase nyata, perangkat fisik, atau deploy.
 - **2026-12-28 — Readiness Dev OS UI lokal (skor tetap):** Shell readiness dan jalur KPI/pipeline diperbarui; typecheck Landing dan tes SSR/API/topbar lulus lokal. Belum deploy.
 - **2026-12-27 — Verifikasi lokal landing dan Estimator (77/100 tetap):** Telemetri Dev OS memvalidasi metadata Git dan snapshot laporan kanonik. Rangkaian uji landing terfokus lulus 29 tes; verifikasi produksi mengikuti workflow deploy.
