@@ -3429,6 +3429,14 @@
   ],
   "changelog": [
     {
+      "date": "2026-12-30",
+      "moduleCode": "01",
+      "agent": "Antigravity — dev-os-reporter",
+      "summary": "Arahkan rewrite /magnetic dan /inez/_next di apps/landing/vercel.json ke origin aktif https://monefyi-inez.vercel.app/inez karena nameserver monefyi.com (103.253.214.7, 103.253.215.19) masih SERVFAIL. Skor modul 01 tetap 77/100.",
+      "scoreAfter": 77,
+      "evidence": "apps/landing/vercel.json"
+    },
+    {
       "date": "2026-12-28",
       "moduleCode": "08",
       "agent": "OpenCode — dev-os-reporter",
