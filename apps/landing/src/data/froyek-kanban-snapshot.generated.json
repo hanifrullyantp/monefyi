@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-28T23:16:45.872Z",
+  "updatedAt": "2026-12-30T01:04:40.597Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -289,8 +289,8 @@
       "assignedTeam": "ai_agent",
       "assigneeName": "OpenCode — dev-os-reporter",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Rapikan workspace Dev OS Landing dan Web: panduan lipat, indikator laporan, grid header dan drawer Web. Playwright lulus empat kombinasi; modul 08 tetap 82/100 dan ekosistem 52/100. Blocker 03-R4 dan 07-R2 tetap terbuka. Sesi Super Admin produksi dan penulisan Kanban ke Supabase belum diverifikasi.",
-      "updatedAt": "2026-12-28T23:16:45.872Z",
+      "lastAgentSummary": "Deploy export statis Moleculab macfyi main d8d7e970 ke interoproject/planner-lp2; froyek.com /, /moleculab/, /moleculab/lab/CO2, /moleculab/predict/CO2 dan aset JS HTTP 200. Skor tetap: bundle memakai Supabase placeholder; autentikasi belum diverifikasi.",
+      "updatedAt": "2026-12-30T01:04:40.597Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {

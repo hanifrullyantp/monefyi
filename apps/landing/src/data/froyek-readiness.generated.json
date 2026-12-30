@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-28T23:16:45.872Z",
+  "updatedAt": "2026-12-30T01:04:40.597Z",
   "updatedBy": "OpenCode — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -404,6 +404,13 @@
         }
       ],
       "agentHistory": [
+        {
+          "date": "2026-12-30",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Deploy export statis Moleculab macfyi main d8d7e970 ke interoproject/planner-lp2; froyek.com /, /moleculab/, /moleculab/lab/CO2, /moleculab/predict/CO2 dan aset JS HTTP 200. Skor tetap: bundle memakai Supabase placeholder; autentikasi belum diverifikasi.",
+          "scoreAfter": null,
+          "reportId": "track-e-ce19eb0f3c46dff9"
+        },
         {
           "date": "2026-12-28",
           "agent": "Orchestrator — dev-os-reporter",
@@ -3428,6 +3435,15 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2026-12-30",
+      "moduleCode": "01",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "[Track E] Deploy export statis Moleculab macfyi main d8d7e970 ke interoproject/planner-lp2; froyek.com /, /moleculab/, /moleculab/lab/CO2, /moleculab/predict/CO2 dan aset JS HTTP 200. Skor tetap: bundle memakai Supabase placeholder; autentikasi belum diverifikasi.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-ce19eb0f3c46dff9"
+    },
     {
       "date": "2026-12-28",
       "moduleCode": "08",

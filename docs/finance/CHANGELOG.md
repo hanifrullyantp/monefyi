@@ -4,6 +4,9 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [KNOWLEDGE-MOLECULAB-2026-12-30] 2026-12-30 — Sinkronisasi metadata indeks pengetahuan
+- Laporan Dev OS untuk deploy Moleculab memperbarui tanggal metadata indeks pengetahuan hasil generator. Tidak ada perubahan perhitungan keuangan, jurnal, migrasi, atau transaksi.
+
 ## [KNOWLEDGE-READINESS-2026-12-27] 2026-12-27 — Sinkronisasi indeks pengetahuan dengan laporan Dev OS
 - **Perubahan & Alasan:** Regenerasi indeks dan salinan basis pengetahuan agent dari ledger readiness terbaru untuk memulihkan pemeriksaan `agent-eval`. Diff artefak terbatas pada tanggal dan versi yang diturunkan dari ledger.
 - **Akun / Template Jurnal, Migrasi SQL, dan Logika Transaksi:** Tidak ada perubahan.

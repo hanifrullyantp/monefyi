@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4434,
+    "files": 5310,
     "documents": 290,
-    "tests": 400,
+    "tests": 402,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -347,6 +347,7 @@
       "apps/landing/src/lib/services/midtransHealthService.test.ts",
       "apps/landing/src/lib/services/resendService.test.ts",
       "apps/landing/src/lib/services/whatsappBotService.test.ts",
+      "apps/studio-3d/tests/acp-catalog-wizard-geometry.test.ts",
       "apps/studio-3d/tests/admin-token.test.ts",
       "apps/studio-3d/tests/ai-architect.test.ts",
       "apps/studio-3d/tests/ai-context.test.ts",
@@ -390,6 +391,7 @@
       "apps/studio-3d/tests/phase3-3d-geometry-perf.test.ts",
       "apps/studio-3d/tests/phase4-studio.test.ts",
       "apps/studio-3d/tests/phase5-mcp.test.ts",
+      "apps/studio-3d/tests/production-guard.test.ts",
       "apps/studio-3d/tests/production.test.ts",
       "apps/studio-3d/tests/projectdoc-history.test.ts",
       "apps/studio-3d/tests/projectdoc.test.ts",
@@ -5323,6 +5325,10 @@
         "kind": "test"
       },
       {
+        "path": "apps/studio-3d/tests/acp-catalog-wizard-geometry.test.ts",
+        "kind": "test"
+      },
+      {
         "path": "apps/studio-3d/tests/admin-token.test.ts",
         "kind": "test"
       },
@@ -5492,6 +5498,10 @@
       },
       {
         "path": "apps/studio-3d/tests/phase5-mcp.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/studio-3d/tests/production-guard.test.ts",
         "kind": "test"
       },
       {
@@ -14183,8 +14193,8 @@
         "intero/3d-intero-app/src/three/SceneController.ts"
       ],
       "counts": {
-        "files": 222,
-        "source": 221,
+        "files": 231,
+        "source": 229,
         "routes": 0,
         "connections": 8,
         "documents": 8,
@@ -14202,9 +14212,14 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
+          "apps/studio-3d/api/_bundles/designs.mjs",
+          "apps/studio-3d/api/_bundles/mcp.mjs",
+          "apps/studio-3d/api/_bundles/oauth.mjs",
+          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
+          "apps/studio-3d/src/.DS_Store",
           "apps/studio-3d/src/App.tsx",
           "apps/studio-3d/src/admin/adminServerStore.ts",
           "apps/studio-3d/src/admin/adminToken.ts",
@@ -14246,6 +14261,8 @@
           "apps/studio-3d/src/components/architecture/McpInstallModal.tsx",
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
+          "apps/studio-3d/src/components/editor/AcpCatalogPicker.tsx",
+          "apps/studio-3d/src/components/editor/AcpTwoToneQuickControls.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
           "apps/studio-3d/src/components/editor/CabinetQuickMenu.tsx",
           "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
@@ -14330,6 +14347,7 @@
           "apps/studio-3d/src/kernel/viewportTools.ts",
           "apps/studio-3d/src/kernel/workingDrawing.ts",
           "apps/studio-3d/src/lib/account.ts",
+          "apps/studio-3d/src/lib/acpCatalogPresets.ts",
           "apps/studio-3d/src/lib/autoImport.ts",
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
@@ -14380,6 +14398,7 @@
           "apps/studio-3d/src/production/labels.ts",
           "apps/studio-3d/src/production/nesting.ts",
           "apps/studio-3d/src/production/prices.ts",
+          "apps/studio-3d/src/production/productionGuard.ts",
           "apps/studio-3d/src/production/quote.ts",
           "apps/studio-3d/src/production/status.ts",
           "apps/studio-3d/src/production/types.ts",
@@ -14426,6 +14445,10 @@
           "apps/studio-3d/api/3d/admin/index.ts",
           "apps/studio-3d/api/3d/admin/login.ts",
           "apps/studio-3d/api/3d/ai.ts",
+          "apps/studio-3d/api/_bundles/designs.mjs",
+          "apps/studio-3d/api/_bundles/mcp.mjs",
+          "apps/studio-3d/api/_bundles/oauth.mjs",
+          "apps/studio-3d/api/_bundles/server.mjs",
           "apps/studio-3d/api/designs.ts",
           "apps/studio-3d/api/mcp.ts",
           "apps/studio-3d/api/oauth.ts",
@@ -14470,6 +14493,8 @@
           "apps/studio-3d/src/components/architecture/McpInstallModal.tsx",
           "apps/studio-3d/src/components/architecture/RabLiveHud.tsx",
           "apps/studio-3d/src/components/dimensions/DimensionPanel.tsx",
+          "apps/studio-3d/src/components/editor/AcpCatalogPicker.tsx",
+          "apps/studio-3d/src/components/editor/AcpTwoToneQuickControls.tsx",
           "apps/studio-3d/src/components/editor/AiAssistant.tsx",
           "apps/studio-3d/src/components/editor/CabinetQuickMenu.tsx",
           "apps/studio-3d/src/components/editor/CanvasPreferences.tsx",
@@ -14553,6 +14578,7 @@
           "apps/studio-3d/src/kernel/viewportTools.ts",
           "apps/studio-3d/src/kernel/workingDrawing.ts",
           "apps/studio-3d/src/lib/account.ts",
+          "apps/studio-3d/src/lib/acpCatalogPresets.ts",
           "apps/studio-3d/src/lib/autoImport.ts",
           "apps/studio-3d/src/lib/cabinetLayout.ts",
           "apps/studio-3d/src/lib/catalog.ts",
@@ -14603,6 +14629,7 @@
           "apps/studio-3d/src/production/labels.ts",
           "apps/studio-3d/src/production/nesting.ts",
           "apps/studio-3d/src/production/prices.ts",
+          "apps/studio-3d/src/production/productionGuard.ts",
           "apps/studio-3d/src/production/quote.ts",
           "apps/studio-3d/src/production/status.ts",
           "apps/studio-3d/src/production/types.ts",
@@ -16096,7 +16123,7 @@
         "my-supabase-project/supabase/"
       ],
       "counts": {
-        "files": 501,
+        "files": 502,
         "source": 447,
         "routes": 2,
         "connections": 20,
@@ -16135,6 +16162,7 @@
           "apps/web/src/pages/rab/AhspImport.tsx",
           "my-supabase-project/supabase/.temp/cli-latest",
           "my-supabase-project/supabase/.temp/gotrue-version",
+          "my-supabase-project/supabase/.temp/linked-project.json",
           "my-supabase-project/supabase/.temp/pooler-url",
           "my-supabase-project/supabase/.temp/postgres-version",
           "my-supabase-project/supabase/.temp/project-ref",
