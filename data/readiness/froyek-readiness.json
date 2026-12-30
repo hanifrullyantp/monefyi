@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T14:29:23.460Z",
+  "updatedAt": "2026-12-30T15:11:22.934Z",
   "updatedBy": "OpenCode — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
@@ -4396,6 +4396,13 @@
       "moduleCode": "02",
       "agent": "OpenCode — dev-os-reporter",
       "summary": "Gelombang 1 (pencatatan): perubahan Studio 3D pada cabang feat/studio3d-wave1-guard terhadap origin/main (katalog visual ACP 10 model, two-tone live, ratakan puncak kabinet atas/sudut/hood/kulkas, dispatch domain produksi eksplisit kitchen/interior/house; komponen AcpCatalogPicker, AcpTwoToneQuickControls, GlobalCabinet, MaterialPanel, Wizard, ProductionMode) dicatat agar gerbang drift terhadap origin/main konsisten. Tetap lokal dan belum deploy; skor readiness tidak berubah.",
+      "scoreAfter": 52
+    },
+    {
+      "date": "2026-12-30",
+      "moduleCode": "07",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "Perbaikan Edge Function studio-handoff: aksi save_context dari origin Studio tidak lagi ditolak HANDOFF_INVALID. callerOrigin hanya diteruskan bila pemanggil origin web, sedangkan gerbang isAllowedSaveCallerOrigin tetap menolak pemanggil lain. Fungsi sudah di-deploy ke proyek Supabase dan diuji E2E 10/10 lulus (create, exchange, session, save_context revisi naik, revisi basi ditolak 409, revisi dan design tersimpan di DB). Tes unit studioHandoff 7/7 lulus. Skor readiness tidak berubah.",
       "scoreAfter": 52
     }
   ]
