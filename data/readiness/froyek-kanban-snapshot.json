@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-30T15:56:52.564Z",
+  "updatedAt": "2026-12-30T16:12:24.311Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -291,8 +291,8 @@
       "assignedTeam": "ai_agent",
       "assigneeName": "Orchestrator",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Gelombang 4 (code-splitting): vite.config.ts studio-3d menambah manualChunks vendor-three/vendor-react (hanya build non-singlefile); HouseWizardModal, Blueprint2DModal, KernelModelerModal jadi React.lazy+Suspense tanpa mengubah perilaku terlihat (semua sudah return null saat tertutup). Chunk utama turun dari 2.525.339 B (754,52 KB gzip) menjadi 1.860.627 B (579,44 KB gzip): -26,3% mentah / -23,2% gzip. Verifikasi: typecheck exit 0, 431 tes studio-3d lulus, build normal dan VITE_SINGLEFILE=1 keduanya exit 0 (mode singlefile tetap satu index.html). DXF belum dibuka di AutoCAD/aplikasi CAD (butuh manusia, belum ada akses alat tersebut). Blocker KRITIS modul 03 tetap terbuka.",
-      "updatedAt": "2026-12-30T15:56:52.564Z",
+      "lastAgentSummary": "TUGAS TERTUNDA (BUTUH MANUSIA): verifikasi visual DXF modul 03 (item 03-R6) di AutoCAD/aplikasi CAD belum bisa dilakukan — tidak ada aplikasi CAD di lingkungan agent. Sebagai bukti sementara, 9 lembar DXF nyata (ARS-01, ARS-01A, STR-01/02/03, MEP-01/02/02A/02B) dihasilkan dari data proyek nyata lewat estimatorEngineAdapter dan divalidasi dengan parser DXF independen (dxf-parser): 0 gagal parse, 605 entity, 14 layer/lembar. Ini hanya membuktikan validitas format, bukan pengganti tinjauan visual manusia. File contoh disimpan di tmp/dxf-contoh/ (tidak di-commit). Pemilik perlu membuka file-file tersebut di AutoCAD untuk menutup item 03-R6. Skor dan status item TIDAK dinaikkan.",
+      "updatedAt": "2026-12-30T16:12:24.311Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {
