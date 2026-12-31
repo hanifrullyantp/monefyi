@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4433,
-    "documents": 290,
-    "tests": 400,
+    "files": 4435,
+    "documents": 291,
+    "tests": 401,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -156,6 +156,7 @@
       "docs/agent/uji/audit-chat/TEMUAN.md",
       "docs/agent/uji/audit-chat/matriks-cakupan.md",
       "docs/agent/uji/i8-laporan-contoh.md",
+      "docs/architecture/remediasi-artefak-demo.md",
       "docs/archive/PLANNER_PRODUCTION_PLAN_v1.md",
       "docs/audit/AUDIT-DENAH-MEP-3D-NEXTGEN.md",
       "docs/audit/AUDIT-KESIAPAN-RAB-KOMERSIAL-2026-12-06.md",
@@ -567,6 +568,7 @@
       "apps/web/src/lib/projects/cashIdentity.test.ts",
       "apps/web/src/lib/projects/dividend.test.ts",
       "apps/web/src/lib/projects/projectAnalysisMetrics.test.ts",
+      "apps/web/src/lib/publicBuildGuard.test.ts",
       "apps/web/src/lib/purchasingAgent.test.ts",
       "apps/web/src/lib/rab.test.ts",
       "apps/web/src/lib/rapItemGrouping.test.ts",
@@ -4020,6 +4022,12 @@
       "status": "UNMAPPED"
     },
     {
+      "path": "docs/architecture/remediasi-artefak-demo.md",
+      "moduleIds": [],
+      "featureNodeIds": [],
+      "status": "UNMAPPED"
+    },
+    {
       "path": "docs/archive/PLANNER_PRODUCTION_PLAN_v1.md",
       "moduleIds": [],
       "featureNodeIds": [],
@@ -6200,6 +6208,10 @@
       },
       {
         "path": "apps/web/src/lib/projects/projectAnalysisMetrics.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/web/src/lib/publicBuildGuard.test.ts",
         "kind": "test"
       },
       {
