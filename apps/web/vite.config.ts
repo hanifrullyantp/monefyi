@@ -3,6 +3,7 @@ import { fileURLToPath } from "url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
+import { publicBuildGuard } from "./buildGuard";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,7 +29,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     root: __dirname,
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), publicBuildGuard(env.VITE_DEV_DEMO_AUTH)],
     // Vercel Supabase integration exposes NEXT_PUBLIC_*; map all safe client vars into VITE_* at build.
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
     define: {
