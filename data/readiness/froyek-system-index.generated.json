@@ -23,9 +23,9 @@
     ".github"
   ],
   "counts": {
-    "files": 4435,
+    "files": 4436,
     "documents": 291,
-    "tests": 401,
+    "tests": 402,
     "migrations": 319,
     "edgeFunctions": 216
   },
@@ -339,6 +339,7 @@
       "apps/landing/src/lib/crm/toastFeedMapper.test.ts",
       "apps/landing/src/lib/froyek/landingPerformance.test.ts",
       "apps/landing/src/lib/froyek/pricing.test.ts",
+      "apps/landing/src/lib/froyek/serviceWorker.test.mjs",
       "apps/landing/src/lib/marketing/midnightOn.test.ts",
       "apps/landing/src/lib/readiness/devTelemetry.test.ts",
       "apps/landing/src/lib/readiness/fixPrompt.test.ts",
@@ -5292,6 +5293,10 @@
       },
       {
         "path": "apps/landing/src/lib/froyek/pricing.test.ts",
+        "kind": "test"
+      },
+      {
+        "path": "apps/landing/src/lib/froyek/serviceWorker.test.mjs",
         "kind": "test"
       },
       {

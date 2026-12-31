@@ -3438,6 +3438,13 @@
     {
       "date": "2026-12-31",
       "moduleCode": "07",
+      "agent": "OpenCode",
+      "summary": "PR #29: URL artefak lama tidak memakai cache meskipun migrasi gagal kuota; fallback aset aman dibatasi cache estimator, cache lain tetap utuh. Regresi lokal, belum merge/deploy (local_presence_only).",
+      "scoreAfter": 74
+    },
+    {
+      "date": "2026-12-31",
+      "moduleCode": "07",
       "agent": "claude-code",
       "summary": "Hotfix service worker estimator: cache v2 membuang salinan artefak demo lama tanpa menghapus cache aplikasi lain. Uji profil Chrome lokal dengan server tiruan; belum di-merge/deploy.",
       "scoreAfter": 74

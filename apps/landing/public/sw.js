@@ -7,29 +7,66 @@ const PURGED_PATHS = [
   '/app/finance-v2/bisnis/laporan/index.html'
 ];
 
+// Server bisa menerima bentuk ter-encode atau bergaris miring ganda untuk file yang sama.
+function isPurged(href) {
+  let path = new URL(href).pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {}
+  return PURGED_PATHS.includes(path.replace(/\/{2,}/g, '/'));
+}
+
+function isLegacyCache(key) {
+  return key !== CACHE_NAME && (key.startsWith('froyek-estimator') || key.startsWith('monefyi-estimator'));
+}
+
 async function cleanCaches() {
-  // caches.match() mencari di semua cache, jadi entri demo dibuang dari mana pun.
-  // Hanya entri itu yang dihapus; cache aplikasi lain tetap utuh.
-  for (const key of await caches.keys()) {
-    const cache = await caches.open(key);
-    for (const request of await cache.keys()) {
-      if (PURGED_PATHS.includes(new URL(request.url).pathname)) await cache.delete(request);
-    }
+  // Hanya entri demo yang dibuang dari cache mana pun; cache aplikasi lain tetap utuh.
+  // Kegagalan pada satu entri atau cache tidak boleh menghentikan yang lain.
+  const keys = await caches.keys();
+  for (const key of keys) {
+    try {
+      const cache = await caches.open(key);
+      for (const request of await cache.keys()) {
+        if (isPurged(request.url)) await cache.delete(request).catch(() => {});
+      }
+    } catch {}
   }
 
-  // Pindahkan salinan offline versi lama ke cache baru sebelum cache lama dihapus.
+  // Pindahkan salinan offline versi lama. Cache lama hanya dihapus bila semua salinan berhasil.
   const current = await caches.open(CACHE_NAME);
-  for (const key of await caches.keys()) {
-    if (key === CACHE_NAME || !(key.startsWith('froyek-estimator') || key.startsWith('monefyi-estimator'))) continue;
-    const old = await caches.open(key);
-    for (const request of await old.keys()) {
-      if (await current.match(request)) continue;
-      const response = await old.match(request);
-      if (response) await current.put(request, response);
-    }
-    await caches.delete(key);
+  for (const key of keys.filter(isLegacyCache)) {
+    try {
+      const old = await caches.open(key);
+      let complete = true;
+      for (const request of await old.keys()) {
+        if (isPurged(request.url)) continue;
+        try {
+          if (await current.match(request)) continue;
+          const response = await old.match(request);
+          if (response && !(response.url && isPurged(response.url))) await current.put(request, response);
+        } catch {
+          complete = false;
+        }
+      }
+      if (complete) await caches.delete(key);
+    } catch {}
   }
 }
+
+// Hanya cache estimator: versi saat ini dulu, lalu versi lama yang belum termigrasi.
+async function matchOffline(request) {
+  const keys = await caches.keys().catch(() => []);
+  for (const key of [CACHE_NAME, ...keys.filter(isLegacyCache)]) {
+    try {
+      const cache = await caches.open(key);
+      const response = await cache.match(request);
+      if (response && !(response.url && isPurged(response.url))) return response;
+    } catch {}
+  }
+  return Response.error();
+}
+
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -40,9 +77,7 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_URLS).catch(() => {});
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => {})
   );
 });
 
@@ -56,24 +91,40 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // JANGAN intercept rute /admin dari service worker Estimator
   const url = new URL(event.request.url);
+
+  // Artefak demo: hanya dari jaringan, tidak pernah dibaca dari atau ditulis ke cache.
+  if (url.origin === self.location.origin && isPurged(url.href)) {
+    event.respondWith(
+      fetch(event.request, { cache: 'no-store' }).catch(
+        () => new Response('Halaman tidak tersedia saat offline.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+        })
+      )
+    );
+    return;
+  }
+
+  // JANGAN intercept rute /admin dari service worker Estimator
   if (url.pathname.startsWith('/admin')) {
     return;
   }
 
   // Network-first with cache fallback
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
+    fetch(event.request).then(
+      (response) => {
+        if (response && response.status === 200 && response.type === 'basic' &&
+            !(response.url && isPurged(response.url))) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, clone);
-          });
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {})
+          );
         }
         return response;
-      })
-      .catch(() => caches.match(event.request))
+      },
+      () => matchOffline(event.request)
+    )
   );
 });
