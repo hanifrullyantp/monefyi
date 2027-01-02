@@ -57,6 +57,7 @@ const AKTIVA_BUCKET: Partial<Record<AccountType, keyof LedgerTotals>> = {
 };
 
 const PASIVA_BUCKET: Partial<Record<AccountType, keyof LedgerTotals>> = {
+  akumulasi_penyusutan: 'totalProperti',
   hutang_dagang: 'totalHutangDagang',
   hutang_pajak: 'totalHutangPajak',
   hutang_gaji: 'totalHutangLainnya',

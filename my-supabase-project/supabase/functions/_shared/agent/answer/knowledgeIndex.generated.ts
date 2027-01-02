@@ -1,7 +1,7 @@
 // GENERATED FILE — jangan sunting manual. Jalankan: node scripts/build-ai-knowledge.mjs
 import type { KnowledgeChunk } from './knowledgeSearch.ts';
 
-export const KNOWLEDGE_VERSION = "2026-12-09-00a73626c8ee";
+export const KNOWLEDGE_VERSION = "2026-12-09-320f3e28e0d9";
 export const KNOWLEDGE_UPDATED_AT = "2026-12-09";
 export const KNOWLEDGE_INDEX: KnowledgeChunk[] = [
   {
@@ -1973,7 +1973,7 @@ export const KNOWLEDGE_INDEX: KnowledgeChunk[] = [
     "jenis": "kemampuan",
     "audiens": "super_admin",
     "sensitivitas": "S3",
-    "diperbarui": "2026-12-28",
+    "diperbarui": "2027-01-02",
     "versi": 1,
     "rute": [
       "/app?tab=settings"

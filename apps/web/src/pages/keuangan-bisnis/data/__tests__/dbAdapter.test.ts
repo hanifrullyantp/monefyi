@@ -59,6 +59,16 @@ describe('BizFinance dbAdapter — ledger totals (single-source F1)', () => {
     expect(t.isBalanced).toBe(true);
   });
 
+  it('menerima akun akumulasi penyusutan yang tersimpan sebagai pasiva', () => {
+    const t = computeLedgerTotals([
+      ...ACCOUNTS,
+      acc('akumulasi-penyusutan', 'akumulasi_penyusutan', 'pasiva', 25),
+    ]);
+
+    expect(t.totalProperti).toBe(125);
+    expect(t.totalPasiva).toBe(1175);
+  });
+
   it('memetakan kas bisnis vs kas project', () => {
     const kas = mapKasAccounts(ACCOUNTS);
     expect(kas.map(k => [k.id, k.jenis])).toEqual([['kas-bisnis', 'bisnis'], ['kas-proj', 'project']]);

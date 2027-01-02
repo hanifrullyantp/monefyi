@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T02:55:52.540Z",
-  "updatedBy": "OpenCode",
+  "updatedAt": "2027-01-02T03:42:43.851Z",
+  "updatedBy": "OpenCode — dev-os-reporter",
   "rubricWeights": {
     "stabilitas": 0.25,
     "akurasiData": 0.25,
@@ -1921,6 +1921,20 @@
       ],
       "agentHistory": [
         {
+          "date": "2027-01-02",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
+          "scoreAfter": null,
+          "reportId": "track-e-9234d519d35d92f9"
+        },
+        {
+          "date": "2027-01-02",
+          "agent": "OpenCode — dev-os-reporter",
+          "summary": "Adapter ledger menerima akun akumulasi_penyusutan berkategori pasiva ke bucket totalProperti; test regresi dbAdapter lulus. Perubahan lokal, belum diverifikasi deploy produksi.",
+          "scoreAfter": 93,
+          "reportId": null
+        },
+        {
           "date": "2026-12-28",
           "agent": "Codex — dev-os-reporter",
           "summary": "Koreksi master prompt readiness: filter modul kini menggunakan pemilik edge dan kedua endpoint; edge BELUM DICEK disertakan dalam broken pipeline; chain yang seluruh edge-nya belum diperiksa berstatus BELUM DICEK agar tidak memicu alert perbaikan palsu. Skor readiness global tetap 52/100, belum deploy.",
@@ -1990,7 +2004,9 @@
           "scoreAfter": null,
           "reportId": "track-e-da3b880569a6ad8b"
         }
-      ]
+      ],
+      "updatedAt": "2027-01-02T00:00:00.000Z",
+      "updatedBy": "OpenCode — dev-os-reporter"
     },
     {
       "id": "07-fondasi-data-infrastruktur",
@@ -3435,6 +3451,22 @@
     }
   ],
   "changelog": [
+    {
+      "date": "2027-01-02",
+      "moduleCode": "06",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "[Track E] Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
+      "scoreAfter": null,
+      "evidence": "data/readiness/dev-admin-report.json",
+      "reportId": "track-e-9234d519d35d92f9"
+    },
+    {
+      "date": "2027-01-02",
+      "moduleCode": "06",
+      "agent": "OpenCode — dev-os-reporter",
+      "summary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus; perubahan lokal, belum diverifikasi deploy produksi (local_presence_only).",
+      "scoreAfter": 93
+    },
     {
       "date": "2026-12-31",
       "moduleCode": "07",

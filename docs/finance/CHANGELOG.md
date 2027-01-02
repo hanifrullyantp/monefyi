@@ -4,6 +4,10 @@ Setiap PR yang menyentuh `apps/web/src/services/finance*`, `apps/web/src/service
 
 ---
 
+## [BIZFINANCE-ACCOUNT-MAPPING] 2027-01-02 — Pemetaan akumulasi penyusutan
+- Adapter ledger Keuangan Bisnis menerima akun `akumulasi_penyusutan` yang tersimpan dengan kategori `pasiva` dan memasukkannya ke bucket properti.
+- Ditambahkan test regresi pada `dbAdapter.test.ts`. Perubahan masih lokal dan belum diverifikasi melalui deploy produksi.
+
 ## [KNOWLEDGE-READINESS-2026-12-27] 2026-12-27 — Sinkronisasi indeks pengetahuan dengan laporan Dev OS
 - **Perubahan & Alasan:** Regenerasi indeks dan salinan basis pengetahuan agent dari ledger readiness terbaru untuk memulihkan pemeriksaan `agent-eval`. Diff artefak terbatas pada tanggal dan versi yang diturunkan dari ledger.
 - **Akun / Template Jurnal, Migrasi SQL, dan Logika Transaksi:** Tidak ada perubahan.

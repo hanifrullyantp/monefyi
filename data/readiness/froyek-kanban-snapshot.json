@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "snapshotId": "froyek-kanban-2026-12-24-track-d",
   "source": "audit-readiness-2026-12-23",
-  "updatedAt": "2026-12-30T02:55:52.540Z",
+  "updatedAt": "2027-01-02T03:42:43.851Z",
   "cards": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
@@ -285,12 +285,12 @@
     {
       "id": "track-e-dev-admin-governance",
       "cardCode": "TRACK-E-DEV-ADMIN",
-      "columnStatus": "in_progress",
+      "columnStatus": "human_gate",
       "assignedTeam": "ai_agent",
-      "assigneeName": "OpenCode",
+      "assigneeName": "OpenCode — dev-os-reporter",
       "title": "Track E · Developer Admin Evidence",
-      "lastAgentSummary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
-      "updatedAt": "2026-12-30T02:55:52.540Z",
+      "lastAgentSummary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
+      "updatedAt": "2027-01-02T03:42:43.851Z",
       "reportPath": "data/readiness/dev-admin-report.json"
     },
     {

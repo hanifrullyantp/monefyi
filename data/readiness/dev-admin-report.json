@@ -1,26 +1,49 @@
 {
   "schemaVersion": 1,
-  "id": "track-e-3309bde7cb3ce790",
+  "id": "track-e-9234d519d35d92f9",
   "track": "E",
-  "generatedAt": "2026-12-30T02:55:52.540Z",
-  "actor": "OpenCode",
-  "summary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
+  "generatedAt": "2027-01-02T03:42:43.851Z",
+  "actor": "OpenCode — dev-os-reporter",
+  "summary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
   "moduleCodes": [
-    "01"
+    "06"
   ],
   "team": "ai_agent",
   "changedFiles": [
-    "apps/landing/vercel.json",
-    "docs/readiness/modules/01-akuisisi-onboarding.md"
+    "apps/web/src/pages/keuangan-bisnis/data/dbAdapter.ts",
+    "apps/web/src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
+    "docs/finance/CHANGELOG.md",
+    "docs/readiness/modules/06-keuangan-cfo.md",
+    "data/readiness/froyek-readiness.json"
   ],
   "evidence": [
     {
-      "path": "apps/landing/vercel.json",
-      "claim": "Rewrite /inez/:path* tersedia lokal",
+      "path": "apps/web/src/pages/keuangan-bisnis/data/dbAdapter.ts",
+      "claim": "Adapter ledger menerima akumulasi_penyusutan pasiva ke bucket totalProperti",
+      "status": "local_presence_only"
+    },
+    {
+      "path": "apps/web/src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
+      "claim": "Test regresi akun akumulasi_penyusutan",
       "status": "local_presence_only"
     }
   ],
-  "tests": [],
+  "tests": [
+    {
+      "name": "Vitest dbAdapter (worktree main)",
+      "command": "npm test -- --run src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "1 file, 17 tests passed"
+    },
+    {
+      "name": "Gerbang Froyek (worktree main)",
+      "command": "node scripts/index-system-graph.mjs --check && node scripts/sync-readiness.mjs --check && node scripts/readiness-drift-gate.mjs && node scripts/docs-gate-check.mjs && git diff --check",
+      "status": "passed",
+      "exitCode": 0,
+      "output": "SYSTEM_GRAPH_CHECK_OK; READINESS_SYNC_OK score=52/100; READINESS_DRIFT_OK; DOCS-GATE PASS; git diff --check lulus"
+    }
+  ],
   "reportPath": "data/readiness/dev-admin-report.json",
   "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
   "verification": {
@@ -31,12 +54,12 @@
   "kanban": {
     "id": "track-e-dev-admin-governance",
     "cardCode": "TRACK-E-DEV-ADMIN",
-    "columnStatus": "in_progress",
+    "columnStatus": "human_gate",
     "assignedTeam": "ai_agent",
-    "assigneeName": "OpenCode",
+    "assigneeName": "OpenCode — dev-os-reporter",
     "title": "Track E · Developer Admin Evidence",
-    "lastAgentSummary": "Perbaikan rute QR Magnetic pada landing. Bukti local_presence_only: konfigurasi lokal, produksi belum diverifikasi; skor tetap.",
-    "updatedAt": "2026-12-30T02:55:52.540Z",
+    "lastAgentSummary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
+    "updatedAt": "2027-01-02T03:42:43.851Z",
     "reportPath": "data/readiness/dev-admin-report.json"
   },
   "generatorCommands": [
@@ -3770,6 +3793,106 @@
           "reason": "--verify-auto tidak diberikan"
         }
       ],
+      "supabase": {
+        "attempted": false,
+        "reason": "not_requested"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "id": "track-e-9234d519d35d92f9",
+      "track": "E",
+      "generatedAt": "2027-01-02T03:42:43.851Z",
+      "actor": "OpenCode — dev-os-reporter",
+      "summary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
+      "moduleCodes": [
+        "06"
+      ],
+      "team": "ai_agent",
+      "changedFiles": [
+        "apps/web/src/pages/keuangan-bisnis/data/dbAdapter.ts",
+        "apps/web/src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
+        "docs/finance/CHANGELOG.md",
+        "docs/readiness/modules/06-keuangan-cfo.md",
+        "data/readiness/froyek-readiness.json"
+      ],
+      "evidence": [
+        {
+          "path": "apps/web/src/pages/keuangan-bisnis/data/dbAdapter.ts",
+          "claim": "Adapter ledger menerima akumulasi_penyusutan pasiva ke bucket totalProperti",
+          "status": "local_presence_only"
+        },
+        {
+          "path": "apps/web/src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
+          "claim": "Test regresi akun akumulasi_penyusutan",
+          "status": "local_presence_only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "Vitest dbAdapter (worktree main)",
+          "command": "npm test -- --run src/pages/keuangan-bisnis/data/__tests__/dbAdapter.test.ts",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "1 file, 17 tests passed"
+        },
+        {
+          "name": "Gerbang Froyek (worktree main)",
+          "command": "node scripts/index-system-graph.mjs --check && node scripts/sync-readiness.mjs --check && node scripts/readiness-drift-gate.mjs && node scripts/docs-gate-check.mjs && git diff --check",
+          "status": "passed",
+          "exitCode": 0,
+          "output": "SYSTEM_GRAPH_CHECK_OK; READINESS_SYNC_OK score=52/100; READINESS_DRIFT_OK; DOCS-GATE PASS; git diff --check lulus"
+        }
+      ],
+      "reportPath": "data/readiness/dev-admin-report.json",
+      "requiredDriftCommand": "node scripts/dev-admin-report.mjs --stdin",
+      "verification": {
+        "mode": "verify-auto",
+        "gates": "verified_by_command_results"
+      },
+      "featureIds": [],
+      "kanban": {
+        "id": "track-e-dev-admin-governance",
+        "cardCode": "TRACK-E-DEV-ADMIN",
+        "columnStatus": "human_gate",
+        "assignedTeam": "ai_agent",
+        "assigneeName": "OpenCode — dev-os-reporter",
+        "title": "Track E · Developer Admin Evidence",
+        "lastAgentSummary": "Perbaikan halaman Keuangan Bisnis: adapter ledger memetakan akun akumulasi_penyusutan berkategori pasiva ke bucket properti sehingga error pemetaan data tidak lagi menggagalkan tampilan. Test regresi lulus dan gerbang proyek hijau. Perubahan disiapkan untuk deploy melalui main.",
+        "updatedAt": "2027-01-02T03:42:43.851Z",
+        "reportPath": "data/readiness/dev-admin-report.json"
+      },
+      "generatorCommands": [
+        {
+          "command": "/usr/local/bin/node scripts/index-system-graph.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/build-ai-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-app-knowledge.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-agent-shared.mjs",
+          "status": "passed",
+          "exitCode": 0
+        },
+        {
+          "command": "/usr/local/bin/node scripts/sync-readiness.mjs",
+          "status": "passed",
+          "exitCode": 0
+        }
+      ],
+      "appendOnlySupabase": {
+        "attempted": false,
+        "reason": "complete service/admin credentials unavailable"
+      },
       "supabase": {
         "attempted": false,
         "reason": "not_requested"
